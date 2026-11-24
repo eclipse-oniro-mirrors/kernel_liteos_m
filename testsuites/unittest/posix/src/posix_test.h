@@ -88,6 +88,9 @@ extern void PosixStrerrorTest(void);
 extern void PosixFsFuncTest(void);
 
 extern void PosixMathFuncTest(void);
+extern void PosixMathRoundFuncTest(void);
+extern void PosixMathLogFuncTest(void);
+extern void PosixMathLowBranchFuncTest(void);
 
 extern void PosixMqueueFuncTest(void);
 
@@ -109,6 +112,14 @@ extern void PosixStdlibMultibyteFuncTest(void);
 extern void PosixStdlibRandomStateFuncTest(void);
 
 extern void PosixStdioFuncTest(void);
+extern void PosixStreamCtrlFuncTest(void);
+extern void PosixStdioErrpathFuncTest(void);
+extern void PosixPthreadMgmtFuncTest(void);
+extern void PosixBsearchFuncTest(void);
+extern void PosixMbStateFuncTest(void);
+extern void PosixLibcEdgeFuncTest(void);
+extern void PosixLibcClosureFuncTest(void);
+extern void PosixLibcExtendFuncTest(void);
 
 extern void PosixStringMemTest03(void);
 extern void PosixStringStrchrTest(void);

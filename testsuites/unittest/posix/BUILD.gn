@@ -65,6 +65,11 @@ static_library("posix_test_lib") {
     "src/stdlib/atoi_test.c",
     "src/stdlib/atol_test.c",
     "src/stdlib/atoll_test.c",
+    "src/stdlib/bsearch_test.c",
+    "src/stdlib/libc_closure_test.c",
+    "src/stdlib/libc_edge_test.c",
+    "src/stdlib/libc_extend_test.c",
+    "src/stdlib/mbstate_func_test.c",
     "src/stdlib/multibyte_func_test.c",
     "src/stdlib/random_state_test.c",
     "src/stdlib/strtod_test.c",
@@ -72,6 +77,9 @@ static_library("posix_test_lib") {
     "src/stdlib/strtoul_test.c",
     "src/stdlib/strtoull_test.c",
     "src/stdio/stdio_func_test.c",
+    "src/stdio/stdio_errpath_test.c",
+    "src/pthread/pthread_func_test.c",
+    "src/stdio/stream_ctrl_test.c",
     "src/string/memory_func_test.c",
     "src/string/strchr_test.c",
     "src/string/string_func_test_01.c",
@@ -101,7 +109,12 @@ static_library("posix_test_lib") {
 }
 
 static_library("posix_math_test") {
-  sources = [ "src/math/math_func_test.c" ]
+  sources = [
+    "src/math/math_func_test.c",
+    "src/math/math_log_test.c",
+    "src/math/math_lowbranch_test.c",
+    "src/math/math_round_test.c",
+  ]
   defines = [
     "POSIX_CASE_LAYER=TEST_LIB",
     "POSIX_CASE_MODULE=TEST_FN_LIB_MATH",

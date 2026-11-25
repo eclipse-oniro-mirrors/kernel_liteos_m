@@ -50,6 +50,8 @@ comment "Extra Configurations"
 
 config ARCH_FPU_DISABLE
     bool "Disable Floating Pointer Unit"
+    default y if KERNEL_RAM_PRESET_TINY
+    default y if KERNEL_RAM_PRESET_SMALL
     default n
     help
       This option will bypass floating procedure in system.

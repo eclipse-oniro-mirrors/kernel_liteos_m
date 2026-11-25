@@ -53,6 +53,7 @@ config MEM_TASK_STAT
 
 config MEM_MUL_POOL
     bool "Enable Memory multi-pool control"
+    default n if KERNEL_RAM_PRESET_TINY
     default y
     depends on KERNEL_MEM_BESTFIT || KERNEL_MEM_BESTFIT_LITTLE || KERNEL_MEM_TLSF
     help

@@ -122,7 +122,11 @@ VOID OsSchedUpdateExpireTime(VOID)
 UINT64 OsSchedGetNextExpireTime(UINT64 startTime)
 {
     Percpu *percpu = OsPercpuGet();
+#ifdef LOSCFG_BASE_CORE_SWTMR
     UINT64 rollSum = OsGetNextRollSum(&percpu->taskSortLink, &percpu->swtmrSortLink);
+#else
+    UINT64 rollSum = OsGetNextRollSum(&percpu->taskSortLink, NULL);
+#endif
     if (rollSum == OS_SORT_LINK_UINT64_MAX) {
         return OS_SCHED_MAX_RESPONSE_TIME - g_tickResponsePrecision;
     }
@@ -179,7 +183,11 @@ STATIC VOID OsSchedSetNextExpireTime(UINT32 responseID, UINT64 taskEndTime)
     Percpu *percpu = OsPercpuGet();
 
     UINT64 currTime = OsGetCurrSchedTimeCycle();
+#ifdef LOSCFG_BASE_CORE_SWTMR
     UINT64 nextRollSum = OsGetNextRollSum(&percpu->taskSortLink, &percpu->swtmrSortLink);
+#else
+    UINT64 nextRollSum = OsGetNextRollSum(&percpu->taskSortLink, NULL);
+#endif
     UINT64 nextExpireTime;
     if (nextRollSum == OS_SORT_LINK_UINT64_MAX) {
         nextExpireTime = OS_SCHED_MAX_RESPONSE_TIME - g_tickResponsePrecision;
@@ -249,7 +257,11 @@ UINT64 OsSchedGetNextExpireTime(UINT64 startTime)
     (void)startTime;
 #endif
     Percpu *percpu = OsPercpuGet();
+#ifdef LOSCFG_BASE_CORE_SWTMR
     UINT64 rollSum = OsGetNextRollSum(&percpu->taskSortLink, &percpu->swtmrSortLink);
+#else
+    UINT64 rollSum = OsGetNextRollSum(&percpu->taskSortLink, NULL);
+#endif
     if (rollSum == OS_SORT_LINK_UINT64_MAX) {
         return OS_SCHED_MAX_RESPONSE_TIME - g_tickResponsePrecision;
     }

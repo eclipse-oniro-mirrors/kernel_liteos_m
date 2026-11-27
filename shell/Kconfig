@@ -25,6 +25,14 @@ config SHELL_STACK_SIZE
     default 4096
     depends on SHELL
 
+config DEMO_SHELL_CMDS
+    bool "Enable target demo self-test shell commands"
+    default n
+    depends on SHELL
+    help
+      Adds the demo self-test commands (`selftest`, `fstest`) implemented by
+      the board demo. Keep them out of production images.
+
 config SHELL_LK
     bool "Enable Shell LK (Logger)"
     default y

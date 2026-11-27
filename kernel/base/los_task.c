@@ -512,6 +512,42 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsGetAllTskInfo(VOID)
         PRINTK("%#10x %-32s\n", (UINT32)(UINTPTR)taskCB->taskEntry, taskCB->taskName);
     }
 
+#ifdef LOSCFG_BOX
+    /* Box tasks live in per-box TCB pools (g_boxTaskCBArray wired by
+     * OsBoxTaskInit), not in g_osTaskCBArray. Append them to the same table,
+     * otherwise `task`/`top` report only kernel resources while the boxes own
+     * most of the running tasks. Their encoded TIDs (boxId in the high bits)
+     * tell the rows apart without an extra column. */
+    if (g_boxCBArr != NULL) {
+        UINT32 boxId;
+
+        for (boxId = 0; boxId < (UINT32)LOSCFG_BASE_BOX_MAX_LIMIT; boxId++) {
+            LosBoxCB *boxCB = &g_boxCBArr[boxId];
+            LosTaskCB *boxTaskCB = (LosTaskCB *)boxCB->boxResTaskList;
+            UINT32 idx;
+
+            if ((boxTaskCB == NULL) || (boxCB->boxResTaskNum == 0U) ||
+                (boxCB->boxStatus == OS_BOX_UNINIT)) {
+                continue;
+            }
+            for (idx = 0; idx < boxCB->boxResTaskNum; idx++) {
+                taskCB = &boxTaskCB[idx];
+                if (taskCB->taskStatus & OS_TASK_STATUS_UNUSED) {
+                    continue;
+                }
+                PrintTskInfo(taskCB);
+#if (LOSCFG_TASK_MEM_USED == 1)
+                PRINTK("%#10x", 0U); /* box memory is accounted per box pool */
+#endif
+#if (LOSCFG_BASE_CORE_CPUP == 1)
+                PRINTK("%6u.%-2u%7u.%-2u%6u.%-2u ", 0U, 0U, 0U, 0U, 0U, 0U);
+#endif
+                PRINTK("%#10x %-32s\n", (UINT32)(UINTPTR)taskCB->taskEntry, taskCB->taskName);
+            }
+        }
+    }
+#endif /* LOSCFG_BOX */
+
 #if (LOSCFG_BASE_CORE_CPUP == 1)
     (VOID)LOS_MemFree((VOID *)OS_SYS_MEM_ADDR, cpuLessOneSec);
     (VOID)LOS_MemFree((VOID *)OS_SYS_MEM_ADDR, cpuTenSec);

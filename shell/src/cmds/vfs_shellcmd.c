@@ -34,6 +34,7 @@
 #include "los_task.h"
 #include "shell.h"
 #include "sys/stat.h"
+#include "sys/statfs.h"
 #include "stdlib.h"
 #include "unistd.h"
 #include "fcntl.h"
@@ -41,6 +42,7 @@
 #include "pthread.h"
 
 #include "shcmd.h"
+#include "los_printf.h"
 #include "securec.h"
 #include "show.h"
 
@@ -89,6 +91,16 @@ INT32 OsShellCmdDoChdir(const CHAR *path)
 
     ret = VfsNormalizePath(shellWorkingDirectory, path, &fullpath);
     ERROR_OUT_IF(ret < 0, SetErr(-ret, "cd error"), return -1);
+
+    /* The VFS root itself is not a mounted filesystem, so opendir("/") fails
+     * even though "/" is a perfectly valid working directory. Accept it. */
+    if (strcmp(fullpath, "/") == 0) {
+        LOS_TaskLock();
+        ret = strncpy_s(shellWorkingDirectory, PATH_MAX, "/", 1);
+        LOS_TaskUnlock();
+        free(fullpath);
+        return (ret == EOK) ? 0 : -1;
+    }
 
     fullpathBak = fullpath;
     dirent = opendir(fullpath);
@@ -187,6 +199,16 @@ VOID OsLs(const CHAR *pathname)
         do {
             pdirent = readdir(d);
             if (pdirent != NULL) {
+                /* "." and ".." are synthesized by the VFS. stat("..") from a
+                 * mount point resolves to the VFS root, which has no backing
+                 * file system, so it fails and used to be reported as
+                 * "BAD file: ..". They are directories by definition. */
+                if ((pdirent->d_name[0] == '.') &&
+                    ((pdirent->d_name[1] == '\0') ||
+                     ((pdirent->d_name[1] == '.') && (pdirent->d_name[2] == '\0')))) {
+                    PRINTK("%-20s %-25s\n", pdirent->d_name, "<DIR>");
+                    continue;
+                }
                 (VOID)memset_s(&statInfo, sizeof(struct stat), 0, sizeof(struct stat));
                 fullpath = OsLsGetFullpath(path, pdirent);
                 if (fullpath == NULL) {
@@ -201,7 +223,7 @@ VOID OsLs(const CHAR *pathname)
                     if (S_ISDIR(statInfo.st_mode)) {
                         PRINTK(" %-25s\n", "<DIR>");
                     } else {
-                        PRINTK(" %-25lu\n", statInfo.st_size);
+                        PRINTK(" %-25lu\n", (unsigned long)statInfo.st_size);
                     }
                 } else {
                     PRINTK("BAD file: %s\n", pdirent->d_name);
@@ -256,7 +278,9 @@ INT32 OsShellCmdCd(INT32 argc, const CHAR **argv)
 #define CAT_BUF_SIZE  512
 #define CAT_TASK_PRIORITY  10
 #define CAT_TASK_STACK_SIZE  0x3000
-pthread_mutex_t g_mutex_cat = PTHREAD_MUTEX_INITIALIZER;
+/* NOTE: no static pthread mutex for the shell commands - see the cp note
+ * below: a statically initialised pthread_mutex_t is not resolvable in a
+ * BOX build and faults inside OsMuxPendForPosix. */
 
 INT32 OsShellCmdCat(INT32 argc, const CHAR **argv)
 {
@@ -378,7 +402,11 @@ INT32 OsShellCmdTouch(INT32 argc, const CHAR **argv)
 }
 
 #define CP_BUF_SIZE 4096
-pthread_mutex_t g_mutexCp = PTHREAD_MUTEX_INITIALIZER;
+/* cp serialisation: the copy loop is not reentrant (shared buffer + two fds).
+ * Only kernel-context callers use this path (ShellTask and kernel commands),
+ * so the statically initialised pthread mutex is created lazily on first use
+ * by pthread_mutex_lock (handle starts as _MUX_INVALID_HANDLE). */
+static pthread_mutex_t g_mutexCp = PTHREAD_MUTEX_INITIALIZER;
 
 STATIC INT32 OsShellCmdDoCp(const CHAR *srcFilePath, const CHAR *dstFileName)
 {
@@ -486,10 +514,15 @@ STATIC INT32 OsShellCmdDoCp(const CHAR *srcFilePath, const CHAR *dstFileName)
             PRINTK("cp %s %s failed. %s.\n", srcFullPath, drcFullPath, strerror(errno));
             goto errout_with_fd;
         }
-        wrSize = write(dstFd, buf, rdSize);
-        if (wrSize != rdSize) {
-            PRINTK("cp %s %s failed. %s.\n", srcFullPath, drcFullPath, strerror(errno));
-            goto errout_with_fd;
+        /* A zero-length source (e.g. a fresh `touch` file) is a valid copy,
+         * not an error: skip the write, since a 0-byte write is rejected by
+         * the VFS/littlefs path with EINVAL. */
+        if (rdSize > 0) {
+            wrSize = write(dstFd, buf, rdSize);
+            if (wrSize != rdSize) {
+                PRINTK("cp %s %s failed. %s.\n", srcFullPath, drcFullPath, strerror(errno));
+                goto errout_with_fd;
+            }
         }
     } while (rdSize == CP_BUF_SIZE);
 
@@ -968,6 +1001,33 @@ INT32 OsShellCmdRmdir(INT32 argc, const CHAR **argv)
     }
     free(fullpath);
 
+    return 0;
+}
+
+INT32 OsShellCmdDf(INT32 argc, const CHAR **argv)
+{
+    struct statfs buf = {0};
+    const CHAR *path = (argc > 0) ? argv[0] : "/flash";
+    unsigned long bsize;
+    unsigned long totalKb;
+    unsigned long freeKb;
+    unsigned long usedKb;
+    unsigned long pct;
+
+    if (statfs(path, &buf) != 0) {
+        PRINTK("df: statfs(%s) failed, errno=%d\n", path, errno);
+        return -1;
+    }
+
+    bsize = (buf.f_bsize != 0U) ? (unsigned long)buf.f_bsize : 1U;
+    totalKb = (unsigned long)((buf.f_blocks * bsize) / 1024U);
+    freeKb = (unsigned long)((buf.f_bfree * bsize) / 1024U);
+    usedKb = (totalKb >= freeKb) ? (totalKb - freeKb) : 0U;
+    pct = (totalKb != 0U) ? ((usedKb * 100U) / totalKb) : 0U;
+
+    PRINTK("Filesystem     1K-blocks    Used Available Use%% Mounted on\n");
+    PRINTK("%-12s %10lu %7lu %9lu %3lu%% %s\n",
+                 "littlefs", totalKb, usedKb, freeKb, pct, path);
     return 0;
 }
 

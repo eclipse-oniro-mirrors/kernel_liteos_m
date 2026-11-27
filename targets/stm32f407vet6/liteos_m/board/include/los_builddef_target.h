@@ -9,14 +9,14 @@ extern "C" {
 #define LITE_OS_SEC_ALW_INLINE                  __attribute__((always_inline))
 #endif
 
-#ifndef LITE_OS_SEC_TEXT                    
+#ifndef LITE_OS_SEC_TEXT
 #define LITE_OS_SEC_TEXT                        __attribute__((section(".kernel.text")))
 #endif
 
 #ifndef LITE_OS_SEC_TEXT_MINOR
 #define LITE_OS_SEC_TEXT_MINOR                  __attribute__((section(".kernel.text")))
 #endif
- 
+
 #ifndef LITE_OS_SEC_TEXT_INIT
 #define LITE_OS_SEC_TEXT_INIT                   __attribute__((section(".kernel.text")))
 #endif
@@ -25,7 +25,7 @@ extern "C" {
 #define LITE_OS_SEC_KEEP_TEXT_ITCM              __attribute__((section(".itcm.kernel.text")))
 #endif
 
-#ifndef LITE_OS_SEC_DATA                    
+#ifndef LITE_OS_SEC_DATA
 #define LITE_OS_SEC_DATA                        __attribute__((section(".kernel.data")))
 #endif
 

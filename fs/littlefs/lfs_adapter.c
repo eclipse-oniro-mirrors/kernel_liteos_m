@@ -43,6 +43,12 @@
 static struct PartitionCfg g_partitionCfg;
 static struct DeviceDesc *g_lfsDevice = NULL;
 
+/* Current mounted volume, for statfs (single-volume boards; the VFS mount
+ * ops do not pass the MountPoint to statfs). */
+static lfs_t *g_lfsMountHdl = NULL;
+static uint32_t g_lfsBlockSize = 0;
+static uint32_t g_lfsBlockCount = 0;
+
 static uint32_t LfsGetStartAddr(int partition)
 {
     if (g_lfsDevice == NULL) {
@@ -250,6 +256,10 @@ int LfsMount(struct MountPoint *mp, unsigned long mountflags, const void *data)
         LOSCFG_FS_FREE_HOOK(mountHdl);
         errno = LittlefsErrno(ret);
         ret = (int)LOS_NOK;
+    } else {
+        g_lfsMountHdl = (lfs_t *)mp->mData;
+        g_lfsBlockSize = cfg->block_size;
+        g_lfsBlockCount = cfg->block_count;
     }
 
 errout:
@@ -274,6 +284,11 @@ int LfsUmount(struct MountPoint *mp)
     if (ret != 0) {
         errno = LittlefsErrno(ret);
         ret = (int)LOS_NOK;
+    }
+    if (g_lfsMountHdl == (lfs_t *)mp->mData) {
+        g_lfsMountHdl = NULL;
+        g_lfsBlockSize = 0;
+        g_lfsBlockCount = 0;
     }
 
     LOSCFG_FS_FREE_HOOK(mp->mData);
@@ -659,10 +674,16 @@ int LfsStat(struct MountPoint *mp, const char *path, struct stat *buf)
     ret = lfs_stat((lfs_t *)mp->mData, LfsStripMpPath(mp, path), &info);
     if (ret == 0) {
         buf->st_size = info.size;
+        /* littlefs has no permission model; report full access like the
+         * fatfs adapter does, otherwise access(R_OK/W_OK) always fails. */
         if (info.type == LFS_TYPE_REG) {
-            buf->st_mode = S_IFREG;
+            buf->st_mode = S_IFREG | S_IRUSR | S_IRGRP | S_IROTH |
+                           S_IWUSR | S_IWGRP | S_IWOTH |
+                           S_IXUSR | S_IXGRP | S_IXOTH;
         } else {
-            buf->st_mode = S_IFDIR;
+            buf->st_mode = S_IFDIR | S_IRUSR | S_IRGRP | S_IROTH |
+                           S_IWUSR | S_IWGRP | S_IWOTH |
+                           S_IXUSR | S_IXGRP | S_IXOTH;
         }
     } else {
         errno = LittlefsErrno(ret);
@@ -714,11 +735,37 @@ int LfsFormat(const char *partName, void *privData)
     return ret;
 }
 
+static int LfsStatfs(const char *path, struct statfs *buf)
+{
+    lfs_ssize_t used;
+
+    (void)path;
+    if ((g_lfsMountHdl == NULL) || (buf == NULL) || (g_lfsBlockSize == 0U)) {
+        errno = ENODEV;
+        return (int)LOS_NOK;
+    }
+
+    used = lfs_fs_size(g_lfsMountHdl);
+    if (used < 0) {
+        errno = EIO;
+        return (int)LOS_NOK;
+    }
+    if (used > (lfs_ssize_t)g_lfsBlockCount) {
+        used = (lfs_ssize_t)g_lfsBlockCount;
+    }
+
+    buf->f_bsize = g_lfsBlockSize;
+    buf->f_blocks = g_lfsBlockCount;
+    buf->f_bfree = g_lfsBlockCount - used;
+    buf->f_bavail = buf->f_bfree;
+    return (int)LOS_OK;
+}
+
 static struct MountOps g_lfsMnt = {
     .mount = LfsMount,
     .umount = LfsUmount,
     .umount2 = NULL,
-    .statfs = NULL,
+    .statfs = LfsStatfs,
 };
 
 static struct FileOps g_lfsFops = {

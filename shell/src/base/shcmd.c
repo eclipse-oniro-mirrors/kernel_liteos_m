@@ -55,6 +55,7 @@ ShellCB *g_shellCB = NULL;
 CmdItem g_shellcmdAll[] = {
     {CMD_TYPE_STD, "date", XARGS, (CmdCallBackFunc)OsShellCmdDate},
     {CMD_TYPE_EX, "task", 1, (CmdCallBackFunc)OsShellCmdDumpTask},
+    {CMD_TYPE_EX, "top", 1, (CmdCallBackFunc)OsShellCmdDumpTask},
 #ifdef LOSCFG_DEBUG_SWTMR
     {CMD_TYPE_EX, "swtmr", 1, (CmdCallBackFunc)OsShellCmdSwtmrInfoGet},
 #endif
@@ -90,6 +91,13 @@ CmdItem g_shellcmdAll[] = {
     {CMD_TYPE_EX, "rmdir", XARGS, (CmdCallBackFunc)OsShellCmdRmdir},
     {CMD_TYPE_EX, "mkdir", XARGS, (CmdCallBackFunc)OsShellCmdMkdir},
     {CMD_TYPE_EX, "cp", XARGS, (CmdCallBackFunc)OsShellCmdCp},
+    {CMD_TYPE_EX, "df", XARGS, (CmdCallBackFunc)OsShellCmdDf},
+#endif
+#ifdef LOSCFG_DEMO_SHELL_CMDS
+    {CMD_TYPE_EX, "fstest", 0, (CmdCallBackFunc)DemoShellCmdFstest},
+#if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
+    {CMD_TYPE_EX, "mkfs", 0, (CmdCallBackFunc)DemoShellCmdMkfs},
+#endif
 #endif
 #if (LOSCFG_DEBUG_TOOLS == 1)
     {CMD_TYPE_EX, "stack", 1, (CmdCallBackFunc)OsShellCmdStackDump},

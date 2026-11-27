@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
 """
-Linux-style asm-offsets generator for the BOX feature.
+Linux-style asm-offsets generator for the BOX feature (shared by all targets).
 
 Compiles los_offsets.c to assembly (arm-none-eabi-gcc -S) with the same
 include set the kernel build uses, then converts the emitted @@BOX_OFFSET@@
 lines into a C header of #defines for the ported asm to include.
 
-Wired into the build as a GN action (box/offsets/BUILD.gn): runs on every
-build and regenerates box/kernel/los_offsets.h whenever a struct-defining
-input changes. The write is compare-and-swap - identical content leaves the
-header (and its mtime) untouched, so an unchanged struct costs nothing.
-Because this build has no depfiles, the --touch list (the consumer sources)
-is mtime-bumped only on real changes: that bump is what drives their
-recompilation, and a header change on its own would leave the stale objects
-in place.
+Wired into the build as a GN action (targets/<t>/liteos_m/box/offsets/BUILD.gn):
+runs on every build and regenerates box/kernel/los_offsets.h whenever a
+struct-defining input changes. The write is compare-and-swap - identical
+content leaves the header (and its mtime) untouched, so an unchanged struct
+costs nothing. Because this build has no depfiles, the --touch list (the
+consumer sources) is mtime-bumped only on real changes: that bump is what
+drives their recompilation, and a header change on its own would leave the
+stale objects in place.
+
+This file lives in kernel/liteos_m/tools so every target shares one copy:
+the only target-specific piece is --target-dir (targets/<name>), used to
+build the board include paths.
 
 Usage (manual form, equivalent to the action):
   gen_offsets.py --kernel-dir <kernel/liteos_m> --out-dir <hb product out>
+                 --target-dir <targets/ht6553>
                  --source <los_offsets.c> --output <los_offsets.h>
                  [--stamp <ninja output>] [--touch <consumer source>]...
 """
@@ -44,9 +49,13 @@ KERNEL_REL_INCS = [
     "arch/arm/include",
     "arch/include",
     "compat/cmsis",
-    "targets/stm32f407vet6/liteos_m/board",
-    "targets/stm32f407vet6/liteos_m/board/include",
-    "targets/stm32f407vet6/liteos_m/board/driver",
+]
+
+# Board include dirs, relative to --target-dir.
+TARGET_REL_INCS = [
+    "liteos_m/board",
+    "liteos_m/board/include",
+    "liteos_m/board/driver",
 ]
 
 LITEOS_REL_INCS = [
@@ -62,6 +71,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kernel-dir", required=True, help="kernel/liteos_m root")
     ap.add_argument("--out-dir", required=True, help="hb product out dir (holds config.h)")
+    ap.add_argument("--target-dir", required=True,
+                    help="target root, e.g. targets/ht6553 (board include dirs base)")
     ap.add_argument("--source", required=True)
     ap.add_argument("--output", required=True)
     ap.add_argument("--stamp", default=None,
@@ -74,6 +85,8 @@ def main():
     incs = []
     for p in KERNEL_REL_INCS:
         incs += ["-I", os.path.join(a.kernel_dir, p)]
+    for p in TARGET_REL_INCS:
+        incs += ["-I", os.path.join(a.kernel_dir, a.target_dir, p)]
     for p in LITEOS_REL_INCS:
         incs += ["-I", os.path.join(liteos_root, p)]
 

@@ -12,6 +12,8 @@ Stack entries are (cond_value, currently_emitting):
   cond_value          - whether this block's condition (or its else) is true
   currently_emitting  - whether lines inside the current branch are emitted
 
+Shared by every target (the template supplies all target-specific layout).
+
 Usage: gen_liteos_ld.py <input.ld.in> <output.ld> [--cov]
   --cov  define LOSCFG_TEST_KERNEL_COVERAGE (pick the #ifdef arm)
 """

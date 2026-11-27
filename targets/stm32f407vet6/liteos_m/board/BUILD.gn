@@ -28,11 +28,10 @@ kernel_module(module_name) {
 
   if (defined(LOSCFG_BOX)) {
     # BOX kernel world: target-side box sources. The syscall machinery
-    # (table / veneers / svc entry) lives in the arch module
-    # (arch/arm/cortex_m/box), so only the truly target-owned
-    # pieces stay here: the offsets asserts and the box address config.
+    # (table / veneers / svc entry) and the asm-offsets source live in the
+    # arch module (arch/arm/cortex_m/box), so only the truly target-owned
+    # piece stays here: the box address config.
     sources += [
-      "../box/offsets/los_offsets.c",
       "../box/boxes_cfg/boxes_conf.c",
     ]
     configs += [ "$LITEOSTOPDIR/arch/arm/cortex_m:box_syscalls" ]
@@ -64,8 +63,9 @@ kernel_module(module_name) {
 # historical liteos.ld only by comments (verified: same link product, demo
 # anchor unchanged).
 action("gen_liteos_ld") {
-  script = "gen_liteos_ld.py"
-  inputs = [ "liteos.ld.in" ]
+  # Shared template expander; the .ld.in carries all target-specific layout.
+  script = "//kernel/liteos_m/tools/gen_liteos_ld.py"
+  inputs = [ "liteos.ld.in", "//kernel/liteos_m/tools/gen_liteos_ld.py" ]
   outputs = [ "$target_out_dir/liteos.ld" ]
   args = [
     rebase_path("liteos.ld.in"),

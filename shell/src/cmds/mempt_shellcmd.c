@@ -33,12 +33,56 @@
 #include "shcmd.h"
 #include "shell.h"
 #include "los_memory.h"
+#ifdef LOSCFG_BOX
+#include "los_box_pri.h"
+#include "los_memory_pri.h"
+#endif
 
 #define MEM_SIZE_1K 0x400
 #define MEM_SIZE_1M 0x100000
 
 #define MEM_SIZE_TO_KB(size) (((size) + (MEM_SIZE_1K >> 1)) / MEM_SIZE_1K)
 #define MEM_SIZE_TO_MB(size) (((size) + (MEM_SIZE_1M >> 1)) / MEM_SIZE_1M)
+
+#ifdef LOSCFG_BOX
+/* Box heaps are separate multipools inside each box RAM slot, so the system
+ * pool numbers below do not cover them. A box pool is initialised by its
+ * entry task (LOS_MemInit runs in user mode), which is visible by the header
+ * pointing back at itself; slots that are not up yet are skipped. */
+LITE_OS_SEC_TEXT_MINOR STATIC VOID OsShellCmdFreeBoxPools(BOOL toKb, BOOL toMb)
+{
+    UINT32 boxId;
+
+    if (g_boxCBArr == NULL) {
+        return;
+    }
+    for (boxId = 0; boxId < (UINT32)LOSCFG_BASE_BOX_MAX_LIMIT; boxId++) {
+        LosBoxCB *boxCB = &g_boxCBArr[boxId];
+        VOID *pool = boxCB->layout[0].boxMemPoolAddr;
+        LosMemPoolInfo *poolInfo = (LosMemPoolInfo *)pool;
+        UINT32 total;
+        UINT32 used;
+        UINT32 freeSize;
+
+        if ((pool == NULL) || (poolInfo->pool != pool) || (poolInfo->poolSize == 0U)) {
+            continue;
+        }
+        total = LOS_MemPoolSizeGet(pool);
+        used = LOS_MemTotalUsedGet(pool);
+        freeSize = total - used;
+        if (toKb) {
+            total = MEM_SIZE_TO_KB(total);
+            used = MEM_SIZE_TO_KB(used);
+            freeSize = MEM_SIZE_TO_KB(freeSize);
+        } else if (toMb) {
+            total = MEM_SIZE_TO_MB(total);
+            used = MEM_SIZE_TO_MB(used);
+            freeSize = MEM_SIZE_TO_MB(freeSize);
+        }
+        PRINTK("Box%c:   %-9u    %-10u    %-10u\n", (CHAR)('A' + boxId), total, used, freeSize);
+    }
+}
+#endif /* LOSCFG_BOX */
 
 LITE_OS_SEC_TEXT_MINOR STATIC UINT32 OsShellCmdFreeInfo(INT32 argc, const CHAR *argv[])
 {
@@ -55,11 +99,20 @@ LITE_OS_SEC_TEXT_MINOR STATIC UINT32 OsShellCmdFreeInfo(INT32 argc, const CHAR *
     if ((argc == 1) && (strcmp(argv[0], "-k") == 0)) {
         PRINTK("Mem:    %-9u    %-10u    %-10u\n", MEM_SIZE_TO_KB(totalMem), MEM_SIZE_TO_KB(memUsed),
                MEM_SIZE_TO_KB(freeMem));
+#ifdef LOSCFG_BOX
+        OsShellCmdFreeBoxPools(TRUE, FALSE);
+#endif
     } else if ((argc == 1) && (strcmp(argv[0], "-m") == 0)) {
         PRINTK("Mem:    %-9u    %-10u    %-10u\n", MEM_SIZE_TO_MB(totalMem), MEM_SIZE_TO_MB(memUsed),
                MEM_SIZE_TO_MB(freeMem));
+#ifdef LOSCFG_BOX
+        OsShellCmdFreeBoxPools(FALSE, TRUE);
+#endif
     } else if (argc == 0) {
         PRINTK("Mem:    %-9u    %-10u    %-10u\n", totalMem, memUsed, freeMem);
+#ifdef LOSCFG_BOX
+        OsShellCmdFreeBoxPools(FALSE, FALSE);
+#endif
     } else {
         PRINTK("\nUsage: free or free [-k/-m]\n");
         return OS_ERROR;

@@ -32,6 +32,9 @@
 #include "stdlib.h"
 #include "los_task.h"
 #include "los_task_pri.h"
+#ifdef LOSCFG_BOX
+#include "los_box_pri.h"
+#endif
 #include "los_backtrace.h"
 #include "shcmd.h"
 #include "shell.h"

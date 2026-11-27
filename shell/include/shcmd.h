@@ -103,6 +103,12 @@ extern UINT32 lwip_ifconfig(INT32 argc, const CHAR **argv);
 extern UINT32 OsShellPing(INT32 argc, const CHAR **argv);
 extern INT32 OsShellCmdTouch(INT32 argc, const CHAR **argv);
 extern INT32 OsShellCmdLs(INT32 argc, const CHAR **argv);
+extern INT32 OsShellCmdDf(INT32 argc, const CHAR **argv);
+#ifdef LOSCFG_DEMO_SHELL_CMDS
+/* Target demo self-test commands (implemented by the board demo). */
+extern INT32 DemoShellCmdFstest(INT32 argc, const CHAR **argv);
+extern INT32 DemoShellCmdMkfs(INT32 argc, const CHAR **argv);
+#endif
 extern INT32 OsShellCmdPwd(INT32 argc, const CHAR **argv);
 extern INT32 OsShellCmdCd(INT32 argc, const CHAR **argv);
 extern INT32 OsShellCmdCat(INT32 argc, const CHAR **argv);

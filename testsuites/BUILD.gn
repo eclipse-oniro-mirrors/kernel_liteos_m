@@ -52,7 +52,7 @@ config("kernel_test_coverage") {
       #   CM4 的覆盖率（测试专用）构建，发布构建不受影响。
       cflags += [ "-fno-stack-protector" ]
     }
-    if (defined(LOSCFG_PLATFORM_STM32F407VET6)) {
+    if (defined(LOSCFG_PLATFORM_STM32F407VET6) || defined(LOSCFG_PLATFORM_HT6553)) {
       # This board's KERNEL_FLASH/RAM are fixed 128K/64K slots and cannot
       # hold gcov instrumentation for every whitelisted TU: the unfiltered
       # set overflows both (measured +87K flash / +67K RAM with the target

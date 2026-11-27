@@ -68,7 +68,11 @@ static UINT32 TestCase(VOID)
     {
         static CHAR qmem[256];
         UINT32 q3 = 0;
+#ifdef LOSCFG_OBSOLETE_API
+        if (LOS_QueueCreateStatic("FzQS", 2, &q3, (UINT8 *)qmem, 0, 8) == LOS_OK) {
+#else
         if (LOS_QueueCreateStatic("FzQS", 2, &q3, 0, 8, qmem, sizeof(qmem)) == LOS_OK) {
+#endif
             CHAR b3[8] = {0}; UINT32 sz3 = sizeof(b3);
             (VOID)LOS_QueueWrite(q3, b3, 8, 0);
             (VOID)LOS_QueueRead(q3, b3, sz3, 0);

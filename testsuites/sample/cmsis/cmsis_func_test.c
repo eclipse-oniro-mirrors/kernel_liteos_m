@@ -33,9 +33,16 @@
 #include "cmsis_os.h"
 #include "kal.h"
 
-#define STATCI_BUFF_SIZE   32
-#define READ_BUFFER_SIZIE  7
-#define QUEUE_WAIT_TIMEOUT 3
+#define STATIC_BUFF_SIZE    32
+#define READ_BUFFER_SIZE    7
+#define QUEUE_WAIT_TIMEOUT  3
+#define QUEUE_MSG_HEAD_SIZE sizeof(UINT32)
+
+#ifdef LOSCFG_OBSOLETE_API
+#define MQ_SIZE_EXTRABUFFER 0
+#else
+#define MQ_SIZE_EXTRABUFFER QUEUE_MSG_HEAD_SIZE
+#endif
 
 static VOID CmsisStackFunc01(void)
 {
@@ -113,10 +120,10 @@ static UINT32 TestCmsis007(VOID)
     ICUNIT_ASSERT_EQUAL(name, NULL, name);
 
 #ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
-    CHAR staticBuff[STATCI_BUFF_SIZE + sizeof(UINT32)] = {0};
+    CHAR staticBuff[STATIC_BUFF_SIZE + QUEUE_MSG_HEAD_SIZE] = {0};
     attr.mq_mem = staticBuff;
-    attr.mq_size = STATCI_BUFF_SIZE + sizeof(UINT32);
-    msgQueueId = osMessageQueueNew(1, STATCI_BUFF_SIZE, &attr);
+    attr.mq_size = STATIC_BUFF_SIZE + MQ_SIZE_EXTRABUFFER;
+    msgQueueId = osMessageQueueNew(1, STATIC_BUFF_SIZE, &attr);
     ICUNIT_ASSERT_NOT_EQUAL(msgQueueId, NULL, msgQueueId);
 
     name = (CHAR *)osMessageQueueGetName(msgQueueId);
@@ -148,11 +155,11 @@ static osThreadId_t threadId2;
 
 static CHAR g_strbuff1[] = "hello";
 static CHAR g_strbuff2[] = "world";
-static CHAR g_staticBuff[STATCI_BUFF_SIZE + sizeof(UINT32)] = {0};
+static CHAR g_staticBuff[STATIC_BUFF_SIZE + QUEUE_MSG_HEAD_SIZE] = {0};
 
 static VOID CmsisQueueTestThread1(VOID)
 {
-    CHAR data[READ_BUFFER_SIZIE] = {0};
+    CHAR data[READ_BUFFER_SIZE] = {0};
     INT32 ret;
     osStatus_t status;
 
@@ -168,7 +175,7 @@ static VOID CmsisQueueTestThread1(VOID)
 
 static VOID CmsisQueueTestThread2(VOID)
 {
-    CHAR data[READ_BUFFER_SIZIE] = {0};
+    CHAR data[READ_BUFFER_SIZE] = {0};
     INT32 ret;
     osStatus_t status;
 
@@ -191,7 +198,7 @@ static INT32 ThreadReadWriteTest(VOID)
     ICUNIT_ASSERT_NOT_EQUAL(g_msgQueueId1, NULL, g_msgQueueId1);
 
     attr.mq_mem = g_staticBuff;
-    attr.mq_size = strlen(g_strbuff2) + 1 + sizeof(UINT32);
+    attr.mq_size = strlen(g_strbuff2) + 1 + MQ_SIZE_EXTRABUFFER;
     g_msgQueueId2 = osMessageQueueNew(1, strlen(g_strbuff2) + 1, &attr);
     ICUNIT_ASSERT_NOT_EQUAL(g_msgQueueId2, NULL, g_msgQueueId2);
 
@@ -242,7 +249,7 @@ static UINT32 TestCmsis005(VOID)
 {
     osMessageQueueId_t msgQueueId;
     CHAR strbuff[] = "hello world";
-    CHAR data[STATCI_BUFF_SIZE] = {0};
+    CHAR data[STATIC_BUFF_SIZE] = {0};
     INT32 ret;
 
     ret = osMessageQueuePut(NULL, &strbuff, 0U, 0U);
@@ -273,10 +280,10 @@ static UINT32 TestCmsis005(VOID)
 #ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
     /* static test */
     osMessageQueueAttr_t attr = {0};
-    CHAR staticBuff[STATCI_BUFF_SIZE + sizeof(UINT32)] = {0};
+    CHAR staticBuff[STATIC_BUFF_SIZE + QUEUE_MSG_HEAD_SIZE] = {0};
     attr.mq_mem = staticBuff;
-    attr.mq_size = STATCI_BUFF_SIZE + sizeof(UINT32);
-    msgQueueId = osMessageQueueNew(1, STATCI_BUFF_SIZE, &attr);
+    attr.mq_size = STATIC_BUFF_SIZE + MQ_SIZE_EXTRABUFFER;
+    msgQueueId = osMessageQueueNew(1, STATIC_BUFF_SIZE, &attr);
     ICUNIT_ASSERT_NOT_EQUAL(msgQueueId, NULL, msgQueueId);
 
     ret = osMessageQueuePut(msgQueueId, NULL, 0U, 0U);
@@ -314,7 +321,7 @@ static UINT32 TestCmsis004(VOID)
 {
     osMessageQueueId_t msgQueueId;
     CHAR strbuff[] = "hello world";
-    CHAR data[STATCI_BUFF_SIZE] = {0};
+    CHAR data[STATIC_BUFF_SIZE] = {0};
     INT32 ret;
 
     /* dynamic test */
@@ -336,9 +343,9 @@ static UINT32 TestCmsis004(VOID)
 #ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
     /* static test */
     osMessageQueueAttr_t attr = {0};
-    CHAR staticBuff[STATCI_BUFF_SIZE + sizeof(UINT32)] = {0};
+    CHAR staticBuff[STATIC_BUFF_SIZE + QUEUE_MSG_HEAD_SIZE] = {0};
     attr.mq_mem = staticBuff;
-    attr.mq_size = strlen(strbuff) + 1 + sizeof(UINT32);
+    attr.mq_size = strlen(strbuff) + 1 + MQ_SIZE_EXTRABUFFER;
     msgQueueId = osMessageQueueNew(1, strlen(strbuff) + 1, &attr);
     ICUNIT_ASSERT_NOT_EQUAL(msgQueueId, NULL, msgQueueId);
 
@@ -382,9 +389,9 @@ static UINT32 TestCmsis003(VOID)
 #ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
     /* static test */
     osMessageQueueAttr_t attr = {0};
-    CHAR staticBuff[STATCI_BUFF_SIZE + sizeof(UINT32)] = {0};
+    CHAR staticBuff[STATIC_BUFF_SIZE + QUEUE_MSG_HEAD_SIZE] = {0};
     attr.mq_mem = staticBuff;
-    attr.mq_size = STATCI_BUFF_SIZE + sizeof(UINT32);
+    attr.mq_size = STATIC_BUFF_SIZE + MQ_SIZE_EXTRABUFFER;
     msgQueueId = osMessageQueueNew(0, strlen(strbuff), &attr);
     ICUNIT_ASSERT_EQUAL(msgQueueId, NULL, msgQueueId);
 
@@ -397,7 +404,7 @@ static UINT32 TestCmsis003(VOID)
     ICUNIT_ASSERT_EQUAL(msgQueueId, NULL, msgQueueId);
 
     attr.mq_mem = NULL;
-    attr.mq_size = STATCI_BUFF_SIZE + sizeof(UINT32);
+    attr.mq_size = STATIC_BUFF_SIZE + MQ_SIZE_EXTRABUFFER;
     msgQueueId = osMessageQueueNew(1, strlen(strbuff), &attr);
     ICUNIT_ASSERT_EQUAL(msgQueueId, NULL, msgQueueId);
 #endif
@@ -430,10 +437,10 @@ static UINT32 TestCmsis002(VOID)
 #ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
     /* static test */
     osMessageQueueAttr_t attr = {0};
-    CHAR staticBuff[STATCI_BUFF_SIZE + sizeof(UINT32)] = {0};
+    CHAR staticBuff[STATIC_BUFF_SIZE + QUEUE_MSG_HEAD_SIZE] = {0};
     attr.mq_mem = staticBuff;
-    attr.mq_size = STATCI_BUFF_SIZE + sizeof(UINT32);
-    msgQueueId = osMessageQueueNew(1, STATCI_BUFF_SIZE, &attr);
+    attr.mq_size = STATIC_BUFF_SIZE + MQ_SIZE_EXTRABUFFER;
+    msgQueueId = osMessageQueueNew(1, STATIC_BUFF_SIZE, &attr);
     ICUNIT_ASSERT_NOT_EQUAL(msgQueueId, NULL, msgQueueId);
 
     ret = osMessageQueueDelete(msgQueueId);

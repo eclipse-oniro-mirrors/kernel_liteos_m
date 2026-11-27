@@ -156,6 +156,29 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsQueueCreateInternal(UINT16 len, UINT32 *qu
 }
 
 #ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
+#ifdef LOSCFG_OBSOLETE_API
+LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreateStaticLegacy(const CHAR *queueName,
+                                                         UINT16 len,
+                                                         UINT32 *queueId,
+                                                         UINT8 *staticMem,
+                                                         UINT32 flags,
+                                                         UINT16 maxMsgSize)
+{
+    UINT32 ret;
+    (VOID)flags;
+
+    ret = OsQueueCreateParameterCheck(len, queueId, maxMsgSize);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+
+    if (staticMem == NULL) {
+        return LOS_ERRNO_QUEUE_CREAT_PTR_NULL;
+    }
+
+    return OsQueueCreateInternal(len, queueId, maxMsgSize, staticMem, OS_QUEUE_ALLOC_STATIC, queueName);
+}
+#else
 LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreateStatic(const CHAR *queueName,
                                                    UINT16 len,
                                                    UINT32 *queueId,
@@ -185,6 +208,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreateStatic(const CHAR *queueName,
 
     return OsQueueCreateInternal(len, queueId, maxMsgSize, queueMem, OS_QUEUE_ALLOC_STATIC, queueName);
 }
+#endif
 #endif
 
 #ifdef LOSCFG_QUEUE_DYNAMIC_ALLOCATION

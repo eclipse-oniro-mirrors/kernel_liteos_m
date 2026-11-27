@@ -451,6 +451,16 @@ extern UINT32 LOS_QueueCreate(const CHAR *queueName,
  * @see LOS_QueueDelete
  */
 #ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
+#ifdef LOSCFG_OBSOLETE_API
+extern UINT32 LOS_QueueCreateStaticLegacy(const CHAR *queueName,
+                                          UINT16 len,
+                                          UINT32 *queueID,
+                                          UINT8 *staticMem,
+                                          UINT32 flags,
+                                          UINT16 maxMsgSize);
+#define LOS_QueueCreateStatic(queueName, len, queueID, staticMem, flags, maxMsgSize) \
+    LOS_QueueCreateStaticLegacy((queueName), (len), (queueID), (staticMem), (flags), (maxMsgSize))
+#else
 extern UINT32 LOS_QueueCreateStatic(const CHAR *queueName,
                                     UINT16 len,
                                     UINT32 *queueID,
@@ -458,6 +468,7 @@ extern UINT32 LOS_QueueCreateStatic(const CHAR *queueName,
                                     UINT16 maxMsgSize,
                                     VOID *queueMem,
                                     UINT16 memSize);
+#endif
 #endif
 
 /**

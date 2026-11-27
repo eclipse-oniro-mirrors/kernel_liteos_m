@@ -31,7 +31,7 @@
 
 #include "It_los_queue.h"
 
-#ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
+#if defined(LOSCFG_QUEUE_STATIC_ALLOCATION) && !defined(LOSCFG_OBSOLETE_API)
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

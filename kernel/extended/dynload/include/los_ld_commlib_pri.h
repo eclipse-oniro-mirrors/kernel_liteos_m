@@ -32,6 +32,7 @@
 #define _LOS_LD_COMMLIB_PRI_H
 
 #include "los_ld_type_pri.h"
+#include "los_ld_macro_pri.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -56,6 +57,7 @@ extern INT32 LD_DlLoadEnqueue(const DynModuleInfo *moduleHandle);
 extern DlInfo *LD_DlAllocDlInfo(const DynModuleInfo *moduleHandle);
 extern VOID LD_DlFreeDlInfo(DlInfo *dlInfo);
 extern UINT32 LD_MemConfigCheckBasic(const LD_MEM_CFG_S *cfg);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

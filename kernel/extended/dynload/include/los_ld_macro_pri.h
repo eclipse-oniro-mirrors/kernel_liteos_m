@@ -36,6 +36,9 @@
 
 #include "stdarg.h"
 #include "los_config.h"
+#ifdef LOSCFG_BOX
+#include "los_box_pri.h"
+#endif
 
 #if defined(LOSCFG_ARCH_CORTEX_A7) || defined(LOSCFG_ARCH_CORTEX_A53_AARCH32)
 #include "arch/mmu.h"
@@ -45,7 +48,18 @@
 extern "C" {
 #endif /* __cplusplus */
 
-#define GET_MODULE_BY_ID(moduleId) ((DynModuleInfo *)&g_sysModuleInfo[(moduleId)])
+#ifdef LOSCFG_BOX
+#define GET_MEM_POOL_ID   (((g_curBoxId) == (UINT32)OS_KERNEL_BOX) ? (LD_SYS_MEM_POOL) : (UINT32)(g_curBoxId))
+#else
+#define GET_MEM_POOL_ID   (LD_SYS_MEM_POOL)
+#endif
+
+#define GET_MODULE_BY_ID(memPoolId, moduleId) ((DynModuleInfo *)&g_sysModuleInfo[(memPoolId)][(moduleId)])
+
+#ifdef LOSCFG_BOX
+#define GET_DL_INFO(memPoolId)   (((memPoolId) == (LD_SYS_MEM_POOL)) ? &g_kernelDlInfo : \
+                                  (&g_boxCBArr[(memPoolId)].dlInfo))
+#endif
 
 /* Macro to check if the alignment is a power of 2 */
 #define LD_CHECK_2_ALIGN(x) (((x) & ((x) - 1)) == 0)

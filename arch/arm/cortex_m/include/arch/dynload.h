@@ -39,6 +39,9 @@
 
 #include "unistd.h"
 #include "los_typedef.h"
+#ifdef LOSCFG_BOX
+#include "los_memprot.h"      /* dynload protection regions (isolation design) */
+#endif
 
 #ifdef __cplusplus
 extern "C" {

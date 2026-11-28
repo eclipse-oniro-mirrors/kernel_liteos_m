@@ -33,6 +33,9 @@
 
 #include "unistd.h"
 #include "los_typedef.h"
+#ifdef LOSCFG_BOX
+#include "los_memprot.h"      /* dynload protection regions (isolation design) */
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -227,9 +230,6 @@ extern UINT32 ArchSegRelocImp(const LD_ELF_RELA *rela, const LDRelocParam *reloc
 extern UINT32 ArchObjRelocImp(const LD_ELF_RELA *relocCmd, const LDRelocParam *relocParam);
 extern UINT32 ArchSegRelocTblCheck(const RelocationInfo *relocInfo);
 extern UINT32 ArchDynloadPrepare(VOID);
-extern UINT32 ArchDynloadFinish(UINTPTR codeAddrStart, UINTPTR codeAddrEnd,
-                                UINTPTR dataAddrStart, UINTPTR dataAddrEnd);
-
 extern VOID ArchDCacheFlushByAddr(UINTPTR startAddr, UINTPTR endAddr);
 extern VOID ArchICacheFlush(VOID);
 

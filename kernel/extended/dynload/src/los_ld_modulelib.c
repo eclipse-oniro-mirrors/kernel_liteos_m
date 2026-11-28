@@ -48,25 +48,26 @@
 LITE_OS_SEC_TEXT_MINOR DynModuleInfo *LD_ModuleHandleAlloc(const CHAR *elfFileName)
 {
     size_t nameLen;
+    UINT32 poolId = GET_MEM_POOL_ID;
     DynModuleInfo *moduleInfoNode = NULL;
 
     if (elfFileName == NULL) {
         return NULL;
     }
 
-    /* No more available handler */
-    if (LOS_ListEmpty(&g_freeHandleList)) {
+    /* No more available handler in this owner's pool */
+    if (LOS_ListEmpty(&g_freeHandleList[poolId])) {
         PRINT_ERR("%s, g_freeHandleList is NULL\n", __FUNCTION__);
         return NULL;
     }
 
-    moduleInfoNode = LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_freeHandleList), DynModuleInfo, manageList);
+    moduleInfoNode = LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_freeHandleList[poolId]), DynModuleInfo, manageList);
     LOS_ListDelete(&moduleInfoNode->manageList);
 
     nameLen = strlen(elfFileName);
-    moduleInfoNode->moduleFileName = (CHAR *)LOS_MemAlloc(g_dynloadHeap, (UINT32)(nameLen + 1));
+    moduleInfoNode->moduleFileName = (CHAR *)LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID], (UINT32)(nameLen + 1));
     if (moduleInfoNode->moduleFileName == NULL) {
-        LOS_ListAdd(&g_freeHandleList, &moduleInfoNode->manageList);
+        LOS_ListAdd(&g_freeHandleList[poolId], &moduleInfoNode->manageList);
         return NULL;
     }
     (VOID)strcpy(moduleInfoNode->moduleFileName, elfFileName);
@@ -90,7 +91,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_ModuleMemRelease(DynModuleInfo *moduleHandle)
     }
 
     if (moduleHandle->moduleFileName != NULL) {
-        (VOID)LOS_MemFree(g_dynloadHeap, moduleHandle->moduleFileName);
+        (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], moduleHandle->moduleFileName);
     }
     moduleHandle->moduleFileName = NULL;
     return LOS_OK;
@@ -105,8 +106,8 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_ModuleDeinit(DynModuleInfo *moduleHandle)
 
     LD_InitHandler(moduleHandle);
 
-    /* Unleash this handler */
-    LOS_ListAdd(&g_freeHandleList, &moduleHandle->manageList);
+    /* Unleash this handler (back to its owner's pool) */
+    LOS_ListAdd(&g_freeHandleList[GET_MEM_POOL_ID], &moduleHandle->manageList);
 
     return LOS_OK;
 }
@@ -165,7 +166,7 @@ VOID LD_FlagsClear(VOID)
     DynModuleInfo *moduleHandle = NULL;
 
     for (idx = 0; idx < N_MAX_MODULES; ++idx) {
-        moduleHandle = GET_MODULE_BY_ID(idx);
+        moduleHandle = GET_MODULE_BY_ID(GET_MEM_POOL_ID, idx);
         /* clear all the temporary flags. */
         CLEAR_TMPFLAGS(moduleHandle);
     }
@@ -177,7 +178,7 @@ VOID LD_SearchFlagsClear(VOID)
     DynModuleInfo *moduleHandle = NULL;
 
     for (idx = 0; idx < N_MAX_MODULES; ++idx) {
-        moduleHandle = GET_MODULE_BY_ID(idx);
+        moduleHandle = GET_MODULE_BY_ID(GET_MEM_POOL_ID, idx);
         /* only clear the searching flag. */
         CLEAR_SEARCHING(moduleHandle);
     }
@@ -472,8 +473,13 @@ LITE_OS_SEC_TEXT_MINOR INT32 LOS_ModuleUnload(VOID *handle)
 #ifdef LOSCFG_DYNLOAD_CPP_LIBRARY
     LD_ExcuteDestructor((DynModuleInfo *)handle);
 #endif
+#ifdef LOSCFG_BOX
+    LD_BoxMemProtReset(moduleHandle);
+#else
     (VOID)ArchDynloadPrepare();
+#endif
     ret = LD_ModuleUnload(handle);
+
 OUT:
     LD_LoadUnlock();
     return ret;

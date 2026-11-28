@@ -241,7 +241,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_ObjScnsStore(const DlInfo *dlInfo)
     VOID *loadMem = NULL;
 
     if (dlInfo->memCfg == NULL) {
-        loadMem = LOS_MemAllocAlign(g_dynloadHeap, (UINT32)moduleHandle->segmentsSize, DYNLOAD_ALIGN_SIZE);
+        loadMem = LOS_MemAllocAlign(g_dynloadHeap[GET_MEM_POOL_ID], (UINT32)moduleHandle->segmentsSize, DYNLOAD_ALIGN_SIZE);
         if (loadMem == NULL) {
             return LOS_NOK;
         }
@@ -455,7 +455,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_ObjScnHdrRead(UINTPTR moduleAddr, DlInfo *dlInf
 
     /* scnHdrTblCopy will be set on dlInfo and expected to be free after reloc is done. */
     scnHdrTbl = (LD_ELF_SHDR *)LD_SeekAddr(moduleAddr, ehdr->elfShoff);
-    scnHdrTblCopy = LOS_MemAlloc(g_dynloadHeap, ehdr->elfShNum * sizeof(LD_ELF_SHDR));
+    scnHdrTblCopy = LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID], ehdr->elfShNum * sizeof(LD_ELF_SHDR));
     if (scnHdrTblCopy == NULL) {
         return LOS_NOK;
     }
@@ -504,7 +504,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_ObjScnHdrRead(UINTPTR moduleAddr, DlInfo *dlInf
     return LOS_OK;
 
 FAIL:
-    (VOID)LOS_MemFree(g_dynloadHeap, scnHdrTblCopy);
+    (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], scnHdrTblCopy);
     dlInfo->scnHdrTbl = NULL;
     return LOS_NOK;
 }
@@ -522,7 +522,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_CommonManage(DynModuleInfo *moduleHandle,
      * Allocate memory for new symbol. This must be done even if flag
      * LOAD_NO_SYMBOLS is applied (SPR #9259).
      */
-    *symAddr = (VOID *)LOS_MemAlloc(g_dynloadHeap, (UINT32)comAreaSize);
+    *symAddr = (VOID *)LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID], (UINT32)comAreaSize);
     if (*symAddr == NULL) {
         return LOS_NOK;
     }
@@ -542,7 +542,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_CommonManage(DynModuleInfo *moduleHandle,
     return LOS_OK;
 
 LOS_ERREND:
-    (VOID)LOS_MemFree(g_dynloadHeap, (VOID *)*symAddr);
+    (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], (VOID *)*symAddr);
     *symAddr = NULL;
 
     return LOS_NOK;
@@ -874,18 +874,18 @@ LITE_OS_SEC_TEXT_MINOR UINTPTR LD_ObjReadFile2Mem(const CHAR *elfFileName)
 
     destInfo.bufSize = (UINT32)statBuff.st_size;
     destInfo.needSize = (UINT32)statBuff.st_size;
-    destInfo.buf = LOS_MemAlloc(g_dynloadHeap, destInfo.bufSize);
+    destInfo.buf = LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID], destInfo.bufSize);
     if (destInfo.buf == NULL) {
         goto LOS_ERREND;
     }
 
     if (LD_DlDoRead(&srcInfo, &destInfo) != LOS_OK) {
-        (VOID)LOS_MemFree(g_dynloadHeap, (VOID *)destInfo.buf);
+        (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], (VOID *)destInfo.buf);
         goto LOS_ERREND;
     }
 
     if (close(srcInfo.fd) < 0) {
-        (VOID)LOS_MemFree(g_dynloadHeap, (VOID *)destInfo.buf);
+        (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], (VOID *)destInfo.buf);
         return 0;
     }
     return (UINTPTR)destInfo.buf;

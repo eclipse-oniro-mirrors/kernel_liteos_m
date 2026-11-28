@@ -122,12 +122,12 @@ LITE_OS_SEC_TEXT_MINOR BOOL LD_IsHandleLegal(const DynModuleInfo *handle)
     UINTPTR offset;
     DynModuleInfo *moduleHandle = (DynModuleInfo *)handle;
 
-    if ((moduleHandle < g_sysModuleInfo) ||
-        (moduleHandle >= (g_sysModuleInfo + N_MAX_MODULES))) {
+    if ((moduleHandle < &g_sysModuleInfo[0][0]) ||
+        (moduleHandle >= &g_sysModuleInfo[LD_MEM_POOL_NUM - 1][N_MAX_MODULES])) {
         return FALSE;
     }
 
-    offset = (UINTPTR)moduleHandle - (UINTPTR)g_sysModuleInfo;
+    offset = (UINTPTR)moduleHandle - (UINTPTR)&g_sysModuleInfo[0][0];
     if ((offset % sizeof(DynModuleInfo)) != 0) {
         /* Test if is the legal offset */
         return FALSE;
@@ -139,10 +139,12 @@ LITE_OS_SEC_TEXT_MINOR BOOL LD_IsHandleLegal(const DynModuleInfo *handle)
 LITE_OS_SEC_TEXT_MINOR BOOL LD_IsModuleTaken(const CHAR *elfFileName, DynModuleInfo **moduleHandle)
 {
     UINT32 idx;
+    UINT32 poolId = GET_MEM_POOL_ID;
     DynModuleInfo *moduleHandleTmp = NULL;
 
+    /* with box isolation an owner only sees modules of its own pool */
     for (idx = 0; idx < N_MAX_MODULES; ++idx) {
-        moduleHandleTmp = GET_MODULE_BY_ID(idx);
+        moduleHandleTmp = GET_MODULE_BY_ID(poolId, idx);
         if (!IS_TAKEN(moduleHandleTmp)) {
             continue;
         }
@@ -331,19 +333,20 @@ BOOL LOS_DynMemPoolSet(VOID *memPool)
         LD_LoadUnlock();
         return FALSE;
     }
-    g_dynloadHeap = memPool;
+    /* set the heap of the CURRENT owner's slot (kernel context -> kernel pool) */
+    g_dynloadHeap[GET_MEM_POOL_ID] = memPool;
     LD_LoadUnlock();
     return TRUE;
 }
 
 LITE_OS_SEC_TEXT_MINOR BOOL LD_DlLoadQueueEmpty(VOID)
 {
-    return LOS_ListEmpty(&g_dlLoadQueue);
+    return LOS_ListEmpty(&g_dlLoadQueue[GET_MEM_POOL_ID]);
 }
 
 LITE_OS_SEC_TEXT_MINOR DlInfo *LD_DlAllocDlInfo(const DynModuleInfo *moduleHandle)
 {
-    DlInfo *dlInfo = (DlInfo *)LOS_MemAlloc(g_dynloadHeap, sizeof(DlInfo));
+    DlInfo *dlInfo = (DlInfo *)LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID], sizeof(DlInfo));
     if (dlInfo == NULL) {
         return NULL;
     }
@@ -358,18 +361,18 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_DlLoadEnqueue(const DynModuleInfo *moduleHandle)
     if (dlInfo == NULL) {
         return LOS_NOK;
     }
-    LOS_ListTailInsert(&g_dlLoadQueue, &dlInfo->dlLinkNode);
+    LOS_ListTailInsert(&g_dlLoadQueue[GET_MEM_POOL_ID], &dlInfo->dlLinkNode);
     return LOS_OK;
 }
 
 LITE_OS_SEC_TEXT_MINOR DlInfo *LD_DlLoadQueueTop(VOID)
 {
-    return LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_dlLoadQueue), DlInfo, dlLinkNode);
+    return LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_dlLoadQueue[GET_MEM_POOL_ID]), DlInfo, dlLinkNode);
 }
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlLoadQueueLock(VOID)
 {
-    UINT32 ret = LOS_MuxPend(g_dlLoadQueueLocker, LOS_WAIT_FOREVER);
+    UINT32 ret = LOS_MuxPend(g_dlLoadQueueLocker[GET_MEM_POOL_ID], LOS_WAIT_FOREVER);
     if (ret != LOS_OK) {
         PRINT_ERR("%s failed, err: 0x%x\n", __FUNCTION__, ret);
     }
@@ -377,7 +380,7 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_DlLoadQueueLock(VOID)
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlLoadQueueUnlock(VOID)
 {
-    UINT32 ret = LOS_MuxPost(g_dlLoadQueueLocker);
+    UINT32 ret = LOS_MuxPost(g_dlLoadQueueLocker[GET_MEM_POOL_ID]);
     if (ret != LOS_OK) {
         PRINT_ERR("%s failed, err: 0x%x\n", __FUNCTION__, ret);
     }
@@ -385,22 +388,22 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_DlLoadQueueUnlock(VOID)
 
 LITE_OS_SEC_TEXT_MINOR BOOL LD_DlRelocQueueEmpty(VOID)
 {
-    return LOS_ListEmpty(&g_dlRelocQueue);
+    return LOS_ListEmpty(&g_dlRelocQueue[GET_MEM_POOL_ID]);
 }
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlRelocEnqueue(DlInfo *dlInfo)
 {
-    LOS_ListTailInsert(&g_dlRelocQueue, &dlInfo->dlLinkNode);
+    LOS_ListTailInsert(&g_dlRelocQueue[GET_MEM_POOL_ID], &dlInfo->dlLinkNode);
 }
 
 LITE_OS_SEC_TEXT_MINOR DlInfo *LD_DlRelocQueueTop(VOID)
 {
-    return LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_dlRelocQueue), DlInfo, dlLinkNode);
+    return LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_dlRelocQueue[GET_MEM_POOL_ID]), DlInfo, dlLinkNode);
 }
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlRelocQueueLock(VOID)
 {
-    UINT32 ret = LOS_MuxPend(g_dlRelocQueueLocker, LOS_WAIT_FOREVER);
+    UINT32 ret = LOS_MuxPend(g_dlRelocQueueLocker[GET_MEM_POOL_ID], LOS_WAIT_FOREVER);
     if (ret != LOS_OK) {
         PRINT_ERR("%s failed, err: 0x%x\n", __FUNCTION__, ret);
     }
@@ -408,7 +411,7 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_DlRelocQueueLock(VOID)
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlRelocQueueUnlock(VOID)
 {
-    UINT32 ret = LOS_MuxPost(g_dlRelocQueueLocker);
+    UINT32 ret = LOS_MuxPost(g_dlRelocQueueLocker[GET_MEM_POOL_ID]);
     if (ret != LOS_OK) {
         PRINT_ERR("%s failed, err: 0x%x\n", __FUNCTION__, ret);
     }
@@ -416,29 +419,29 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_DlRelocQueueUnlock(VOID)
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlLoadDequeue(VOID)
 {
-    DlInfo *dlInfo = LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_dlLoadQueue), DlInfo, dlLinkNode);
+    DlInfo *dlInfo = LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_dlLoadQueue[GET_MEM_POOL_ID]), DlInfo, dlLinkNode);
     LOS_ListDelete(&dlInfo->dlLinkNode);
 }
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlRelocDequeue(VOID)
 {
-    DlInfo *dlInfo = LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_dlRelocQueue), DlInfo, dlLinkNode);
+    DlInfo *dlInfo = LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_dlRelocQueue[GET_MEM_POOL_ID]), DlInfo, dlLinkNode);
     LOS_ListDelete(&dlInfo->dlLinkNode);
 }
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlFreeDlInfo(DlInfo *dlInfo)
 {
     if ((dlInfo->elfHdr != NULL) && (!dlInfo->elfHdrFromUser)) {
-        (VOID)LOS_MemFree(g_dynloadHeap, (VOID *)dlInfo->elfHdr);
+        (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], (VOID *)dlInfo->elfHdr);
         dlInfo->elfHdr = NULL;
         dlInfo->elfHdrFromUser = FALSE;
     }
     if ((dlInfo->scnHdrTbl != NULL) && (dlInfo->scnHdrTblFromHeap)) {
-        (VOID)LOS_MemFree(g_dynloadHeap, (VOID *)dlInfo->scnHdrTbl);
+        (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], (VOID *)dlInfo->scnHdrTbl);
         dlInfo->scnHdrTbl = NULL;
         dlInfo->scnHdrTblFromHeap = FALSE;
     }
-    (VOID)LOS_MemFree(g_dynloadHeap, (VOID *)dlInfo);
+    (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], (VOID *)dlInfo);
 }
 
 LITE_OS_SEC_TEXT_MINOR STATIC VOID LD_FreeDlInfoAll(VOID)

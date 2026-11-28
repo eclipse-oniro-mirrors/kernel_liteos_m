@@ -31,6 +31,7 @@
 #include "los_printf.h"
 #include "los_debug.h"
 #include "los_ld_reloc_pri.h"
+#include "arch/dynload.h"        /* ArchDlRegion* / DlRegionType decls (box isolation) */
 
 /*
  * 0x800: The successive instruction has a signed 12-bit immediate
@@ -481,16 +482,6 @@ __attribute__((weak)) UINT32 ArchDynloadPrepare(VOID)
     return LOS_OK;
 }
 
-__attribute__((weak)) UINT32 ArchDynloadFinish(UINTPTR codeAddrStart, UINTPTR codeAddrEnd,
-                                               UINTPTR dataAddrStart, UINTPTR dataAddrEnd)
-{
-    (VOID)codeAddrStart;
-    (VOID)codeAddrEnd;
-    (VOID)dataAddrStart;
-    (VOID)dataAddrEnd;
-    return LOS_OK;
-}
-
 __attribute__((weak)) VOID ArchDCacheFlushByAddr(UINTPTR startAddr, UINTPTR endAddr)
 {
     (VOID)startAddr;
@@ -500,3 +491,49 @@ __attribute__((weak)) VOID ArchDCacheFlushByAddr(UINTPTR startAddr, UINTPTR endA
 __attribute__((weak)) VOID ArchICacheFlush(VOID)
 {
 }
+
+#if defined(LOSCFG_BOX) && defined(LOSCFG_KERNEL_DYNLOAD)
+/*
+ * dynload isolation protection regions — RISC-V PMP placeholder.
+ * The two entry numbers are TBD; the framework mirrors the cortex-m MPU side
+ * (g_dlMemProtIdx mapping + dlInfo-status-driven permissions). Until the
+ * entries are decided, ArchDlRegionConfig is a no-op: loads work but run
+ * without per-owner PMP protection.
+ */
+UINT8 g_dlMemProtIdx[DL_REGION_NUM] = { 0, 0 };   /* PMP entry numbers TBD */
+
+UINT32 ArchDlRegionAlign(UINTPTR start, UINT32 len, UINTPTR *alignStart, UINT32 *alignSize)
+{
+    /* NAPOT rule: 2^n size >= len, minimum 8 bytes, base aligned to it. */
+    UINT32 size = 8U;
+
+    if ((len == 0U) || (alignStart == NULL) || (alignSize == NULL)) {
+        return LOS_ERRNO_LD_INVALID_ARG;
+    }
+    while (size < len) {
+        size <<= 1U;
+    }
+    if ((start % size) != 0U) {
+        return LOS_NOK;   /* base not aligned to the covering size */
+    }
+    *alignStart = start;
+    *alignSize = size;
+    return LOS_OK;
+}
+
+/*
+ * Program ONE protection region (region selector + start + length +
+ * permission); the status-driven code/data decision lives on the kernel
+ * side (los_ld_memprot.c). PMP placeholder: program pmpcfg/pmpaddr for the
+ * region once the entry numbers are decided (perm DL_PERM_RX -> RX,
+ * DL_PERM_RW -> RW + XN; NAPOT encoding, L-bit semantics decided with the
+ * entries; a zero size disables the entry - fail-safe).
+ */
+VOID ArchDlRegionConfig(DlRegionType region, UINTPTR start, UINT32 size, UINT32 perm)
+{
+    (VOID)region;
+    (VOID)start;
+    (VOID)size;
+    (VOID)perm;
+}
+#endif

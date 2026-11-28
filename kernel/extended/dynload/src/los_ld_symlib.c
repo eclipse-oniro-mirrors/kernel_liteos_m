@@ -51,7 +51,7 @@ LITE_OS_SEC_TEXT_MINOR BOOL LD_ModuleSymTblAlloc(DynModuleInfo *moduleHandle, UI
         return FALSE;
     }
 
-    symManage->symTbl = (LDSymbol *)LOS_MemAlloc(g_dynloadHeap,
+    symManage->symTbl = (LDSymbol *)LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID],
                                                  (UINT32)(symTotalNum * sizeof(LDSymbol) + strTotalLen));
     if (symManage->symTbl == NULL) {
         return FALSE;
@@ -204,7 +204,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_ModuleSymTblSort(const DynModuleInfo *moduleHan
 LITE_OS_SEC_TEXT_MINOR UINT32 LD_ComSymAdd(DynModuleInfo *moduleHandle, const INT8 *value)
 {
     UINT32 intSave;
-    DynComSymInfo *comSymInfo = (DynComSymInfo *)LOS_MemAlloc(g_dynloadHeap, sizeof(DynComSymInfo));
+    DynComSymInfo *comSymInfo = (DynComSymInfo *)LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID], sizeof(DynComSymInfo));
     if (comSymInfo == NULL) {
         return LOS_NOK;
     }
@@ -387,11 +387,13 @@ LITE_OS_SEC_TEXT_MINOR STATIC const LDSymbol *LD_FindInSymtblHelper(UINT32 start
     const LDSymbol *sym = NULL;
     const SymbolManage *symManage = NULL;
     DynModuleInfo *moduleHandle = NULL;
+    /* with box isolation an owner only searches modules of its own pool */
+    UINT32 poolId = GET_MEM_POOL_ID;
 
     LOS_ASSERT(moduleIdx != NULL);
 
     for (UINT32 idx = startIdx; idx < N_MAX_MODULES; ++idx) {
-        moduleHandle = GET_MODULE_BY_ID(idx);
+        moduleHandle = GET_MODULE_BY_ID(poolId, idx);
         symManage = &moduleHandle->symManage;
         if ((!IS_TAKEN(moduleHandle)) ||
             (IS_SEARCHING(moduleHandle)) ||
@@ -430,8 +432,8 @@ LITE_OS_SEC_TEXT_MINOR STATIC const LDSymbol *LD_FindInSymtblComm(LD_SYM_FINDER 
         if (dupSym != NULL) {
             PRINT_ERR("\"%s\" redefined : [\"%s\", \"%s\"]!\n",
                       symSave->name,
-                      GET_MODULE_BY_ID(dupIdx)->moduleFileName,
-                      GET_MODULE_BY_ID(idxSave)->moduleFileName);
+                      GET_MODULE_BY_ID(GET_MEM_POOL_ID, dupIdx)->moduleFileName,
+                      GET_MODULE_BY_ID(GET_MEM_POOL_ID, idxSave)->moduleFileName);
             return NULL;
         }
     }
@@ -513,7 +515,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC UINT32 LD_FindInSymtblByAddr(UINTPTR address, BOOL
     }
 
     symAux->sym = sym;
-    symAux->moduleHandle = GET_MODULE_BY_ID(moduleIdx);
+    symAux->moduleHandle = GET_MODULE_BY_ID(GET_MEM_POOL_ID, moduleIdx);
     return LOS_OK;
 }
 
@@ -614,7 +616,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_SymRemoveByModuleHandle(DynModuleInfo *moduleHan
 {
     /* the system symbol module's string table is NULL. */
     if ((moduleHandle->symManage.symTbl != NULL) && (moduleHandle->symManage.strTbl != NULL)) {
-        (VOID)LOS_MemFree(g_dynloadHeap, moduleHandle->symManage.symTbl);
+        (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], moduleHandle->symManage.symTbl);
         moduleHandle->symManage.symTbl = NULL;
     }
 
@@ -626,12 +628,12 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_SymRemoveByModuleHandle(DynModuleInfo *moduleHan
         /* Remove from module info */
         LOS_ListDelete(&curComSymInfo->linkNode);
 
-        if (LOS_MemFree(g_dynloadHeap, (VOID *)curComSymInfo->symAddr) != LOS_OK) {
+        if (LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], (VOID *)curComSymInfo->symAddr) != LOS_OK) {
             return LOS_NOK;
         }
         curComSymInfo->symAddr = 0;
 
-        if (LOS_MemFree(g_dynloadHeap, curComSymInfo) != LOS_OK) {
+        if (LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], curComSymInfo) != LOS_OK) {
             return LOS_NOK;
         }
     }

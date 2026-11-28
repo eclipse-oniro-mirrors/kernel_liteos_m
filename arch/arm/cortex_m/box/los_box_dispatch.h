@@ -124,6 +124,20 @@
     /* r3: previous boxCB, or NULL when discarding a faulted BOX. */
     cmp     r2, r3
     beq     9\@f
+#ifdef LOSCFG_KERNEL_DYNLOAD
+    /* dynload protection regions: retarget for the incoming owner on every
+     * owner change (kernel->box, box->box AND box->kernel - a kernel task
+     * runs privileged but its own SO still gets the regions, and a disabled
+     * pair avoids stale regions pointing at another box's SO). g_curBoxId is
+     * already updated above. Same-owner switches (incl. kernel->kernel) skip
+     * here, matching the isolation design "相同 box 或 kernel 就跳过".
+     * The callee only programs MPU/PMP registers - safe from PendSV. Like
+     * BoxMpuSwitch below it is AAPCS C: every live register (r0 newTask,
+     * r1 stackPointer, r2 newBox, r12 PRIMASK, lr EXC_RETURN) is pushed. */
+    push    {r0, r1, r2, r12, lr}
+    bl      OsDlMemProtSwitch
+    pop     {r0, r1, r2, r12, lr}
+#endif
     cbz     r2, 8\@f
     ldr     r4, [r2, #BOX_CB_LAYOUT0_MEMPOOL]
     push    {r0, r1, r12, lr}

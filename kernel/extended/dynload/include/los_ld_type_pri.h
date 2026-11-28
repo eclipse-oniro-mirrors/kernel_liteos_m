@@ -55,8 +55,15 @@ extern "C" {
 /* Maximum number of default paths */
 #define N_DEFAULT_PATH                      10
 
-extern LOS_DL_LIST g_freeHandleList;
-extern VOID *g_dynloadHeap;
+#ifdef LOSCFG_BOX
+#define LD_MEM_POOL_NUM                     (LOSCFG_BASE_BOX_MAX_LIMIT + 1)
+#else
+#define LD_MEM_POOL_NUM                     1
+#endif
+#define LD_SYS_MEM_POOL                     (LD_MEM_POOL_NUM - 1)
+extern VOID *g_dynloadHeap[LD_MEM_POOL_NUM];
+
+extern LOS_DL_LIST g_freeHandleList[LD_MEM_POOL_NUM];
 
 /* Symbol types */
 #define ELF_STT_NOTYPE                      0x0 /* Unknown type */

@@ -39,13 +39,13 @@ extern "C" {
 
 extern LDSymbol g_dynloadGlobalSymbolBegin;
 extern LDSymbol g_dynloadGlobalSymbolEnd;
-extern DynModuleInfo g_sysModuleInfo[N_MAX_MODULES];
+extern DynModuleInfo g_sysModuleInfo[LD_MEM_POOL_NUM][N_MAX_MODULES];
 
-extern LOS_DL_LIST g_dlLoadQueue;
-extern LOS_DL_LIST g_dlRelocQueue;
+extern LOS_DL_LIST g_dlLoadQueue[LD_MEM_POOL_NUM];
+extern LOS_DL_LIST g_dlRelocQueue[LD_MEM_POOL_NUM];
 
-extern UINT32 g_dlLoadQueueLocker;
-extern UINT32 g_dlRelocQueueLocker;
+extern UINT32 g_dlLoadQueueLocker[LD_MEM_POOL_NUM];
+extern UINT32 g_dlRelocQueueLocker[LD_MEM_POOL_NUM];
 
 extern BOOL LD_IsLoaderInit(VOID);
 extern VOID LD_InitHandler(DynModuleInfo *moduleHandle);

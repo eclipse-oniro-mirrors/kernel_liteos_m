@@ -234,6 +234,23 @@ config DYNLOAD_DYN_FROM_MEM
     bool "Enable Dynamic Load Shared object file from memory"
     default y
 
+config DYNLOAD_DYN_FROM_FS_STATIC
+    bool "Enable Dynamic Load Shared object file from fs with user-specified address"
+    default n
+    depends on FS_VFS && BOX
+    help
+      Load a shared object into caller-provided memory regions
+      (LOS_SoLoadStatic). Required by the box-isolation flow, where the
+      SO address space is planned by the board linker script.
+
+config DYNLOAD_DYN_FROM_MEM_STATIC
+    bool "Enable Dynamic Load Shared object file from memory with user-specified address"
+    default n
+    depends on BOX
+    help
+      Load a shared object from a memory buffer into caller-provided
+      memory regions (LOS_MemLoadStatic).
+
 endmenu
 
 config KERNEL_DYNLOAD_REL

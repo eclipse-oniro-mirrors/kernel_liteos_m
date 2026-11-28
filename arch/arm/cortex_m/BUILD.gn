@@ -78,6 +78,12 @@ kernel_module(module_name) {
       "box/los_syscall_table.c",
     ]
 
+    if (defined(LOSCFG_KERNEL_DYNLOAD)) {
+      # dynload isolation protection regions (MPU impl of ArchDlRegionConfig /
+      # ArchDlRegionAlign + the g_dlMemProtIdx mapping table).
+      sources += [ "box/los_dl_mpu.c" ]
+    }
+
     # The table/wrapper TU compiles under the kernel rename root
     # (LOS_xxx -> SYS_LOS_xxx, see :box_syscalls below); the two asm files
     # take their numbers and defs from the same root.

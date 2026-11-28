@@ -82,6 +82,10 @@ extern "C" {
 #define OS_BOX_GET_BID(id)              ((((id) >> 16) & (UINT32)0xFFFF) - (UINT32)1)
 #define OS_BOX_GET_ID(id)               ((id) & (UINT32)0xFFFF)
 #define OS_BOX_SET_ID(boxId, id)        (((UINT32)((boxId) + (UINT32)1) << 16) | (id & (UINT32)0xFFFF))
+#define OS_TASK_ID_IS_KER(taskId)       ((((taskId) >> 16) & (UINT32)0xFFFF) == (UINT32)0)
+/* Define the flag to check whether the system is running in the kernel state currently. diff with LOS_IN_KERNEL */
+#define OS_IN_KER_STATE \
+    ((OS_TASK_ID_IS_KER(LOS_CurTaskIDGet()) && (g_curBoxId == (UINT8)OS_KERNEL_BOX)) || (OS_INT_ACTIVE))
 
 /* ---- R2 user-readable section placements ----
  * USER_READONLY_RAM is the window the MPU maps kernel-RW / user-RO. Kernel
@@ -183,6 +187,29 @@ typedef struct BoxMemLayoutTag {
 /* ExpiryList comes from los_percpu_pri.h */
 #include "los_percpu_pri.h"
 
+#ifdef LOSCFG_KERNEL_DYNLOAD
+typedef enum {
+    DL_STATUS_NOT_LOADED = 0,
+    DL_STATUS_LOADING,
+    DL_STATUS_LOADED,
+} DlLoadStatus;
+
+struct DynModuleInfo;                      /* dynload private type (forward reference) */
+typedef struct BoxDlInfoTag {
+    struct DynModuleInfo *moduleHandle;    /* NULL = no SO loaded for this owner */
+    UINTPTR codeStart;                     /* text+rodata combined range start (MPU/PMP aligned) */
+    UINT32  codeSize;                      /* combined range length (aligned) */
+    UINTPTR dataStart;                     /* data range start (aligned) */
+    UINT32  dataSize;                      /* data range length (aligned) */
+    UINTPTR bgRegionStart;                 /* planned-load background window of this owner; 0 = unrestricted */
+    UINT32  bgRegionSize;                  /* background window length; 0 = unrestricted */
+    UINT8   status;
+} BoxDlInfo;
+
+extern BoxDlInfo g_kernelDlInfo;           /* kernel owner; defined in dynload src */
+extern VOID OsDlMemProtSwitch(VOID);
+#endif
+
 /* ---- control block: field names and order match what boxes_auto.cfg
  * initializes ---- */
 typedef struct LosBoxCBtag {
@@ -246,6 +273,9 @@ typedef struct LosBoxCBtag {
     UINTPTR boxResSwtQueue;
     UINT32 boxResSwtNum;
     UINT32 boxResSwtQueueLen;
+#if defined(LOSCFG_KERNEL_DYNLOAD)
+    BoxDlInfo dlInfo;                      /* this box's dynload owner info (see above) */
+#endif
 } LosBoxCB;
 
 /* LosTaskStack comes from los_sec_pri.h (chain visibility) */

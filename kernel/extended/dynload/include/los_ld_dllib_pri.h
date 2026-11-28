@@ -46,8 +46,13 @@ extern VOID *LD_DynLoadModule(const SrcInfo *srcInfo, const CHAR *realPath,
 extern UINT32 LD_DynSizeGet(const CHAR *elfFileBuf, UINT32 bufLen, LD_MEM_CFG_S *cfg);
 #endif
 extern UINT32 ArchDynloadPrepare(VOID);
-extern UINT32 ArchDynloadFinish(UINTPTR codeAddrStart, UINTPTR codeAddrEnd,
-                                UINTPTR dataAddrStart, UINTPTR dataAddrEnd);
+#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+extern UINT32 ArchDynloadFinish(DynModuleInfo *moduleHandle);
+#endif
+#ifdef LOSCFG_BOX
+extern UINT32 LD_BoxDlInfoPrepare(const LD_MEM_CFG_S *cfg);
+extern VOID LD_UpdateDlStatus(UINT32 status);
+#endif
 typedef VOID (*InitFunc)(VOID);
 
 #ifdef __cplusplus

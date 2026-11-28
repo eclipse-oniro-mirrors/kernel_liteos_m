@@ -72,6 +72,62 @@ extern "C" {
 
 /**
  * @ingroup los_dynload
+ * Dynload error code: memprot prepare failed (no task context or int active).
+ *
+ * Value: 0x02002602.
+ *
+ * Solution: call the load entry from task context.
+ * @attention
+ * <ul>
+ * <li></li>
+ * </ul>
+ */
+#define LOS_ERRNO_LD_MEM_PROT_PREP_FAILED       LOS_ERRNO_OS_ERROR(LOS_MOD_DYNLOAD, 0x02)
+
+/**
+ * @ingroup los_dynload
+ * Dynload error code: the owner's load prepare failed (status or cfg check).
+ *
+ * Value: 0x02002603.
+ *
+ * Solution: unload the owner's SO first, or fix the load configuration.
+ * @attention
+ * <ul>
+ * <li></li>
+ * </ul>
+ */
+#define LOS_ERRNO_LD_PREPARE_FAILD              LOS_ERRNO_OS_ERROR(LOS_MOD_DYNLOAD, 0x03)
+
+/**
+ * @ingroup los_dynload
+ * Dynload error code: the module's spans cannot be aligned to the arch region rule.
+ *
+ * Value: 0x02002604.
+ *
+ * Solution: relink the SO with the planned layout (2^n-aligned spans).
+ * @attention
+ * <ul>
+ * <li></li>
+ * </ul>
+ */
+#define LOS_ERRNO_LD_SEG_ALIGN_MISMATCH        LOS_ERRNO_OS_ERROR(LOS_MOD_DYNLOAD, 0x04)
+
+/**
+ * @ingroup los_dynload
+ * Dynload error code: the module's spans fall outside the owner's valid load area.
+ *
+ * Value: 0x02002605.
+ *
+ * Solution: load into the owner's background window or dynload pool.
+ * @attention
+ * <ul>
+ * <li></li>
+ * </ul>
+ */
+#define LOS_ERRNO_LD_CFG_ADDR_ALIGN_FAILED     LOS_ERRNO_OS_ERROR(LOS_MOD_DYNLOAD, 0x05)
+
+/**
+ * @ingroup los_dynload
  * Define an enum type indicates load strategy.
  *
  * Type of load strategy of dynamic load, ZIP means using zipped shared object, NOZIP means using normal shared object.
@@ -299,10 +355,12 @@ extern INT32 LOS_ModuleUnload(VOID *handle);
  * @brief Destroy a dynamic loader.
  *
  * @par Description:
- * This API is used to destroy a dynamic linker.
+ * This API is used to destroy the dynamic linker of the CURRENT owner.
  * @attention
  * <ul>
- * <li>When dynamic loading is no longer needed, call this API to destroy the dynamic linker.</li>
+ * <li>When dynamic loading is no longer needed, call this API to destroy the
+ * current owner's dynamic linker; other owners are not affected. To bring
+ * down the whole system, every owner calls this from its own context.</li>
  * </ul>
  *
  * @param None.

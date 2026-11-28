@@ -51,32 +51,39 @@ LOS_HAL_TABLE_END(g_dynloadGlobalSymbolEnd, dynload_gsymbol);
 #define DYNLOAD_MAP_DATA_END    &g_dynloadGlobalSymbolEnd
 #endif
 
-LOS_DL_LIST g_dlLoadQueue;
-LOS_DL_LIST g_dlRelocQueue;
+LOS_DL_LIST g_dlLoadQueue[LD_MEM_POOL_NUM];
+LOS_DL_LIST g_dlRelocQueue[LD_MEM_POOL_NUM];
 
-UINT32 g_dlLoadQueueLocker;
-UINT32 g_dlRelocQueueLocker;
+/* queue lockers are per-owner: one per pool, created by this pool's LD_Init
+ * and deleted by this pool's LOS_LdDestroy - always the current pool's slot */
+UINT32 g_dlLoadQueueLocker[LD_MEM_POOL_NUM];
+UINT32 g_dlRelocQueueLocker[LD_MEM_POOL_NUM];
 
-/* module management */
-LOS_DL_LIST g_freeHandleList;
-DynModuleInfo g_sysModuleInfo[N_MAX_MODULES];
+/* module management: per-owner pools, indexed [ownerId][moduleId]
+ * (ownerId: box id, or LD_SYS_MEM_POOL = box count = the last slot, for kernel) */
+LOS_DL_LIST g_freeHandleList[LD_MEM_POOL_NUM];
+DynModuleInfo g_sysModuleInfo[LD_MEM_POOL_NUM][N_MAX_MODULES];
 
-/* a handler contains symbols defined by OS */
-STATIC DynModuleInfo *g_osSymtblModuleHandler = NULL;
+/* a handler contains symbols defined by OS - one per owner pool; the slot is
+ * also that pool's "loader initialized" flag (NULL = not initialized yet) */
+STATIC DynModuleInfo *g_osSymtblModuleHandler[LD_MEM_POOL_NUM] = {NULL};
 
-LITE_OS_SEC_BSS VOID *g_dynloadHeap = NULL;
+/* per-owner dynload heaps (a single kernel slot without box isolation) */
+LITE_OS_SEC_BSS VOID *g_dynloadHeap[LD_MEM_POOL_NUM];
 STATIC UINT8 *g_osDynloadHeap = NULL;
-STATIC UINT32 g_loadLocker;
+/* per-owner load locks, created at boot (entries take the lock before any
+ * init check, so the locks must exist before the first user of any pool) */
+STATIC UINT32 g_loadLocker[LD_MEM_POOL_NUM];
 
 LITE_OS_SEC_TEXT_MINOR UINT32 LD_DlLoadQueueLockerInit(VOID)
 {
-    return LOS_MuxCreate(&g_dlLoadQueueLocker);
+    return LOS_MuxCreate(&g_dlLoadQueueLocker[GET_MEM_POOL_ID]);
 }
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlLoadQueueLockerDel(VOID)
 {
     UINT32 ret;
-    ret = LOS_MuxDelete(g_dlLoadQueueLocker);
+    ret = LOS_MuxDelete(g_dlLoadQueueLocker[GET_MEM_POOL_ID]);
     if (ret != LOS_OK) {
         PRINT_ERR("%s err:0x%x\n", __FUNCTION__, ret);
     }
@@ -84,18 +91,19 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_DlLoadQueueLockerDel(VOID)
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlLoadQueueInit(VOID)
 {
-    LOS_ListInit(&g_dlLoadQueue);
+    /* per-owner: only the current pool's queue element */
+    LOS_ListInit(&g_dlLoadQueue[GET_MEM_POOL_ID]);
 }
 
 LITE_OS_SEC_TEXT_MINOR UINT32 LD_DlRelocQueueLockerInit(VOID)
 {
-    return LOS_MuxCreate(&g_dlRelocQueueLocker);
+    return LOS_MuxCreate(&g_dlRelocQueueLocker[GET_MEM_POOL_ID]);
 }
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlRelocQueueLockerDel(VOID)
 {
     UINT32 ret;
-    ret = LOS_MuxDelete(g_dlRelocQueueLocker);
+    ret = LOS_MuxDelete(g_dlRelocQueueLocker[GET_MEM_POOL_ID]);
     if (ret != LOS_OK) {
         PRINT_ERR("%s err:0x%x\n", __FUNCTION__, ret);
     }
@@ -103,7 +111,8 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_DlRelocQueueLockerDel(VOID)
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_DlRelocQueueInit(VOID)
 {
-    LOS_ListInit(&g_dlRelocQueue);
+    /* per-owner: only the current pool's queue element */
+    LOS_ListInit(&g_dlRelocQueue[GET_MEM_POOL_ID]);
 }
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_InitHandler(DynModuleInfo *moduleHandle)
@@ -114,26 +123,30 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_InitHandler(DynModuleInfo *moduleHandle)
     LOS_ListInit(&moduleHandle->comSymInfoList);
 }
 
+/* per-owner: initialize only the CURRENT pool's handle row (an init re-run
+ * for another pool must never re-init an in-use pool's free list) */
 LITE_OS_SEC_TEXT_MINOR STATIC VOID LD_ModuleInfoInit(VOID)
 {
     UINT32 idx;
     UINT32 intSave;
+    UINT32 poolId = GET_MEM_POOL_ID;
     DynModuleInfo *moduleHandle = NULL;
 
     intSave = LOS_IntLock();
-    LOS_ListInit(&g_freeHandleList);
+    LOS_ListInit(&g_freeHandleList[poolId]);
     for (idx = 0; idx < N_MAX_MODULES; ++idx) {
-        moduleHandle = GET_MODULE_BY_ID(idx);
-
+        moduleHandle = GET_MODULE_BY_ID(poolId, idx);
         LD_InitHandler(moduleHandle);
-        LOS_ListAdd(&g_freeHandleList, &moduleHandle->manageList);
+        LOS_ListAdd(&g_freeHandleList[poolId], &moduleHandle->manageList);
     }
     LOS_IntRestore(intSave);
 }
 
+/* per-owner: "the CURRENT pool is initialized" (its OS symtab pseudo module
+ * has been built); the symtbl slot doubles as the per-pool init flag */
 LITE_OS_SEC_TEXT_MINOR BOOL LD_IsLoaderInit(VOID)
 {
-    return (g_osSymtblModuleHandler != NULL);
+    return (g_osSymtblModuleHandler[GET_MEM_POOL_ID] != NULL);
 }
 
 LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_BuildOSSymtbl(const CHAR *elfFileName)
@@ -149,7 +162,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_BuildOSSymtbl(const CHAR *elfFileName)
     INC_SOHEAD(moduleHandle);
     moduleHandle->refCnt = 1;
     moduleHandle->type = ET_SO;
-    g_osSymtblModuleHandler = moduleHandle;
+    g_osSymtblModuleHandler[GET_MEM_POOL_ID] = moduleHandle;
 
     symManage->symTotalNum = (((UINTPTR)DYNLOAD_MAP_DATA_END) - ((UINTPTR)DYNLOAD_MAP_DATA_START)) /
                              sizeof(LDSymbol);
@@ -168,7 +181,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_LoadLock(VOID)
 {
     UINT32 ret;
 
-    ret = LOS_MuxPend(g_loadLocker, LOS_WAIT_FOREVER);
+    ret = LOS_MuxPend(g_loadLocker[GET_MEM_POOL_ID], LOS_WAIT_FOREVER);
     if (ret != LOS_OK) {
         PRINT_ERR("loadlock err, 0x%x\n", ret);
     }
@@ -177,22 +190,36 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_LoadLock(VOID)
 
 LITE_OS_SEC_TEXT_MINOR VOID LD_LoadUnlock(VOID)
 {
-    (VOID)LOS_MuxPost(g_loadLocker);
+    (VOID)LOS_MuxPost(g_loadLocker[GET_MEM_POOL_ID]);
 }
 
+/* boot-time: create the per-owner load locks up front (entries take the lock
+ * before any init check, so the locks must exist before the first user) */
 LITE_OS_SEC_TEXT_MINOR UINT32 LD_LoadLockerInit(VOID)
 {
-    return LOS_MuxCreate(&g_loadLocker);
+    UINT32 poolId;
+
+    for (poolId = 0; poolId < LD_MEM_POOL_NUM; ++poolId) {
+        if (LOS_MuxCreate(&g_loadLocker[poolId]) != LOS_OK) {
+            while (poolId > 0) {
+                --poolId;
+                (VOID)LOS_MuxDelete(g_loadLocker[poolId]);
+            }
+            return LOS_NOK;
+        }
+    }
+    return LOS_OK;
 }
 
 BOOL CheckDynNxHeap(VOID)
 {
-    return (g_dynloadHeap == g_osDynloadHeap);
+    return (g_dynloadHeap[LD_SYS_MEM_POOL] == (VOID *)g_osDynloadHeap);
 }
 
 LITE_OS_SEC_TEXT_MINOR INT32 LD_Init(VOID)
 {
     const CHAR *name = "dynload_global_symbol_table_name";
+    UINT32 poolId = GET_MEM_POOL_ID;
 
     if (LD_IsLoaderInit() == TRUE) {
         return LOS_OK;
@@ -201,8 +228,22 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_Init(VOID)
         g_osDynloadHeap = (UINT8 *)m_aucSysMem1;
     }
 
-    if (g_dynloadHeap == NULL) {
-        g_dynloadHeap = (VOID *)g_osDynloadHeap;
+    /* Per-owner heap default for the CURRENT pool only, and only while the
+     * slot is still NULL (a heap set earlier via LOS_DynMemPoolSet wins):
+     * the kernel slot defaults to the system heap, a box slot to the box's
+     * own mem pool; a NULL box slot rejects loads until a heap is provided.
+     * An init re-run for another pool must not touch this slot. */
+    if (g_dynloadHeap[poolId] == NULL) {
+        if (poolId == LD_SYS_MEM_POOL) {
+            g_dynloadHeap[poolId] = (VOID *)g_osDynloadHeap;
+        }
+#ifdef LOSCFG_BOX
+        else {
+            g_dynloadHeap[poolId] = ((g_boxCBArr != NULL) &&
+                                     (g_boxCBArr[poolId].layout[0].boxMemPoolAddr != NULL)) ?
+                                    g_boxCBArr[poolId].layout[0].boxMemPoolAddr : NULL;
+        }
+#endif
     }
 
     LD_ModuleInfoInit();
@@ -218,7 +259,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_Init(VOID)
     LD_DlLoadQueueInit();
     LD_DlRelocQueueInit();
 
-    g_osSymtblModuleHandler = (DynModuleInfo *)1;
+    g_osSymtblModuleHandler[poolId] = (DynModuleInfo *)1;
 
     if (LD_BuildOSSymtbl(name) != LOS_OK) {
         goto LOS_ERREND;
@@ -231,12 +272,23 @@ LOS_ERREND:
 RELOC_ERR:
     LD_DlLoadQueueLockerDel();
 LOAD_ERR:
+    /* allow a retry: this pool stays "not initialized" */
+    g_osSymtblModuleHandler[poolId] = NULL;
     return LOS_NOK;
 }
 
+/*
+ * Tear down the CURRENT owner's loader slice (per-pool): unload this pool's
+ * modules (its OS symtab pseudo module included), delete its queue lockers,
+ * clear its heap slot and owner bookkeeping. Other pools are untouched; to
+ * bring the whole system down every owner calls this from its own context.
+ * The per-pool load locks are boot-created and survive; the next load on
+ * this pool lazily re-initializes it.
+ */
 LITE_OS_SEC_TEXT_MINOR VOID LOS_LdDestroy(VOID)
 {
     UINT32 idx;
+    UINT32 poolId = GET_MEM_POOL_ID;
     DynModuleInfo *moduleHandle = NULL;
 
     if (LD_LoadLock() != LOS_OK) {
@@ -253,9 +305,14 @@ LITE_OS_SEC_TEXT_MINOR VOID LOS_LdDestroy(VOID)
     LD_DlLoadQueueLockerDel();
     LD_DlRelocQueueLockerDel();
 
+#ifdef LOSCFG_BOX
+    LD_BoxMemProtReset(GET_DL_INFO(poolId)->moduleHandle);
+#else
     (VOID)ArchDynloadPrepare();
+#endif
+
     for (idx = 0; idx < N_MAX_MODULES; ++idx) {
-        moduleHandle = GET_MODULE_BY_ID(idx);
+        moduleHandle = GET_MODULE_BY_ID(poolId, idx);
         if (!IS_TAKEN(moduleHandle) || !IS_LOADED(moduleHandle)) {
             continue;
         }
@@ -277,8 +334,8 @@ LITE_OS_SEC_TEXT_MINOR VOID LOS_LdDestroy(VOID)
         } while (moduleHandle->refCnt);
     }
 
-    g_osSymtblModuleHandler = NULL;
-    g_dynloadHeap = NULL;
+    g_osSymtblModuleHandler[poolId] = NULL;
+    g_dynloadHeap[poolId] = NULL;
 
 ERROUT:
     LD_LoadUnlock();

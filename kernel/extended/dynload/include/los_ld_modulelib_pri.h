@@ -32,6 +32,7 @@
 #define _LOS_LD_MODULELIB_PRI_H
 
 #include "los_ld_type_pri.h"
+#include "los_ld_commlib_pri.h"
 #include "los_memory.h"
 
 #ifdef __cplusplus
@@ -47,10 +48,14 @@ extern INT32 LD_ModuleMemRelease(DynModuleInfo *moduleHandle);
 extern INT32 LD_ModuleDeinit(DynModuleInfo *moduleHandle);
 extern INT32 LD_ModuleUnload(DynModuleInfo *handle);
 
+#ifdef LOSCFG_BOX
+extern VOID LD_BoxMemProtReset(DynModuleInfo *moduleHandle);
+#endif
+
 STATIC INLINE VOID LD_ModuleLoadMemFree(DynModuleInfo *moduleHandle)
 {
     if (moduleHandle->segmentsAddr && !moduleHandle->memFromUser) {
-        (VOID)LOS_MemFree(g_dynloadHeap, (VOID *)moduleHandle->segmentsAddr);
+        (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], (VOID *)moduleHandle->segmentsAddr);
         moduleHandle->segmentsAddr = (UINTPTR)NULL;
     }
 }

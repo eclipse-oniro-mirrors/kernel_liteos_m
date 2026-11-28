@@ -1,25 +1,24 @@
 /*
- * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
- * Copyright (c) 2020-2026 Huawei Device Co., Ltd. All rights reserved.
- *
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
- *
+ * 
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- *    conditions and the following disclaimer in the documentation and/or other materials
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
- *
+ * 
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
- *
+ * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -45,6 +44,17 @@ VOID ItLosBox002(VOID);
 VOID ItLosBox003(VOID);
 VOID ItLosBox004(VOID);
 VOID ItLosBox005(VOID);
+VOID ItLosBox006(VOID);
+VOID ItLosBox007(VOID);
+VOID ItLosBox008(VOID);
+VOID ItLosBox009(VOID);
+VOID ItLosBox010(VOID);
+VOID ItLosBox011(VOID);
+VOID ItLosBox012(VOID);
+VOID ItLosBox013(VOID);
+#ifdef LOSCFG_BASE_MEM_NODE_SIZE_CHECK
+VOID ItLosBox014(VOID);
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus

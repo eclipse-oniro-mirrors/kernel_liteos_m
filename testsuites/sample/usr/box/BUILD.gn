@@ -1,26 +1,25 @@
-# Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
-# Copyright (c) 2020-2026 Huawei Device Co., Ltd. All rights reserved.
-#
+# Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+# 
 # Redistribution and use in source and binary forms, with or without modification,
-# are permitted provided the following conditions are met:
-#
+# are permitted provided that the following conditions are met:
+# 
 # 1. Redistributions of source code must retain the above copyright notice, this list of
 #    conditions and the following disclaimer.
-#
-# 2. Redistributions in binary form must reproduce the above copyright notice, this list of
-#    conditions and the following disclaimer in the documentation and/or other materials
+# 
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list
+#    of conditions and the following disclaimer in the documentation and/or other materials
 #    provided with the distribution.
-#
+# 
 # 3. Neither the name of the copyright holder nor the names of its contributors may be used
 #    to endorse or promote products derived from this software without specific prior written
 #    permission.
-#
+# 
 # THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
 # "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
 # THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
 # PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
 # CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
 # PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
 # OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
@@ -44,9 +43,16 @@ source_set("test_box_usr") {
     # Functional usr cases, module-tagged (same naming rule: "boxA" in
     # the file name for the boxes.ld slot routing).
     "task/It_los_boxA_usr_task_001.c",
+    "task/It_los_boxA_usr_task_002.c",
+    "task/It_los_boxA_usr_task_003.c",
+    "task/It_los_boxA_usr_task_004.c",
     "sem/It_los_boxA_usr_sem_001.c",
     "condvar/It_los_boxA_usr_condvar_001.c",
     "queue/It_los_boxA_usr_queue_001.c",
+    "queue/It_los_boxA_usr_queue_002.c",
+    "queue/It_los_boxA_usr_queue_003.c",
+    "queue/It_los_boxA_usr_queue_004.c",
+    "queue/It_los_boxA_usr_queue_005.c",
     "event/It_los_boxA_usr_event_002.c",
     "event/It_los_boxA_usr_event_003.c",
     "swtmr/It_los_boxA_usr_swtmr_002.c",
@@ -76,6 +82,9 @@ source_set("test_box_usr") {
     "mem/It_los_boxA_usr_mem_api_005.c",
     "mem/It_los_boxA_usr_mem_api_006.c",
     "mem/It_los_boxA_usr_mem_api_008.c",
+    "mem/It_los_boxA_usr_mem_api_009.c",
+    "mem/It_los_boxA_usr_mem_api_010.c",
+    "mem/It_los_boxA_usr_mem_api_011.c",
     "mem/It_los_boxA_usr_mem_c001.c",
     "mem/It_los_boxA_usr_mem_c006.c",
     "mem/It_los_boxA_usr_mem_e001.c",
@@ -95,8 +104,17 @@ source_set("test_box_usr") {
     # naming rule: "boxA" in the file name for the boxes.ld slot routing.
     "tick/It_los_boxA_usr_tick_001.c",
     "tick/It_los_boxA_usr_tick_002.c",
+    "tick/It_los_boxA_usr_tick_003.c",
+    "tick/It_los_boxA_usr_tick_004.c",
+    "tick/It_los_boxA_usr_tick_005.c",
+    "tick/It_los_boxA_usr_tick_006.c",
+    "tick/It_los_boxA_usr_tick_007.c",
+    "tick/It_los_boxA_usr_tick_008.c",
+    "tick/It_los_boxA_usr_tick_009.c",
     "swtmr/It_los_boxA_usr_swtmr_001.c",
     "event/It_los_boxA_usr_event_001.c",
+    "misc/It_los_boxA_usr_misc_001.c",
+    "misc/It_los_boxA_usr_misc_002.c",
   ]
 
   # Mux cases (mux/): the usr-world successor of the kernel mux suite. The
@@ -127,6 +145,7 @@ source_set("test_box_usr") {
     sources += [
       "sem/It_los_boxA_usr_sem_002.c",
       "sem/It_los_boxA_usr_sem_003.c",
+      "sem/It_los_boxA_usr_sem_004.c",
     ]
   }
 

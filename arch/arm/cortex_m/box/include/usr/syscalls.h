@@ -89,6 +89,19 @@
 #undef LOS_QueueDelete
 #undef LOS_QueueWriteCopy
 #undef LOS_QueueReadCopy
+#undef LOS_CurTaskIDGet
+#undef LOS_TaskResRecycle
+#undef LOS_TaskDetach
+#undef LOS_TaskJoin
+#undef LOS_BinarySemCreate
+#undef LOS_QueueWriteHeadCopy
+#undef LOS_QueueInfoGet
+#undef LOS_QueueCreateStatic
+#undef LOS_Msleep
+#undef LOS_MDelay
+#undef LOS_UDelay
+#undef LOS_SysCycleGet
+#undef LOS_CyclePerTickGet
 #ifdef LOSCFG_BASE_IPC_CONDVAR
 #undef OsCondVarCreate
 #undef OsCondVarDelete
@@ -101,6 +114,10 @@ extern "C" {
 #endif /* __cplusplus */
 
 #include "los_swtmr.h"
+#include "los_task.h"
+#ifdef LOSCFG_BASE_IPC_QUEUE
+#include "los_queue.h"
+#endif
 
 #define LITEOS_SYSCALL_DEF(num, ret, name, ...)  ret name(__VA_ARGS__);
 #include "../syscalls_def.h"

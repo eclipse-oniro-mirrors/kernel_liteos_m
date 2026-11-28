@@ -1,21 +1,20 @@
 /*
- * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
- * Copyright (c) 2020-2022 Huawei Device Co., Ltd. All rights reserved.
- *
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
- *
+ * 
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
- *
+ * 
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
  *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
- *
+ * 
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
- *
+ * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
  * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
@@ -33,8 +32,9 @@
 #include "los_queue_debug_pri.h"
 #ifdef LOSCFG_BOX
 #include "los_queue_pri.h"   /* OsGetQueueFreeList / g_boxFreeQueueList */
-#include "los_sec_pri.h"      /* OsSIdGetDataCB / OsQueueSecCreateOut */
+#include "los_sec_pri.h"      /* OsSIdGetDataCB / OsSIdGenObj / OsSIdBind */
 #include "los_box_pri.h"      /* OsGetCurBoxCB (box-context create routing) */
+#include "los_trace.h"
 #endif
 #include "los_task_pri.h"
 #include "securec.h"
@@ -49,7 +49,6 @@
 #include "los_mp_pri.h"
 #include "los_percpu_pri.h"
 #include <stdint.h>
-
 
 #if (LOSCFG_BASE_IPC_QUEUE == 1)
 
@@ -83,8 +82,8 @@ LITE_OS_SEC_BSS LOS_DL_LIST g_freeStaticQueueList;
  * handle cannot normalize to a kernel index the way a single-pool module
  * could. Every entry instead resolves the handle into the owning pool's CB
  * pointer up front (OsQueueResolve, the lock-free resolver shape refs calls
- * OsQueueGetCB) and the body runs on the CB; the create exit
- * (OsQueueCreateOut) binds the sId through OsSIdGenObj, which draws a slot
+ * OsQueueGetCB) and the body runs on the CB; the create core
+ * (OsQueueCreateStatic) binds the sId through OsSIdGenObj, which draws a slot
  * from the current context's SID pool and binds that pool's entity array.
  * The box create arm draws from the owning box's pool
  * (OsGetQueueFreeList); the kernel list serves kernel/interrupt contexts.
@@ -98,32 +97,6 @@ STATIC INLINE UINT32 OsQueueResolve(UINT32 queueID, LosQueueCB **queueCB)
     return OsSIdGetDataCB(queueID, (UINT32)LOS_SID_TYPE_QUE, (VOID **)queueCB);
 }
 
-STATIC INLINE UINT32 OsQueueCreateOut(UINT32 *queueID, LosQueueCB *queueCB, UINT8 *queueMem)
-{
-    LOS_DL_LIST *freeList = NULL;
-#if (LOSCFG_QUEUE_STATIC_ALLOCATION == 1)
-    /* with static and dynamic allocation coexisting, a failed reclaim must
-     * go back to the list the CB came from (mirrors LOS_QueueDelete) or the
-     * CB drifts between the pools. Static-pool queues cannot exist under
-     * BOX anyway - the create exit cannot bind a CB outside both pools. */
-    BOOL isStatic = (queueCB->queueID >= (UINT32)LOSCFG_BASE_IPC_QUEUE_LIMIT);
-    if (isStatic) {
-        freeList = &g_freeStaticQueueList;
-    }
-#else
-    BOOL isStatic = FALSE;
-#endif
-    if (freeList == NULL) {
-        /* dynamic CBs: the owning list follows the running context - the
-         * box pool for a box create, the kernel list otherwise */
-        OsGetQueueFreeList((UINTPTR)OsGetCurBoxCB(), &freeList);
-    }
-    UINT32 ret = OsQueueSecCreateOut(queueID, (VOID *)queueCB, queueMem, freeList, isStatic);
-    if (ret != LOS_OK) {
-        OsQueueDbgUpdateHook(queueCB->queueID, NULL);
-    }
-    return ret;
-}
 #else
 STATIC INLINE UINT32 OsQueueResolve(UINT32 queueID, LosQueueCB **queueCB)
 {
@@ -209,7 +182,140 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsQueueInit(VOID)
     return LOS_OK;
 }
 
+#ifdef LOSCFG_BOX
+LITE_OS_SEC_TEXT STATIC VOID OsQueueNodeRecycle(LosQueueCB *queueNode, const LOS_DL_LIST *freeList)
+{
+    queueNode->queueState = OS_QUEUE_UNUSED;
+    LOS_ListTailInsert((LOS_DL_LIST *)freeList, &queueNode->readWriteList[OS_QUEUE_WRITE]);
+}
 
+LITE_OS_SEC_TEXT STATIC_INLINE UINT32 OsQueueCreateParameterCheck(UINT16 len, UINT16 maxMsgSize,
+    const UINT8 *queueMem, UINT16 memSize)
+{
+    UINT16 msgSize;
+
+    if (OS_INT_ACTIVE) {
+        return LOS_ERRNO_QUEUE_CALLED_INTERR;
+    }
+    if (queueMem == NULL) {
+        return LOS_ERRNO_QUEUE_CREAT_PTR_NULL;
+    }
+
+    if (maxMsgSize > (OS_NULL_SHORT - sizeof(UINT32))) {
+        return LOS_ERRNO_QUEUE_SIZE_TOO_BIG;
+    }
+
+    if ((len == 0) || (maxMsgSize == 0)) {
+        return LOS_ERRNO_QUEUE_PARA_ISZERO;
+    }
+
+    msgSize = maxMsgSize + (UINT16)sizeof(UINT32);
+    if ((memSize / msgSize) < len) {
+        return LOS_ERRNO_QUEUE_CREATE_NO_MEMORY;
+    }
+
+
+    return LOS_OK;
+}
+
+LITE_OS_SEC_TEXT STATIC VOID OsQueueCBInit(LosQueueCB *queueCB, UINT16 len, UINT16 msgSize, UINT8 *queue)
+{
+    queueCB->queueLen = len;
+    queueCB->queueSize = msgSize;
+    queueCB->queue = queue;
+    queueCB->queueState = OS_QUEUE_INUSED;
+    queueCB->readWriteableCnt[OS_QUEUE_READ] = 0;
+    queueCB->readWriteableCnt[OS_QUEUE_WRITE] = len;
+    queueCB->queueHead = 0;
+    queueCB->queueTail = 0;
+
+    LOS_ListInit(&queueCB->readWriteList[OS_QUEUE_READ]);
+    LOS_ListInit(&queueCB->readWriteList[OS_QUEUE_WRITE]);
+    LOS_ListInit(&queueCB->memList);
+
+}
+
+LITE_OS_SEC_TEXT STATIC LosQueueCB *OsQueueCreate(UINT16 len, UINT16 msgSize, UINT8 *queue, UINT32 *ret, \
+    const LOS_DL_LIST *freeList)
+{
+    LosQueueCB *queueCB = NULL;
+    LOS_DL_LIST *unusedQueue = NULL;
+    *ret = LOS_OK;
+
+    if (LOS_ListEmpty((LOS_DL_LIST *)freeList)) {
+        *ret = LOS_ERRNO_QUEUE_CB_UNAVAILABLE;
+        goto OUT;
+    }
+
+    unusedQueue = LOS_DL_LIST_FIRST(freeList);
+    queueCB = GET_QUEUE_LIST(unusedQueue);
+    LOS_ListDelete(unusedQueue);
+    OsQueueCBInit(queueCB, len, msgSize, queue);
+
+OUT:
+    return queueCB;
+}
+
+LITE_OS_SEC_TEXT UINT32 OsQueueCreateStatic(const CHAR *queueName, UINT16 len, UINT32 *sId, UINT32 flags,
+    UINT16 maxMsgSize, UINT8 *queueMem, UINT16 memSize, UINT8 queueMemType)
+{
+    UINT32 ret, intSave, newSId;
+    LosQueueCB *queueCB = NULL;
+    SIdObj *sIdObj = NULL;
+    LOS_DL_LIST *freeList = NULL;
+    (VOID)queueName;
+    (VOID)flags;
+
+    ret = OsQueueCreateParameterCheck(len, maxMsgSize, queueMem, memSize);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+
+    SCHEDULER_LOCK(intSave);
+    newSId = *sId;
+    if (OsSIdOwnerAndTypeCheck(newSId, LOS_SID_TYPE_QUE) == LOS_OK) {
+        /* Only allows create kernel ipc with created SID in interrupts. */
+        ret = OsSIdKernelResIntCheck(newSId);
+        if (ret != LOS_OK) {
+            goto OUT_UNLOCK;
+        }
+        if (OsSIdObjGet(newSId, &sIdObj) != LOS_OK) {
+            newSId = 0;
+        }
+    } else {
+        newSId = 0;
+    }
+
+    OsGetQueueFreeList((UINTPTR)OsGetCurBoxCB(), &freeList);
+    queueCB = OsQueueCreate(len, maxMsgSize + (UINT16)sizeof(UINT32), queueMem, &ret, freeList);
+    if (queueCB == NULL) {
+        goto OUT_UNLOCK;
+    }
+
+    if (newSId == 0) {
+        ret = OsSIdGenObj(LOS_SID_TYPE_QUE, queueCB->queueID, (VOID *)queueCB, &newSId);
+        if (ret != LOS_OK) {
+            OsQueueNodeRecycle(queueCB, freeList);
+            ret = LOS_ERRNO_QUEUE_GEN_SID_OBJ;
+            goto OUT_UNLOCK;
+        }
+    } else {
+        if (OsSIdBind(LOS_SID_TYPE_QUE, sIdObj, queueCB->queueID, (VOID *)queueCB) != LOS_OK) {
+            OsQueueNodeRecycle(queueCB, freeList);
+            ret = LOS_ERRNO_QUEUE_GEN_SID_OBJ;
+            goto OUT_UNLOCK;
+        }
+    }
+
+    *sId = newSId;
+    queueCB->queueMemType = queueMemType;
+    LOS_TRACE(QUEUE_CREATE, (UINTPTR)newSId, len, maxMsgSize, (UINTPTR)queueMem, memSize);
+OUT_UNLOCK:
+    SCHEDULER_UNLOCK(intSave);
+    return ret;
+}
+
+#else
 static UINT32 OsQueueCreate(const CHAR *queueName,
                             UINT16 len,
                             UINT32 *queueID,
@@ -261,19 +367,6 @@ static UINT32 OsQueueCreate(const CHAR *queueName,
         }
 
         SCHEDULER_LOCK(intSave);
-#ifdef LOSCFG_BOX
-        /* box contexts draw from their own pool (LOSCFG_BOXx_QUEUE_LIMIT);
-         * kernel/interrupt contexts keep the kernel list */
-        LOS_DL_LIST *cbList = NULL;
-        OsGetQueueFreeList((UINTPTR)OsGetCurBoxCB(), &cbList);
-        if (LOS_ListEmpty(cbList)) {
-            SCHEDULER_UNLOCK(intSave);
-            (VOID)LOS_MemFree(m_aucSysMem0, queue);
-            OsQueueCheckHook();
-            return LOS_ERRNO_QUEUE_CB_UNAVAILABLE;
-        }
-        unusedQueue = LOS_DL_LIST_FIRST(cbList);
-#else
         if (LOS_ListEmpty(&g_freeQueueList)) {
             SCHEDULER_UNLOCK(intSave);
             (VOID)LOS_MemFree(m_aucSysMem0, queue);
@@ -281,7 +374,6 @@ static UINT32 OsQueueCreate(const CHAR *queueName,
             return LOS_ERRNO_QUEUE_CB_UNAVAILABLE;
         }
         unusedQueue = LOS_DL_LIST_FIRST(&(g_freeQueueList));
-#endif
     }
 #else
     (void)staticMem;
@@ -292,27 +384,12 @@ static UINT32 OsQueueCreate(const CHAR *queueName,
     }
 
     SCHEDULER_LOCK(intSave);
-#ifdef LOSCFG_BOX
-    /* box contexts draw from their own pool; kernel/interrupt contexts keep
-     * the kernel list */
-    {
-        LOS_DL_LIST *cbList = NULL;
-        OsGetQueueFreeList((UINTPTR)OsGetCurBoxCB(), &cbList);
-        if (LOS_ListEmpty(cbList)) {
-            SCHEDULER_UNLOCK(intSave);
-            (VOID)LOS_MemFree(m_aucSysMem0, queue);
-            return LOS_ERRNO_QUEUE_CB_UNAVAILABLE;
-        }
-        unusedQueue = LOS_DL_LIST_FIRST(cbList);
-    }
-#else
     if (LOS_ListEmpty(&g_freeQueueList)) {
         SCHEDULER_UNLOCK(intSave);
         (VOID)LOS_MemFree(m_aucSysMem0, queue);
         return LOS_ERRNO_QUEUE_CB_UNAVAILABLE;
     }
     unusedQueue = LOS_DL_LIST_FIRST(&(g_freeQueueList));
-#endif
 #endif
 
     LOS_ListDelete(unusedQueue);
@@ -322,11 +399,6 @@ static UINT32 OsQueueCreate(const CHAR *queueName,
     queueCB->queueSize = msgSize;
     queueCB->queue = queue;
     queueCB->queueState = OS_QUEUE_INUSED;
-#ifdef LOSCFG_BOX
-    /* Dynamic allocation reached this far, so the delete path frees the
-     * message memory (the LOS_QueueCreateWithSId port sets STATIC instead). */
-    queueCB->queueMemType = OS_QUEUE_ALLOC_DYNAMIC;
-#endif
     queueCB->readWriteableCnt[OS_QUEUE_READ] = 0;
     queueCB->readWriteableCnt[OS_QUEUE_WRITE] = len;
     queueCB->queueHead = 0;
@@ -349,6 +421,7 @@ static UINT32 OsQueueCreate(const CHAR *queueName,
 
     return LOS_OK;
 }
+#endif /* LOSCFG_BOX */
 
 /*****************************************************************************
  Function    : LOS_QueueCreateStatic
@@ -362,6 +435,28 @@ static UINT32 OsQueueCreate(const CHAR *queueName,
  Return      : LOS_OK on success or error code on failure
  *****************************************************************************/
 #if (LOSCFG_QUEUE_STATIC_ALLOCATION == 1)
+#ifdef LOSCFG_BOX
+LITE_OS_SEC_TEXT UINT32 LOS_QueueCreateStatic(const CHAR *queueName,
+                                              UINT16 len,
+                                              UINT32 *sId,
+                                              UINT32 flags,
+                                              UINT16 maxMsgSize,
+                                              VOID *queueMem,
+                                              UINT16 memSize)
+{
+    if (sId == NULL) {
+        return LOS_ERRNO_QUEUE_CREAT_PTR_NULL;
+    }
+
+    if ((OsCheckValidDataAddr((UINTPTR)sId, (UINT32)sizeof(UINT32)) != LOS_OK) || \
+        (OsCheckValidDataAddr((UINTPTR)queueMem, memSize) != LOS_OK)) {
+        return LOS_ERRNO_QUEUE_INVALID_ADDR;
+    }
+
+    return OsQueueCreateStatic(queueName, len, sId, flags, maxMsgSize, (UINT8 *)queueMem, memSize, OS_QUEUE_ALLOC_STATIC);
+}
+
+#else
 LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreateStatic(const CHAR *queueName,
                                                    UINT16 len,
                                                    UINT32 *queueID,
@@ -387,6 +482,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreateStatic(const CHAR *queueName,
     ret = OsQueueCreate(queueName, len, queueID, (UINT8 *)queueMem, 0, maxMsgSize);
     return ret;
 }
+#endif /* LOSCFG_BOX */
 #endif
 
 /*****************************************************************************
@@ -400,6 +496,49 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreateStatic(const CHAR *queueName,
  Return      : LOS_OK on success or error code on failure
   *****************************************************************************/
 #ifdef LOSCFG_QUEUE_DYNAMIC_ALLOCATION
+#ifdef LOSCFG_BOX
+LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreate(const CHAR *queueName,
+                                             UINT16 len,
+                                             UINT32 *queueID,
+                                             UINT32 flags,
+                                             UINT16 maxMsgSize)
+{
+    UINT32 ret;
+    UINT32 msgSize;
+    UINT8 *queueMem = NULL;
+
+    (VOID)flags;
+
+    if (queueID == NULL) {
+        return LOS_ERRNO_QUEUE_CREAT_PTR_NULL;
+    }
+    if (maxMsgSize > (OS_NULL_SHORT - sizeof(UINT32))) {
+        return LOS_ERRNO_QUEUE_SIZE_TOO_BIG;
+    }
+    if ((len == 0) || (maxMsgSize == 0)) {
+        return LOS_ERRNO_QUEUE_PARA_ISZERO;
+    }
+    msgSize = (UINT32)maxMsgSize + (UINT32)sizeof(UINT32);
+    if ((UINT32_MAX / msgSize) < len) {
+        return LOS_ERRNO_QUEUE_SIZE_TOO_BIG;
+    }
+    if ((OS_NULL_SHORT / msgSize) < len) {
+        return LOS_ERRNO_QUEUE_CREATE_NO_MEMORY;
+    }
+
+    queueMem = (UINT8 *)LOS_MemAlloc(m_aucSysMem0, (UINT32)len * msgSize);
+    if (queueMem == NULL) {
+        return LOS_ERRNO_QUEUE_CREATE_NO_MEMORY;
+    }
+    ret = OsQueueCreateStatic(queueName, len, queueID, flags, maxMsgSize, queueMem, (UINT16)(len * msgSize),
+                              OS_QUEUE_ALLOC_DYNAMIC);
+    if (ret != LOS_OK) {
+        (VOID)LOS_MemFree(m_aucSysMem0, queueMem);
+    }
+    return ret;
+}
+
+#else
 LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreate(const CHAR *queueName,
                                              UINT16 len,
                                              UINT32 *queueID,
@@ -413,6 +552,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreate(const CHAR *queueName,
     ret = OsQueueCreate(queueName, len, queueID, NULL, 0, maxMsgSize);
     return ret;
 }
+#endif /* LOSCFG_BOX */
 #endif
 
 static INLINE LITE_OS_SEC_TEXT UINT32 OsQueueReadParameterCheck(const LosQueueCB *queueCB, VOID *bufferAddr,

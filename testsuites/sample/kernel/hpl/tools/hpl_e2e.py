@@ -1,4 +1,31 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this list of
+# conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list
+# of conditions and the following disclaimer in the documentation and/or other materials
+# provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its contributors may be used
+# to endorse or promote products derived from this software without specific prior written
+# permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+# THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+# PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+# OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 """Host-side HPL end-to-end verification (stage 3).
 
 Pipeline: QEMU serial log -> extract "HPLDUMP:" HEX lines -> rebuild the
@@ -31,7 +58,8 @@ def u32(buf, off):
 def walk_entries(stream):
     """Yield ('fmt', off) for format entries and ('args', off) for args
     entries (offset of the entry start). Mirrors the decompressor parser:
-    unknown magics advance one byte."""
+    unknown magics advance one byte.
+    """
     i = 0
     n = len(stream)
     while i + 4 <= n:
@@ -83,7 +111,8 @@ def remap_fmtids(stream):
     entries still reference the original global ids. This patches every args
     formatId back to the local numbering when the ids form a contiguous run
     of exactly N entries; ids outside the run are left untouched (the tool
-    skips them with a debug note)."""
+    skips them with a debug note).
+    """
     fmt_cnt = 0
     args_offs = []
     for kind, off in walk_entries(stream):
@@ -162,7 +191,8 @@ def extract_stream(log_path):
 def tool_is_script_mode():
     """The tool bakes its CLI shape in at build time (config.h): a
     SCRIPT_PREPROCESSOR build requires '-m metadata...' while a plain build
-    takes self-describing streams. Probe the usage line."""
+    takes self-describing streams. Probe the usage line.
+    """
     r = subprocess.run([TOOL], capture_output=True, text=True, timeout=10)
     return "-m" in (r.stdout + r.stderr)
 

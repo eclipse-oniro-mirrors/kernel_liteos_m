@@ -427,8 +427,9 @@ extern EVENT_CB_S g_exampleEvent;
 #ifdef LOSCFG_KERNEL_SMP
 /*
  * Task-param init helpers (liteos_a testsuites osTest.h:89-103).
- * Note the trailing ';' inside the do-while: the AFFI macro appends the
- * affinity assignment AFTER the complete statement.
+ * Both macros expand to exactly one statement; call sites provide the
+ * terminating ';'. The AFFI helper runs INIT inside its own do-while and
+ * appends the affinity assignment within the same statement.
  */
 #define TEST_TASK_PARAM_INIT(testTask, task_name, entry, prio)                              \
     do {                                                                                    \
@@ -438,11 +439,13 @@ extern EVENT_CB_S g_exampleEvent;
         (testTask).pcName = task_name;                                                      \
         (testTask).usTaskPrio = prio;                                                       \
         (testTask).uwResved = LOS_TASK_STATUS_DETACHED;                                     \
-    } while (0);
+    } while (0)
 
 #define TEST_TASK_PARAM_INIT_AFFI(testTask, task_name, entry, prio, affi) \
-    TEST_TASK_PARAM_INIT(testTask, task_name, entry, prio)                \
-    (testTask).usCpuAffiMask = affi;
+    do {                                                                 \
+        TEST_TASK_PARAM_INIT(testTask, task_name, entry, prio);          \
+        (testTask).usCpuAffiMask = affi;                                 \
+    } while (0)
 #endif /* LOSCFG_KERNEL_SMP */
 
 #define OS_EVENT_TIMEOUT_MAX_VAL 0xFFFFFFFF

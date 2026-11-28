@@ -44,9 +44,9 @@
 # Payload: the raw .gcda byte stream that libgcov serialized through the
 # --wrap redirected __gcov_write_* primitives. libgcov (version-matched to
 # the compiler) owns the format, so the host only base64-decodes and writes
-# the bytes verbatim. Logs from the legacy hand-rolled implementation
-# (payload = stamp + n_functions + per-function records) are detected by the
-# missing "adcg" magic and reconstructed with the legacy builder.
+# the bytes verbatim. Logs from the legacy hand-rolled implementation, whose
+# payload is a stamp, a function count and per-function records, are detected
+# by the missing "adcg" magic and reconstructed with the legacy builder.
 
 import base64
 import os
@@ -62,6 +62,7 @@ TAG_COUNTER_ARCS = 0x01A10000
 def u32(b, o):
     return struct.unpack_from('<I', b, o)[0]
 
+
 def i64(b, o):
     return struct.unpack_from('<q', b, o)[0]
 
@@ -72,7 +73,8 @@ def build_gcda_legacy(stamp, functions, version=None):
     version: the .gcda version word (GCOV_VERSION encoding, e.g. 0x4137332A
     for GCC 7.3 / 0x42303372 for GCC 10.3). It must match the compiler that
     produced the .gcno, otherwise the gcov tool rejects the file. When not
-    given, GCOV_VERSION (GCC 7.3) is used as fallback."""
+    given, GCOV_VERSION (GCC 7.3) is used as fallback.
+    """
     out = bytearray()
     out += struct.pack('<I', GCOV_DATA_MAGIC)
     out += struct.pack('<I', version if version is not None else GCOV_VERSION)
@@ -91,7 +93,8 @@ def build_gcda_legacy(stamp, functions, version=None):
 
 def decode_payload_legacy(blob):
     """Legacy payload: stamp, n_functions, per-fn
-    {ident, lnck, cfgck, n_ctrs, n_ctrs * gcov_type}."""
+    {ident, lnck, cfgck, n_ctrs, n_ctrs * gcov_type}.
+    """
     if len(blob) < 8:
         return None
     stamp = u32(blob, 0)
@@ -118,7 +121,8 @@ def decode_payload_legacy(blob):
 
 def payload_to_gcda(blob, version=None):
     """Return .gcda bytes for a decoded payload, handling both the current
-    raw-passthrough format and the legacy hand-rolled format."""
+    raw-passthrough format and the legacy hand-rolled format.
+    """
     if len(blob) >= 4 and u32(blob, 0) == GCOV_DATA_MAGIC:
         return blob  # current format: raw libgcov stream, write verbatim
     legacy = decode_payload_legacy(blob)
@@ -164,7 +168,8 @@ def gcno_version(gcda_path):
     The .gcno header is {magic "oncg", version, stamp}; the version word
     uses the same GCOV_VERSION encoding as the .gcda and identifies the
     compiler that instrumented the code (needed because the legacy payload
-    itself carries no version). Returns None when no .gcno is found."""
+    itself carries no version). Returns None when no .gcno is found.
+    """
     if not gcda_path.endswith(".gcda"):
         return None
     gcno = gcda_path[:-5] + ".gcno"

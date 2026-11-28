@@ -32,17 +32,23 @@
 #ifndef IT_LOS_MEM_H
 #define IT_LOS_MEM_H
 
-#ifdef __cplusplus
-#if __cplusplus
-extern "C" {
-#endif /* __cplusplus */
-#endif /* __cplusplus */
-
 #include "osTest.h"
 #include "los_memory.h"
 #include "los_config.h"
 #include "iCunit.h"
 #include "math.h"
+#ifdef LOSCFG_KERNEL_MEM_BESTFIT
+#include "los_memstat_pri.h"
+#include "los_slab_pri.h"
+#include "los_multipledlinkhead_pri.h"
+#endif /* LOSCFG_KERNEL_MEM_BESTFIT */
+
+
+#ifdef __cplusplus
+#if __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 #define OS_MEM_WATERLINE 1
 
@@ -159,10 +165,6 @@ struct TestMemPoolHead {
  * above on qemu builds.
  */
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
-#include "los_memstat_pri.h"
-#include "los_slab_pri.h"
-#include "los_multipledlinkhead_pri.h"
-
 /* copy of bestfit LosMemPoolInfo (los_memory_pri.h:49-64) */
 typedef struct {
     VOID *pool;

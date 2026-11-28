@@ -30,7 +30,7 @@
  */
 
 #include "iCunit.h"
-#include "iCunit.inc"
+#include "iCunit_pri.h"
 #include "string.h"
 #include "osTest.h"
 #include "iCunit_config.h"

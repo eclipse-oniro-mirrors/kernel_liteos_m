@@ -1,4 +1,31 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this list of
+# conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list
+# of conditions and the following disclaimer in the documentation and/or other materials
+# provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its contributors may be used
+# to endorse or promote products derived from this software without specific prior written
+# permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+# THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+# PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+# OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 """Regenerate footprint replay inputs (fx/ fixtures + it010/sizeof_inject.json).
 
 Run AFTER run_all_cases.sh board stage (needs artifacts/qemu_baseline).
@@ -8,7 +35,12 @@ Run AFTER run_all_cases.sh board stage (needs artifacts/qemu_baseline).
 - it010/sizeof_inject.json <- probe values captured by monkey-patching
                               anchors.process_anchors during one real --out run
 """
-import json, os, shutil, sys
+import json
+import os
+import re
+import runpy
+import shutil
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "../../../../../.."))
@@ -17,6 +49,7 @@ RUN = f"{ROOT}/testresult"
 QOUT = f"{RUN}/artifacts/qemu_baseline"
 QV = f"{ROOT}/vendor/ohemu/qemu_mini_system_demo/kernel_configs/debug.config"
 OUT = f"{RUN}/footprint"
+
 
 def die(m):
     print("FATAL:", m); sys.exit(1)
@@ -36,6 +69,8 @@ open(f"{fx}/st_str.json", "w").write('{"sz:UINT32": "abc"}\n')
 open(f"{fx}/st_zero.json", "w").write('{"sz:UINT32": 0}\n')
 
 os.environ.update({"CONFIG_": "LOSCFG_", "srctree": f"{ROOT}/kernel/liteos_m"})
+
+
 def config_from_header(hdr_path, out_path):
     lines = []
     for l in open(hdr_path):
@@ -50,7 +85,6 @@ def config_from_header(hdr_path, out_path):
         else:
             lines.append(f"{name}={val}")
     open(out_path, "w").write("\n".join(lines) + "\n")
-import re
 config_from_header(f"{QOUT}/config.h", f"{fx}/full.config")
 print("fx fixtures written (full.config converted from config.h)")
 
@@ -58,12 +92,13 @@ sys.path.insert(0, f"{FP}/src")
 import anchors
 cap = {}
 orig = anchors.process_anchors
+
+
 def wrap(*a, **kw):
     items, pv = orig(*a, **kw)
     cap.update(pv)
     return items, pv
 anchors.process_anchors = wrap
-import runpy
 sys.argv = ["footprint.py", "--out", QOUT, "--output", f"{OUT}/_probe_tmp"]
 try:
     runpy.run_path(f"{FP}/footprint.py", run_name="__main__")

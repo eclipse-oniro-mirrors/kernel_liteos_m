@@ -2,6 +2,32 @@
  * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ * conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ * of conditions and the following disclaimer in the documentation and/or other materials
+ * provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ * to endorse or promote products derived from this software without specific prior written
+ * permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
  * 产品 BUG 用例隔离宏(全局唯一定义点)。
  *
  * ==================== 机制(20260923 统一) ====================
@@ -130,7 +156,8 @@
 #define FUZZ_BUG_S01_CMSIS_SEMWILD       0 /* osSemaphoreAcquire 野 id: 适配层无 CB 校验直接解引用 */
 #define FUZZ_BUG_S04_LOSMEM_DBLFREE      0 /* LOS_MemFree 二次释放: 完整性检查 LOS_PANIC 而非错误码 */
 #define FUZZ_BUG_S05_LOSMEM_WILDPOOL     0 /* LOS_MemAlloc 野 pool: 无池头校验, 链表行走访问异常 */
-#define FUZZ_BUG_S06_OSEVFLAG_DBLDEL     0 /* osEventFlagsDelete 二次删除: 已销毁链表判空缺失; 同源: LOS_TaskDelete 删除延时态任务挂起(问题13, ItLosTick014 随本宏隔离, 置 1 时一并恢复) */
+#define FUZZ_BUG_S06_OSEVFLAG_DBLDEL     0 /* osEventFlagsDelete 二次删除: 已销毁链表判空缺失; 同源: LOS_TaskDelete
+                                             * 删除延时态任务挂起(问题13, ItLosTick014 随本宏隔离, 置 1 时一并恢复) */
 #define FUZZ_BUG_S07_OSSEM_DBLDEL        0 /* osSemaphoreDelete 二次删除: 已回收 CB 未失效校验 */
 #define FUZZ_BUG_S08_OSMUX_ACQ_AFTER_DEL 0 /* osMutexAcquire 于 delete 后: 已回收 CB 未失效校验 */
 #define FUZZ_BUG_S09_OSMQ_GET_AFTER_DEL  0 /* osMessageQueueGet 于 delete 后: 已回收 CB 未失效校验 */

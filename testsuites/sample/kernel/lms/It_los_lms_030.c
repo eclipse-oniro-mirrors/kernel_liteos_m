@@ -69,15 +69,15 @@ static UINT32 TestCase(VOID)
     volatile UINT32 *p32 = (UINT32 *)(base + 8); /* 8: offset */
     volatile UINT16 *p16 = (UINT16 *)(base + 16); /* 16: offset */
     volatile UINT8 *p8 = (UINT8 *)(base + 24); /* 24: offset */
-    UINT64 v64 = *p64;
+    UINT64 val64 = *p64;
     LMS_FEED_WDT();
-    UINT32 v32 = *p32;
+    UINT32 val32 = *p32;
     LMS_FEED_WDT();
-    UINT16 v16 = *p16;
+    UINT16 val16 = *p16;
     LMS_FEED_WDT();
-    UINT8 v8 = *p8;
+    UINT8 val8 = *p8;
     LMS_FEED_WDT();
-    PRINTK("lms030 read: 0x%x 0x%x 0x%x 0x%x\n", (UINT32)v64, v32, v16, v8);
+    PRINTK("lms030 read: 0x%x 0x%x 0x%x 0x%x\n", (UINT32)val64, val32, val16, val8);
 
     hits = g_lms030HookHit;
     ICUNIT_GOTO_EQUAL((hits >= 4), 1, hits, EXIT); /* 4: four width loads */

@@ -51,21 +51,21 @@ int np_close(int fd);
 static inline void ItNpBuildAddr(uint8_t *out, uint8_t ip0, uint8_t ip1,
                                  uint8_t ip2, uint8_t ip3, uint16_t port)
 {
-    (void)memset(out, 0, IT_NP_SOCKADDR_LEN);
+    (void)memset_s(out, IT_NP_SOCKADDR_LEN, 0, IT_NP_SOCKADDR_LEN);
     out[0] = 0x02;
-    out[2] = (uint8_t)(port >> 8);
-    out[3] = (uint8_t)(port & 0xff);
-    out[4] = ip0;
-    out[5] = ip1;
-    out[6] = ip2;
-    out[7] = ip3;
+    out[2] = (uint8_t)(port >> 8); /* 偏移2：端口高字节（[2..3]=port，网络字节序），>>8 取高8位 */
+    out[3] = (uint8_t)(port & 0xff); /* 偏移3：端口低字节，0xff 为取低8位掩码 */
+    out[4] = ip0; /* 偏移4：IPv4 地址第1字节（[4..7]=ip，网络字节序） */
+    out[5] = ip1; /* 偏移5：IPv4 地址第2字节 */
+    out[6] = ip2; /* 偏移6：IPv4 地址第3字节 */
+    out[7] = ip3; /* 偏移7：IPv4 地址第4字节 */
 }
 
 /* echo server used by np echo cases (PRECONDITION): an EXTERNAL host on the
  * switch segment — validates real external reachability via the np proxy
  * (ARP/switch/peer stack on the wire; a master-self target only exercises
- * the local route and loses the intent). Deployed on the peer PC
- * (proxy/echo_agent.ps1, peer_agent.sh installecho). default: peer PC. */
+ * the local route, so what the case is meant to verify is lost). Deployed on
+ * the peer PC (proxy/echo_agent.ps1, peer_agent.sh installecho). default: peer PC. */
 #define IT_NP_ECHO_IP0 192
 #define IT_NP_ECHO_IP1 168
 #define IT_NP_ECHO_IP2 2
@@ -73,10 +73,6 @@ static inline void ItNpBuildAddr(uint8_t *out, uint8_t ip0, uint8_t ip1,
 #define IT_NP_ECHO_PORT_UDP 9000
 #define IT_NP_ECHO_PORT_TCP 9001
 #endif
-
-
-
-
 
 /* E2E 设计批次（mcs_svc_MR_1198）从核-主核配合协议（rpc_proto.h opcode 空闲段） */
 #define RPC_FUNC_E2E_HANDLER  0x320  /* 主核反向 call 的从核测试 handler func_id（2026-11-02 挪号：

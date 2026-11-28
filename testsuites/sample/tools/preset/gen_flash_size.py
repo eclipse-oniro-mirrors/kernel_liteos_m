@@ -1,4 +1,31 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this list of
+# conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list
+# of conditions and the following disclaimer in the documentation and/or other materials
+# provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its contributors may be used
+# to endorse or promote products derived from this software without specific prior written
+# permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+# THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+# PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+# OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 """通用版固件 Flash 占用统计（nm ELF 直读，适用于任何单板产物目录）。
 
 基于 gen_size_from_nm.py 改造，去除了所有硬编码路径和 Flash 容量，
@@ -437,7 +464,7 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
             ws1.cell(row=r, column=1, value=c_name).font = group_font
             ws1.cell(row=r, column=1).fill = group_fill
             ws1.cell(row=r, column=2, value=cat[c_name]).number_format = '#,##0'
-            ws1.cell(row=r, column=3, value=cat[c_name]/flash_size).number_format = '0.00%'
+            ws1.cell(row=r, column=3, value=cat[c_name] / flash_size).number_format = '0.00%'
             for col in range(1, 4):
                 ws1.cell(row=r, column=col).border = border
                 if col != 1: ws1.cell(row=r, column=col).font = normal_font
@@ -446,7 +473,7 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
     ws1.cell(row=r, column=1, value="合计").font = total_font
     ws1.cell(row=r, column=1).fill = total_fill
     ws1.cell(row=r, column=2, value=total_flash).number_format = '#,##0'
-    ws1.cell(row=r, column=3, value=total_flash/flash_size).number_format = '0.00%'
+    ws1.cell(row=r, column=3, value=total_flash / flash_size).number_format = '0.00%'
     for col in range(1, 4):
         ws1.cell(row=r, column=col).fill = total_fill
         ws1.cell(row=r, column=col).font = total_font
@@ -474,8 +501,9 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
         ws2.cell(row=r, column=3, value=sec)
         ws2.cell(row=r, column=4, value=sym).font = mono_font
         ws2.cell(row=r, column=5, value=sz).number_format = '#,##0'
-        ws2.cell(row=r, column=6, value=sz/kt if kt > 0 else 0).number_format = '0.00%'
-        ws2.cell(row=r, column=7, value=sz/obj_totals[obj] if obj_totals.get(obj, 0) > 0 else 0).number_format = '0.0%'
+        ws2.cell(row=r, column=6, value=sz / kt if kt > 0 else 0).number_format = '0.00%'
+        ws2.cell(row=r, column=7,
+                 value=sz / obj_totals[obj] if obj_totals.get(obj, 0) > 0 else 0).number_format = '0.0%'
         for col in range(1, 8):
             cell = ws2.cell(row=r, column=col)
             cell.border = border
@@ -517,8 +545,9 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
             ws3.cell(row=r, column=3, value=sec)
             ws3.cell(row=r, column=4, value=sym).font = mono_font
             ws3.cell(row=r, column=5, value=sz).number_format = '#,##0'
-            ws3.cell(row=r, column=6, value=sz/bt if bt else 0).number_format = '0.00%'
-            ws3.cell(row=r, column=7, value=sz/board_obj_totals[obj] if board_obj_totals.get(obj, 0) > 0 else 0).number_format = '0.0%'
+            ws3.cell(row=r, column=6, value=sz / bt if bt else 0).number_format = '0.00%'
+            ws3.cell(row=r, column=7,
+                     value=sz / board_obj_totals[obj] if board_obj_totals.get(obj, 0) > 0 else 0).number_format = '0.0%'
             for col in range(1, 8):
                 cell = ws3.cell(row=r, column=col)
                 cell.border = border

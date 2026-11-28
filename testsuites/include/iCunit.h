@@ -42,6 +42,30 @@
 #include "uartdriver.h"
 #endif
 
+typedef enum {
+#define ICUNIT_MOD(name) name,
+#include "icunit_module_def.h"
+#undef ICUNIT_MOD
+} LiteOS_test_module;
+
+typedef enum {
+#define ICUNIT_LAYER(name) name,
+#include "icunit_layer_def.h"
+#undef ICUNIT_LAYER
+} LiteOS_test_layer;
+
+typedef enum {
+#define ICUNIT_LEVEL(name) name,
+#include "icunit_level_def.h"
+#undef ICUNIT_LEVEL
+} LiteOS_test_level;
+
+typedef enum {
+#define ICUNIT_TYPE(name) name,
+#include "icunit_type_def.h"
+#undef ICUNIT_TYPE
+} LiteOS_test_type;
+
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
@@ -96,29 +120,6 @@ typedef struct {
     iUINT16 failCnt;
 } ICUNIT_SUIT_S;
 
-typedef enum {
-#define ICUNIT_MOD(name) name,
-#include "icunit_module_def.h"
-#undef ICUNIT_MOD
-} LiteOS_test_module;
-
-typedef enum {
-#define ICUNIT_LAYER(name) name,
-#include "icunit_layer_def.h"
-#undef ICUNIT_LAYER
-} LiteOS_test_layer;
-
-typedef enum {
-#define ICUNIT_LEVEL(name) name,
-#include "icunit_level_def.h"
-#undef ICUNIT_LEVEL
-} LiteOS_test_level;
-
-typedef enum {
-#define ICUNIT_TYPE(name) name,
-#include "icunit_type_def.h"
-#undef ICUNIT_TYPE
-} LiteOS_test_type;
 
 
 #define ICUNIT_UNINIT 0x0EF00000

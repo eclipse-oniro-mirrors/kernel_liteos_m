@@ -1,4 +1,4 @@
-/* 用例简要描述: ItDriverNet211 14B 最小帧发送（D8 下边界 + stats 计数） */
+/* 用例简要描述: ItDriverNet211 14B 最小帧发送（设计决策 8: 下边界 + stats 计数） */
 #include "it_driver_net.h"
 
 static UINT32 Testcase(VOID)

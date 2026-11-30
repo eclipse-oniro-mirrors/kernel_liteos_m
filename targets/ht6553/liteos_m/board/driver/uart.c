@@ -1,23 +1,39 @@
 /*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
  * HT655x console UART driver (register level).
- *
- * Two console ports are selectable at build time:
- *
- *   HT655X_CONSOLE_UART1 = 0 (default): UART6
- *     PG.12 = AF8 UART6_TX, PG.11 = AF8 UART6_RX, UART6 @ 0x40007800,
- *     APB1CLKCTRL.UART6_EN = bit12, GPIOG clock = AHBCLKCTRL bit6.
- *
- *   HT655X_CONSOLE_UART1 = 1: USART1 (new board)
- *     PC.0 = AF7 USART1_TX, PC.1 = AF7 USART1_RX (per the pin-mux table:
- *     PC.0 AF7 = TX1, PC.1 AF7 = RX1), USART1 @ 0x40004400,
- *     APB1CLKCTRL.USART1_EN = bit8, GPIOC clock = AHBCLKCTRL bit2
- *     (AHBCLKCTRL: GPIOA=bit0, GPIOB=1, GPIOC=2, GPIOD=3, GPIOE=4,
- *      GPIOG=6, GPIOH=7; bit5 unused on this package).
- *     GPIOC: IOCFG @ 0x40020800, AFCFG0 @ 0x40020804 (PC.0..PC.7).
- *
- * Common: 115200 8N1, TX polling (RX polled by ShellInputTask), Pclk1 = 16MHz
- * (HSI reset default, no PLL) -> SREL = 0x8B.
- * CMU registers are write-protected: WPREG @ 0x40023800, unlock 0xA55A.
+ * 115200 8N1, TX polling, Pclk1 = 16MHz -> SREL = 0x8B.
+ * CMU write-protected: WPREG @ 0x40023800, unlock 0xA55A.
+ * CONSOLE_UART1=1: USART1 @0x40004400, PC.0/PC.1 AF7, APB1 bit8, GPIOC AHB bit2.
+ * CONSOLE_UART1=0: UART6 @0x40007800, PG.11/PG.12 AF8, APB1 bit12, GPIOG AHB bit6.
  */
 
 #include <stdint.h>
@@ -32,8 +48,7 @@ extern "C" {
 #endif
 #endif
 
-/* Temporary bring-up switch: route the console to USART1 (PC.0/PC.1) instead
- * of UART6 (PG.11/PG.12). Set to 0 to go back to the old board. */
+/* Console port select: 1 = USART1 (PC.0/PC.1), 0 = UART6 (PG.11/PG.12). */
 #ifndef HT655X_CONSOLE_UART1
 #define HT655X_CONSOLE_UART1 1
 #endif
@@ -78,7 +93,7 @@ extern "C" {
 /* 115200 @ 16MHz: divider config = 0x8B (man<<4 | fra) */
 #define UART_SREL_115200_16M   0x8BUL
 
-/* Unlock CMU write protection; retry because a board-level glitch can drop it. */
+/* Unlock CMU write protection (retry: a glitch can drop it). */
 static VOID CmuUnlock(VOID)
 {
     for (UINT32 i = 0; i < 16U; i++) {
@@ -130,27 +145,27 @@ VOID UartPuts(const CHAR *s, UINT32 len, BOOL isLock)
 
 VOID UartInit(VOID)
 {
-    /* 1. unlock CMU, enable console GPIO port and console UART clocks */
+    /* unlock CMU, enable console GPIO port and console UART clocks */
     CmuUnlock();
     AHBCLKCTRL |= (0x1UL << CONSOLE_GPIO_CLK_BIT);
     APB1CLKCTRL |= (0x1UL << CONSOLE_CLK_BIT);
     CmuUnlock();
 
 #if HT655X_CONSOLE_UART1
-    /* 2. pin mux: PC.1 TX / PC.0 RX -> AF mode (10b), PTAF = 7 (UART0/1/2) */
+    /* pin mux: PC.1 TX / PC.0 RX -> AF mode (10b), PTAF = 7 (UART0/1/2) */
     CONSOLE_IOCFG = (CONSOLE_IOCFG & ~(0x3UL << 2)) | (0x2UL << 2);   /* PC.1 */
     CONSOLE_IOCFG = (CONSOLE_IOCFG & ~(0x3UL << 0)) | (0x2UL << 0);   /* PC.0 */
     CONSOLE_AFCFG = (CONSOLE_AFCFG & ~(0xFUL << 4)) | (CONSOLE_AF << 4); /* PC.1 */
     CONSOLE_AFCFG = (CONSOLE_AFCFG & ~(0xFUL << 0)) | (CONSOLE_AF << 0); /* PC.0 */
 #else
-    /* 2. pin mux: PG.12 TX / PG.11 RX -> AF mode (10b), PTAF = 8 (UART6) */
+    /* pin mux: PG.12 TX / PG.11 RX -> AF mode (10b), PTAF = 8 (UART6) */
     CONSOLE_IOCFG = (CONSOLE_IOCFG & ~(0x3UL << 24)) | (0x2UL << 24);   /* PG.12 */
     CONSOLE_IOCFG = (CONSOLE_IOCFG & ~(0x3UL << 22)) | (0x2UL << 22);   /* PG.11 */
     CONSOLE_AFCFG = (CONSOLE_AFCFG & ~(0xFUL << 16)) | (CONSOLE_AF << 16); /* PG.12 */
     CONSOLE_AFCFG = (CONSOLE_AFCFG & ~(0xFUL << 12)) | (CONSOLE_AF << 12); /* PG.11 */
 #endif
 
-    /* 3. baud rate + enable TX/RX */
+    /* baud rate + enable TX/RX */
     CONSOLE_SREL = UART_SREL_115200_16M;
     CONSOLE_CON1 = UART_CON1_USEN | UART_CON1_TXEN | UART_CON1_RXEN;
 }

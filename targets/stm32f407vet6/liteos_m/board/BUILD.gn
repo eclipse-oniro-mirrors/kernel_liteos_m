@@ -1,5 +1,32 @@
-# STM32F407VET6 board build, modeled on arm_mps2_an386/liteos_m/board/BUILD.gn.
-# Trimmed: no fs/net drivers, no shell hooks, no board testcases.
+# Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+# 
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+# 
+# 1. Redistributions of source code must retain the above copyright notice, this list of
+#    conditions and the following disclaimer.
+# 
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list
+#    of conditions and the following disclaimer in the documentation and/or other materials
+#    provided with the distribution.
+# 
+# 3. Neither the name of the copyright holder nor the names of its contributors may be used
+#    to endorse or promote products derived from this software without specific prior written
+#    permission.
+# 
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+# THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+# PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+# OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+# STM32F407VET6 board build.
 
 import("//kernel/liteos_m/liteos.gni")
 
@@ -11,9 +38,6 @@ kernel_module(module_name) {
   # linker script template expansion must run before the final link
   deps = [ ":gen_liteos_ld" ]
 
-  # Section routing for this module only (kernel modules stay default):
-  # LITE_OS_SEC_* -> .kernel.text/.data/.bss, .box.res, .usr.text ... 
-  # All collected by liteos.ld (see los_builddef_target.h mapping).
   cflags = [
     "-include",
     rebase_path("include/los_builddef_target.h"),
@@ -27,43 +51,25 @@ kernel_module(module_name) {
   ]
 
   if (defined(LOSCFG_BOX)) {
-    # BOX kernel world: target-side box sources. The syscall machinery
-    # (table / veneers / svc entry) and the asm-offsets source live in the
-    # arch module (arch/arm/cortex_m/box), so only the truly target-owned
-    # piece stays here: the box address config.
     sources += [
       "../box/boxes_cfg/boxes_conf.c",
     ]
     configs += [ "$LITEOSTOPDIR/arch/arm/cortex_m:box_syscalls" ]
     deps += [
-      # box user world (stub syscalls.h root + veneer-linked LOS_xxx)
       "../box/usr_demo:box_usr_demo",
-      # usr shared copy of the bestfit allocator (COMMON_TEXT
-      # direct-call for alloc/free; locks via the mux veneers)
       "../box/usr_demo:box_usr_mem",
-      # asm-offsets regeneration: runs before this module compiles
-      # (los_offsets.c asserts against the freshly generated header)
       "../box/offsets:gen_box_offsets",
     ]
 
     if (defined(LOSCFG_KERNEL_TEST)) {
-      # UTS single-copy test runner (iCunit + phase flag in the COMMON
-      # sections): test builds only - demo builds never link it in.
       deps += [ "../box/usr_demo:box_usr_test" ]
     }
   }
 }
 
-# Single linker-script source: liteos.ld.in carries the one coverage-vs-stock
-# difference (four FLASH slot sizes/origins) inside #ifdef. GNU ld does not
-# run cpp on linker scripts (#ifdef in a .ld is dead text - both MEMORY
-# blocks used to land and the later one won), so this action expands the
-# template into the plain .ld the linker consumes. Both stock and coverage
-# builds link the generated script; the stock expansion differs from the
-# historical liteos.ld only by comments (verified: same link product, demo
-# anchor unchanged).
+# GNU ld does not preprocess linker scripts, so gen_liteos_ld.py expands
+# liteos.ld.in into the plain .ld linked below.
 action("gen_liteos_ld") {
-  # Shared template expander; the .ld.in carries all target-specific layout.
   script = "//kernel/liteos_m/tools/gen_liteos_ld.py"
   inputs = [ "liteos.ld.in", "//kernel/liteos_m/tools/gen_liteos_ld.py" ]
   outputs = [ "$target_out_dir/liteos.ld" ]

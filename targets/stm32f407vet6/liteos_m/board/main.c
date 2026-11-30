@@ -1,4 +1,34 @@
 /*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
  * STM32F407VET6 LiteOS-M minimal demo:
  * one task printing "helloworld" endlessly over USART1 (115200).
  */
@@ -10,8 +40,8 @@
 #ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
 #endif
-/* Kernel-context baseline suite (KernelBaselineTest below). Each header is
- * pulled under its own LOSCFG gate so the suite tracks the IPC config. */
+/* Kernel-context baseline suite: each IPC header is pulled under its own
+ * LOSCFG gate. */
 #if (LOSCFG_BASE_IPC_MUX == 1)
 #include "los_mux.h"
 #endif
@@ -31,26 +61,16 @@
 #endif
 
 #ifdef LOSCFG_KERNEL_TEST
-/* Test build: LosAppInit is provided by testsuites/src/osTest.c (creates the
- * IT_TST_INI task that runs the ICunit suites). The HelloworldTask demo -
- * including the OsBoxInit call - is compiled out; the box suites assert the
- * kernel-context bookkeeping that holds with or without boxes initialized. */
+/* Test build: LosAppInit is provided by testsuites/src/osTest.c; the demo task
+ * below is compiled out. */
 extern UINT32 LosAppInit(VOID);
 #else /* !LOSCFG_KERNEL_TEST */
 static UINT32 g_helloworldTaskId;
 
 #ifdef LOSCFG_BOX
 #if (LOSCFG_BASE_IPC_EVENT == 1)
-/* Cross-domain SID event. The kernel creates one - which draws from the
- * KERNEL event table (g_osAllEvent) and therefore yields a kernel-head sId -
- * writes a bit into it, and publishes the handle in R2 (kernel-writable,
- * user-readable, the same section g_usrTickCount uses). boxA then reads and
- * writes that same event through the id family, which is the only way to
- * exercise the kernel-head arm of the two-bound EVT resolve from user mode.
- *
- * This is exactly what the kernel table exists for: the pointer-addressed
- * event family (LOS_EventInit over a caller-owned EVENT_CB_S) cannot cross
- * into a box at all, since a box must not hold kernel pointers. */
+/* Cross-domain SID event: the kernel creates it in the kernel event table,
+ * writes a bit, and publishes the handle in R2 for boxA to read and write. */
 LITE_OS_SEC_USER_RO_DATA volatile UINT32 g_kSharedEvtSId = 0;
 
 static VOID KernelSharedEventSetup(VOID)
@@ -72,28 +92,8 @@ static VOID KernelSharedEventSetup(VOID)
 #endif
 #endif
 
-/* =====================================================================
- * Kernel-context baseline suite.
- *
- * Like KernelSwtmrTest below, NONE of this is gated on LOSCFG_BOX: it runs in
- * both builds, so it is the A/B evidence that the BOX seams left the kernel
- * caller's view of the baseline API intact.
- *
- * That matters most for the IPC handle FORMAT. The #ifdef LOSCFG_BOX arms in
- * los_mux.c / los_sem.c / los_queue.c are not conditioned on
- * OsGetCurBoxCB(), so under BOX a KERNEL caller also gets a kernel-head sId
- * back instead of a pool index, the control block's own id field carries that
- * sId, and every later Pend/Post/Delete goes through the sId-resolution seam.
- * Before this suite existed nothing in the tree drove those arms from kernel
- * context: board/main.c had no IPC or heap calls at all, and the in-tree
- * kernel callers (los_mp.c / los_cpup.c / los_pm.c) are all compiled out here.
- *
- * Two deliberate omissions:
- *   - LOS_MuxHeld is not used. Under BOX it is declared in the private
- *     los_mux_pri.h only, so referencing it would break the BOX=off build.
- *   - The plain EVENT_CB_S API is not covered: los_event_sid.c is box-only and
- *     the kernel event path carries no BOX seam, so there is nothing to A/B.
- * ===================================================================== */
+/* Kernel-context baseline suite: drives the IPC and heap APIs from kernel
+ * context in both builds. */
 
 #if (LOSCFG_BASE_IPC_MUX == 1)
 /* create -> recursive pend (muxCount) -> post x2 -> delete -> stale reject */
@@ -112,9 +112,7 @@ static UINT32 KernelMuxTest(VOID)
         printf("kernel mux pend FAILED\n");
         bad++;
     }
-    /* deleting a still-held mux is refused BY DESIGN in both builds (the
-     * pending-owner list is non-empty and muxCount != 0). Asserting the
-     * refusal covers an arm the balanced box-side test never reaches. */
+    /* deleting a still-held mux must be refused */
     if (LOS_MuxDelete(mux) != LOS_ERRNO_MUX_PENDED) {
         printf("kernel mux delete-while-held not refused\n");
         bad++;
@@ -128,8 +126,7 @@ static UINT32 KernelMuxTest(VOID)
         printf("kernel mux delete FAILED\n");
         bad++;
     }
-    /* the handle must stop resolving once deleted, in BOTH builds: under BOX
-     * the SID object is unbound, otherwise muxStat goes LOS_UNUSED */
+    /* the handle must stop resolving once deleted */
     if (LOS_MuxPend(mux, LOS_NO_WAIT) == LOS_OK) {
         printf("kernel mux stale handle accepted\n");
         bad++;
@@ -201,11 +198,7 @@ static UINT32 KernelQueueTest(VOID)
 }
 #endif
 
-/* Kernel system heap: two live blocks with a written pattern, freed in
- * reverse order, then re-allocated - so the free list is proved to cycle
- * rather than only ever shrink. Under BOX the MEM_LOCK/MEM_UNLOCK macros are
- * redefined onto the per-pool lock family, and the system heap takes the
- * int-lock arm of it; this is what exercises that from kernel context. */
+/* Kernel system heap: alloc/pattern/free/re-alloc, so the free list cycles. */
 static UINT32 KernelMemTest(VOID)
 {
     VOID *blkA;
@@ -252,21 +245,7 @@ static UINT32 KernelMemTest(VOID)
 }
 
 #if (LOSCFG_MEM_MUL_POOL == 1)
-/* Multi-pool registry walk. Every other registration in the system goes into
- * an EMPTY list - the kernel heap at boot, each box heap from its entry task -
- * so the while-loop in OsMemMulPoolInit (the overlap check, which
- * dereferences each registered pool header via LOS_MemPoolSizeGet) would
- * never execute. Registering a second pool while the kernel heap is already
- * on the list forces that walk.
- *
- * Runs in both builds, so it is also the A/B evidence for the BOX seam: under
- * BOX this takes the KERNEL arm of the per-box dispatch (LOS_IN_KERNEL is
- * true here, so OsMemMulPoolHead returns &g_poolHead). The box arm runs the
- * same walk against a different head, and its dispatch is already proven by
- * boxA/boxB starting at all - the kernel heap is registered before the
- * scheduler starts, so a box whose dispatch picked the kernel list would
- * dereference a kernel pool header from user mode and BusFault on its very
- * first LOS_MemInit. */
+/* Multi-pool registry walk: a second pool forces the overlap check to run. */
 #define KMP_SIZE 1024U
 static UINT32 g_kmpBuf[KMP_SIZE / sizeof(UINT32)];
 
@@ -293,21 +272,15 @@ static UINT32 KernelMultiPoolTest(VOID)
         bad++;
     }
 
-    /* 3. a registration overlapping pool A must be rejected. Note this
-     *    scribbles: LOS_MemInit writes a lock handle into the address it is
-     *    handed BEFORE the overlap check runs (MemLockCreate), so A's payload
-     *    area at +512 gets a stale mux id. A's own pool header (memMux at
-     *    +8) is untouched, so steps 4-5 still work, and the re-init rebuilds
-     *    the whole pool head over the scribble. */
+    /* 3. an overlapping registration must be rejected; it scribbles a lock id
+     *    at +512, but A's pool header is untouched and the re-init repairs it. */
     overlap = (VOID *)((UINTPTR)poolA + (KMP_SIZE / 2U));
     if (LOS_MemInit(overlap, KMP_SIZE / 2U) == LOS_OK) {
         printf("kernel multipool overlap NOT detected\n");
         bad++;
     }
 
-    /* 4. unlink A; 5. re-register it - a stale link would make this an
-     *    overlap failure, so passing proves OsMemMulPoolDeinit really
-     *    removed the node. */
+    /* 4. unlink A; 5. re-register it - a stale link would fail as overlap */
     if (LOS_MemDeInit(poolA) != LOS_OK) {
         printf("kernel multipool deinit FAILED\n");
         bad++;
@@ -327,18 +300,12 @@ static UINT32 KernelChildTask(UINT32 arg)
 {
     (void)arg;
     g_kChildRan++;
-    /* Park long enough for the parent to delete us; we are never running at
-     * the moment of the delete, so this drives the non-running arm of
-     * LOS_TaskDelete (OsTaskStackFree) rather than OsTaskDelActionOnRun. */
+    /* Drive the non-running arm of LOS_TaskDelete (OsTaskStackFree). */
     (void)LOS_TaskDelay(2000);
     return LOS_OK;
 }
 
-/* Kernel dynamic-task create/delete cycles. Each round allocates a task stack
- * from the kernel heap and a TCB from g_losFreeTask, then returns both. Three
- * rounds in a row only succeed if neither leaks - under BOX that means the
- * OsTaskCreateTCBGet / OsTaskTCBRecycle gates took the kernel arm (boxPtr NULL,
- * encoded id says kernel) instead of routing into a box pool. */
+/* Kernel dynamic-task create/delete cycles: three rounds must not leak. */
 static UINT32 KernelTaskTest(VOID)
 {
     TSK_INIT_PARAM_S param = {0};
@@ -400,25 +367,8 @@ static VOID KernelBaselineTest(VOID)
 }
 
 #ifdef LOSCFG_BASE_CORE_SWTMR
-/* Kernel-context software timer coverage.
- *
- * Deliberately NOT gated on LOSCFG_BOX: this runs in BOTH builds, so it is the
- * A/B evidence that the BOX seams in los_swtmr.c left the baseline path alone.
- * Under BOX those seams divert box-owned expiries into a per-box ring; a timer
- * created HERE has no owning box, so OsSwtmrScanDeferUsr must decline it and
- * the kernel swtmr task must run the handler itself - which is the only
- * delivery path a BOX=off build has at all. Called after the box lifecycle
- * block, so under BOX it runs while boxA's suite and boxB's two timers are
- * live: a kernel timer must not be captured by any box ring, and no box timer
- * may be delivered to the kernel task.
- *
- * It also covers what the box-side tests structurally cannot:
- *   - the plain, un-encoded kernel id space (id < LOSCFG_BASE_CORE_SWTMR_LIMIT)
- *   - the kernel pool g_swtmrFreeList instead of a per-box free list
- *   - the stale-handle rotation in OsSwtmrDelete (timerId += SWTMR_LIMIT):
- *     after the delete, OsSwtmrIdVerify's timerId comparison must reject the
- *     old handle. Box pool ids have no equivalent rotation, so this is the
- *     only place that defense gets exercised. */
+/* Kernel-context software timer coverage: plain kernel id space and the kernel
+ * pool; the handler must run in the kernel swtmr task, never in a box. */
 static volatile UINT32 g_kSwtPeriod = 0;
 static volatile UINT32 g_kSwtOnce = 0;
 static volatile UINT32 g_kSwtInBox = 0;
@@ -451,7 +401,7 @@ static VOID KernelSwtmrTest(VOID)
     g_kSwtOnce = 0;
     g_kSwtInBox = 0;
 
-    /* ---- periodic: kernel pool, handler runs in the kernel swtmr task ---- */
+    /* periodic timer: kernel pool, handler in the kernel swtmr task */
     ret = LOS_SwtmrCreate(10, LOS_SWTMR_MODE_PERIOD, KernelSwtHandler, &idP, (UINTPTR)3);
     if ((ret != LOS_OK) || (LOS_SwtmrStart(idP) != LOS_OK)) {
         printf("kernel swtmr period create/start FAILED 0x%x\n", ret);
@@ -482,7 +432,7 @@ static VOID KernelSwtmrTest(VOID)
         bad++;
     }
 
-    /* ---- one-shot: self-deletes back through the kernel pool ---- */
+    /* one-shot: self-deletes back through the kernel pool */
     ret = LOS_SwtmrCreate(10, LOS_SWTMR_MODE_ONCE, KernelSwtOnceHandler, &idO, 0);
     if ((ret != LOS_OK) || (LOS_SwtmrStart(idO) != LOS_OK)) {
         printf("kernel swtmr once create/start FAILED 0x%x\n", ret);
@@ -518,15 +468,10 @@ static UINT32 HelloworldTask(UINT32 arg)
 {
     (void)arg;
 #ifdef LOSCFG_BOX
-    /* Box init runs AFTER the scheduler has started (LOS_BoxInit is itself a
-     * syscall), so the first task ever dispatched by the scheduler is always
-     * a KERNEL task - ArchStartToRun has no user-task branch. The box entry
-     * tasks created here enter user mode through the normal PendSV INUSER
-     * path, exactly like every later user task. */
+    /* Box init runs after the scheduler starts, so the first dispatched task is
+     * always a kernel task; box entries enter user mode via PendSV INUSER. */
 #if (LOSCFG_BASE_IPC_EVENT == 1)
-    /* Before OsBoxInit on purpose: boxA's first test cycle must already see
-     * the published handle, otherwise the cross-read phase would be skipped
-     * on the only cycle where the kernel-written bit is still pending. */
+    /* Publish before OsBoxInit: boxA's first cycle must see the handle. */
     KernelSharedEventSetup();
 #endif
 
@@ -535,11 +480,8 @@ static UINT32 HelloworldTask(UINT32 arg)
         printf("OsBoxInit failed! ERROR: 0x%x\n", ret);
     }
 
-    /* Create/exit churn: boxB's entry task exits on its own, so re-create it
-     * from the kernel. boxB's pools hold exactly ONE TCB + ONE pool
-     * kernel-stack node, so every cycle strictly depends on the previous
-     * exit returning both nodes - a leak of either shows up immediately as
-     * TSK_NO_MEMORY on the very next re-create. */
+    /* Create/exit churn: a leaked TCB or kernel-stack node shows up as
+     * TSK_NO_MEMORY on the next re-create. */
     {
         TSK_INIT_PARAM_S churnParam = {0};
         UINT32 churnTid;
@@ -565,12 +507,8 @@ static UINT32 HelloworldTask(UINT32 arg)
         printf("boxB churn: %u cycles, fails %u\n", cycle, fails);
     }
 
-    /* Box lifecycle: destroy boxB (tear down tasks + reset SID pool) then
-     * restart it (rebuild env + recreate the entry task). boxB's entry
-     * task prints "Hello boxB!" five times, so a successful restart shows
-     * a second burst of those prints. Destroy/restart run from the kernel
-     * HelloworldTask (non-boxB context), satisfying OsTaskDestroy's
-     * non-current invariant. */
+    /* Box lifecycle: destroy boxB then restart it, from non-boxB context
+     * (OsTaskDestroy's non-current invariant). */
     {
         UINT32 lcRet;
         printf("boxB lifecycle: destroying boxB...\n");
@@ -585,9 +523,7 @@ static UINT32 HelloworldTask(UINT32 arg)
         LOS_TaskDelay(2000);   /* let the restarted entry task print 5x (300ms each) */
     }
 #endif
-    /* Outside the LOSCFG_BOX block on purpose - see KernelBaselineTest and
-     * KernelSwtmrTest: both must run in the BOX=off build too, that is what
-     * makes them A/B evidence rather than box-only tests. */
+    /* Outside the LOSCFG_BOX block on purpose: runs in the BOX=off build too. */
     KernelBaselineTest();
 #ifdef LOSCFG_BASE_CORE_SWTMR
     KernelSwtmrTest();
@@ -621,18 +557,13 @@ LITE_OS_SEC_TEXT_INIT int main(void)
     UartInit();
 
 #ifdef LOSCFG_BOX
-    /* Enable FPU (CP10/CP11 full access) BEFORE any task creation:
-     * task contexts are always created in the FPU shape ([d8-d15 64B]
-     * [r4-r12 36B][HW frame][FP area 72B], see ArchTaskStackInit), and
-     * PendSV only saves/restores that shape when CPACR is on. Enabling
-     * it later would leave the created contexts and the switch layout
-     * disagreeing (first restore misreads the frame, PC=0 crash). */
+    /* Enable FPU (CP10/CP11) BEFORE any task creation: task contexts are
+     * created in the FPU frame shape and PendSV only saves/restores it when
+     * CPACR is on (enabling later leaves a mismatched frame, PC=0 crash). */
     *(volatile UINT32 *)0xE000ED88 |= (0xFU << 20);
 
-    /* FPCCR.ASPEN | FPCCR.LSPEN: automatic + lazy FP state preservation.
-     * Lazy is what the syscall path relies on (FPCCR.LSPACT stays pending
-     * across the graft, so S0-S15/FPSCR are never written); automatic
-     * stacking is what gives every FPCA=1 task an extended frame. */
+    /* FPCCR.ASPEN | LSPEN: automatic + lazy FP state preservation; the syscall
+     * path relies on lazy (FPCCR.LSPACT stays pending across the graft). */
     *(volatile UINT32 *)0xE000EF34 |= (0x3U << 30);
     __DSB();
     __ISB();
@@ -645,10 +576,8 @@ LITE_OS_SEC_TEXT_INIT int main(void)
     }
 
 #ifdef LOSCFG_BOX
-    /* Static MPU regions (R0-R2) + box slots armed + SVC vector hook.
-     * Kernel keeps running through the PRIVDEFENA background map.
-     * OsBoxInit moved into HelloworldTask (after the scheduler starts):
-     * the first scheduled task must be a kernel task (see HelloworldTask). */
+    /* Static MPU regions (R0-R2) + box slots; kernel runs via PRIVDEFENA.
+     * OsBoxInit is deferred to HelloworldTask (first scheduled task is kernel). */
     MpuLayoutInit();
 #endif
 

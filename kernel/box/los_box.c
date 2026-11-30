@@ -1,77 +1,71 @@
 /*
- * los_box.c — BOX kernel core: box lifecycle, environment build,
- * resource-pool wiring, validity checks, and destroy.
- *
- *   - OsBoxInit: boot-time stand-in for a per-box init syscall (one call
- *     per box from user space in the syscall design; the entry params live
- *     in the boxCB from the static config here). Per-box tail: status gate
- *     (OS_BOX_INITING) -> derived layout sizes -> OsBoxEnvBuild.
- *   - OsBoxEnvBuild: OsBoxDataBssInit (copy .BOX_x_DATA, zero .BOX_x_BSS)
- *     -> OsBoxResInit -> LOS_ListInit(taskCBList) -> create the box FIRST
- *     (entry) task through OsFirstBoxTaskCreate, which sets OS_BOX_INIT on
- *     success and returns the box to OS_BOX_UNINIT on failure. The task
- *     starts born-INUSER and enters user mode on first dispatch (PendSV
- *     INUSER path).
- *   - OsBoxResTaskInit: box-pool parameter/address validation for the task
- *     resource; the full check-valid family lives further down.
- *   - Current-context globals: g_sysMode / g_curBoxId / g_boxLocalPool all
- *     live in .USER_READONLY_DATA: the user world reads its box pool
- *     address directly, with no syscall, while the kernel writes them —
- *     dispatch on task switch.
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+
 #include "los_typedef.h"
 #include "los_task_pri.h"
 #include "los_memory.h"
-#include "los_memory_pri.h"   /* OsBoxMulPoolHeadClear decl (los_multipool.c) */
+#include "los_memory_pri.h"
 #include "securec.h"
 #include "los_debug.h"
 #include "los_box_pri.h"
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
-/* LosSwtmrCB / the box swtmr section of the public header (resource-init
- * body below); usr_pri.h carries OsSwtmrUsrBoxInit. */
 #include "los_swtmr.h"
 #include "los_swtmr_usr_pri.h"
 #endif
 #if defined(LOSCFG_BOX) && (LOSCFG_BASE_IPC_EVENT == 1)
-#include "los_event_sid.h"  /* LosEventCB / OsBoxEventInit / OsBoxEventListInit */
+#include "los_event_sid.h"
 #endif
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_IPC_CONDVAR)
-#include "los_condvar_pri.h"  /* LosCondVarCB / OsBoxCondInit / OsBoxCondListInit */
+#include "los_condvar_pri.h"
 #endif
-#include "los_sec_pri.h"        /* LosTaskStack */
-#include "los_interrupt.h"      /* OS_INT_ACTIVE */
-#include "los_exc.h"            /* OS_EXC_ACTIVE */
+#include "los_sec_pri.h"
+#include "los_interrupt.h"
+#include "los_exc.h"
 #ifdef LOSCFG_BASE_IPC_MUX
-#include "los_mux_pri.h"        /* OsBoxMuxInit / OsBoxMuxListInit */
+#include "los_mux_pri.h"
 #endif
 #ifdef LOSCFG_BASE_IPC_SEM
-#include "los_sem_pri.h"        /* LosSemCB / OsBoxSemInit / OsBoxSemListInit */
-#include "los_queue_pri.h"     /* LosQueueCB / OsBoxQueueInit / OsBoxQueueListInit */
+#include "los_sem_pri.h"
+#include "los_queue_pri.h"
 #endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
 
-/* g_sysMode / g_curBoxId / g_boxLocalPool (plus the ported-but-unused
- * g_curPerBoxData) are defined in los_usr_init.c - the refs usr-init file,
- * same R2 placement. This file keeps the target-only tick counter below. */
-/* Shared tick counter for the user world (same shape as g_tickCount):
- * the kernel increments it in OsTickHandler (interrupt context, gated),
- * the box usr world reads it directly — no syscall round trip. The readers
- * are los_usr_swtmr_task.c (the handler running-ticks probe) and the boxA
- * tick test; a user-side LOS_TickCountGet wrapper is still deferred (see the
- * note in los_usr_api.c: the rename it needs collides with include order in
- * unrelated kernel TUs).
- * UINT32 keeps the aligned-word read atomic; the usr double-read tolerates
- * the (never shrinking) wraparound. */
+/* shared tick: kernel writes in ISR, box world reads; UINT32 keeps the read atomic */
 LITE_OS_SEC_USER_RO_DATA volatile UINT32 g_usrTickCount = 0;
 
 LosBoxCB *g_boxCBArr = NULL;
 SysMemLayout *g_sysMemLayout = NULL;
 
-/* Index the box array by the dispatch-maintained g_curBoxId; NULL for
- * kernel context (OS_KERNEL_BOX). */
 LosBoxCB *OsGetCurBoxCB(VOID)
 {
     if ((g_curBoxId & OS_KERNEL_BOX) == OS_KERNEL_BOX) {
@@ -83,12 +77,6 @@ LosBoxCB *OsGetCurBoxCB(VOID)
 
 STATIC UINT32 OsBoxResTaskInit(const LosBoxCB *box);
 
-/* Copy the box data image from its flash load address and zero the bss.
- * The dynboxWord guard and the LASLR arm are omitted (no dynamic boxes /
- * no LASLR in this build); memcpy_s / memset_s stand in for plain
- * memcpy / memset (securec, -Werror). The derived sizes (boxDataLoadSize
- * / boxBssSize / boxMemPoolSize) are computed by the init path (OsBoxInit)
- * before this runs; the restart path reuses the stored values. */
 STATIC UINT32 OsBoxDataBssInit(const LosBoxCB *box)
 {
     const BoxMemLayout *ptr = NULL;
@@ -114,13 +102,6 @@ STATIC UINT32 OsBoxDataBssInit(const LosBoxCB *box)
     return LOS_OK;
 }
 
-/* Build the box environment: data/bss init -> resource pools ->
- * taskCBList -> create the box FIRST (entry) task through
- * OsFirstBoxTaskCreate, which sets OS_BOX_INIT on success; on create
- * failure the box returns to OS_BOX_UNINIT. The box heap is NOT touched
- * here: it is left to the entry task (user mode, LOS_MemInit in the box
- * entry), which re-runs on every restart. The monitor arm is omitted
- * (LOSCFG_SYSTEM_MONITOR off). */
 STATIC UINT32 OsBoxEnvBuild(LosBoxCB *boxCB, UINT32 *taskId)
 {
     TSK_INIT_PARAM_S tskInitParam = {0};
@@ -159,15 +140,12 @@ STATIC UINT32 OsBoxResAddrCheck(UINTPTR address, UINTPTR size, UINTPTR start, UI
     return LOS_OK;
 }
 
-/* Resource-parameter gate (non-TASK_STACK_REUSE form). */
 STATIC_INLINE BOOL OsBoxResParmChk(const LosBoxCB *box)
 {
     return ((UINTPTR)(box->boxResStackList) == 0) || ((UINTPTR)(box->boxResTaskList) == 0) ||
            (box->boxResTaskNum == 0);
 }
 
-/* The TCB / kernel-stack pools must live inside the box resource window
- * and are zeroed before use. */
 STATIC UINT32 OsBoxResTaskInit(const LosBoxCB *box)
 {
     if (OsBoxResParmChk(box)) {
@@ -199,11 +177,6 @@ UINT32 OsBoxInit(LosBoxCB * const userBoxArr, SysMemLayout * const sysMemLayoutA
     g_boxCBArr = userBoxArr;
     g_sysMemLayout = sysMemLayoutArr;
 
-    /* Boot-time stand-in for a per-box init syscall (one call per box
-     * from user space in the syscall design; the entry params live in the
-     * boxCB from the static config here). Per-box tail: status gate
-     * (OS_BOX_INITING) -> derived layout sizes -> OsBoxEnvBuild, whose
-     * tail creates the box FIRST task and sets OS_BOX_INIT. */
     for (i = 0; i < LOSCFG_BASE_BOX_MAX_LIMIT; i++) {
         LosBoxCB *boxCB = &userBoxArr[i];
         UINT32 taskID;
@@ -218,8 +191,6 @@ UINT32 OsBoxInit(LosBoxCB * const userBoxArr, SysMemLayout * const sysMemLayoutA
             return ret;
         }
 
-        /* Compute the derived layout sizes once; the restart path reuses
-         * the stored values. */
         for (idx = 0; idx < OS_BOX_MEM_LAYOUT_NUM; idx++) {
             BoxMemLayout *ptr = &boxCB->layout[idx];
             ptr->boxDataLoadSize = (UINT32)(ptr->boxDataLoadEndAddr - ptr->boxDataLoadStartAddr);
@@ -237,14 +208,6 @@ UINT32 OsBoxInit(LosBoxCB * const userBoxArr, SysMemLayout * const sysMemLayoutA
     return LOS_OK;
 }
 
-/* =====================================================================
- * check-valid + user-copy layer.
- * The WithBox/WithSection/Stack helpers run the address-window checks;
- * the trust-context short-circuit (IS_TRUST_CONTEXT is always TRUE while
- * IS_USER_ADDR() is stubbed) currently makes the top-level
- * OsCheckValid*Addr / OsCopy* accept any non-NULL pointer, until the real
- * userspace probe replaces the stub.
- * ===================================================================== */
 
 STATIC_INLINE UINT32 OsCheckValidTextWithBox(UINTPTR address, UINT32 len, const LosBoxCB *boxCB)
 {
@@ -498,20 +461,9 @@ UINT32 OsStrlenFromUser(const CHAR *src, UINT32 count)
     return count + 1;
 }
 
-/* =====================================================================
- * per-box resource pool init family. Each wired arm validates the
- * box-provided pool against the box resource window, zeroes it, and hands
- * it to the module's per-box init (OsBoxXxxListInit / OsBoxXxxInit); the
- * remaining arms are compile-through stubs returning LOS_OK.
- * ===================================================================== */
-
 #ifdef LOSCFG_BASE_IPC_EVENT
 STATIC UINT32 OsBoxResEventInit(const LosBoxCB *box)
 {
-    /* Safe-IPC event pools, same shape as OsBoxResSemInit: free-list head ->
-     * addr checks -> zero both arrays -> the module's per-box init, which
-     * registers the entity array with the SID module and builds the free
-     * list over the LosEventCB array. */
     UINT32 ret;
 
     if (OsBoxEventListInit(box->boxId) != LOS_OK) {
@@ -541,10 +493,6 @@ STATIC UINT32 OsBoxResEventInit(const LosBoxCB *box)
 #endif
 
 #ifdef LOSCFG_BASE_IPC_CONDVAR
-/* Condvar pools, same shape as OsBoxResSemInit / OsBoxResEventInit: free-list
- * head -> addr checks on both arrays -> zero them -> the module's per-box init
- * (which registers the entity array with the SID module and builds the free
- * list over the LosCondVarCB array). */
 STATIC UINT32 OsBoxResCondInit(const LosBoxCB *box)
 {
     UINT32 ret;
@@ -577,7 +525,6 @@ STATIC UINT32 OsBoxResCondInit(const LosBoxCB *box)
 #endif
 
 #ifdef LOSCFG_BASE_IPC_MUX
-/* The LOSCFG_KERNEL_MUXDEP block is dropped: off in this build. */
 STATIC UINT32 OsBoxResMuxInit(const LosBoxCB *box)
 {
     UINT32 ret;
@@ -677,9 +624,6 @@ STATIC UINT32 OsBoxResShmInit(const LosBoxCB *box)
 #ifdef LOSCFG_BASE_CORE_SWTMR
 STATIC UINT32 OsBoxResSwtInit(const LosBoxCB *box)
 {
-    /* Swtmr list init -> addr checks -> swtmr pool init seam: attach the
-     * box-provided timer pool + callback ring (the swtmr task itself is
-     * created from the box entry task via BoxSwtmrInit). */
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
     UINT32 ret;
 
@@ -716,8 +660,6 @@ STATIC UINT32 OsBoxResMQueueInit(const LosBoxCB *box)
 }
 #endif
 
-/* Resource-init dispatch. The module order mirrors the baseline box
- * resource-init sequence; keep it in sync when that baseline changes. */
 UINT32 OsBoxResInit(LosBoxCB *box)
 {
     UINT32 ret;
@@ -784,18 +726,6 @@ UINT32 OsBoxResInit(LosBoxCB *box)
     return LOS_OK;
 }
 
-/* =====================================================================
- * box lifecycle.
- * OsGetBoxAndSetStatus gates on the box status under the scheduler lock.
- * OsBoxRestart: status gate -> OsBoxEnvBuild (data/bss, resource pools,
- * then the FIRST task is recreated inside; OsFirstBoxTaskCreate sets
- * OS_BOX_INIT). OsBoxDestroy runs the teardown sequence (SID release /
- * SID pool reset / swtmr / tasks).
- * OsBoxDestroy is compiled under LOSCFG_BOX directly rather than gated on
- * LOSCFG_EXC_ISOLATION (off in this build) to keep the lifecycle surface
- * exercisable.
- * ===================================================================== */
-
 UINT32 OsGetBoxAndSetStatus(UINT16 boxId, LosBoxCB **boxCB)
 {
     UINT32 idx;
@@ -821,9 +751,6 @@ UINT32 OsGetBoxAndSetStatus(UINT16 boxId, LosBoxCB **boxCB)
     return LOS_OK;
 }
 
-/* Restart a box: status gate -> OsBoxEnvBuild, whose tail recreates the
- * box FIRST task and sets OS_BOX_INIT. The LOSCFG_DYNAMIC_BOX arm is
- * omitted (no dynamic boxes in this build). */
 UINT32 OsBoxRestart(UINT16 boxId)
 {
     UINT32 ret;
@@ -841,18 +768,10 @@ VOID OsBoxDestroy(UINT16 boxId)
 {
     LosBoxCB *boxCB = &g_boxCBArr[boxId];
 
-    /* Teardown sequence: SIdDrvBoxIpcRelease -> SIdBoxResDestroy ->
-     * SwtmrDestroy -> OsBoxMulPoolHeadClear (gated on
-     * LOSCFG_MEM_MUL_POOL) -> OsTaskDestroy; Dynbox/Shell arms omitted
-     * (not configured). The box heap itself is left to the restarted
-     * entry task (LOS_MemInit in the box entry). */
     LOS_TaskLock();
     OsSIdDrvBoxIpcRelease(boxCB);
     OsSIdBoxResDestroy(boxCB);
     OsSwtmrDestroy(boxCB);
-    /* Value check, not #ifdef: los_config.h #ifndef-defaults
-     * LOSCFG_MEM_MUL_POOL to 0, so the macro is ALWAYS defined and #ifdef
-     * would be permanently true. */
 #if (LOSCFG_MEM_MUL_POOL == 1)
     OsBoxMulPoolHeadClear(boxId);
 #endif
@@ -861,25 +780,12 @@ VOID OsBoxDestroy(UINT16 boxId)
     LOS_TaskUnlock();
 }
 
-/* ---- SID / swtmr destroy helpers ---- */
-
-/* Releases IPC resources held by a driver box. No driver box in this
- * build, so the helper is a no-op kept for the destroy sequence. */
 VOID OsSIdDrvBoxIpcRelease(const LosBoxCB *boxCB)
 {
     (VOID)boxCB;
 }
 
-/* refs OsSIdBoxResDestroy, BASE_SID_LIST branch: there is no used-list to
- * walk, so the pool is scanned for live slots (sId != 0) and each one is
- * deleted - which unbinds its entity (owner / moduleData) and frees the slot.
- * refs' EXC_ISOLATION variant passes OsSIdRecycleByDestroy so each module's
- * destroyCb can hand the resource back; that whole block is compiled out here
- * (no OsSIdRegModuleHandle, so no destroyCb is ever registered) and the plain
- * delete path runs instead. That is sufficient because the box's CB arrays are
- * rebuilt from scratch by OsBoxResInit on the next start.
- * Ordering matters: OsBoxDestroy calls this BEFORE the status drops to
- * OS_BOX_UNINIT, so OsSIdObjGet's BOX_IS_INIT gate still admits the box. */
+/* must run BEFORE the box status drops to OS_BOX_UNINIT */
 VOID OsSIdBoxResDestroy(const LosBoxCB *boxCB)
 {
     SIdObj *sIdObj = NULL;
@@ -901,10 +807,6 @@ VOID OsSIdBoxResDestroy(const LosBoxCB *boxCB)
     }
 }
 
-/* Destroys per-box swtmr resources. With the per-box swtmr machinery live
- * (boxA owns a timer pool), the box destroy sequence routes into the
- * swtmr usr destroy (stop ticking timers, recycle to the box free list,
- * reset the callback ring). */
 VOID OsSwtmrDestroy(const LosBoxCB *boxCB)
 {
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)

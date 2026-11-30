@@ -1,4 +1,34 @@
 /*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
  * HT6553 (Hi-Trend Tech) LiteOS-M minimal demo:
  * boxA/boxB heartbeat over the UART1 console (PC.0/PC.1, 115200) and the
  * littlefs storage bring-up.
@@ -12,8 +42,7 @@
 #include "uart.h"
 #ifdef LOSCFG_SHELL
 #include "los_event.h"
-/* shmsg.c: the shell task sleeps on this event; the board's polling UART
- * has no RX interrupt, so ShellInputTask below feeds it. */
+/* Shell task sleeps on this event; the polling UART has no RX IRQ. */
 extern EVENT_CB_S g_shellInputEvent;
 extern VOID ShellTaskEntry(VOID);
 static UINT32 ShellStart(VOID);
@@ -34,9 +63,6 @@ static UINT8 g_shellInputStack[0x400] __attribute__((aligned(8)));
 #ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
 #endif
-/* The IPC/heap/box suites that used to live here moved to
- * testsuites/ (test.config builds). This demo keeps only the storage
- * bring-up plus the `fstest` / `mkfs` shell commands. */
 #include "los_memory.h"
 #ifdef LOSCFG_BOX
 #include "los_box_pri.h"
@@ -44,22 +70,12 @@ static UINT8 g_shellInputStack[0x400] __attribute__((aligned(8)));
 #endif
 
 #ifdef LOSCFG_KERNEL_TEST
-/* Test build: LosAppInit is provided by testsuites/src/osTest.c (creates the
- * IT_TST_INI task that runs the ICunit suites). The HelloworldTask demo -
- * including the OsBoxInit call - is compiled out; the box suites assert the
- * kernel-context bookkeeping that holds with or without boxes initialized. */
+/* Test build: LosAppInit provided by testsuites/src/osTest.c. */
 extern UINT32 LosAppInit(VOID);
 #else /* !LOSCFG_KERNEL_TEST */
 static UINT32 g_helloworldTaskId;
 
-/* =====================================================================
- * SPI NOR flash read/write/erase self test (external 16MB on SPI2).
- *   1. erase one 4K sector
- *   2. verify the erased sector reads back 0xFF
- *   3. write a 512-byte pattern (spans two 256B pages)
- *   4. read it back and compare
- * The test sector sits at 1MB so sector 0 (potential boot data) is kept.
- * ===================================================================== */
+/* SPI NOR flash self test; test sector at 1MB so sector 0 (boot data) is kept. */
 static VOID SpiFlashTest(VOID)
 {
     static uint8_t wbuf[512];
@@ -69,13 +85,11 @@ static VOID SpiFlashTest(VOID)
     UINT32 i;
     UINT32 bad = 0;
 
-    /* 1. erase one 4K sector */
     if (spi_flash_erase(base, SPI_FLASH_SECTOR_SIZE) != 0) {
         printf("spi flash test: erase FAILED\n");
         return;
     }
 
-    /* 2. erased sector must read 0xFF (check head and tail page) */
     (void)spi_flash_read(base, rbuf, sizeof(rbuf));
     for (i = 0; i < sizeof(rbuf); i++) {
         if (rbuf[i] != 0xFFU) {
@@ -95,7 +109,6 @@ static VOID SpiFlashTest(VOID)
         }
     }
 
-    /* 3. write a recognisable pattern across two pages */
     for (i = 0; i < sizeof(wbuf); i++) {
         wbuf[i] = (uint8_t)(i ^ 0x5AU);
     }
@@ -104,7 +117,6 @@ static VOID SpiFlashTest(VOID)
         return;
     }
 
-    /* 4. read back and compare */
     if (spi_flash_read(base, rbuf, sizeof(rbuf)) != (int)sizeof(rbuf)) {
         printf("spi flash test: read FAILED\n");
         return;
@@ -124,16 +136,7 @@ static VOID SpiFlashTest(VOID)
 }
 
 #if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
-/* =====================================================================
- * littlefs/VFS self test over the external SPI NOR ("/flash").
- *   1. mount (no auto-format); if the partition is invalid, format it
- *      explicitly once, then mount again
- *   2. mkdir + create file + write 512B
- *   3. reopen + read back + compare + stat size
- *   4. opendir/readdir must list the file
- *   5. umount + mount again, read back (persistence across remount)
- *   6. unlink + rmdir cleanup
- * ===================================================================== */
+/* littlefs/VFS self test over "/flash" (write/read/lseek/stat/readdir/remount). */
 static VOID FsTest(VOID)
 {
     static uint8_t wbuf[512];
@@ -149,8 +152,7 @@ static VOID FsTest(VOID)
     INT32 n;
     INT32 found;
 
-    /* Flash + VFS are brought up by StorageInit() at boot; the test must not
-     * format or re-mount on its own. */
+    /* Flash + VFS are brought up by StorageInit() at boot; do not format here. */
     (void)mkdir(dirPath, 0777);
 
     for (i = 0; i < sizeof(wbuf); i++) {
@@ -190,8 +192,6 @@ static VOID FsTest(VOID)
     }
     (void)close(fd);
 
-    /* lseek: seek into the middle of the file, read a slice back, then check
-     * the offsets reported by SEEK_CUR / SEEK_END. */
     fd = open(filePath, O_RDONLY);
     if (fd < 0) {
         printf("littlefs test: open(lseek) FAILED (errno %d)\n", errno);
@@ -233,8 +233,6 @@ static VOID FsTest(VOID)
         bad++;
     }
 
-    /* access: the file exists and is readable/writable (created with 0666),
-     * a missing path must be reported as nonexistent. */
     if ((access(filePath, F_OK) != 0) || (access(filePath, R_OK) != 0) ||
         (access(filePath, W_OK) != 0)) {
         printf("littlefs test: access FAILED (errno %d)\n", errno);
@@ -315,9 +313,7 @@ INT32 DemoShellCmdFstest(INT32 argc, const CHAR **argv)
 #if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
 #ifdef LOSCFG_DEMO_SHELL_CMDS
 #include <sys/statfs.h>
-/* `mkfs`: format the littlefs partition (and mount it again) on demand.
- * Boot never auto-formats, so a blank or damaged volume is only wiped when
- * the user asks for it - which is what a fresh board needs once. */
+/* `mkfs`: format the littlefs partition and remount it (boot never auto-formats). */
 INT32 DemoShellCmdMkfs(INT32 argc, const CHAR **argv)
 {
     struct statfs sfs;
@@ -342,9 +338,7 @@ INT32 DemoShellCmdMkfs(INT32 argc, const CHAR **argv)
 }
 #endif /* LOSCFG_DEMO_SHELL_CMDS */
 
-/* Storage bring-up: flash init + VFS mount belong to app init, NOT to the
- * test commands - `fstest` only exercises read/write/readdir on a mounted
- * VFS. No auto-format: an invalid partition stays unmounted. */
+/* Storage bring-up: flash init + VFS mount belong to app init. No auto-format. */
 static VOID StorageInit(VOID)
 {
     if (spi_flash_init() != 0) {
@@ -357,51 +351,34 @@ static VOID StorageInit(VOID)
 }
 #endif
 
-/* Boot recovery window: stay idle this long before any initialisation. A bad
- * image then always leaves a gap in which the debugger can attach, halt and
- * reflash over SWD; the port is only at risk once user code starts
- * reconfiguring pins. Restore path for the /RST-pin-not-wired board. */
+/* Boot recovery window: idle before init so a bad image can be reflashed over SWD (/RST unwired). */
 #define BOOT_RECOVERY_WINDOW_MS 5000U
 
 static UINT32 HelloworldTask(UINT32 arg)
 {
     (void)arg;
-    /* Say so before idling: this is the window in which a broken image can be
-     * halted and reflashed over SWD. Set the macro to 0 to disable. */
     printf("boot: %us recovery window, waiting...\n", (unsigned int)(BOOT_RECOVERY_WINDOW_MS / 1000U));
     (void)LOS_TaskDelay(BOOT_RECOVERY_WINDOW_MS);
     printf("boot: go\n");
 #if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
-    /* Mount storage BEFORE the shell starts: the first prompt must appear only
-     * once /flash is available, so `ls`/`cd` do not race the mount. */
+    /* Mount storage before the shell starts so `ls`/`cd` never race the mount. */
     StorageInit();
 #endif
-    /* RTC：板上 32.768kHz 晶振不起振，改用 HSE(24MHz)/732 作为 RTC 时钟，
-     * 并把 RTC 注册为 POSIX 时间源（date/gettimeofday 直接读 RTC）。 */
+    /* RTC：32.768kHz 晶振不起振，用 HSE(24MHz)/732，并注册为 POSIX 时间源。 */
     (void)RtcInit();
 #ifdef LOSCFG_SHELL
-    /* Static stacks, created before OsBoxInit: the dynamic-stack create in
-     * this BOX build failed (TSK_NO_MEMORY / TSK_PTR_NULL). */
+    /* Static stacks: dynamic-stack LOS_TaskCreate fails in this BOX build. */
     (void)ShellStart();
 #endif
 #ifdef LOSCFG_BOX
-    /* Box init runs AFTER the scheduler has started (LOS_BoxInit is itself a
-     * syscall), so the first task ever dispatched by the scheduler is always
-     * a KERNEL task - ArchStartToRun has no user-task branch. The box entry
-     * tasks created here enter user mode through the normal PendSV INUSER
-     * path, exactly like every later user task. */
+    /* Box init runs after the scheduler starts, so the first dispatched task is a kernel task. */
     UINT32 ret = OsBoxInit(g_userBoxCBArr, g_sysMemLayoutArr);
     if (ret != LOS_OK) {
         printf("OsBoxInit failed! ERROR: 0x%x\n", ret);
     }
 
-    /* Default demo: no self tests here. The box entries only print a 60s
-     * heartbeat; the suites (kernel IPC/heap/swtmr, storage, box user) are
-     * shell commands now (`selftest`, `fstest`, ...). */
 #endif
 
-    /* Application idle loop: the demo's only periodic output is the box
-     * heartbeats, printed by the box entries themselves. */
     while (1) {
         (void)LOS_TaskDelay(10000);
     }
@@ -409,9 +386,7 @@ static UINT32 HelloworldTask(UINT32 arg)
 }
 
 #ifdef LOSCFG_SHELL
-/* Wake the shell task when UART RX has data. The shell reads bytes through
- * UartGetc() and blocks on g_shellInputEvent first, so a polling feeder is
- * enough without adding an RX interrupt to the UART driver. */
+/* Wake the shell task when UART RX has data (polling feeder; no RX IRQ). */
 static UINT32 ShellInputTask(UINT32 arg)
 {
     (void)arg;
@@ -434,22 +409,12 @@ static UINT32 ShellStart(VOID)
         return -1;
     }
 
-    /*
-     * Static stacks: LOS_TaskCreate (dynamic stack from the system heap)
-     * returned TSK_NO_MEMORY/TSK_PTR_NULL on this BOX build, while the
-     * static kernel path works.
-     */
     param.pfnTaskEntry = (TSK_ENTRY_FUNC)ShellTaskEntry;
-    /* Keep the shell BELOW the prio-0 box demo entries: those demos'
-     * self tests (condvar / task-query) depend on the entry task being the
-     * highest-priority task, and lowering it makes them FAIL. The shell
-     * therefore only runs in the windows where the box loops block, which
-     * is fine for interactive input. */
+    /* Shell stays BELOW the prio-0 box demo entries (their tests need the highest prio). */
     param.usTaskPrio = LOSCFG_SHELL_PRIO;
     param.pcName = "ShellTask";
     param.uwStackSize = SHELL_TASK_STACK;
-    /* 3rd arg is the stack BASE (low address), not the top: the kernel
-     * memsets stackSize bytes from there and derives the top itself. */
+    /* 3rd arg is the stack BASE (low address), not the top. */
     ret = LOS_TaskCreateStatic(&tid, &param, (VOID *)g_shellStack);
     if (ret != LOS_OK) {
         printf("shell task create failed: 0x%x\n", ret);
@@ -478,10 +443,7 @@ UINT32 LosAppInit(VOID)
     taskInitParam.pfnTaskEntry = (TSK_ENTRY_FUNC)HelloworldTask;
     taskInitParam.usTaskPrio = 5;
     taskInitParam.pcName = "HelloworldTask";
-    /* 0x3000: the littlefs/VFS self test adds a deep call chain
-     * (VFS -> lfs_adapter -> lfs_format/commit) on top of the kernel
-     * baseline suite; 0x1000 overflowed the stack during the first
-     * littlefs format (imprecise HardFault). */
+    /* 0x3000: littlefs/VFS test call chain needs it (0x1000 overflowed). */
     taskInitParam.uwStackSize = 0x3000;
 
     ret = LOS_TaskCreate(&g_helloworldTaskId, &taskInitParam);
@@ -496,18 +458,11 @@ LITE_OS_SEC_TEXT_INIT int main(void)
     UartInit();
 
 #ifdef LOSCFG_BOX
-    /* Enable FPU (CP10/CP11 full access) BEFORE any task creation:
-     * task contexts are always created in the FPU shape ([d8-d15 64B]
-     * [r4-r12 36B][HW frame][FP area 72B], see ArchTaskStackInit), and
-     * PendSV only saves/restores that shape when CPACR is on. Enabling
-     * it later would leave the created contexts and the switch layout
-     * disagreeing (first restore misreads the frame, PC=0 crash). */
+    /* Enable FPU (CP10/CP11) BEFORE task creation: contexts are built in the FPU
+     * frame shape and PendSV only saves/restores it when CPACR is on. */
     *(volatile UINT32 *)0xE000ED88 |= (0xFU << 20);
 
-    /* FPCCR.ASPEN | FPCCR.LSPEN: automatic + lazy FP state preservation.
-     * Lazy is what the syscall path relies on (FPCCR.LSPACT stays pending
-     * across the graft, so S0-S15/FPSCR are never written); automatic
-     * stacking is what gives every FPCA=1 task an extended frame. */
+    /* FPCCR.ASPEN | LSPEN: automatic + lazy FP state preservation (syscall path relies on it). */
     *(volatile UINT32 *)0xE000EF34 |= (0x3U << 30);
     __DSB();
     __ISB();
@@ -520,10 +475,7 @@ LITE_OS_SEC_TEXT_INIT int main(void)
     }
 
 #ifdef LOSCFG_BOX
-    /* Static MPU regions (R0-R2) + box slots armed + SVC vector hook.
-     * Kernel keeps running through the PRIVDEFENA background map.
-     * OsBoxInit moved into HelloworldTask (after the scheduler starts):
-     * the first scheduled task must be a kernel task (see HelloworldTask). */
+    /* Static MPU regions (R0-R2) + box slots + SVC vector hook; kernel uses PRIVDEFENA background. */
     MpuLayoutInit();
 #endif
 

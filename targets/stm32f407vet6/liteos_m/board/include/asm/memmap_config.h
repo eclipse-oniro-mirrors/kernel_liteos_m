@@ -1,3 +1,33 @@
+/*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #ifndef _MEMMAP_CONFIG_H
 #define _MEMMAP_CONFIG_H
 
@@ -9,29 +39,21 @@ extern "C" {
 
 /*
  * Memory map manifest for the kernel/user MPU isolation layout.
+ * Must match liteos.ld MEMORY and box/boxes_cfg/boxes.ld; content bounds come
+ * from the linker symbols below.
  *
- * The fixed slot geometry below must match liteos.ld MEMORY and
- * box/boxes_cfg/boxes.ld. Segment content bounds are taken from linker
- * symbols, so they track the linker scripts automatically.
- *
- * MPU region recipe (v7-M, 8 regions, 5 used):
- *   R0 common text (static)   R1 common data (static)
- *   R2 user read-only (static)
- *   R3 current box code (dynamic, rewritten on box switch)
- *   R4 current box data (dynamic, rewritten on box switch)
- * Kernel flash/RAM, CCM and peripherals carry no region at all: the kernel
- * reaches them through the PRIVDEFENA background map, user access faults.
+ * v7-M MPU (8 regions, 5 used):
+ *   R0 common text   R1 common data   R2 user read-only
+ *   R3 current box code (rewritten on box switch)
+ *   R4 current box data (rewritten on box switch)
+ * Kernel flash/RAM, CCM and peripherals have no region: reached through the
+ * PRIVDEFENA background map, user access faults.
  */
 
-/* ---------------- fixed slot geometry (MPU region bases) ---------------- */
-
-/* Flash 512KB @0x08000000 (the die is 512KB - board evidence 2026-11-20:
- * a fetch at 0x08080000 read erased flash, so bytes past 512K cannot be
- * programmed). Kernel content ~62K of its 128K; COMMON owns the 256K
- * tail for the growing suite set. Layout ends exactly at the boundary. */
+/* Flash 512KB @0x08000000. Kernel 128K; COMMON owns the 256K tail; the
+ * layout ends exactly at the 512KB boundary. */
 #ifdef LOSCFG_TEST_KERNEL_COVERAGE
-/* Coverage measurement layout (QEMU-only image) - must mirror the
- * LOSCFG_TEST_KERNEL_COVERAGE MEMORY block in liteos.ld.in. */
+/* Coverage layout (QEMU-only image): must mirror liteos.ld.in MEMORY. */
 #define KERNEL_FLASH_SIZE           0x00040000UL   /* 256K, no MPU region */
 #define BOX_A_CODE_SLOT_BASE        0x08040000UL   /* 128K, MPU R3 (dynamic) */
 #define BOX_B_CODE_SLOT_BASE        0x08060000UL
@@ -62,8 +84,6 @@ extern "C" {
 /* CCM 64KB @0x10000000, kernel only, DMA cannot reach it */
 #define CCM_RAM_BASE                0x10000000UL
 #define CCM_RAM_SIZE                0x00010000UL
-
-/* ---------------- linker symbols (content bounds) ---------------- */
 
 extern CHAR __boot_vector_start;
 extern CHAR __boot_vector_end;
@@ -115,8 +135,6 @@ extern CHAR __boxB_bss_end;
 extern CHAR __boxB_heap_start;
 extern CHAR __boxB_heap_end;
 
-/* ---------------- segment start/end (MPU config input) ---------------- */
-
 #define BOOT_VECTOR_TABLE_START     ((UINTPTR)(&__boot_vector_start))
 #define BOOT_VECTOR_TABLE_END       ((UINTPTR)(&__boot_vector_end))
 #define KERNEL_TEXT_START           ((UINTPTR)(&__text_start))
@@ -166,17 +184,14 @@ extern CHAR __boxB_heap_end;
 #define BOX_B_HEAP_START            ((UINTPTR)(&__boxB_heap_start))
 #define BOX_B_HEAP_END              ((UINTPTR)(&__boxB_heap_end))
 
-/* ------------ box framework glue (SysMemLayout in boxes_conf.c) ---------
- * The framework's shared "usr" area maps onto the common sections:
- * text+rodata from COMMON, data+bss spanning the whole COMMON_RAM slot. */
+/* Box framework glue (SysMemLayout in boxes_conf.c): the shared "usr" area
+ * maps onto COMMON text/rodata/data+bss. */
 #define SYS_USR_TEXT_START          COMMON_TEXT_START
 #define SYS_USR_TEXT_END            COMMON_TEXT_END
 #define SYS_USR_RODATA_START        COMMON_RODATA_START
 #define SYS_USR_RODATA_END          COMMON_RODATA_END
 #define SYS_USR_DATA_START          COMMON_DATA_START
 #define SYS_USR_DATA_END            COMMON_BSS_END
-
-/* ---------------- v7-M MPU region recipes ---------------- */
 
 /* Region numbers: R3/R4 are rewritten on box switch. */
 #define MPU_REGION_R0_COMMON_TEXT   0
@@ -188,8 +203,7 @@ extern CHAR __boxB_heap_end;
 /* RASR = XN(28) | AP(26:24) | C(17) B(16) | SIZE(7:1) | EN(0).
  * Ready-made values for the fixed slots; bases from the *_SLOT macros. */
 #ifdef LOSCFG_TEST_KERNEL_COVERAGE
-/* Coverage measurement layout (QEMU-only): COMMON 512K, box slots 128K.
- * SIZE field (bits [5:1]): 512K -> 18 -> 0x25; 128K -> 16 -> 0x21. */
+/* Coverage layout (QEMU-only): COMMON 512K, box slots 128K. */
 #define MPU_RASR_COMMON_TEXT        0x03020025UL   /* 512K AP=011 RO/RO, executable, WT */
 #define MPU_RASR_BOX_CODE           0x03020021UL   /* 128K AP=011 RO/RO, executable, WT */
 #else

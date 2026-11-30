@@ -1,3 +1,33 @@
+/*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "stdio.h"
 #if defined(LOSCFG_BOX) && (LOSCFG_BASE_IPC_EVENT == 1)
 #include "los_event_sid.h"       /* LosEventCB (cfg externs below) */
@@ -21,8 +51,7 @@ LITE_OS_SEC_BOX_RESSPACE LosMuxCB      g_boxbMuxCB[LOSCFG_BOXB_MUX_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE EntityObj     g_boxbMuxEntity[LOSCFG_BOXB_MUX_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE SIdObj        g_boxbSIdPool[LOSCFG_BOXB_SID_LIMIT];
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
-/* This box's timer pool and deferred-callback ring. The ring buffer holds
- * SwtmrHandlerItem values, 2 words each. */
+/* Timer pool + deferred-callback ring (holds SwtmrHandlerItem, 2 words each). */
 LITE_OS_SEC_BOX_RESSPACE LosSwtmrCB    g_boxbSwtCB[LOSCFG_BOXB_SWT_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE UINTPTR       g_boxbSwtQueue[LOSCFG_BOXB_SWT_QUEUE_LEN * 2U];
 
@@ -30,11 +59,7 @@ LITE_OS_SEC_BOX_RESSPACE UINTPTR       g_boxbSwtQueue[LOSCFG_BOXB_SWT_QUEUE_LEN 
 
 VOID boxBEntry(VOID)
 {
-    /* Box heap + this box's swtmr task are brought up by the entry task
-     * (user mode; a restart re-runs this and re-registers the pool).
-     * The demo then only heartbeat-prints: the timer/lifecycle suites are
-     * not part of the default build any more, they live in the
-     * LOSCFG_KERNEL_TEST build. */
+    /* Box heap + swtmr task brought up by the entry task (user mode; restart re-registers). */
     UINT32 ret = LOS_MemInit((VOID *)OS_BOXB_POOL_ADDR, (UINT32)BOXB_HEAP_SIZE);
 
     if (ret != LOS_OK) {

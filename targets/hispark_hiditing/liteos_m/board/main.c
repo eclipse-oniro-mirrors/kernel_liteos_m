@@ -27,6 +27,9 @@
 #if defined(LOSCFG_TEST)
 extern unsigned int LosAppInit(VOID);
 #endif
+#ifdef LOSCFG_SHELL
+extern UINT32 LosShellInit(VOID);
+#endif
 #ifdef LOSCFG_FS_LITTLEFS
 extern int nor_lfs_mount_all(void);
 #endif
@@ -239,6 +242,13 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
 
 #ifdef LOSCFG_SHELL_DMESG
     (VOID)OsDmesgInit();
+#endif
+
+#ifdef LOSCFG_SHELL
+    ret = LosShellInit();
+    if (ret != LOS_OK) {
+        PRINT_ERR("Shell init failed: 0x%x\n", ret);
+    }
 #endif
 
 #ifdef LOSCFG_KERNEL_DYNLOAD

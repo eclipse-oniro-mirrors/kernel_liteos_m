@@ -62,6 +62,9 @@ HalTrapEntry:
     sw    t0, 1 * REGBYTES(sp)        /* LosExcContext.mtval   */
     sw    zero, 2 * REGBYTES(sp)      /* LosExcContext.medeleg */
     sw    gp, 3 * REGBYTES(sp)        /* LosExcContext.gp      */
+    sw    tp, (EXC_SPECIAL_REG_SIZE + 2 * REGBYTES)(sp)  /* TaskContext.tp */
+    addi  t0, sp, EXC_SIZE_ON_STACK
+    sw    t0, (EXC_SPECIAL_REG_SIZE + 3 * REGBYTES)(sp)  /* TaskContext.sp */
     mv    a0, sp                      /* a0 = excBufAddr       */
     csrw  mscratch, sp
     la    t0, g_excInfo

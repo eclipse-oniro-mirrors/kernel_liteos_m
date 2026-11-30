@@ -122,6 +122,9 @@ ArchIntUnLock:
     csrrs   zero, mstatus, t0
     ret
 
+    .global ArchIntUnlock
+    .set    ArchIntUnlock, ArchIntUnLock
+
 ArchIntRestore:
     csrw mstatus, a0
     ret

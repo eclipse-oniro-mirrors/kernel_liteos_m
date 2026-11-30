@@ -154,6 +154,10 @@ extern UINT32    g_cyclesPerTick;
  */
 extern UINT32    g_sysClock;
 
+#ifndef SET_SYS_CLOCK
+#define SET_SYS_CLOCK(clock)           (g_sysClock = (clock))
+#endif
+
 /**
  * @ingroup los_tick
  * Number of microseconds in one second.

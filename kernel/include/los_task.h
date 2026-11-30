@@ -638,6 +638,9 @@ typedef struct tagTskInitParam {
 #else
     UINT32               uwArg;                     /**< Task parameters                        */
 #endif
+#if defined(LOSCFG_OBSOLETE_API) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
+    UINTPTR              stackAddr;                 /**< Obsolete API: user stack top. 0 = dynamic allocation. */
+#endif
     UINT32               uwStackSize;               /**< Task stack size                        */
     CHAR                 *pcName;                   /**< Task name                              */
     UINT32               uwResved;                  /**< Reserved                               */
@@ -757,6 +760,9 @@ extern UINT32 LOS_KernelInit(VOID);
  * abnormal.</li>
  * <li>If user mode is enabled, user should input user stack pointer and size, the size must fit the stack pointer,
  * uwStackSize remain as the kernel stack size.</li>
+ * <li>If LOSCFG_OBSOLETE_API and LOSCFG_TASK_STACK_STATIC_ALLOCATION are both enabled, a non-zero stackAddr
+ * selects a user-provided stack that passes the same checks as LOS_TaskCreateOnlyStatic; taskInitParam must
+ * therefore be zero-initialized unless a user stack is intended.</li>
  * </ul>
  *
  * @param  taskId        [OUT] Type  #UINT32 * Task ID.
@@ -800,8 +806,8 @@ extern UINT32 LOS_TaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *taskInitParam
  * </ul>
  *
  * @param  taskId        [OUT] Type  #UINT32 * Task ID.
- * @param  taskInitParam [IN]  Type  #TSK_INIT_PARAM_S * Task init parameters. The stackAddr field is
- *                             overwritten by topStack inside this API.
+ * @param  taskInitParam [IN]  Type #TSK_INIT_PARAM_S * Task init parameters. The obsolete stackAddr field
+ *                             (if present) is ignored; topStack is used instead.
  * @param  topStack      [IN]  Type  #VOID * Top of stack address (user-provided).
  *
  * @retval #LOS_ERRNO_TSK_PTR_NULL          taskInitParam is NULL.
@@ -843,6 +849,9 @@ extern UINT32 LOS_TaskCreateOnlyStatic(UINT32 *taskId, TSK_INIT_PARAM_S *taskIni
  * abnormal.</li>
  * <li>If user mode is enabled, user should input user stack pointer and size, the size must fit the stack pointer,
  * uwStackSize remain as the kernel stack size.</li>
+ * <li>If LOSCFG_OBSOLETE_API and LOSCFG_TASK_STACK_STATIC_ALLOCATION are both enabled, a non-zero stackAddr
+ * selects a user-provided stack that passes the same checks as LOS_TaskCreateOnlyStatic; taskInitParam must
+ * therefore be zero-initialized unless a user stack is intended.</li>
  * </ul>
  *
  * @param  taskId        [OUT] Type  #UINT32 * Task ID.

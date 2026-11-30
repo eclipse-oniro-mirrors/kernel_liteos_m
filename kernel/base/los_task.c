@@ -1436,12 +1436,11 @@ UINT32 LOS_TaskCreateStatic(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *t
 
 LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam)
 {
-    /* Static stacks must go through LOS_TaskCreateStatic. To re-enable
-     * stackAddr passing: re-add the TSK_INIT_PARAM_S::stackAddr field and
-     * insert before the return below:
-     *   if (initParam->stackAddr != (UINTPTR)NULL)
-     *       return OsTaskCreateOnly(taskId, initParam,
-     *                               (VOID *)(UINTPTR)initParam->stackAddr, TRUE); */
+#if defined(LOSCFG_OBSOLETE_API) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
+    if ((initParam != NULL) && (initParam->stackAddr != (UINTPTR)NULL)) {
+        return OsTaskCreateOnly(taskId, initParam, (VOID *)(UINTPTR)initParam->stackAddr, TRUE);
+    }
+#endif
     return OsTaskCreateOnly(taskId, initParam, NULL, FALSE);
 }
 

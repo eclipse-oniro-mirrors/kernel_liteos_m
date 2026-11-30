@@ -16,7 +16,6 @@
  */
 /* 用例简要描述: ItSmpLosSpin003 LOS_SpinUnlock 后另一核等待者可继续 */
 #include "It_los_task.h"
-#include "bug_isolate.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 static SPIN_LOCK_S g_spinLock;
@@ -66,9 +65,7 @@ static UINT32 Testcase(void)
 
 VOID ItSmpLosSpin003(void)
 {
-#if KERNEL_BUG_17_SMP_SPIN_LAYOUT_CRASH
     TEST_ADD_CASE("ItSmpLosSpin003", Testcase, TEST_LOS, TEST_FN_KERNEL_TASKMGMT, TEST_LEVEL2, TEST_FUNCTION);
-#endif
 }
 #endif
 

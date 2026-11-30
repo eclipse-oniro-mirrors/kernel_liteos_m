@@ -18,9 +18,17 @@
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
+static UINT32 g_affiSem = 0xFFFF;
+
+/* 高优先级任务，创建后会在 LOS_TaskCreate 返回前抢占运行。
+ * 先等信号量，保证用例读完掩码时任务仍然存在。 */
 static void AffiF01(void)
 {
-    /* 空函数：本用例只验证 create 的掩码校验，成功创建的任务立即删除 */
+    /* 高优先级任务，创建后会在 LOS_TaskCreate 返回前抢占运行。
+     * 一直阻塞在这里不退出，由用例显式删除，保证读掩码时任务仍在。 */
+    while (1) {
+        (VOID)LOS_SemPend(g_affiSem, LOS_WAIT_FOREVER);
+    }
 }
 
 static UINT32 Testcase(void)
@@ -34,26 +42,34 @@ static UINT32 Testcase(void)
     testTask.uwStackSize = LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE;
     testTask.pcName = "smp_tsk_affi";
 
+    ret = LOS_SemCreate(0, &g_affiSem);
+    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+
     testTask.usCpuAffiMask = 0;                       /* 0=未指定：允许 */
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-    LOS_TaskDelete(taskId);
-
-#if KERNEL_BUG_20_DEPEND_1298
-    /* 越界位拒绝依赖 !1298 严格掩码；主线宽松版（含有效位即通过）下跳过 */
-    testTask.usCpuAffiMask = (UINT16)0xFFFF;
-    ret = LOS_TaskCreate(&taskId, &testTask);
-    ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
-#endif
+    ret = LOS_TaskDelete(taskId);
+    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     testTask.usCpuAffiMask = 0x4;                    /* 无有效核位：拒绝 */
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
 
+    /* 含有效核位即可；越界位不拒绝，保存时过滤掉 */
+    testTask.usCpuAffiMask = (UINT16)0xFFFF;
+    ret = LOS_TaskCreate(&taskId, &testTask);
+    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    ICUNIT_ASSERT_EQUAL(LOS_TaskCpuAffiGet(taskId), (UINT16)LOSCFG_KERNEL_CPU_MASK, LOS_TaskCpuAffiGet(taskId));
+    ret = LOS_TaskDelete(taskId);
+    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+
     testTask.usCpuAffiMask = 0x1;                    /* 有效：允许 */
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-    LOS_TaskDelete(taskId);
+    ret = LOS_TaskDelete(taskId);
+    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+
+    (VOID)LOS_SemDelete(g_affiSem);
     return LOS_OK;
 }
 

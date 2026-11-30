@@ -70,9 +70,11 @@
 #define DW_APB_TIMER_EOI           0x14
 
 /* Control register: 0x0 = disabled, 0x3 = enable + user-defined mode
- * (periodic, reloads from LOAD). */
+ * (periodic, reloads from LOAD). 0x5 = one-shot, used only by the PM wakeup
+ * re-arm. */
 #define DW_APB_TIMER_CTRL_DISABLE  0x0u
 #define DW_APB_TIMER_CTRL_PERIODIC 0x3u
+#define DW_APB_TIMER_CTRL_ONESHOT  0x5u
 
 /* CONTROL bit5: request a latch of the current count; bit6: latch complete */
 #define DW_APB_TIMER_CNT_REQ        (1u << 5)
@@ -99,6 +101,7 @@ extern VOID HalIrqEnable(UINT32 vector);
 extern VOID HalIrqDisable(UINT32 vector);
 
 STATIC HWI_PROC_FUNC g_sysTickHandler = (HWI_PROC_FUNC)NULL;
+STATIC volatile BOOL g_dwApbReloadPending = FALSE;
 
 STATIC VOID DwApbTickIrqHandler(VOID)
 {
@@ -110,6 +113,19 @@ STATIC VOID DwApbTickIrqHandler(VOID)
 #ifdef DW_APB_TIMER_EOI_FENCE
     __asm__ __volatile__("fence" ::: "memory");
 #endif
+
+    /* 
+     * PM wakeup handshake: the one-shot above expires on this tick; put the periodic
+     * period back before the handler runs, otherwise ticking would stop after this one.
+     */
+    if (g_dwApbReloadPending) {
+        g_dwApbReloadPending = FALSE;
+        DW_REG_WRITE(DW_APB_TIMER_CONTROL, DW_APB_TIMER_CTRL_DISABLE);
+        DW_REG_WRITE(DW_APB_TIMER_LOAD0, DW_APB_TIMER_TICK_RELOAD);
+        DW_REG_WRITE(DW_APB_TIMER_LOAD1, 0);
+        DW_REG_WRITE(DW_APB_TIMER_EOI, 1);
+        DW_REG_WRITE(DW_APB_TIMER_CONTROL, DW_APB_TIMER_CTRL_PERIODIC);
+    }
 
     if (g_sysTickHandler != NULL) {
         g_sysTickHandler(NULL);
@@ -300,3 +316,31 @@ __attribute__((weak)) UINT32 ArchEnterSleep(VOID)
     return LOS_OK;
 }
 #endif
+
+/*
+ * Stop the tick timer: disable CONTROL and clear any pending tick interrupt
+ * (called before entering PM sleep).
+ */
+VOID HalClockDisable(VOID)
+{
+    HwiControllerOps *ops = HwiControllerOpsGet();
+ 
+    DW_REG_WRITE(DW_APB_TIMER_CONTROL, DW_APB_TIMER_CTRL_DISABLE);
+    DW_REG_WRITE(DW_APB_TIMER_EOI, 1);
+    if ((ops != NULL) && (ops->clearIrq != NULL)) {
+        (VOID)ops->clearIrq(DW_APB_TIMER_IRQ);
+    }
+}
+ 
+/*
+ * Re-arm the tick with the PM compensation value after wakeup: one-shot mode plus
+ * the reload value in LOAD. The next tick is restored to periodic mode with
+ * OS_CYCLE_PER_TICK by DwApbTickIrqHandler.
+ */
+VOID HalClockEnableAndReload(UINT32 value)
+{
+    DW_REG_WRITE(DW_APB_TIMER_LOAD0, value);
+    DW_REG_WRITE(DW_APB_TIMER_LOAD1, 0);
+    DW_REG_WRITE(DW_APB_TIMER_CONTROL, DW_APB_TIMER_CTRL_ONESHOT);
+    g_dwApbReloadPending = TRUE;
+}

@@ -37,6 +37,11 @@
 #define MISC_MEM_FMT "%0+2x"
 #endif
 
+UINT32 LOS_Align(UINT32 addr, UINT32 boundary)
+{
+    return (addr + (((addr + (boundary - 1)) > addr) ? (boundary - 1) : 0)) & ~(boundary - 1);
+}
+
 __attribute__((noinline)) STATIC VOID DumpByte(CHAR **addr, size_t length, size_t splitLen)
 {
     size_t index;

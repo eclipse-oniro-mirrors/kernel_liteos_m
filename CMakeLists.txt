@@ -186,8 +186,11 @@ endif()
 set(PUBLIC_HEADER
     # board-side headers (from EVOLVE_BOARD_DIR — precede fork dirs)
     ${_PORT}/include
+    ${_PORT}/kernel/include
+    ${_PORT}/vendor/include
+    ${_PORT}/board/include
+    ${_PORT}/board/include/asm
     ${_PORT}/board
-    ${_PORT}/board/asm
     # fork-side include dirs (aggregated from each module's BUILD.gn public config)
     ${EVOLVE_TOP_DIR}/kernel/include
     ${EVOLVE_TOP_DIR}/kernel/base/include
@@ -241,7 +244,7 @@ endif()
 # the "one ABI" guarantee. ASM TUs get -include lm_asm_config.h (assembly-safe
 # minimal config; target_config.h pulls musl typedefs into asm).
 set(COMPONENT_CCFLAGS
-    "$<$<COMPILE_LANGUAGE:ASM>:-include${_PORT}/include/lm_asm_config.h>"
+    "$<$<COMPILE_LANGUAGE:ASM>:-include${_PORT}/kernel/include/lm_asm_config.h>"
 )
 
 if(COMMAND build_component)
@@ -297,8 +300,11 @@ if(LOSCFG_LIBC_MUSL AND EVOLVE_MUSL_SOURCES)
         ${EVOLVE_TOP_DIR}/kernel/extended/signal
         ${EVOLVE_TOP_DIR}/kernel/extended/include
         ${_PORT}/include
+        ${_PORT}/kernel/include
+        ${_PORT}/vendor/include
+        ${_PORT}/board/include
+        ${_PORT}/board/include/asm
         ${_PORT}/board
-        ${_PORT}/board/asm
         # securec.h: lib/posix sources include it; lives in middleware hwsec_c
         # (fbb default, injectable via EVOLVE_SECUREC_INCLUDE_DIR).
         ${EVOLVE_SECUREC_INCLUDE_DIR}

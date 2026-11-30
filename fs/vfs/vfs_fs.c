@@ -43,6 +43,7 @@
 #include "los_debug.h"
 #include "los_sched.h"
 #include "los_sched_pri.h"
+#include "los_task_pri.h"
 #include "limits.h"
 #include "securec.h"
 #include "vfs_config.h"
@@ -1177,6 +1178,25 @@ int ioctl(int fd, int req, ...)
 
     va_end(ap);
     return ret;
+}
+
+#ifndef PR_SET_NAME
+#define PR_SET_NAME    15  /* the same as musl porting sys/prctl.h */
+#endif
+ 
+int prctl(int option, ...)
+{
+    UINTPTR name;
+    va_list ap;
+ 
+    va_start(ap, option);
+    if (option == PR_SET_NAME) {
+        name = va_arg(ap, UINTPTR);
+        OsCurrTaskGet()->taskName = (CHAR *)name;
+    }
+    va_end(ap);
+ 
+    return 0;
 }
 
 ssize_t readv(int fd, const struct iovec *iovBuf, int iovcnt)

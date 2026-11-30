@@ -31,7 +31,7 @@ config FS_YAFFS
     depends on FS_VFS
     help
       Answer Y to compile the YAFFS2 OH-VFS adapter and the libc symbol
-      floor (printf/dprintf/qsort/ArchExcActive) required by the CLOSED
+      floor (printf/dprintf/qsort) required by the CLOSED
       prebuilt libyaffs2.a. Only boards that actually link the fbb
       archive (hi3322 with board_nand_backend == "yaffs") should enable
       this: the shim defines printf/dprintf and collides at link time with

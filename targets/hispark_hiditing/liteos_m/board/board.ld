@@ -93,6 +93,9 @@ SECTIONS
         KEEP(*(.liteos.table.dynload_gsymbol.begin))
         KEEP(*(.liteos.table.dynload_gsymbol.data))
         KEEP(*(.liteos.table.dynload_gsymbol.finish))
+        KEEP(*(.liteos.table.shellcmd.begin))
+        KEEP(*(.liteos.table.shellcmd.data))
+        KEEP(*(.liteos.table.shellcmd.finish))
         KEEP(*(SORT(.liteos.table.*)))
         . = ALIGN(8);
         /* gcov 构造函数表: 随 .data 拷贝循环进 DTCM（仅 ~0.5KB，裸机无需

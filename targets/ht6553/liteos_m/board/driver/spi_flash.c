@@ -1,20 +1,37 @@
 /*
- * HT655x SPI NOR flash driver (register level), adapted from
- * refs/flash_driver (vendor drv_spi.c + drv_spi_flash.c).
- *
- * The vendor code depends on the full HT6xxx StdPeriph library
- * (htxxxx_lib.h / wsdef.h / htxxxx_gpio.h), which is not part of the
- * liteos_m tree.  Like board/driver/uart.c, this file talks to the
- * registers directly so the driver stays self-contained, while keeping
- * the reference command sequences and public API:
- *
- *   spi_flash_init / spi_flash_read / spi_flash_write /
- *   spi_flash_erase / spi_flash_chip_erase
- *
- * Hardware (same as the reference driver):
- *   SPI2   CS  = PG.2   CLK = PG.0   MISO = PG.3   MOSI = PD.12   (all AF4)
- *   page 256B, sector 4K, block 64K, total 16MB, mode 0/3 (CPOL=1/CPHA=1)
- *   SPI2 kernel clock = PCLK2 = 16MHz (HSI reset default, no PLL)
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * HT655x SPI NOR flash driver (register level).
+ * SPI2: CS=PG.2 CLK=PG.0 MISO=PG.3 MOSI=PD.12 (all AF4), mode 3 (CPOL=1/CPHA=1);
+ * page 256B, sector 4K, block 64K, total 16MB; SPI2 clock = PCLK2 = 16MHz (HSI).
  */
 
 #include <stdint.h>
@@ -33,7 +50,7 @@ extern "C" {
 
 #define REG32(addr)   (*(volatile uint32_t *)(uintptr_t)(addr))
 
-/* ---------------- CMU (write protected) ---------------- */
+/* CMU (write protected) */
 #define CMU_WPREG              REG32(0x40023800UL)
 #define CMU_AHBCLKCTRL         REG32(0x400238A0UL)   /* GPIOx clock gates */
 #define CMU_APB2CLKCTRL        REG32(0x400238B8UL)   /* SPI2: bit6 */
@@ -42,7 +59,7 @@ extern "C" {
 #define CMU_AHB_GPIOD          (0x1UL << 3)
 #define CMU_APB2_SPI2          (0x1UL << 6)
 
-/* ---------------- GPIO ---------------- */
+/* GPIO */
 #define GPIOG_BASE             0x40021800UL
 #define GPIOD_BASE             0x40020C00UL
 
@@ -56,7 +73,7 @@ extern "C" {
 #define GPIO_MODE_AF           2UL
 #define GPIO_AF4               4UL
 
-/* ---------------- SPI2 ---------------- */
+/* SPI2 */
 #define SPI2_BASE              0x40015000UL
 #define SPI2_SPICON            REG32(SPI2_BASE + 0x00UL)
 #define SPI2_SPISTA            REG32(SPI2_BASE + 0x04UL)
@@ -75,7 +92,7 @@ extern "C" {
 #define SPISSN_SSN0            (0x1UL << 0)   /* soft CS level: 1 = high */
 #define SPISSN_SSN1            (0x1UL << 1)   /* 1 = software controls CS */
 
-/* ---------------- NOR flash commands ---------------- */
+/* SPI NOR flash commands */
 #define CMD_WRITE_DIS          0x04
 #define CMD_WRITE_EN           0x06
 #define CMD_PAGE_PROGRAM       0x02
@@ -264,27 +281,22 @@ static void SpiReconfig(uint32_t modeBits, uint32_t prescaler)
 
 int spi_flash_init(void)
 {
-    /* 1. clock gates: GPIOG (SCK/CS/MISO), GPIOD (MOSI), SPI2 */
+    /* clock gates: GPIOG (SCK/CS/MISO), GPIOD (MOSI), SPI2 */
     CmuUnlock();
     CMU_AHBCLKCTRL  |= (CMU_AHB_GPIOG | CMU_AHB_GPIOD);
     CMU_APB2CLKCTRL |= CMU_APB2_SPI2;
     CMU_WPREG = 0x00000000UL;   /* restore write protection */
 
-    /* 2. pin mux: all four pins = AF4 */
+    /* pin mux: all four pins = AF4 */
     GpioSetAf(GPIOG_BASE, 0U);   /* PG.0  SCK  */
     GpioSetAf(GPIOG_BASE, 2U);   /* PG.2  CS   */
     GpioSetAf(GPIOG_BASE, 3U);   /* PG.3  MISO */
     GpioSetAf(GPIOD_BASE, 12U);  /* PD.12 MOSI */
 
-    /* 3. SPI2 master, mode 3 (CPOL=1, CPHA=1), MSB first, PCLK2/16.
-     *    Mirrors the reference sequence: programme SPICON with SPIEN
-     *    cleared, select software CS, flush stale flags, then enable.
-     *    The reference used PCLK/2 (8MHz); on this board the MISO eye
-     *    closes above 2MHz (JEDEC read garbles at PCLK/4), so run at
-     *    1MHz for reliable operation. */
+    /* SPI2 master, mode 3, MSB first, PCLK2/16 = 1MHz: MISO eye closes above 2MHz. */
     SpiReconfig(SPICON_CPOL | SPICON_CPHA, SPICON_SPR_DIV16);
 
-    /* 4. mirror the vendor init diagnostics */
+    /* vendor init diagnostics */
     printf("spi_flash_init: sr1=0x%02x dev=0x%04x jedec=0x%06x\n",
            (unsigned int)FlashReadSr1(),
            (unsigned int)SpiFlashReadDevId(),

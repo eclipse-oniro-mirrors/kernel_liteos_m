@@ -1,36 +1,53 @@
 /*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
  * STM32F407VET6 kernel/user MPU isolation layout.
+ * Custom sections use UPPERCASE_WITH_UNDERSCORES; standard ELF names stay.
  *
- * Section names: UPPERCASE_WITH_UNDERSCORES (custom sections only;
- * standard ELF section names .text/.data/.bss/.got/.ARM.exidx stay as is).
- *
- *  FLASH 512KB @0x08000000 (the die is 512KB - an earlier 1MB assumption
- *  was disproved on board: a fetch at 0x08080000 read erased flash):
- *    0x08000000  kernel code + load images    128K  no MPU region: kernel
- *    0x08020000  box A code slot (R3)          64K  reaches via PRIVDEFENA
- *    0x08030000  box B code slot (R3)          64K  background, user access
- *    0x08040000  common code (R0)             256K  -> MemManage fault
+ *  FLASH 512KB @0x08000000:
+ *    0x08000000  kernel code + load images    128K  no MPU region
+ *    0x08020000  box A code slot (R3)          64K
+ *    0x08030000  box B code slot (R3)          64K
+ *    0x08040000  common code (R0)             256K
  *    (layout ends exactly at the 512KB boundary)
  *  SRAM 128KB @0x20000000:
  *    0x20000000  kernel RAM                    64K  no MPU region
- *    0x20010000  common data (R1)              16K  AP=001 RW/RW
+ *    0x20010000  common data (R1)              16K  AP=011 RW/RW
  *    0x20014000  user read-only (R2)           16K  AP=010 kernel RW/user RO
- *    0x20018000  box A data slot (R4)          16K  fixed slot, one region
- *    0x2001C000  box B data slot (R4)          16K  fixed slot, one region
- *  CCM 64KB @0x10000000: kernel only (core coupled, DMA cannot reach it).
+ *    0x20018000  box A data slot (R4)          16K
+ *    0x2001C000  box B data slot (R4)          16K
+ *  CCM 64KB @0x10000000: kernel only, DMA cannot reach it.
  *
- * Quota rationale (M6S-R2): kernel content measures ~62K so it keeps its
- * original 128K; COMMON is the only segment that grows (suite set ~83K
- * today, ~200K projected at the full 13 suites) and owns the 256K tail.
- * All bases are tracked in include/asm/memmap_config.h (slot macros + RASR
- * SIZE field); box layout addresses derive from the __boxA/B_* link
- * symbols, so boxes_cfg needs no change.
- *
- * Adapted from arm_mps2_an386/liteos_m/board/liteos.ld:
- * - code/rodata stay in flash, .data keeps its LMA in flash (startup.s copy)
- * - .init_array/.fini_array/.sysinitcall are merged into .data
- * - kernel heap is bounded by the kernel RAM region (0x20010000)
- * - box sections come from box/boxes_cfg/boxes.ld (INCLUDE below)
+ * Kernel flash/RAM/CCM reach memory through the PRIVDEFENA background map;
+ * box sections come from box/boxes_cfg/boxes.ld.
  */
 
 OUTPUT_FORMAT("elf32-littlearm", "elf32-bigarm", "elf32-littlearm")
@@ -41,15 +58,8 @@ SVC_IRQ_STACK_SIZE  = 4K;
 
 MEMORY
 {
-/* The only coverage-vs-stock difference in the whole script: the four FLASH
- * slots. Under LOSCFG_TEST_KERNEL_COVERAGE (QEMU-only measurement image):
- * KERNEL doubled so gcov counter code on suite-referenced kernel functions
- * fits (the fixed 128K overflowed by 9204B), box slots and COMMON shift up;
- * total 0x080A0000 (640K) inside the QEMU netduinoplus2 1MB flash - this
- * image must NOT be flashed on the 512K board. GNU ld does not preprocess
- * linker scripts, so board/BUILD.gn runs gen_liteos_ld.py over this template
- * (single source; the stock arm is byte-identical to the historical
- * liteos.ld). RAM slots are identical in both layouts. */
+/* The only coverage-vs-stock difference: the four FLASH slots (QEMU-only
+ * image, total 640K - must NOT be flashed on the 512K board). */
 #ifdef LOSCFG_TEST_KERNEL_COVERAGE
    KERNEL_FLASH (rx)      : ORIGIN = 0x08000000, LENGTH = 256K
    BOX_A_FLASH (rx)       : ORIGIN = 0x08040000, LENGTH = 128K
@@ -78,11 +88,9 @@ SECTIONS
       __boot_vector_end = .;
   } > KERNEL_FLASH
 
-  /* Kernel runtime vector table (g_hwiForm, input section ".vector" from
-   * LITE_OS_SEC_VEC): must be WRITABLE RAM — HalHwiInit populates every entry
-   * and points VTOR here during LOS_KernelInit. NOLOAD is safe because all
-   * entries are rewritten at init; 512-byte alignment satisfies VTOR
-   * granularity for 144 vectors. */
+  /* Kernel runtime vector table (g_hwiForm): must be WRITABLE RAM because
+   * HalHwiInit populates it and points VTOR here. 512-byte alignment
+   * satisfies VTOR granularity. */
   .KERNEL_VECTOR_TABLE (NOLOAD) : ALIGN(0x200) {
       . = ALIGN(0x200);
       *(.vector)
@@ -99,32 +107,16 @@ SECTIONS
     . = ALIGN(0x4);
     __text_start = .;
     _stext = .;
-    /* Box objects fall through to their slots in boxes.ld. Plain .text
-     * (arch asm: dispatch/exc/startup) must be collected here too,
-     * otherwise ld places it as an uncontrolled orphan section.
-     *
-     * NOTE: a single pattern list must not mix a literal name with
-     * wildcards - this binutils then skips the EXCLUDE_FILE check for
-     * wildcard matches (box .text.boxAEntry leaked into the kernel).
-     * Keep literals and wildcards in separate statements.
-     * libc mem/str primitives are EXCLUDED from the wildcard so their
-     * .text.* sections fall through to the .COMMON_TEXT rules: the box
-     * world shares the libc primitive surface (memcpy/memset/strlen/...)
-     * and a kernel-flash landing is a user-mode MemManage fault; kernel
-     * callers cross-call the COMMON copy (R0 is kernel-executable).
-     * mem family + libsec mem{set,cpy}_s: wildcard (all members are pure
-     * helpers); str family: 16 explicit members (strdup/strtok/strtol/
-     * strerror/strftime/strcase* stay kernel-only - rodata tables,
-     * malloc or locale deps).
-     * libgcc float / 64-bit arithmetic members + musl frexp are excluded
-     * too so they fall through to .COMMON_TEXT - see the comment there for
-     * the member-by-member audit and for why the three unwinder members
-     * are NOT in the list. */
+    /* Box objects fall through to their slots in boxes.ld; plain .text (arch
+     * asm) is collected here. A single pattern list must not mix a literal
+     * name with wildcards - binutils then skips EXCLUDE_FILE for wildcard
+     * matches. libc mem/str primitives and libgcc float/64-bit helpers are
+     * excluded so they land in .COMMON_TEXT: box code executes them, and a
+     * kernel-flash landing is a user-mode MemManage fault. */
     *(EXCLUDE_FILE(*boxA*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libmusl-c.mem*.o *libsec.mem*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_addsubdf3.o *_arm_addsubsf3.o *_arm_cmpdf2.o *_arm_fixdfsi.o *_arm_fixunsdfsi.o *_arm_muldf3.o *_arm_muldivdf3.o *_arm_mulsf3.o *_arm_truncdfsf2.o *_aeabi_ldivmod.o *_aeabi_uldivmod.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp.o *libmusl-m.frexpl.o *It_los_queue*.o *LLt_los_queue*.o *Llt_los_queue*.o *It_los_event*.o *It_los_sem*.o *it_los_sem*.o *It_los_mux*.o *It_los_mutex*.o) .text.*)
     *(EXCLUDE_FILE(*boxA*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libmusl-c.mem*.o *libsec.mem*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_addsubdf3.o *_arm_addsubsf3.o *_arm_cmpdf2.o *_arm_fixdfsi.o *_arm_fixunsdfsi.o *_arm_muldf3.o *_arm_muldivdf3.o *_arm_mulsf3.o *_arm_truncdfsf2.o *_aeabi_ldivmod.o *_aeabi_uldivmod.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp.o *libmusl-m.frexpl.o *It_los_queue*.o *LLt_los_queue*.o *Llt_los_queue*.o *It_los_event*.o *It_los_sem*.o *it_los_sem*.o *It_los_mux*.o *It_los_mutex*.o) .text)
-    /* board/include/los_builddef_target.h routes kernel code via
-     * LITE_OS_SEC_TEXT* to .kernel.text; ITCM variant falls back to
-     * normal flash (STM32F407 has no ITCM). */
+    /* los_builddef_target.h routes LITE_OS_SEC_TEXT* here; the ITCM variant
+     * falls back to normal flash (STM32F407 has no ITCM). */
     *(.kernel.text .kernel.text.*)
     *(.itcm.kernel.text)
     . = ALIGN(0x4);
@@ -216,51 +208,26 @@ SECTIONS
   __heap_end = __heap_start + __heap_size;
   end = .;
 
-  /* ---- MPU isolation sections (region numbers in asm/memmap_config.h) ---- */
+  /* MPU isolation sections (region numbers in asm/memmap_config.h) */
 
   /* R0: common code, executable from kernel and user boxes. */
   .COMMON_TEXT : ALIGN(0x4) {
     __common_text_start = .;
     KEEP(*(.COMMON_TEXT .COMMON_TEXT.*))
-    /* LITE_OS_SEC_TEXT_USRSPACE/USRROM: shared user code (uspace
-     * entry, syscall trampolines written in asm). KEEP: an
-     * unreferenced veneer must not fall to --gc-sections (a dropped
-     * veneer = zeros in flash). */
+    /* Shared user code (uspace entry, syscall trampolines in asm); KEEP so
+     * an unreferenced veneer is not dropped by --gc-sections. */
     KEEP(*(.usr.text .usr.text.*))
     KEEP(*(.usrtcm.text))
-    /* The single shared copy of the bestfit allocator (usr_demo:
-     * box_usr_mem): route the WHOLE objects by file-name pattern —
-     * explicit LITE_OS_SEC_* sections AND the plain .text.* / .rodata.*
-     * of static/inline helpers, so no fragment of the shared allocator
-     * (or its dlink-table / multipool helpers) stays behind in
-     * kernel-only flash (executing there from a box would
-     * MemManage-fault). KEEP: box calls it, --gc would keep it, but the
-     * convention above is KEEP for shared code. */
+    /* Whole shared bestfit allocator object; KEEP because box code executes
+     * it - any fragment left in kernel-only flash faults from user mode. */
     KEEP(*box_usr_mem.*(.text .text.* .rodata .rodata.*))
-    /* UTS single-copy test runner (usr_demo: box_usr_test): same
-     * whole-object routing as the allocator above - the shared iCunit
-     * (case table, module stats, fail logs, pass/fail counters) must be
-     * executable AND data-accessible from BOTH the kernel test task and
-     * the boxA test entry; any fragment left in kernel-only flash is a
-     * user-mode fault. KEEP: referenced by both worlds, but the
-     * convention for shared code is KEEP. */
+    /* Whole shared iCunit runner object: same runner and state for the kernel
+     * test task and the boxA test entry. */
     KEEP(*box_usr_test.*(.text .text.* .rodata .rodata.*))
-    /* los_usr_swtmr_task.o (kernel/box:box_usr, refs
-     * kernel_s/usr/los_usr_swtmr_task.c): BoxSwtmrTask runs UNPRIVILEGED
-     * inside the owning box and reads its own rodata (the task name and
-     * the handler-too-slow format string), so the whole object belongs
-     * in COMMON. It carries no section attributes of its own, hence the
-     * file-name rule - the same shape as box_usr_mem above. Matched by
-     * FILE name, not module name, so moving it between modules does not
-     * silently drop it back into kernel flash. */
+    /* BoxSwtmrTask runs unprivileged inside the owning box and reads its own
+     * rodata, so the whole object belongs in COMMON. */
     KEEP(*los_usr_swtmr_task*.o(.text .text.* .rodata .rodata.*))
-    /* los_usr_init.o (kernel/box module): __stack_chk_fail runs in USER
-     * mode out of .usrtcm.text above, and its rodata (the format string)
-     * is read by that mode - user code can neither execute nor READ
-     * kernel flash, so the string must sit in COMMON. Collected by file
-     * name for the same reason as box_usr_mem: the object is the unit
-     * (only the rodata needs it here; the function itself rides the
-     * .usrtcm.text attribute, the globals ride .USER_READONLY_DATA). */
+    /* __stack_chk_fail rodata is read in user mode, so it must sit in COMMON. */
     KEEP(*los_usr_init*.o(.rodata .rodata.*))
 
     *It_los_queue*.o(.text .text.* .rodata .rodata.*)
@@ -271,54 +238,19 @@ SECTIONS
     *it_los_sem*.o(.text .text.* .rodata .rodata.*)
     *It_los_mux*.o(.text .text.* .rodata .rodata.*)
     *It_los_mutex*.o(.text .text.* .rodata .rodata.*)
-    /* libc mem/str primitives shared with the box world: the pure
-     * helpers — mem family (musl mem*.o + libsec mem{set,cpy}_s) and 16
-     * plain str members — carry no globals/rodata tables. The two
-     * bare-.text members (memcpy_le.o, strlen-armv6t2.o: whole file is
-     * one function; -ffunction-sections did not apply) need explicit
-     * file rules; the rest arrive by function-section name. Members
-     * left in kernel flash ON PURPOSE: strerror/strtol/strtod/strdup/
-     * strtok/strftime/strptime (rodata tables, malloc or static state)
-     * and the strcase* family (locale __ctype deps) — box code must not
-     * reach them. */
+    /* libc mem/str primitives shared with the box world. The two bare-.text
+     * members need explicit file rules (no -ffunction-sections); strerror/
+     * strtol/strdup/strtok/strftime and strcase* stay kernel-only. */
     *libmusl-c.memcpy_le.o(.text)
     *libmusl-c.strlen-armv6t2.o(.text)
     *(.text.mem*)
     *(.text.strcat .text.strchr .text.__strchrnul .text.strcmp .text.strcpy
       .text.strcspn .text.strncat .text.strncmp .text.strncpy .text.strnlen
       .text.strrchr .text.strspn .text.strstr .text.twoway_strstr)
-    /* Float / 64-bit arithmetic compiler support shared with the box world.
-     *
-     * Why: the soft-double helpers (__aeabi_d*) and frexp are the only
-     * members of the printf closure that are pure math. musl's vfprintf
-     * itself stays in kernel flash on purpose - it needs __lockfile ->
-     * pthread_mutex_lock -> the posix scheduler surface (ArchIntLock,
-     * LOS_Schedule, OsSchedPrioModify, ...) plus __errno_location, strerror
-     * and wctomb/locale, none of which have a meaningful unprivileged form.
-     * Routing the arithmetic first means a COMMON-side formatter can do
-     * double math without dragging any of that in.
-     *
-     * Audited member by member (objdump -h + nm -u): all 15 are bare .text
-     * with ZERO .rodata/.data/.bss, and their only undefined references are
-     * inside this same set (__aeabi_ldiv0, __udivmoddi4, __aeabi_d2uiz,
-     * __aeabi_dmul, __aeabi_dsub, __aeabi_ui2d) - closed and burden-free.
-     * __aeabi_ldiv0 is a "bx lr; nop" stub in _dvmd_tls.o, so even the
-     * divide-by-zero path pulls nothing in. frexp/frexpl need only
-     * __aeabi_dcmpeq/__aeabi_dmul from the set above.
-     *
-     * DELIBERATELY NOT ROUTED - the three unwinder members (libunwind.o,
-     * pr-support.o, unwind-arm.o): unwind-arm.o reads __exidx_start /
-     * __exidx_end (the .ARM.exidx table lives in kernel flash) and
-     * pr-support.o calls abort(). Nothing in the box world unwinds
-     * (LOSCFG_BACKTRACE_TYPE 1 is a stack scan, -fno-exceptions), so they
-     * stay kernel-only: a COMMON member must not drag in anything that
-     * lives outside COMMON.
-     *
-     * These are prebuilt libgcc members: no -ffunction-sections, so the code
-     * sits in bare .text and needs explicit FILE rules (same reason as
-     * memcpy_le.o / strlen-armv6t2.o above). MAINTAIN THIS LIST: a libgcc
-     * helper that COMMON code calls but that was not routed here is a silent
-     * user-mode IACCVIOL at run time, not a link error. */
+    /* libgcc float / 64-bit arithmetic helpers and musl frexp: bare .text,
+     * no data, shared with the box world. The three unwinder members stay
+     * kernel-only (they read __exidx / call abort). MAINTAIN THIS LIST - a
+     * missing helper is a user-mode IACCVIOL at run time, not a link error. */
     *(.text.frexp .text.frexpl)
     *_arm_addsubdf3.o(.text)
     *_arm_addsubsf3.o(.text)
@@ -347,18 +279,13 @@ SECTIONS
   .COMMON_DATA : ALIGN(0x4) {
     __common_data_start = .;
     *(.COMMON_DATA .COMMON_DATA.*)
-    /* Shared-allocator INITIALIZED data would land here (explicit
-     * .COMMON_DATA sections). NOTE: zero-initialized objects must NOT be
-     * listed here — a NOBITS input section inside this PROGBITS/AT output
-     * section shares its LMA slot with other NOBITS sections (ld does not
-     * advance the AT cursor), so the startup copy loop would read
-     * whatever real flash data occupies that address (caught by a
-     * watchpoint: g_MALLOC_HOOK was seeded with string bytes). Zero
-     * objects go to .COMMON_BSS below, zeroed by startup. */
+    /* Shared-allocator initialized data. Zero-initialized objects must NOT be
+     * listed here: a NOBITS input section shares its LMA slot (ld does not
+     * advance the AT cursor), so the startup copy would read unrelated flash.
+     * They go to .COMMON_BSS below instead. */
     *box_usr_mem.*(.data .data.*)
-    /* UTS runner initialized data (normally empty - all runner state is
-     * zero-initialized and must land in .COMMON_BSS below per the NOBITS
-     * note above). */
+    /* UTS runner initialized data (normally empty; its zeroed state belongs
+     * in .COMMON_BSS per the NOBITS note above). */
     *box_usr_test.*(.data .data.*)
     *los_usr_swtmr_task*.o(.data .data.*)
     . = ALIGN(0x4);
@@ -369,14 +296,10 @@ SECTIONS
   .COMMON_BSS (NOLOAD) : ALIGN(0x4) {
     __common_bss_start = .;
     *(.COMMON_BSS .COMMON_BSS.*)
-    /* Shared-allocator zero-initialized data: g_MALLOC_HOOK /
-     * m_aucSysMem* / g_poolHead — zeroed by the startup common_bss loop
-     * (COMMON_RAM is outside the __bss range). */
+    /* Shared-allocator zero-initialized data (zeroed by the startup
+     * common_bss loop; COMMON_RAM is outside the __bss range). */
     *box_usr_mem.*(.bss .bss.* COMMON)
-    /* UTS runner zero-initialized state: iCunit case/suit arrays, module
-     * stats, fail logs, the shared g_passResult/g_failResult counters and
-     * the two-phase flag g_utsPhase - zeroed by the startup common_bss
-     * loop (COMMON_RAM is outside the __bss range). */
+    /* UTS runner zero-initialized state and the two-phase flag g_utsPhase. */
     *box_usr_test.*(.bss .bss.* COMMON)
     *los_usr_swtmr_task*.o(.bss .bss.* COMMON)
     . = ALIGN(0x4);
@@ -387,10 +310,8 @@ SECTIONS
   .USER_READONLY_DATA : ALIGN(0x4) {
     __user_readonly_data_start = .;
     *(.USER_READONLY_DATA .USER_READONLY_DATA.*)
-    /* Box resource tables (.box.res): link-time initialized,
-     * kernel-owned registration data. Boxes read them but must
-     * not tamper, hence R2 (kernel RW / user RO). KEEP: scanned
-     * at box init, unreferenced by code, gc-sections would drop. */
+    /* Box resource tables (.box.res): link-time initialized, kernel-owned;
+     * KEEP because gc-sections would drop them (no code reference). */
     KEEP(*(.box.res .box.res.*))
     . = ALIGN(0x4);
     __user_readonly_data_end = .;
@@ -404,9 +325,8 @@ SECTIONS
     __user_readonly_bss_end = .;
   } > USER_READONLY_RAM
 
-  /* CCM data RAM: fast CPU-only memory, DMA cannot reach it. NOLOAD
-   * means no initializers are copied; runtime code must initialize
-   * whatever it places here (startup.s copies initialized sections only). */
+  /* CCM data RAM: CPU-only, DMA cannot reach it. NOLOAD means the startup
+   * copy does not initialize it. */
   .CCM (NOLOAD) : ALIGN(0x4) {
     __ccm_start = .;
     *(.CCM .CCM.*)
@@ -414,9 +334,8 @@ SECTIONS
     __ccm_end = .;
   } > CCM
 
-  /* Box A/B sections live in box/boxes_cfg/boxes.ld and enter the link as a
-   * second -T script from board/BUILD.gn (this binutils resolves INCLUDE
-   * only via the current working directory, so INCLUDE cannot be used). */
+  /* Box A/B sections live in box/boxes_cfg/boxes.ld, linked as a second -T
+   * script from board/BUILD.gn. */
 
   /DISCARD/ : { *(.note.GNU-stack) *(.gnu_debuglink) *(.gnu.lto_*) }
 }

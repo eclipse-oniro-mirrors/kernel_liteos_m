@@ -1,40 +1,50 @@
 /*
- * los_event_sid.c — SID-addressed events: per-box event pools plus the
- * task-embedded event read/write paths (OsEventReadWithId /
- * OsEventWriteWithId / OsEventGetCB over CURTASK, TASK and EVENT
- * addressing) and the LOS_TaskEventRead / LOS_TaskEventWrite wrappers.
- *
- * Baseline-copy discipline: the Poll/ParamCheck/Read/Write helpers below
- * mirror the baseline bodies in los_event.c - when the baseline changes,
- * sync the two. Differences from the baseline copies:
- *  1. no internal SCHEDULER_LOCK/UNLOCK / LOS_Schedule (the WithId callers
- *     hold the scheduler lock; WriteLocked outputs needSched instead);
- *  2. TRACE/hook calls run under the lock on the SID paths (locating the
- *     CB must stay inside the lock, moving hooks out would open a TOCTOU
- *     gap between locating and operating on the CB).
- *
- * Guarded: BOX=off builds compile an empty translation unit.
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+
 #include "los_event_sid.h"
 #include "los_typedef.h"
 #include "los_error.h"
 #include "los_event.h"
 #include "los_task_pri.h"
-#include "los_box_pri.h"    /* encoded box id resolution (box TCB pools) */
-#include "los_sec_pri.h"    /* OsSIdGenObj/OsSIdGetDataCB/OsSIdObjDel */
-#include "los_memory.h"     /* LOS_MemAlloc for the kernel event table */
-#include "los_interrupt.h"  /* OS_INT_ACTIVE (free-list context split) */
-#include "securec.h"       /* memset_s (pool init) */
+#include "los_box_pri.h"
+#include "los_sec_pri.h"
+#include "los_memory.h"
+#include "los_interrupt.h"
+#include "securec.h"
 
-/* defined below (after the pool block): the SID pool family wraps them */
 extern UINT32 OsEventReadWithId(UINT32 sId, UINT32 eventType, UINT32 eventMask,
                                 UINT32 mode, UINT32 timeout);
 extern UINT32 OsEventWriteWithId(UINT32 sId, UINT32 events, BOOL once,
                                  UINT32 eventType, UINT32 retMode);
 
 #if defined(LOSCFG_BOX) && (LOSCFG_BASE_IPC_EVENT == 1)
-
-/* ---------------- baseline copies (los_event.c) ---------------- */
 
 STATIC UINT32 OsEventParamCheckSid(const VOID *ptr, UINT32 eventMask, UINT32 mode)
 {
@@ -79,9 +89,6 @@ STATIC UINT32 OsEventPollSid(UINT32 *eventId, UINT32 eventMask, UINT32 mode)
     return ret;
 }
 
-/* baseline OsEventRead body, lock held by the caller. Non-STATIC: the condvar
- * (los_condvar.c) waits on its embedded EVENT_CB_S through this, which is why
- * it is exported rather than each caller keeping its own copy. */
 UINT32 OsEventReadSid(PEVENT_CB_S eventCB, UINT32 eventMask, UINT32 mode, UINT32 timeout)
 {
     UINT32 ret;
@@ -107,10 +114,7 @@ UINT32 OsEventReadSid(PEVENT_CB_S eventCB, UINT32 eventMask, UINT32 mode, UINT32
     return ret;
 }
 
-/* baseline OsEventWrite body minus lock/schedule. Non-STATIC: the condvar
- * signals its embedded EVENT_CB_S through this (refs calls its own
- * OsEventWrite the same way), and *needSched tells the caller whether to
- * LOS_Schedule() once the lock is dropped. */
+/* caller holds the scheduler lock */
 UINT32 OsEventWriteLockedSid(PEVENT_CB_S eventCB, UINT32 events, BOOL once, BOOL *needSched)
 {
     LosTaskCB *resumedTask = NULL;
@@ -148,12 +152,6 @@ UINT32 OsEventWriteLockedSid(PEVENT_CB_S eventCB, UINT32 events, BOOL once, BOOL
     return LOS_OK;
 }
 
-/* ---------------- id-addressed paths ---------------- */
-
-/* Task-id validity check covering the encoded box id space: box tasks
- * carry OS_BOX_SET_ID-encoded ids (the box swtmr task is one - its wake-up
- * write targets it), so ids past the kernel array resolve through the box
- * TCB pools instead of being rejected. */
 STATIC UINT32 OsTaskIdSecCheck(UINT32 taskId)
 {
     UINT32 taskStatus;
@@ -173,8 +171,7 @@ STATIC UINT32 OsTaskIdSecCheck(UINT32 taskId)
             return LOS_ERRNO_EVENT_SEC_TSK_INVALID;
         }
         taskCB = &((LosTaskCB *)(VOID *)boxCB->boxResTaskList)[taskIdx];
-        /* the box pool stores the ENCODED id in the TCB (OS_BOX_SET_ID at
-         * pool init) - compare encoded against encoded */
+        /* the pool TCB stores the ENCODED id: compare encoded against encoded */
         if (taskCB->taskId != taskId) {
             return LOS_ERRNO_EVENT_SEC_TSK_INVALID;
         }
@@ -186,24 +183,12 @@ STATIC UINT32 OsTaskIdSecCheck(UINT32 taskId)
     return LOS_OK;
 }
 
-/* Per-box event pool free lists. Nodes are the box's LosEventCB
- * array; the free link travels in eventNode.stEventList. */
 STATIC LOS_DL_LIST g_evtFreeList[LOSCFG_BASE_BOX_MAX_LIMIT];
 
-/* Kernel-side table + free list (the other bound of the two-bound shape).
- * Same placement pattern as g_osAllSem/g_unusedSemList: the table is
- * allocated from the system heap at init, the free link travels in the node's
- * own stEventList. */
 LITE_OS_SEC_BSS LosEventCB *g_osAllEvent = NULL;
 STATIC LITE_OS_SEC_BSS LOS_DL_LIST g_evtKernelFreeList;
-/* Kernel event entity array, registered with the SID module under
- * LOS_KERNEL_SID_HEAD (same shape as g_kernelMuxEntityArr in los_mux.c):
- * one EntityObj per kernel-table event CB, parallel to g_osAllEvent. */
 LITE_OS_SEC_BSS STATIC EntityObj g_kernelEvtEntityArr[LOSCFG_BASE_IPC_EVENT_LIMIT];
 
-/* OsIpcInit callee, mirroring OsSemInit: allocate the table, stamp each
- * node's pool index, init the embedded EVENT_CB_S, link it into the kernel
- * free list. */
 LITE_OS_SEC_TEXT_INIT UINT32 OsEventInit(VOID)
 {
     LosEventCB *eventNode = NULL;
@@ -221,9 +206,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsEventInit(VOID)
 
     LOS_ListInit(&g_evtKernelFreeList);
 
-    /* Register the kernel event entity array with the SID module under the
-     * kernel SID head, so a kernel-table event CB binds against the kernel
-     * entity array (OsSIdModuleInit shape from OsMuxInit/OsSemInit). */
     if (OsSIdModuleInit(LOS_SID_TYPE_EVT, 0, g_kernelEvtEntityArr,
                         (UINT32)LOSCFG_BASE_IPC_EVENT_LIMIT,
                         (UINT16)LOS_KERNEL_SID_HEAD) != LOS_OK) {
@@ -239,18 +221,12 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsEventInit(VOID)
     return LOS_OK;
 }
 
-/* OsGetSemFreeList shape: interrupt / kernel context uses the kernel list, a
- * box context its own pool. STATIC - only this TU's create path calls it, so
- * the LosBoxCB parameter never leaks into a public header. */
 STATIC LITE_OS_SEC_TEXT VOID OsGetEventFreeList(const LosBoxCB *boxCB, LOS_DL_LIST **freeList)
 {
     *freeList = ((OS_INT_ACTIVE || (boxCB == NULL)) ? &g_evtKernelFreeList :
                  &g_evtFreeList[boxCB->boxId]);
 }
 
-/* Box-core hook (OsBoxResEventInit), mirroring OsBoxSemInit: register the
- * box entity array with the SID module, then build the box free list over
- * the CB array. */
 LITE_OS_SEC_TEXT_INIT UINT32 OsBoxEventInit(EntityObj *entityList, LosEventCB *evtList,
                                             UINT32 listLen, UINT16 boxId)
 {
@@ -274,7 +250,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsBoxEventInit(EntityObj *entityList, LosEventCB *e
     return LOS_OK;
 }
 
-/* OsBoxResEventInit callee (los_box.c): init the box free list head. */
 LITE_OS_SEC_TEXT UINT32 OsBoxEventListInit(UINT16 boxId)
 {
     if (boxId >= (UINT16)LOSCFG_BASE_BOX_MAX_LIMIT) {
@@ -284,8 +259,6 @@ LITE_OS_SEC_TEXT UINT32 OsBoxEventListInit(UINT16 boxId)
     return LOS_OK;
 }
 
-/* Locate the event CB for the addressing type; the EVENT arm resolves the
- * sId through the SID core (slot -> entity -> the pool node). */
 STATIC UINT32 OsEventGetCB(UINT32 sId, PEVENT_CB_S *eventCB, UINT32 eventType)
 {
     UINT32 ret;
@@ -303,7 +276,6 @@ STATIC UINT32 OsEventGetCB(UINT32 sId, PEVENT_CB_S *eventCB, UINT32 eventType)
         if (sId < (UINT32)LOSCFG_BASE_CORE_TSK_LIMIT) {
             *eventCB = &OS_TCB_FROM_TID(sId)->event;
         } else {
-            /* encoded box id: resolve the pool TCB (validated above) */
             LosBoxCB *boxCB = &g_userBoxCBArr[OS_BOX_GET_BID(sId)];
             LosTaskCB *taskCB = &((LosTaskCB *)(VOID *)boxCB->boxResTaskList)[OS_BOX_GET_ID(sId)];
             *eventCB = &taskCB->event;
@@ -316,8 +288,6 @@ STATIC UINT32 OsEventGetCB(UINT32 sId, PEVENT_CB_S *eventCB, UINT32 eventType)
     }
     return OsSIdGetDataCB(sId, (UINT32)LOS_SID_TYPE_EVT, (VOID **)eventCB);
 }
-
-/* ---- SID event-pool family (flat-sId handles) ---- */
 
 LITE_OS_SEC_TEXT UINT32 LOS_EventCreate(UINT32 *sId)
 {
@@ -335,9 +305,6 @@ LITE_OS_SEC_TEXT UINT32 LOS_EventCreate(UINT32 *sId)
 
     SCHEDULER_LOCK(intSave);
 
-    /* Kernel/interrupt context draws from the kernel table, a box context
-     * from its own pool - so a kernel-created event gets a kernel-head sId
-     * that any box can resolve (refs LOS_EventCreate shape). */
     boxCB = OsGetCurBoxCB();
     OsGetEventFreeList(boxCB, &freeList);
     if ((freeList->pstNext == NULL) || LOS_ListEmpty(freeList)) {
@@ -345,8 +312,6 @@ LITE_OS_SEC_TEXT UINT32 LOS_EventCreate(UINT32 *sId)
         return LOS_ERRNO_EVENT_SEC_MAX_NUM_LIMIT;
     }
 
-    /* free link travels in eventNode.stEventList; EVENT_CB_S is the first
-     * member of LosEventCB, so container == node */
     eventCreated = LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(freeList),
                                      EVENT_CB_S, stEventList);
     eventNode = (LosEventCB *)(VOID *)eventCreated;
@@ -379,8 +344,6 @@ LITE_OS_SEC_TEXT UINT32 LOS_EventDelete(UINT32 sId)
     if (OS_GET_SID_TYPE(sId) != (UINT32)LOS_SID_TYPE_EVT) {
         return LOS_ERRNO_SEC_INVALID_SID;
     }
-    /* Recycle into the list the node came from: a kernel-head sId belongs to
-     * the kernel table, a box sId to that box's pool. */
     boxId = OS_GET_SID_BOXID(sId);
     if (boxId == (UINT16)LOS_KERNEL_SID_HEAD) {
         freeList = &g_evtKernelFreeList;
@@ -409,10 +372,6 @@ LITE_OS_SEC_TEXT UINT32 LOS_EventDelete(UINT32 sId)
     eventCB->uwEventID = 0;
     LOS_ListTailInsert(freeList, &eventCB->stEventList);
 
-    /* Unbind the SID middle layer: clears the entity (owner / moduleData) and
-     * frees the pool slot, so this sId stops resolving and the slot can be
-     * handed out again. Same position sem/mux/queue take, inside the same
-     * lock hold. */
     (VOID)OsSIdObjDel(sId);
 
     SCHEDULER_UNLOCK(intSave);
@@ -489,9 +448,6 @@ LITE_OS_SEC_TEXT UINT32 OsEventReadWithId(UINT32 sId, UINT32 eventType, UINT32 e
     PEVENT_CB_S eventCB = NULL;
     LosTaskCB *runTask = NULL;
 
-    /* Read path rejects TASK addressing: a task exit does not drain the
-     * waiters parked on its embedded event, so reading by a dead task id
-     * would create an orphan waiter that blocks forever. */
     if (eventType == (UINT32)OS_EVENT_ID_TYPE_TASK) {
         return LOS_ERRNO_EVENT_SEC_TSK_INVALID;
     }
@@ -574,7 +530,6 @@ LITE_OS_SEC_TEXT UINT32 OsEventWriteWithId(UINT32 sId, UINT32 events, BOOL once,
     return retVal;
 }
 
-/* Wrappers: fixed addressing + return modes */
 LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskEventRead(UINT32 event, UINT32 timeout)
 {
     return OsEventReadWithId(0, (UINT32)OS_EVENT_ID_TYPE_CURTASK, event,

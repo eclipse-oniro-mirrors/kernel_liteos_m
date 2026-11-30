@@ -1,27 +1,46 @@
 /*
- * Box sections for the two demo boxes, passed to the link as a SECOND -T
- * script from board/BUILD.gn (this binutils resolves INCLUDE only via the
- * current working directory, so a plain INCLUDE inside liteos.ld fails).
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * Box sections for the two demo boxes, linked as a second -T script from
+ * board/BUILD.gn.
  *
- * Slot geometry (matches liteos.ld MEMORY and include/asm/memmap_config.h):
- *   box A: code 0x08020000 / 64K (64K-aligned) -> one MPU region (R3)
- *          data 0x20018000 / 16K (16K-aligned) -> one MPU region (R4)
- *   box B: code 0x08030000 / 64K
- *          data 0x2001C000 / 16K
+ * Slot geometry (matches liteos.ld MEMORY and asm/memmap_config.h):
+ *   box A: code 0x08020000 / 64K, data 0x20018000 / 16K (MPU R3/R4)
+ *   box B: code 0x08030000 / 64K, data 0x2001C000 / 16K
+ * Each RAM slot (.BOX_x_DATA + .BOX_x_BSS + .BOX_x_HEAP) fits one 16K MPU
+ * region; the heap claims what data+bss leave.
  *
- * The RAM slot holds .BOX_x_DATA + .BOX_x_BSS + .BOX_x_HEAP and always ends
- * at the slot boundary, so one 16K MPU region covers the whole slot whatever
- * the content mix; the heap claims whatever is left after data+bss.
- *
- * Selectors match every object whose file name contains "boxA"/"boxB"
- * (usr_demo/tboxA compiles to boxA_main.o; a libtboxA.o would match too).
- * Framework objects such as boxes_conf.o match neither and stay in kernel
- * sections. NOTE: box objects must reach the link line as individual .o
- * files (GN source_set); archive members are pulled on symbol demand and
- * these selectors may miss them inside static_library archives.
- *
- * Symbol names prefixed with __boxA_ and __boxB_ are the contract of
- * boxes_cfg/boxes_conf.h, keep them unchanged.
+ * Selectors match every object whose file name contains "boxA"/"boxB"; box
+ * objects must reach the link as individual .o files (GN source_set).
+ * __boxA_/__boxB_ names are the contract of boxes_cfg/boxes_conf.h.
  */
 
 SECTIONS
@@ -51,8 +70,8 @@ __boxA_data_load_end = __boxA_data_load_start + __boxA_data_load_size;
 
 .BOX_A_BSS (NOLOAD) : {
     __boxA_bss_start = .;
-    /* Only .boxA.bss* here: a widened .boxA.* would silently drop
-     * initialized .boxA.data content into this NOLOAD section. */
+    /* Only .boxA.bss*: a widened .boxA.* would drop initialized .boxA.data
+     * content into this NOLOAD section. */
     KEEP(*boxA*.o(.bss* .bss.* COMMON .boxA.bss*))
     . = ALIGN(0x4);
     __boxA_bss_end = .;

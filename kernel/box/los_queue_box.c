@@ -1,19 +1,33 @@
 /*
- * los_queue_box.c - BOX (user-mode isolation) queue infrastructure.
- *
- * Same shape as the sem/mux faces (los_sem_box.c / los_mux_box.c):
- *  - per-box queue CB free lists over the box resource arrays
- *    (g_boxFreeQueueList[boxId], defined in los_queue.c next to the kernel
- *    free list - same placement as the mux/sem lists)
- *  - OsBoxQueueInit / OsBoxQueueListInit: OsBoxResQueInit callees
- *    (los_box.c; SID module registration + free-list build)
- *  - OsGetQueueFreeList: the box-context pool pick for the create arm and
- *    the failed-create reclaim (refs safe_ipc shape)
- *
- * The create/operate core stays in los_queue.c; entry resolution runs
- * through OsSIdGetDataCB (OsQueueResolve), so this file carries no resolve
- * helper of its own.
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+
 #include "los_queue_pri.h"
 #include "los_box_pri.h"
 #include "los_interrupt.h"
@@ -23,10 +37,7 @@
 
 #if (LOSCFG_BASE_IPC_QUEUE == 1) && defined(LOSCFG_BOX)
 
-/* Add the box CB array to the box free list (same shape as the sem/mux
- * init). queueID stays the IN-POOL index: the sId bound at create time
- * derives owner + index from the CB address and the field (OsSIdGenObj /
- * OsSIdGetDataCB), so both sides agree without re-stamping. */
+/* queueID stays the in-pool index */
 STATIC VOID OsQueueInitInternal(LOS_DL_LIST *freeList, LosQueueCB *queList, UINT32 listLen)
 {
     UINT32 index;
@@ -42,9 +53,6 @@ STATIC VOID OsQueueInitInternal(LOS_DL_LIST *freeList, LosQueueCB *queList, UINT
     }
 }
 
-/* OsBoxResQueInit callee (same shape as OsBoxSemInit): register the box
- * entity array with the SID module, then build the box free list over the
- * CB array. */
 LITE_OS_SEC_TEXT_INIT UINT32 OsBoxQueueInit(EntityObj *entityList, LosQueueCB *queList,
                                             UINT32 listLen, UINT16 boxId)
 {
@@ -61,7 +69,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsBoxQueueInit(EntityObj *entityList, LosQueueCB *q
     return LOS_OK;
 }
 
-/* OsBoxResQueInit callee (los_box.c): init the box free list head. */
 LITE_OS_SEC_TEXT UINT32 OsBoxQueueListInit(UINT16 boxId)
 {
     if (boxId >= (UINT16)LOSCFG_BASE_BOX_MAX_LIMIT) {
@@ -71,36 +78,13 @@ LITE_OS_SEC_TEXT UINT32 OsBoxQueueListInit(UINT16 boxId)
     return LOS_OK;
 }
 
-/* Box-context pool pick: interrupt / kernel context uses the kernel list,
- * a box context its own pool. */
 LITE_OS_SEC_TEXT VOID OsGetQueueFreeList(UINTPTR boxCB, LOS_DL_LIST **freeList)
 {
     *freeList = ((OS_INT_ACTIVE || (boxCB == (UINTPTR)NULL)) ?
                 (&g_freeQueueList) : (&g_boxFreeQueueList[((LosBoxCB *)boxCB)->boxId]));
 }
 
-/* ---------------------------------------------------------------------------
- * refs port (M6T): LOS_QueueCreateWithSId / LOS_QueueInfoAllGet
- * (refs kernel_s/base/safe_ipc/los_queue.c:141 / :487). Ported verbatim in
- * shape; the deltas vs refs are all recorded here:
- *  - queueMem / queueInfo usr-address validation (OsCheckValidDataAddr)
- *    left out: kernel-only entry points in this tree for now. refs lists
- *    both APIs on its kernel syscall surface - promote the declarations to
- *    the public header together with the veneers when the usr world needs
- *    them (refs arch_s .../kernel/syscalls.h carries their numbers).
- *  - OS_CHECK_REMAIN_RESOURCE dropped (no resource accounting here, the
- *    M6M condvar precedent) and LOS_TRACE dropped (the M6L mux precedent).
- *  - Flat OHOS LosQueueCB fields instead of refs' info.* nesting; the CB
- *    pick/bind sequence reuses the M6L free-list shape.
- * ---------------------------------------------------------------------------
- */
-
-/* Create a queue bound to a PRE-GENERATED sId - the second half of the
- * "interrupts may only touch pre-created sIds" path (LOS_GenSId creates
- * the slot, this binds a queue to it). Message memory is CALLER-PROVIDED;
- * the CB still comes from the pool the sId's boxId field names (kernel
- * head -> kernel list) - the OHOS g_staticQueue second pool is never
- * involved, this is the refs static-queue model. */
+/* sId must be pre-generated; message memory is caller-provided */
 LITE_OS_SEC_TEXT UINT32 LOS_QueueCreateWithSId(UINT16 len, UINT32 sId, UINT32 flags,
                                                UINT16 maxMsgSize, UINT8 *queueMem, UINT16 memSize)
 {
@@ -113,7 +97,6 @@ LITE_OS_SEC_TEXT UINT32 LOS_QueueCreateWithSId(UINT16 len, UINT32 sId, UINT32 fl
     UINT16 msgSize;
     (VOID)flags;
 
-    /* refs OsQueueCreateParameterCheck (refs base/los_queue.c:57), inlined. */
     if (OS_INT_ACTIVE) {
         return LOS_ERRNO_QUEUE_CALLED_INTERR;
     }
@@ -161,7 +144,7 @@ LITE_OS_SEC_TEXT UINT32 LOS_QueueCreateWithSId(UINT16 len, UINT32 sId, UINT32 fl
     queueCB->queueSize = msgSize;
     queueCB->queue = queueMem;
     queueCB->queueState = OS_QUEUE_INUSED;
-    queueCB->queueMemType = OS_QUEUE_ALLOC_STATIC;   /* refs: never heap-freed */
+    queueCB->queueMemType = OS_QUEUE_ALLOC_STATIC;
     queueCB->readWriteableCnt[OS_QUEUE_READ] = 0;
     queueCB->readWriteableCnt[OS_QUEUE_WRITE] = len;
     queueCB->queueHead = 0;
@@ -170,10 +153,6 @@ LITE_OS_SEC_TEXT UINT32 LOS_QueueCreateWithSId(UINT16 len, UINT32 sId, UINT32 fl
     LOS_ListInit(&queueCB->readWriteList[OS_QUEUE_WRITE]);
     LOS_ListInit(&queueCB->memList);
 
-    /* Bind the PRE-GENERATED sId; dataCBIdx is the pool index the CB came
-     * from (queueCB->queueID still holds it - the create exit only rewrites
-     * the OUTPUT handle, never the CB field). Failure recycles the CB back
-     * to the list it came from (the OsQueueSecCreateOut shape). */
     ret = OsSIdBind((UINT32)LOS_SID_TYPE_QUE, sIdObj, queueCB->queueID, (VOID *)queueCB);
     if (ret != LOS_OK) {
         queueCB->queue = (UINT8 *)NULL;
@@ -187,11 +166,6 @@ OUT_UNLOCK:
     return ret;
 }
 
-/* refs base/los_queue.c:361 (OsQueueInfoGet): export the queue header plus
- * the wait-task bitmap. Deltas: flat OHOS CB fields; tskCB->taskId used
- * directly (OHOS task ids carry no box encoding, refs wraps them in
- * OS_BOX_GET_ID); SCHEDULER_LOCK for CRITICAL_ENTER. uwQueueID is the CB's
- * pool index - the sId lives in the entity table, not in the CB. */
 STATIC UINT32 OsQueueInfoExport(UINT32 taskNum, const LosQueueCB *queueCB,
                                 QUEUE_HEAD_INFO_S *queueInfo, UINT32 length)
 {
@@ -245,8 +219,7 @@ OUT_UNLOCK:
     return ret;
 }
 
-/* refs safe_ipc/los_queue.c:487: sId-resolved header + wait-task export.
- * The buffer must be QUEUE_ALL_INFO_SIZE(taskNum) bytes or larger. */
+/* the buffer must be QUEUE_ALL_INFO_SIZE(taskNum) bytes or larger */
 LITE_OS_SEC_TEXT_MINOR UINT32 LOS_QueueInfoAllGet(UINT32 sId, UINT32 taskNum,
                                                   QUEUE_HEAD_INFO_S *queueInfo, UINT32 length)
 {

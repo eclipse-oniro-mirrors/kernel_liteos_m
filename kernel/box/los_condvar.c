@@ -1,45 +1,45 @@
 /*
- * los_condvar.c — BOX condition variable, ported from refs
- * kernel_s/base/safe_ipc/los_condvar.c.
- *
- * Shape: identical to the other four SID modules - a kernel table plus one
- * pool per box, an EntityObj array parallel to each CB array, one SID slot per
- * live object, and the pool chosen ONCE inside the create entry from
- * OsGetCurBoxCB() (the M6L rule: the CB's pool and the SID slot's owner must
- * come from the same predicate in the same place, or OsSIdBind indexes the
- * wrong entity array).
- *
- * What is adapted rather than copied verbatim is listed at each site and
- * summarised in the design doc (M6M). The three that matter:
- *
- *  - the waiter queue reuses the event bodies los_event_sid.c already
- *    maintains (OsEventReadSid / OsEventWriteLockedSid) instead of refs'
- *    STATIC OsEventRead / OsEventWrite in the baseline los_event.c, so no
- *    baseline file has to be touched;
- *  - the mux release/re-take around the wait goes through the sId-form public
- *    entries (LOS_MuxPost / LOS_MuxPend), because this tree has no self-locking
- *    CB-form mux pend/post; that keeps every para-check and hook refs' OsMuxPend
- *    would have run;
- *  - refs' two PRINT_WARN calls in OsCondVarWait are dropped. This entry is a
- *    syscall, so it runs on the 1024B box kernel stack inside the svc handler,
- *    where the printf chain overflows it (design doc pit 54-5). The warnings
- *    reported a mux post/pend that cannot fail for a mutex the caller already
- *    holds, so nothing observable is lost. The crash signature to recognise if
- *    this is ever reintroduced: PC inside the string pool, then a second
- *    exception nested in the first.
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+
 #include "los_typedef.h"
 #include "los_condvar_pri.h"
-#include "los_interrupt.h"      /* OS_INT_ACTIVE */
-#include "los_atomic.h"         /* LOS_AtomicCmpXchg32bits */
-#include "los_event_sid.h"      /* OsEventReadSid / OsEventWriteLockedSid */
-#include "los_mux_pri.h"        /* OsMuxGetCBLocked / OsMuxErrorCheckFlag */
-#include "los_mux.h"            /* LOS_MuxPend / LOS_MuxPost (sId form) */
-#include "los_task_pri.h"       /* OsCurrTaskGet / SCHEDULER_LOCK */
-#include "los_task.h"           /* LOS_Schedule */
-#include "los_box_pri.h"        /* OsGetCurBoxCB / OsCheckValidDataAddr */
-#include "los_memory.h"         /* LOS_MemAlloc / m_aucSysMem0 */
-#include "los_sec_pri.h"        /* SID contracts */
+#include "los_interrupt.h"
+#include "los_atomic.h"
+#include "los_event_sid.h"
+#include "los_mux_pri.h"
+#include "los_mux.h"
+#include "los_task_pri.h"
+#include "los_task.h"
+#include "los_box_pri.h"
+#include "los_memory.h"
+#include "los_sec_pri.h"
 #include "securec.h"
 
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_IPC_CONDVAR)
@@ -50,19 +50,11 @@
 #define COND_COUNTER_MASK     (~COND_FLAGS_MASK)
 #define COND_FLAGS_INITED     0x1
 #define COND_FLAGS_DESTROYED  0x0
-/* refs puts this #define down beside OsCondWaitSub; hoisted here with the
- * rest so the value layout is in one place. */
 #define COND_EVENT_MASK       0x0fU
 
-/* Kernel free list plus one per box. The free link travels in the embedded
- * EVENT_CB_S's own stEventList, exactly as the event module does. */
 STATIC LOS_DL_LIST g_freeCondList;
 STATIC LOS_DL_LIST g_freeBoxCondList[LOSCFG_BASE_BOX_MAX_LIMIT];
 
-/* Kernel-side table (the other bound), allocated from the system heap at init
- * - same placement pattern as g_osAllSem / g_osAllEvent. The kernel entity
- * array stays STATIC here: nothing outside this TU needs it, and exporting it
- * would widen the kernel RAM surface for no reason. */
 LITE_OS_SEC_BSS LosCondVarCB *g_osAllCond = NULL;
 LITE_OS_SEC_BSS STATIC EntityObj g_kernelCondEntityArr[LOSCFG_BASE_IPC_CONDVAR_LIMIT];
 
@@ -71,10 +63,6 @@ STATIC_INLINE VOID OsEventNodeRecycle(PEVENT_CB_S eventNode, LOS_DL_LIST *freeLi
     LOS_ListTailInsert(freeList, &eventNode->stEventList);
 }
 
-/* refs OsCondInitInternal. One addition: the embedded event list head is
- * initialised before the node is linked, matching what OsBoxEventPoolInit does
- * for the event pools (refs relies on LOS_ListTailInsert not reading the node's
- * old pointers, which is true but worth not depending on). */
 LITE_OS_SEC_TEXT STATIC VOID OsCondInitInternal(LOS_DL_LIST *freeList, LosCondVarCB *condList, UINT32 listLen)
 {
     LosCondVarCB *condCB = NULL;
@@ -91,9 +79,6 @@ LITE_OS_SEC_TEXT STATIC VOID OsCondInitInternal(LOS_DL_LIST *freeList, LosCondVa
     }
 }
 
-/* refs OsCondEventCreate: take a node off the pool's free list. Returns the
- * embedded EVENT_CB_S, which is also the LosCondVarCB address because eventNode
- * is the first member. */
 LITE_OS_SEC_TEXT STATIC PEVENT_CB_S OsCondEventCreate(UINT32 *ret, LOS_DL_LIST *freeList)
 {
     LOS_DL_LIST *unusedEvt = NULL;
@@ -115,12 +100,6 @@ OUT:
     return eventCreated;
 }
 
-/* OsIpcInit callee, mirroring OsEventInit / OsSemInit: allocate the kernel
- * table, register the kernel entity array under LOS_KERNEL_SID_HEAD, build the
- * kernel free list. refs instead LOS_ASSERTs that a statically provided table
- * and entity array are non-NULL (its KERNEL_COND_LIMIT / g_kernelCondEntity come
- * from a config header outside the snapshot); allocating here matches what this
- * tree already does for sem/queue/event. */
 LITE_OS_SEC_TEXT_INIT UINT32 OsCondInit(VOID)
 {
     if (LOSCFG_BASE_IPC_CONDVAR_LIMIT == 0) {
@@ -135,8 +114,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsCondInit(VOID)
     (VOID)memset_s(g_osAllCond, LOSCFG_BASE_IPC_CONDVAR_LIMIT * sizeof(LosCondVarCB),
                    0, LOSCFG_BASE_IPC_CONDVAR_LIMIT * sizeof(LosCondVarCB));
 
-    /* perm mode 0: LOSCFG_BASE_IPC_PERM is off, so OsSIdModuleInit ignores the
-     * argument - the same value the other four modules pass here. */
     if (OsSIdModuleInit(LOS_SID_TYPE_COND, 0, g_kernelCondEntityArr,
                         (UINT32)LOSCFG_BASE_IPC_CONDVAR_LIMIT,
                         (UINT16)LOS_KERNEL_SID_HEAD) != LOS_OK) {
@@ -149,9 +126,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsCondInit(VOID)
     return LOS_OK;
 }
 
-/* refs OsCondResDestroy. Only ever reached through a destroyCb registered with
- * OsSIdRegModuleHandle, which is the empty inline in this build
- * (LOSCFG_EXC_ISOLATION off) - kept for shape parity with refs. */
 LITE_OS_SEC_TEXT STATIC UINT32 OsCondResDestroy(const VOID *boxCB, const VOID *entityCB, VOID *recoverCB)
 {
     (VOID)recoverCB;
@@ -161,8 +135,6 @@ LITE_OS_SEC_TEXT STATIC UINT32 OsCondResDestroy(const VOID *boxCB, const VOID *e
     return OS_SID_RES_DESTROYED;
 }
 
-/* OsBoxResCondInit callee, mirroring OsBoxSemInit: register the box entity
- * array with the SID module, then build the box free list over the CB array. */
 LITE_OS_SEC_TEXT_INIT UINT32 OsBoxCondInit(EntityObj *entityList, LosCondVarCB *condList,
                                            UINT32 listLen, UINT16 boxId)
 {
@@ -186,7 +158,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsBoxCondInit(EntityObj *entityList, LosCondVarCB *
     return LOS_OK;
 }
 
-/* OsBoxResCondInit callee (los_box.c): init the box free list head. */
 LITE_OS_SEC_TEXT UINT32 OsBoxCondListInit(UINT16 boxId)
 {
     if (boxId >= (UINT16)LOSCFG_BASE_BOX_MAX_LIMIT) {
@@ -196,19 +167,13 @@ LITE_OS_SEC_TEXT UINT32 OsBoxCondListInit(UINT16 boxId)
     return LOS_OK;
 }
 
-/* OsGetSemFreeList shape: interrupt / kernel context uses the kernel list, a
- * box context its own pool. STATIC - only this TU calls it, so the LosBoxCB
- * parameter never leaks into a header box user code includes. */
 STATIC LITE_OS_SEC_TEXT VOID OsGetCondVarFreeList(const LosBoxCB *boxCB, LOS_DL_LIST **freeList)
 {
     *freeList = ((OS_INT_ACTIVE || (boxCB == NULL)) ? &g_freeCondList :
                  &g_freeBoxCondList[boxCB->boxId]);
 }
 
-/* refs OsCondVarCreate. *sId is an in/out parameter: pass 0 to have a fresh
- * sId allocated, or a sId previously obtained from LOS_GenSId to bind to that
- * pre-allocated slot (the refs pre-generated arm, which is what gives
- * OsSIdKernelResIntCheck and OsSIdObjGet a caller in this tree). */
+/* *sId is in/out: 0 allocates fresh, or bind to a sId from LOS_GenSId. */
 UINT32 OsCondVarCreate(UINT32 *sId)
 {
     UINT32 intSave, ret, newSId;
@@ -247,13 +212,7 @@ UINT32 OsCondVarCreate(UINT32 *sId)
     }
     condCB = (LosCondVarCB *)(UINTPTR)eventCreated;
 
-    /* condCBId still carries the pool index stamped at init - that is the
-     * dataCBIdx OsSIdBind wants, the entity array being parallel to the CB
-     * array in both bounds. */
     if (newSId == 0) {
-        /* refs reports LOS_ERRNO_EVENT_GEN_SID_OBJ here; this tree has no such
-         * code (the event module never grew one), so the condvar's own
-         * init-SID errno stands in. */
         if (OsSIdGenObj((UINT32)LOS_SID_TYPE_COND, condCB->condCBId, (VOID *)condCB, &newSId) != LOS_OK) {
             OsEventNodeRecycle(eventCreated, freeList);
             ret = LOS_ERRNO_COND_INIT_SID;
@@ -272,18 +231,12 @@ UINT32 OsCondVarCreate(UINT32 *sId)
     condCB->value = COND_FLAGS_INITED;
     condCB->count = 0;
 
-    /* refs finishes with OS_CHECK_REMAIN_RESOURCE(OsGetCurBoxCB(),
-     * RESOURCE_TYPE_COND); this tree has no per-box resource accounting (none
-     * of the other four modules call it either), so the line is dropped. */
     ret = LOS_OK;
 FAILED:
     SCHEDULER_UNLOCK(intSave);
     return ret;
 }
 
-/* refs OsCondVarDelete. Note the ordering: the owner is read from the ENTITY
- * before OsSIdObjDel, because ObjDel clears the entity - same rule the sem and
- * mux delete paths follow. */
 UINT32 OsCondVarDelete(UINT32 sId)
 {
     UINT32 ret;
@@ -343,10 +296,6 @@ UINT32 OsCondVarDelete(UINT32 sId)
     return ret;
 }
 
-/* refs OsCondValueModify: bump the change counter above the flag bits without
- * disturbing them, via a CAS loop. A waiter that sampled `value` before
- * releasing the mutex compares afterwards - a difference means a signal landed
- * in the window, so it does not block. */
 STATIC VOID OsCondValueModify(LosCondVarCB *cond)
 {
     UINT32 flags = ((UINT32)cond->value & COND_FLAGS_MASK);
@@ -355,17 +304,12 @@ STATIC VOID OsCondValueModify(LosCondVarCB *cond)
     for (;;) {
         oldVal = cond->value;
         newVal = (INT32)(((UINT32)(oldVal - COND_COUNTER_STEP) & COND_COUNTER_MASK) | flags);
-        /* LOS_AtomicCmpXchg32bits returns FALSE when the swap happened (the
-         * original equalled oldVal), which is refs' "== 0" success test. */
         if (LOS_AtomicCmpXchg32bits((Atomic *)&cond->value, newVal, oldVal) == FALSE) {
             break;
         }
     }
 }
 
-/* refs OsCondVarSignal. The value bump is done with the lock DROPPED (it is a
- * CAS loop) and the lock is re-taken for the event write, exactly as refs does
- * it. */
 UINT32 OsCondVarSignal(UINT32 sId, BOOL isBroadcast)
 {
     UINT32 ret;
@@ -393,9 +337,6 @@ UINT32 OsCondVarSignal(UINT32 sId, BOOL isBroadcast)
     OsCondValueModify(cond);
 
     SCHEDULER_LOCK(intSave);
-    /* refs calls OsEventWrite(cb, val, once) and uses its return as "someone
-     * was woken"; this tree's event body reports that through an out-parameter
-     * instead (los_event_sid.c's locked-write shape). */
     ret = OsEventWriteLockedSid(&cond->eventNode, COND_EVENT_VAL, once, &needSched);
     exitFlag = needSched;
 
@@ -409,10 +350,6 @@ EXIT:
     return ret;
 }
 
-/* refs OsCondWaitSub: re-check the sampled value, and only block if nothing
- * changed. A signal that arrived while the mutex was released shows up as
- * value != oldValue, so the waiter clears the event bit and returns success
- * without ever going to sleep. */
 STATIC UINT32 OsCondWaitSub(LosCondVarCB *cond, INT32 oldValue, UINT32 ticks)
 {
     UINT32 ret = LOS_OK;
@@ -432,7 +369,6 @@ OUT:
     return ret;
 }
 
-/* refs OsCountSub: undo the waiter registration on a failed/timed-out wait. */
 STATIC VOID OsCountSub(LosCondVarCB *cond)
 {
     UINT32 intSave;
@@ -443,11 +379,7 @@ STATIC VOID OsCountSub(LosCondVarCB *cond)
     SCHEDULER_UNLOCK(intSave);
 }
 
-/* refs OsCondVarWait. mutexId is the sId of a mutex the CALLER already holds;
- * it is released around the wait and re-taken before returning, which is the
- * whole point of a condvar. absTicks is passed straight through as the event
- * read timeout (refs names it absTicks but OsEventRead takes a relative tick
- * count - kept as refs spells it so the two stay comparable). */
+/* mutexId: a mutex the caller already holds */
 UINT32 OsCondVarWait(UINT32 sId, UINT32 mutexId, UINT32 absTicks)
 {
     INT32 oldValue;
@@ -457,9 +389,6 @@ UINT32 OsCondVarWait(UINT32 sId, UINT32 mutexId, UINT32 absTicks)
     const LosTaskCB *runTask = NULL;
     LosCondVarCB *cond = NULL;
 
-    /* A condvar wait blocks, so an ISR can never be a legal caller. refs relies
-     * on the mux entry to reject it; stating it here keeps the errno refs
-     * defined for exactly this case in use. */
     if (OS_INT_ACTIVE) {
         return LOS_ERRNO_COND_READ_IN_INTERRUPT;
     }
@@ -470,9 +399,6 @@ UINT32 OsCondVarWait(UINT32 sId, UINT32 mutexId, UINT32 absTicks)
     }
 
     runTask = (const LosTaskCB *)OsCurrTaskGet();
-    /* OsMuxErrorCheckFlag is the FALSE fallback in this build (no muxAttr), so
-     * this test short-circuits off - identical to refs under the same config.
-     * Kept verbatim so turning on LOSCFG_COMPAT_POSIX would enable it. */
     if (OsMuxErrorCheckFlag(muxPended) && (runTask != muxPended->owner)) {
         return LOS_ERRNO_COND_NOT_OWNER_PEND;
     }
@@ -488,13 +414,6 @@ UINT32 OsCondVarWait(UINT32 sId, UINT32 mutexId, UINT32 absTicks)
     cond->count++;
     SCHEDULER_UNLOCK(intSave);
 
-    /* Release and re-take the mutex through the sId-form public entries: this
-     * tree has no self-locking CB-form OsMuxPend/OsMuxPost (refs does), and the
-     * sId entries carry every para-check, INT guard and dbg hook that refs'
-     * CB-form would have run. The cost is one extra SID resolve each way.
-     * refs logs a PRINT_WARN on failure; dropped here because this runs in the
-     * svc handler on the 1024B box kernel stack, where the printf chain
-     * overflows it (pit 54-5). */
     (VOID)LOS_MuxPost(mutexId);
 
     ret = OsCondWaitSub(cond, oldValue, absTicks);

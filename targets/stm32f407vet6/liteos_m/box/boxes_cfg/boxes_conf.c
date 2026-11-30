@@ -1,3 +1,33 @@
+/*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
 #include "boxes_conf.h"
 #if defined(LOSCFG_BOX) && (LOSCFG_BASE_IPC_EVENT == 1)
 #include "los_event_sid.h"       /* LosEventCB (resource-pool externs, first) */
@@ -8,24 +38,13 @@
 #include "los_swtmr.h"           /* LosSwtmrCB types via the public header */
 #include "los_swtmr_usr_pri.h"
 #endif
-/* SYS_USR_* user-world layout symbols: the board memmap owns them, so the
- * target config file includes it directly rather than relying on a kernel
- * header to pull it in transitively. */
+/* SYS_USR_* layout symbols come from the board memmap header. */
 #include "asm/memmap_config.h"
 
 #ifdef LOSCFG_KERNEL_TEST
-/* UTS test-build box entries.
- *
- *   boxTestEntry   usr_demo/tboxA/boxA_test_main.c - boxA runs the usr test
- *                  phase (functional + memory suites) through the shared
- *                  iCunit copy.
- *   boxBTestEntry  usr_demo/tboxB/boxB_test_main.c - boxB runs the heap suite.
- *                  boxB used to stay down (NULL entry, OsBoxInit skipped it);
- *                  it is enabled because its otherwise-idle heap is the only
- *                  place a box pool may be destroyed and rebuilt.
- *
- * Both are declared here rather than in a header: boxes_auto.cfg is included
- * into g_userBoxCBArr below, so the declarations must precede that include. */
+/* UTS test-build box entries: boxTestEntry runs the boxA usr phase,
+ * boxBTestEntry runs the boxB heap suite. Declared here because
+ * boxes_auto.cfg (included below) references them. */
 extern VOID boxTestEntry(VOID);
 extern VOID boxBTestEntry(VOID);
 #endif

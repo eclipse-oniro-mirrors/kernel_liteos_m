@@ -1,32 +1,42 @@
 /*
- * los_usr_swtmr_task.c — box swtmr task, user-domain side.
- *
- * Consumes the deferred callback items the kernel scanner produced
- * (los_swtmr_usr.c) and runs the handlers inside the owning box.
- *
- * Placement and reachability:
- *  - lives in kernel/box (the refs kernel_s/usr home, beside los_usr_init.c
- *    and los_usr_api.c) and compiles in the box_usr module, which gets the
- *    usr include root and NOT the rename root - so LOS_TaskEventRead below
- *    stays PLAIN and binds the COMMON_TEXT veneer;
- *  - the whole object is routed into COMMON_TEXT by the lds file-name rule
- *    (*los_usr_swtmr_task*.o), so no per-function section attributes are
- *    needed in this file;
- *  - LOS_TaskEventRead / OsSwtmrHandlerItemGet reach the kernel through
- *    the syscall veneers (numbers 133 / 139);
- *  - the running-ticks probe reads g_usrTickCount directly: the shared tick
- *    counter, published in a user-readable section.
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+
 #include "los_typedef.h"
 #include "los_swtmr_pri.h"
 #include "los_event_sid.h"
-#include "los_base.h"     /* LOS_WAIT_FOREVER */
+#include "los_base.h"
 
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
 
 const CHAR g_usrSwtmrTaskName[] = "BOX_Swt_Task";
 
-/* shared tick (kernel writes in OsTickHandler, box world reads directly) */
 extern volatile UINT32 g_usrTickCount;
 
 #define SWTMR_MAX_RUNNING_TICKS 10U
@@ -52,9 +62,6 @@ VOID BoxSwtmrTask(VOID)
     }
 }
 
-/* Bring up the swtmr task of a box. Called from the box entry task (user
- * context of the owning box): the kernel-side implementation owns the task
- * creation and the ctx wiring. */
 UINT32 BoxSwtmrInit(UINT16 boxId, UINT32 stackSize)
 {
     return OsSwtmrUsrTaskInit(boxId, stackSize);

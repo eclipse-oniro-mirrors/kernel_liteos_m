@@ -1,16 +1,38 @@
 /*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
  * littlefs block backend over the external SPI NOR (driver/spi_flash.c),
- * exported to applications through the LiteOS VFS at "/flash".
- *
- *   spi_flash_init() -> SpiFlashLittlefsMount() -> mount() -> VFS ->
- *   fs/littlefs/lfs_adapter.c -> LfsBd{Read,Write,Erase} -> spi_flash_*
- *
- * Partition layout (project decision):
- *   0x00200000 .. 0x00FFFFFF : 14MB, 4K blocks (3584 blocks)
- *   the first 2MB stay untouched for raw flash use / the flash self test.
- *
- * No auto-format: mounting an unformatted/invalid partition returns an
- * error. SpiFlashLittlefsFormat() must be called explicitly.
+ * exported to the VFS at "/flash". Partition: 0x00200000..0x00FFFFFF, 14MB,
+ * 4K blocks; the first 2MB stay untouched for raw flash / self test.
+ * No auto-format: format explicitly via SpiFlashLittlefsFormat().
  */
 
 #include <stdint.h>
@@ -46,7 +68,7 @@ extern "C" {
 
 static int g_lfsPartRegistered;
 
-/* ---------------- VFS partition callbacks ---------------- */
+/* VFS partition callbacks */
 
 static int LfsBdRead(int partition, UINT32 *offset, void *buf, UINT32 size)
 {
@@ -72,11 +94,8 @@ static int LfsBdErase(int partition, UINT32 offset, UINT32 size)
     return (spi_flash_erase(offset, size) == 0) ? 0 : -1;
 }
 
-/* ---------------- littlefs probe callbacks ----------------
- * Used only to check that the partition really holds a littlefs image
- * before handing it to VFS. VFS's LfsMount formats on a failed mount, so
- * we must never call it for a blank/invalid volume (no-auto-format policy).
- */
+/* Probe callbacks: only check for a valid littlefs image. VFS's LfsMount
+ * formats on a failed mount, so it must never see a blank volume. */
 
 static int LfsProbeRead(const struct lfs_config *c, lfs_block_t block,
                         lfs_off_t off, void *buf, lfs_size_t size)
@@ -174,7 +193,7 @@ static int LfsProbeVolume(void)
     return ret;
 }
 
-/* ---------------- public API ---------------- */
+/* public API */
 
 int SpiFlashLittlefsMount(void)
 {
@@ -226,13 +245,8 @@ int SpiFlashLittlefsFormat(void)
     }
 
     LfsFillPartCfg(&cfg);
-    /*
-     * Pass the literal address directly instead of a local
-     * "char fsType[] = \"littlefs\"" copy: GCC copies such a local with
-     * word loads from an odd-aligned rodata address, and the kernel runs
-     * with CCR.UNALIGN_TRP=1 (LOSCFG_ARCH_UNALIGNED_EXC), so that copy
-     * traps with an imprecise HardFault. LOS_PartitionFormat only reads it.
-     */
+    /* Pass the literal directly: a local "char fsType[]" copy is word-loaded
+     * by GCC and traps under CCR.UNALIGN_TRP=1 (imprecise HardFault). */
     ret = LOS_PartitionFormat(LFS_PART_NAME, (char *)"littlefs", &cfg);
     if (ret != 0) {
         printf("littlefs: format %s failed (%d)\n", LFS_PART_NAME, ret);

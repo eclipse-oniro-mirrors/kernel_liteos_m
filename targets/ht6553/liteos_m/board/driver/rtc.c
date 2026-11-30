@@ -1,22 +1,39 @@
 /*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
  * HT655x 实时时钟（RTC）驱动。
- *
- * 时钟源说明：
- *   板载 32.768kHz 晶振不起振（RTCDSTA.OSC_RDY 恒为 0），因此 RTC 使用
- *   HSEDIVCLK：HSE 24MHz 经 CMU.RTCCLKCFG.HSECLKDIV 分频。手册 P75：
- *       HSEDIVCLK = Fhse / (HSECLKDIV + 1)
- *   取 HSECLKDIV = 731 -> 24MHz/732 = 32786.9Hz（比 32768Hz 快约 577ppm，
- *   ≈ +50 秒/天）。取 732 为 32742.2Hz（-789ppm），731 更接近。
- *
- * 寄存器约定（手册 P455/P456）：
- *   读：RTCRD=1 -> 等 RTCRD 清零 -> 依次读 WEEKR/YEARR/MONTHR/DAYR/
- *       HOURR/MINR/SECR；
- *   写：RTCRD 无关，先 RTCWR=0 -> 写 7 个时间寄存器（厂商顺序，周在前）
- *       -> RTCWR=1 -> 等 RTCDSTA.RTCWR_BUSY 清零。
- *   时间寄存器为二进制值（非 BCD），年份为 2000~2099 的两位偏移。
- *
- * POSIX 接入：通过 LOS_RtcHookRegister() 提供 epoch 微秒的读写 hook，
- * 这样 date/time/gettimeofday 直接取 RTC 时间。
+ * 板载 32.768kHz 晶振不起振（RTCDSTA.OSC_RDY 恒为 0），改用 HSEDIVCLK：
+ * HSE 24MHz/(HSECLKDIV+1)，HSECLKDIV=731 -> 32786.9Hz。
+ * 读：RTCRD=1 -> 等清零 -> 读 WEEKR..SECR；写：RTCWR=0 -> 写 7 寄存器（周在前）
+ * -> RTCWR=1 -> 等 RTCWR_BUSY 清零。寄存器为二进制（非 BCD），年份 2000~2099。
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -41,8 +58,7 @@
 #define RTC_HSECLKDIV           (HSE_HZ / 32768UL - 1UL)    /* 731 */
 
 /* 分频误差补偿：24MHz/732 = 32786.885Hz，比 32768Hz 快 18.885Hz。
- * DFi 每 LSB = 1/512Hz，且正值使时钟变慢（实测 DFi=+2048Hz 时 75s 只走 70.3s），
- * 因此写入 +9669 = 18.885 * 512，补偿后约 32768.0004Hz（≈0.01ppm）。 */
+ * DFi 每 LSB = 1/512Hz，正值使时钟变慢，故写入 +9669 = 18.885 * 512。 */
 #define RTC_DFI_TRIM            9669L
 
 /* RTC @ 0x40002800 */
@@ -260,12 +276,12 @@ INT32 RtcInit(VOID)
     UINT32 i;
     UINT32 old;
 
-    /* 1. RTC 寄存器组的 APB1 时钟 */
+    /* RTC 寄存器组的 APB1 时钟 */
     CmuUnlock();
     CMU_APB1CLKCTRL |= CMU_APB1_RTC_BIT;
     CMU_WPREG = 0UL;
 
-    /* 2. 打开 HSE（HSEIN/HSEOUT 上的 24MHz 晶振） */
+    /* 打开 HSE（HSEIN/HSEOUT 上的 24MHz 晶振） */
     CmuUnlock();
     CMU_CLKCTRL0 |= CMU_CLKCTRL0_HSEEN;
     CMU_WPREG = 0UL;
@@ -280,18 +296,18 @@ INT32 RtcInit(VOID)
         return -1;
     }
 
-    /* 3. HSECLKDIV = 731 -> 24MHz/732 = 32786.9Hz */
+    /* HSECLKDIV = 731 -> 24MHz/732 = 32786.9Hz */
     CmuUnlock();
     CMU_RTCCLKCFG = (RTC_HSECLKDIV & 0x3FFUL) << 8;
     CMU_WPREG = 0UL;
 
-    /* 4. RTC 时钟源选择 HSEDIVCLK 并使能 RTC */
+    /* RTC 时钟源选择 HSEDIVCLK 并使能 RTC */
     old = RTC_WREG;
     RTC_WREG = RTC_WREG_UNPROTECT;
     RTC_CON = (RTC_CON & ~RTC_CON_CLKSEL_MSK) | RTC_CON_CLKSEL_HSE | RTC_CON_RTCEN;
     RTC_WREG = old;
 
-    /* 5. 手动补偿 HSEDIVCLK 的 +577ppm 偏差（AutoC=1，先写 DFiH 再写 DFiL） */
+    /* 手动补偿 HSEDIVCLK 的 +577ppm 偏差（AutoC=1，先写 DFiH 再写 DFiL） */
     old = RTC_WREG;
     RTC_WREG = RTC_WREG_UNPROTECT;
     RTC_CON |= RTC_CON_AUTOC;
@@ -299,7 +315,7 @@ INT32 RtcInit(VOID)
     RTC_DFIL = (UINT32)RTC_DFI_TRIM & 0xFFFFUL;
     RTC_WREG = old;
 
-    /* 6. 注册 POSIX 时间 hook */
+    /* 注册 POSIX 时间 hook */
     LOS_RtcHookRegister(&g_rtcHook);
     printf("[rtc] HSEDIVCLK = HSE(%uHz)/%u, trim DFi=%d/512Hz\n", (unsigned int)HSE_HZ,
            (unsigned int)(RTC_HSECLKDIV + 1UL), (int)RTC_DFI_TRIM);

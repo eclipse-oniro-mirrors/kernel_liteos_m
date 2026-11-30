@@ -16,7 +16,6 @@
  */
 /* 用例简要描述: ItSmpLosAtomic004 64 位原子跨核并发自增（A7 32 位总线拆写风险实证） */
 #include "it_los_atomic.h"
-#include "bug_isolate.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 static Atomic64 g_atm64Val = 0;
@@ -60,9 +59,7 @@ static UINT32 Testcase(void)
 
 VOID ItSmpLosAtomic004(void)
 {
-#if KERNEL_BUG_18_ATOMIC64_LOSS
     TEST_ADD_CASE("ItSmpLosAtomic004", Testcase, TEST_LOS, TEST_FN_KERNEL_DATASTRUCT, TEST_LEVEL1, TEST_FUNCTION);
-#endif
 }
 #endif
 

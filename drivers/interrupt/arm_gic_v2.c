@@ -125,7 +125,10 @@ STATIC UINT32 HalIrqSetAffinity(HWI_HANDLE_T hwiNum, UINT32 cpuMask)
     if (hwiNum >= OS_HWI_MAX_NUM) {
         return LOS_ERRNO_HWI_NUM_INVALID;
     }
-    if (((cpuMask & LOSCFG_KERNEL_CPU_MASK) != cpuMask) || (cpuMask > 0xFF)) {
+    if (hwiNum < GIC_MIN_SPI_NUM) {
+        return LOS_ERRNO_HWI_AFFI_INVALID;
+    }
+    if ((cpuMask == 0) || ((cpuMask & LOSCFG_KERNEL_CPU_MASK) != cpuMask) || (cpuMask > 0xFF)) {
         return LOS_ERRNO_HWI_AFFI_INVALID;
     }
     targetReg = ((volatile UINT8 *)&GICD->itargetsr[hwiNum / INT_COUNTS_4_PER_REG]) +

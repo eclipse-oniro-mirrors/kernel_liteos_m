@@ -33,6 +33,7 @@ kernel_module(module_name) {
     "cpu.c",
     "dispatch.S",
     "exception.S",
+    "spinlock.S",
     "fault.c",
     "los_interrupt.c",
     "mmu.c",

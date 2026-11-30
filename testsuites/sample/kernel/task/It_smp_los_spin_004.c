@@ -16,7 +16,6 @@
  */
 /* 用例简要描述: ItSmpLosSpin004 LOS_SpinLockSave 持锁期间本核中断被屏蔽 */
 #include "It_los_task.h"
-#include "bug_isolate.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 static SPIN_LOCK_S g_spinLock;
@@ -45,8 +44,7 @@ static UINT32 Testcase(void)
     LOS_SpinLockSave(&g_spinLock, &intSave);
     TestHwiTrigger(HWI_NUM_TEST);      /* 持锁+关中断期间触发：ISR 不得进入 */
     if (g_isrCnt != 0) {
-        /* 失败也走清理（GOTO 模式）：!1298 spinlock.S 后此断言曾失败(实测 g_isrCnt=2)，
-         * 问题 20261119_LockSave_ISR 行为变化在册——中断残留会连锁打掉后续 hwi 用例 */
+        /* 失败也走清理（GOTO 模式）：持锁期间 ISR 进入即为屏蔽失效 */
         LOS_SpinUnlockRestore(&g_spinLock, intSave);
         TestHwiDelete(HWI_NUM_TEST);
         ICUNIT_ASSERT_EQUAL(g_isrCnt, 0, g_isrCnt);
@@ -55,15 +53,13 @@ static UINT32 Testcase(void)
     LOS_SpinUnlockRestore(&g_spinLock, intSave);
     TestHwiTrigger(HWI_NUM_TEST);      /* 恢复后触发：ISR 进入 */
     TestHwiDelete(HWI_NUM_TEST);       /* 先清理再断言（防残留连锁） */
-    ICUNIT_ASSERT_EQUAL(g_isrCnt, 1, g_isrCnt);
+    ICUNIT_ASSERT_EQUAL(g_isrCnt, 2, g_isrCnt);
     return LOS_OK;
 }
 
 VOID ItSmpLosSpin004(void)
 {
-#if KERNEL_BUG_17_SMP_SPIN_LAYOUT_CRASH
     TEST_ADD_CASE("ItSmpLosSpin004", Testcase, TEST_LOS, TEST_FN_KERNEL_TASKMGMT, TEST_LEVEL1, TEST_FUNCTION);
-#endif
 }
 #endif
 

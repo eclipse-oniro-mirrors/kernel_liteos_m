@@ -16,7 +16,6 @@
  */
 /* 用例简要描述: ItSmpLosHwiErr02 LOS_HwiSetAffinity 掩码无效返回错误码 */
 #include "It_smp_hwi.h"
-#include "bug_isolate.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 static UINT32 Testcase(void)
@@ -31,9 +30,7 @@ static UINT32 Testcase(void)
 
 VOID ItSmpLosHwiErr02(void)
 {
-#if KERNEL_BUG_20_DEPEND_1298
     TEST_ADD_CASE("ItSmpLosHwiErr02", Testcase, TEST_LOS, TEST_FN_KERNEL_IRQ, TEST_LEVEL0, TEST_FUNCTION);
-#endif
 }
 #endif
 

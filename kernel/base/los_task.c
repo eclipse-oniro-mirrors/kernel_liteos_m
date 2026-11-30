@@ -884,7 +884,7 @@ STATIC UINT32 OsTaskInitParamCheck(const TSK_INIT_PARAM_S *initParam)
 
 #ifdef LOSCFG_KERNEL_SMP
     if ((initParam->usCpuAffiMask != 0) &&
-        (!(initParam->usCpuAffiMask & LOSCFG_KERNEL_CPU_MASK))) {
+        ((initParam->usCpuAffiMask & LOSCFG_KERNEL_CPU_MASK) == 0)) {
         return LOS_ERRNO_TSK_CPU_AFFINITY_MASK_ERR;
     }
 #endif
@@ -1296,7 +1296,8 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
 #ifdef LOSCFG_KERNEL_SMP
     taskCB->currCpu      = OS_TASK_INVALID_CPUID;
     taskCB->lastCpu      = OS_TASK_INVALID_CPUID;
-    taskCB->cpuAffiMask  = (initParam->usCpuAffiMask) ? initParam->usCpuAffiMask : LOSCFG_KERNEL_CPU_MASK;
+    taskCB->cpuAffiMask  = (initParam->usCpuAffiMask) ?
+                           (initParam->usCpuAffiMask & LOSCFG_KERNEL_CPU_MASK) : LOSCFG_KERNEL_CPU_MASK;
 #endif
     taskCB->timeSlice       = 0;
     taskCB->waitTimes       = 0;
@@ -2114,7 +2115,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskCpuAffiSet(UINT32 taskId, UINT16 cpuAffiMa
         return LOS_ERRNO_TSK_ID_INVALID;
     }
 
-    if (!(cpuAffiMask & LOSCFG_KERNEL_CPU_MASK)) {
+    if ((cpuAffiMask & LOSCFG_KERNEL_CPU_MASK) == 0) {
         return LOS_ERRNO_TSK_CPU_AFFINITY_MASK_ERR;
     }
 
@@ -2135,9 +2136,9 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskCpuAffiSet(UINT32 taskId, UINT16 cpuAffiMa
         return LOS_ERRNO_TSK_IS_ZOMBIE;
     }
 
-    taskCB->cpuAffiMask = cpuAffiMask;
+    taskCB->cpuAffiMask = cpuAffiMask & LOSCFG_KERNEL_CPU_MASK;
     currCpuMask = CPUID_TO_AFFI_MASK(taskCB->currCpu);
-    if (!(currCpuMask & cpuAffiMask)) {
+    if (!(currCpuMask & taskCB->cpuAffiMask)) {
         needSched = TRUE;
         OsSchedAffiChange(taskCB);
         OsTaskSignalSet(taskCB, SIGNAL_AFFI);

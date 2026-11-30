@@ -17,7 +17,7 @@
 #include "los_arch_interrupt.h"  /* EXC_CONTEXT_S, for the FP frame geometry */
 #include "los_box_pri.h"    /* LosBoxCB, for BOX_CB_LAYOUT0_MEMPOOL below */
 #ifndef GEN_OFFSETS   /* generation run skips the staleness check */
-#include "../kernel/los_offsets.h"   /* generated; checked below */
+#include "los_offsets.h"   /* generated in the target's box/kernel dir; checked below */
 #endif
 
 #define BOX_OFFSET(sym, val) \
@@ -33,7 +33,7 @@ VOID OsBoxOffsetsEmit(VOID)
 {
 #ifdef LOSCFG_BOX
     /* Staleness guard: if the generated header lags the struct,
-     * the build fails here. Regenerate: box/offsets/gen_offsets.py. */
+     * the build fails here. Regenerate: tools/gen_offsets.py. */
 #ifndef GEN_OFFSETS
     _Static_assert(TASK_CB_KERNEL_SP == __builtin_offsetof(LosTaskCB, stackPointer), "stale");
     _Static_assert(TASK_CB_STATUS == __builtin_offsetof(LosTaskCB, taskStatus), "stale");

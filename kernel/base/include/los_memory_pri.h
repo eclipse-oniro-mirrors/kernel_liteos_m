@@ -262,6 +262,36 @@ STATIC_INLINE UINT32 OsMemAttrGet(const VOID *pool, UINT32 size)
 }
 #endif /* LOSCFG_BOX */
 
+#ifndef LOSCFG_BOX
+/* BOX-off fallback: no per-pool lock exists, use the plain interrupt lock.
+ * los_memory.c LOS_MemTaskIdGet calls this family unconditionally. */
+STATIC_INLINE UINT32 MemLock(const VOID *pool, UINT32 *intSave)
+{
+    (void)pool;
+    *intSave = LOS_IntLock();
+    return LOS_OK;
+}
+
+STATIC_INLINE VOID MemUnlock(const VOID *pool, UINT32 intSave)
+{
+    (void)pool;
+    LOS_IntRestore(intSave);
+}
+
+STATIC_INLINE UINT32 MemLockCreate(VOID *pool, BOOL intLock)
+{
+    (void)pool;
+    (void)intLock;
+    return LOS_OK;
+}
+
+STATIC_INLINE UINT32 MemLockDelete(const VOID *pool)
+{
+    (void)pool;
+    return LOS_OK;
+}
+#endif /* !LOSCFG_BOX */
+
 extern UINTPTR g_sys_mem_addr_end;
 extern UINT32 OsMemSystemInit(VOID);
 

@@ -86,11 +86,13 @@ config PLATFORM
     string
     default "virt"            if PLATFORM_QEMU_ARM_VIRT_CM7 || PLATFORM_QEMU_ARM_VIRT_CM4 || PLATFORM_QEMU_ARM_VIRT_CM55 || PRODUCT_QEMU_RISCV32_VIRT || PLATFORM_QEMU_CSKY_SMARTL || PLATFORM_QEMU_XTENSA_ESP32
     default "stm32f407vet6"   if PLATFORM_STM32F407VET6
+    default "ht6553"          if PLATFORM_HT6553
 
 config DEVICE_COMPANY
     string
     default "qemu" if PLATFORM_QEMU_ARM_VIRT_CM7 || PLATFORM_QEMU_ARM_VIRT_CM4 || PLATFORM_QEMU_ARM_VIRT_CM55 || PRODUCT_QEMU_RISCV32_VIRT || PLATFORM_QEMU_CSKY_SMARTL || PLATFORM_QEMU_XTENSA_ESP32
     default "st"   if PLATFORM_STM32F407VET6
+    default "hitrendtech" if PLATFORM_HT6553
 
 choice
     prompt "Chip"
@@ -157,6 +159,13 @@ config PLATFORM_STM32F407VET6
     help
         STM32F407VET6 dev board (ARM Cortex-M4F, 512KB Flash / 128KB+64KB RAM),
         UART demo on USART1 PA9/PA10, running on the default HSI 16MHz clock.
+
+config PLATFORM_HT6553
+    bool "ht6553"
+    select ARCH_CORTEX_M4
+    help
+        Hi-Trend Tech HT6553 (ARM Cortex-M4F, 1MB internal Flash / 1MB SRAM),
+        UART6 on PG.12/PG.13 at 115200 (HRC 16MHz), external SPI NOR on SPI2.
 
 config PLATFORM_HI3322
     bool "hi3322"

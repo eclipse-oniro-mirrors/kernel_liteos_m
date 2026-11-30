@@ -297,10 +297,29 @@ STATIC UINT32 CheckMutexAttr(const pthread_mutexattr_t *attr)
     return LOS_OK;
 }
 
+/* Resolve a pthread_mutex_t handle to its kernel mux CB. In a BOX build the
+ * handle is an sId (see OsMuxCreate), so slicing g_osAllMux with the raw
+ * handle lands on an unrelated CB; OsMuxGetCB performs the sId lookup. */
+STATIC LosMuxCB *OsMuxCbOfPosix(UINT32 muxHandle)
+{
+#ifdef LOSCFG_BOX
+    LosMuxCB *muxCB = NULL;
+    if ((OsMuxGetCB(muxHandle, &muxCB) != LOS_OK) || (muxCB == NULL)) {
+        return NULL;
+    }
+    return muxCB;
+#else
+    if (GET_MUX_INDEX(muxHandle) >= (UINT32)LOSCFG_BASE_IPC_MUX_LIMIT) {
+        return NULL;
+    }
+    return GET_MUX(muxHandle);
+#endif
+}
+
 STATIC UINT32 OsMuxPreCheck(const pthread_mutex_t *mutex, const LosTaskCB *runTask)
 {
     if ((mutex == NULL) || (mutex->magic != _MUX_MAGIC) ||
-        ((mutex->handle != _MUX_INVALID_HANDLE) && (GET_MUX_INDEX(mutex->handle) >= (UINT32)LOSCFG_BASE_IPC_MUX_LIMIT))) {
+        ((mutex->handle != _MUX_INVALID_HANDLE) && (OsMuxCbOfPosix(mutex->handle) == NULL))) {
         return EINVAL;
     }
 
@@ -327,7 +346,10 @@ STATIC UINT32 OsMuxPendForPosix(pthread_mutex_t *mutex, UINT32 timeout)
     UINT32 muxHandle = mutex->handle;
     LosTaskCB *owner = NULL;
 
-    muxPended = GET_MUX(muxHandle);
+    muxPended = OsMuxCbOfPosix(muxHandle);
+    if (muxPended == NULL) {
+        OS_RETURN_ERROR(LOS_ERRNO_MUX_INVALID);
+    }
     SCHEDULER_LOCK(intSave);
 
     if (muxPended->muxStat == LOS_UNUSED) {
@@ -395,7 +417,10 @@ STATIC UINT32 OsMuxPostForPosix(pthread_mutex_t *mutex)
     LosTaskCB *runningTask = NULL;
     UINT32 muxHandle = mutex->handle;
 
-    muxPosted = GET_MUX(muxHandle);
+    muxPosted = OsMuxCbOfPosix(muxHandle);
+    if (muxPosted == NULL) {
+        OS_RETURN_ERROR(LOS_ERRNO_MUX_INVALID);
+    }
     SCHEDULER_LOCK(intSave);
 
     if (muxPosted->muxStat == LOS_UNUSED) {
@@ -487,7 +512,10 @@ int pthread_mutex_timedlock(pthread_mutex_t *mutex, const struct timespec *absTi
         OsSetMutexCreateInfo(GET_MUX(mutex->handle), regLR);
 #endif
     } else {
-        muxPended = GET_MUX(mutex->handle);
+        muxPended = OsMuxCbOfPosix(mutex->handle);
+        if (muxPended == NULL) {
+            return EINVAL;
+        }
         if ((mutex->stAttr.type == PTHREAD_MUTEX_ERRORCHECK) &&
             (muxPended->muxCount != 0) &&
             (muxPended->owner == OS_TCB_FROM_TID(LOS_CurTaskIDGet()))) {
@@ -534,7 +562,10 @@ int pthread_mutex_lock(pthread_mutex_t *mutex)
         OsSetMutexCreateInfo(GET_MUX(mutex->handle), regLR);
 #endif
     } else {
-        muxPended = GET_MUX(mutex->handle);
+        muxPended = OsMuxCbOfPosix(mutex->handle);
+        if (muxPended == NULL) {
+            return EINVAL;
+        }
         if ((mutex->stAttr.type == PTHREAD_MUTEX_ERRORCHECK) &&
             (muxPended->muxCount != 0) &&
             (muxPended->owner == runTask)) {
@@ -569,7 +600,10 @@ int pthread_mutex_trylock(pthread_mutex_t *mutex)
         OsSetMutexCreateInfo(GET_MUX(mutex->handle), regLR);
 #endif
     } else {
-        muxPended = GET_MUX(mutex->handle);
+        muxPended = OsMuxCbOfPosix(mutex->handle);
+        if (muxPended == NULL) {
+            return EINVAL;
+        }
         if ((mutex->stAttr.type != PTHREAD_MUTEX_RECURSIVE) && (muxPended->muxCount != 0)) {
             return EBUSY;
         }

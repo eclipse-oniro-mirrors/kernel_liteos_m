@@ -208,10 +208,23 @@ VOID ShellTaskEntry(VOID)
 {
     CHAR buf[SHELL_CMD_MAX_SIZE] = {0};
     CHAR *ptr = buf;
+    /* CRLF terminals: swallow the LF that follows a CR so an empty Enter
+     * does not print two prompts. */
+    BOOL swallowLf = FALSE;
     PRINTK("OHOS # ");
     while (1) {
         (VOID)LOS_EventRead(&g_shellInputEvent, 0x1, LOS_WAITMODE_AND | LOS_WAITMODE_CLR, LOS_WAIT_FOREVER);
-        while ((*ptr = (UINT8)UartGetc()) != 0 && *ptr != 13) {
+        /* Read until CR/LF or no data; both terminators are accepted because
+         * terminals differ (CR, LF or CRLF on Enter). */
+        while ((*ptr = (UINT8)UartGetc()) != 0) {
+            if ((*ptr == '\n') && swallowLf) {
+                swallowLf = FALSE;
+                continue;
+            }
+            if (*ptr == '\r' || *ptr == '\n') {
+                break;
+            }
+            swallowLf = FALSE;
             if (*ptr == '\x03') { /* ctrl + c */
                 PRINTK("^C\n\rOHOS # ");
                 ptr = buf;
@@ -232,15 +245,22 @@ VOID ShellTaskEntry(VOID)
             ptr++;
         }
         if (ptr != buf) {
-            if (*ptr == 13 || ((ptr - buf) == (sizeof(buf) - 1))) {
+            if (*ptr == '\r' || *ptr == '\n' || ((ptr - buf) == (sizeof(buf) - 1))) {
                 *ptr = '\0';
                 ptr = buf;
                 PRINTK("\n\r");
                 ExecCmdline(buf);
                 PRINTK("OHOS # ");
             }
-        } else if (*ptr == 13) {
+        } else if (*ptr == '\r' || *ptr == '\n') {
+            /* Empty line: give a fresh prompt too (used to be CR-only, which
+             * made Enter look dead on LF-only terminals). */
             PRINTK("\n\rOHOS # ");
+        }
+        if (*ptr == '\r') {
+            swallowLf = TRUE;
+        } else if (*ptr != 0) {
+            swallowLf = FALSE;
         }
     }
 }

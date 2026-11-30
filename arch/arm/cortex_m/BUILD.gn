@@ -56,11 +56,14 @@ kernel_module(module_name) {
 
   if (defined(LOSCFG_BOX)) {
     # Architecture-side BOX machinery, all under box/:
+    #   los_offsets.c     asm-offsets source (TaskCB/TaskContext geometry) +
+    #                     the _Static_asserts that guard the generated header
     #   los_box_mpu.c     static MPU layout + the per-box region switch
     #   los_box_task.c    initial user-context crafting on the box stack
     #   los_box_uspace.S  first-dispatch descent into user mode
     #                     (.usr.text, lands in COMMON_TEXT)
     sources += [
+      "box/los_offsets.c",
       "box/los_box_mpu.c",
       "box/los_box_task.c",
       "box/los_box_uspace.S",

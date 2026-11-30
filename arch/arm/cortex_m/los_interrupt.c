@@ -143,7 +143,22 @@ STATIC VOID OsExcCurTaskInfo(const ExcInfo *excInfo)
 {
     PRINTK("Current task info:\n");
     if (excInfo->phase == OS_EXC_IN_TASK) {
-        LosTaskCB *taskCB = OS_TCB_FROM_TID(LOS_CurTaskIDGet());
+        UINT32 taskId = LOS_CurTaskIDGet();
+
+        /*
+         * This runs INSIDE the fault handler. A corrupted running-task id
+         * (seen on the HT6553 board: thrdPid = garbage after a first-dispatch
+         * HardFault) makes OS_TCB_FROM_TID() produce a wild pointer, and
+         * dereferencing it faults a second time. A fault raised inside the
+         * HardFault handler escalates to LOCKUP, and on that SoC a LOCKUP /
+         * soft-reset cycle also wedges the SWD port until a power cycle.
+         * Validate the encoded id first and degrade to "skip" instead.
+         */
+        if (OS_TASK_ID_CHECK_INVALID(taskId)) {
+            PRINTK("Task ID invalid (%d), task info skipped\n", (INT32)taskId);
+            return;
+        }
+        LosTaskCB *taskCB = OS_TCB_FROM_TID(taskId);
         PRINTK("Task name = %s\n", taskCB->taskName);
         PRINTK("Task ID   = %d\n", taskCB->taskId);
         PRINTK("Task SP   = %p\n", taskCB->stackPointer);

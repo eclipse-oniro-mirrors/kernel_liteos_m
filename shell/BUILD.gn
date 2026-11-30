@@ -33,11 +33,15 @@ module_switch = defined(LOSCFG_SHELL)
 module_name = get_path_info(rebase_path("."), "name")
 kernel_module(module_name) {
   sources = [
+    # src/base/shell_box.c is not built: it includes "shell_pri.h" and uses
+    # OsShellBoxShCbGet/OsShellBoxPermCheck, none of which exist in this
+    # tree (box-shell feature not imported). Its commands (uname/boxinfo/
+    # boxsh/exit) are unavailable; the kernel shell + VFS commands are not
+    # affected.
     "src/base/shcmd.c",
     "src/base/shcmdparse.c",
     "src/base/shmsg.c",
     "src/base/show.c",
-    "src/base/shell_box.c",
     "src/cmds/date_shell.c",
     "src/cmds/fullpath.c",
     "src/cmds/mempt_shellcmd.c",

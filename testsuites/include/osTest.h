@@ -399,7 +399,7 @@ extern EVENT_CB_S g_exampleEvent;
 #define OS_TSK_TEST_STACK_SIZE 0x5000
 #else
 #ifdef LOSCFG_TEST_KERNEL_COVERAGE
-#if defined(LOSCFG_PLATFORM_STM32F407VET6)
+#if defined(LOSCFG_PLATFORM_STM32F407VET6) || defined(LOSCFG_PLATFORM_HT6553)
 /* Small-heap board: the kernel heap is a fixed 64K slot and the gcov
  * counters leave ~27K. The SPAWNED-case child stacks (this macro) must
  * keep the same 0x1000 waterline as the non-coverage test build - the
@@ -425,7 +425,8 @@ extern EVENT_CB_S g_exampleEvent;
  * raising the shared macro instead starves the ~27K kernel heap and the
  * child creations fail with NO_MEMORY (measured: 62). Everywhere else the
  * main task keeps the upstream OS_TSK_TEST_STACK_SIZE. */
-#if defined(LOSCFG_TEST_KERNEL_COVERAGE) && defined(LOSCFG_PLATFORM_STM32F407VET6)
+#if defined(LOSCFG_TEST_KERNEL_COVERAGE) && \
+    (defined(LOSCFG_PLATFORM_STM32F407VET6) || defined(LOSCFG_PLATFORM_HT6553))
 #define OS_TSK_MAIN_TEST_STACK_SIZE 0x2000
 #else
 #define OS_TSK_MAIN_TEST_STACK_SIZE OS_TSK_TEST_STACK_SIZE

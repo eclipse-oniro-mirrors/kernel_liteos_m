@@ -86,7 +86,11 @@ INT32 OsLogLevelCheck(INT32 level)
     }
 
     if ((level != LOG_COMMON_LEVEL) && ((level > LOG_EMG_LEVEL) && (level <= LOG_DEBUG_LEVEL))) {
-        PRINTK("[%s][%s]", g_logString[level], LOS_CurTaskNameGet());
+        /* No current task during boot (kernel init runs before the scheduler
+         * dispatches anything): LOS_CurTaskNameGet() is NULL there, so tag the
+         * prefix "init" instead of printing "(null)". */
+        const CHAR *taskName = LOS_CurTaskNameGet();
+        PRINTK("[%s][%s]", g_logString[level], (taskName != NULL) ? taskName : "init");
     }
 
     return LOS_OK;
@@ -292,13 +296,192 @@ VOID PrintExcInfo(const CHAR *fmt, ...)
 #ifdef LOS_PRINTF_COMMON_ENGINE
 /*
  * Lightweight formatting engine for the COMMON build of this TU (see the
- * header comment). Supports: %s %d %i %u %x %X %p %c %%; length modifiers
- * l/ll/z/h (accepted, ignored - 32-bit values); field width with optional
- * leading-0 padding (%08x style); unknown specs emit verbatim. Returns the
- * number of characters stored (excluding the terminator), or -1 when the
- * buffer is too small - matching the vsnprintf_s error contract OsVprintf
- * checks (SIZE_EXTEND re-format loops are compiled out in this build).
+ * header comment). The libc formatter cannot be routed into COMMON (its
+ * FILE/lock/TLS/locale closure lives outside), so this copy implements the
+ * subset the tree actually uses:
+ *   specs   : %s %c %d %i %u %x %X %o %p %%
+ *   flags   : '-' left align, '0' zero pad, '+' force sign, ' ' space,
+ *             '#' alternate form (0x / 0X / 0)
+ *   width   : decimal digits; precision: "." decimal digits (string
+ *             truncation, minimum digit count)
+ *   length  : hh h l ll z (l is 32-bit on this target, ll is 64-bit)
+ * Unknown specs are emitted verbatim. Returns the stored length (excluding
+ * the terminator) or -1 when the buffer is too small - the vsnprintf_s
+ * contract OsVprintf checks.
  */
+#define OS_FMT_PREC_UNSET   0xFFFFFFFFU
+#define OS_FMT_LEN_NONE     0U
+#define OS_FMT_LEN_HH       1U
+#define OS_FMT_LEN_H        2U
+#define OS_FMT_LEN_L        3U
+#define OS_FMT_LEN_LL       4U
+#define OS_FMT_LEN_Z        5U
+
+typedef struct {
+    BOOL   left;
+    BOOL   zero;
+    BOOL   plus;
+    BOOL   space;
+    BOOL   alt;
+    UINT32 width;
+    UINT32 prec;      /* OS_FMT_PREC_UNSET when absent */
+    UINT32 length;
+} OsFmtSpec;
+
+STATIC INT32 OsFmtChar(CHAR *dst, UINT32 dstMax, UINT32 *pos, CHAR c)
+{
+    if (*pos >= (dstMax - 1U)) {
+        dst[*pos] = '\0';
+        return -1;
+    }
+    dst[(*pos)++] = c;
+    return 0;
+}
+
+/* %s / %c: precision truncates, width pads (left flag 's' side). */
+STATIC INT32 OsFmtStr(CHAR *dst, UINT32 dstMax, UINT32 *pos, const CHAR *s, const OsFmtSpec *sp)
+{
+    UINT32 len = 0;
+    UINT32 pad;
+    UINT32 i;
+
+    while ((s[len] != '\0') && ((sp->prec == OS_FMT_PREC_UNSET) || (len < sp->prec))) {
+        len++;
+    }
+    pad = (sp->width > len) ? (sp->width - len) : 0U;
+    if (!sp->left) {
+        for (i = 0; i < pad; i++) {
+            if (OsFmtChar(dst, dstMax, pos, ' ') != 0) {
+                return -1;
+            }
+        }
+    }
+    for (i = 0; i < len; i++) {
+        if (OsFmtChar(dst, dstMax, pos, s[i]) != 0) {
+            return -1;
+        }
+    }
+    if (sp->left) {
+        for (i = 0; i < pad; i++) {
+            if (OsFmtChar(dst, dstMax, pos, ' ') != 0) {
+                return -1;
+            }
+        }
+    }
+    return 0;
+}
+
+/* Integer field: sign goes before the zero padding (%-08d -> "-0000042"),
+ * '-' overrides '0', an explicit precision disables '0'. */
+STATIC INT32 OsFmtNum(CHAR *dst, UINT32 dstMax, UINT32 *pos, UINT64 value, BOOL neg,
+                      const OsFmtSpec *sp, UINT32 base, BOOL upper, const CHAR *prefix)
+{
+    CHAR digits[24];
+    UINT32 ndig = 0;
+    UINT32 precZero = 0;
+    UINT32 signLen;
+    UINT32 prefLen = 0;
+    UINT32 total;
+    UINT32 pad;
+    UINT32 i;
+    BOOL zeroPad;
+
+    if ((value == 0U) && (sp->prec == 0U)) {
+        ndig = 0;                                  /* "%.0d" prints no digit */
+    } else {
+        do {
+            UINT32 d = (UINT32)(value % (UINT64)base);
+            digits[ndig++] = (CHAR)((d < 10U) ? ('0' + d) :
+                                    (upper ? ('A' + d - 10U) : ('a' + d - 10U)));
+            value /= (UINT64)base;
+        } while (value != 0U);
+        if ((sp->prec != OS_FMT_PREC_UNSET) && (sp->prec > ndig)) {
+            precZero = sp->prec - ndig;
+        }
+    }
+    while (prefix[prefLen] != '\0') {
+        prefLen++;
+    }
+    signLen = neg ? 1U : (sp->plus ? 1U : (sp->space ? 1U : 0U));
+    total = signLen + prefLen + precZero + ndig;
+    pad = (sp->width > total) ? (sp->width - total) : 0U;
+    zeroPad = (sp->zero && !sp->left && (sp->prec == OS_FMT_PREC_UNSET)) ? TRUE : FALSE;
+
+    if (!sp->left && !zeroPad) {
+        for (i = 0; i < pad; i++) {
+            if (OsFmtChar(dst, dstMax, pos, ' ') != 0) {
+                return -1;
+            }
+        }
+    }
+    if (neg) {
+        if (OsFmtChar(dst, dstMax, pos, '-') != 0) {
+            return -1;
+        }
+    } else if (sp->plus) {
+        if (OsFmtChar(dst, dstMax, pos, '+') != 0) {
+            return -1;
+        }
+    } else if (sp->space) {
+        if (OsFmtChar(dst, dstMax, pos, ' ') != 0) {
+            return -1;
+        }
+    }
+    for (i = 0; i < prefLen; i++) {
+        if (OsFmtChar(dst, dstMax, pos, prefix[i]) != 0) {
+            return -1;
+        }
+    }
+    if (!sp->left && zeroPad) {
+        for (i = 0; i < pad; i++) {
+            if (OsFmtChar(dst, dstMax, pos, '0') != 0) {
+                return -1;
+            }
+        }
+    }
+    for (i = 0; i < precZero; i++) {
+        if (OsFmtChar(dst, dstMax, pos, '0') != 0) {
+            return -1;
+        }
+    }
+    while (ndig > 0) {
+        ndig--;
+        if (OsFmtChar(dst, dstMax, pos, digits[ndig]) != 0) {
+            return -1;
+        }
+    }
+    if (sp->left) {
+        for (i = 0; i < pad; i++) {
+            if (OsFmtChar(dst, dstMax, pos, ' ') != 0) {
+                return -1;
+            }
+        }
+    }
+    return 0;
+}
+
+/* va_list is a by-value object on this ABI: pass its address so the advance
+ * is visible to the next conversion. */
+STATIC INT64 OsFmtGetSigned(va_list *ap, UINT32 lenMod)
+{
+    switch (lenMod) {
+        case OS_FMT_LEN_HH: return (INT64)(INT8)va_arg(*ap, INT32);
+        case OS_FMT_LEN_H:  return (INT64)(INT16)va_arg(*ap, INT32);
+        case OS_FMT_LEN_LL: return va_arg(*ap, INT64);
+        default:            return (INT64)va_arg(*ap, INT32);
+    }
+}
+
+STATIC UINT64 OsFmtGetUnsigned(va_list *ap, UINT32 lenMod)
+{
+    switch (lenMod) {
+        case OS_FMT_LEN_HH: return (UINT64)(UINT8)va_arg(*ap, UINT32);
+        case OS_FMT_LEN_H:  return (UINT64)(UINT16)va_arg(*ap, UINT32);
+        case OS_FMT_LEN_LL: return va_arg(*ap, UINT64);
+        default:            return (UINT64)va_arg(*ap, UINT32);
+    }
+}
+
 STATIC INT32 OsVsnprintfCommonImpl(CHAR *dst, UINT32 dstMax, const CHAR *fmt, va_list ap)
 {
     UINT32 pos = 0;
@@ -308,18 +491,9 @@ STATIC INT32 OsVsnprintfCommonImpl(CHAR *dst, UINT32 dstMax, const CHAR *fmt, va
         return -1;
     }
     while (*p != '\0') {
-        UINT32 width = 0;
-        CHAR pad = ' ';
-        CHAR spec;
-        CHAR digits[12];
-        UINT32 ndig;
-        UINT32 i;
-        UINT32 ulValue;
-        INT32 sValue;
-        BOOL negative;
-        const CHAR *s;
+        OsFmtSpec sp;
 
-        if (pos >= (dstMax - 1)) {
+        if (pos >= (dstMax - 1U)) {
             dst[pos] = '\0';
             return -1;
         }
@@ -332,111 +506,156 @@ STATIC INT32 OsVsnprintfCommonImpl(CHAR *dst, UINT32 dstMax, const CHAR *fmt, va
             dst[pos++] = *p++;
             continue;
         }
-        if (*p == '0') {
-            pad = '0';
+
+        sp.left = FALSE;
+        sp.zero = FALSE;
+        sp.plus = FALSE;
+        sp.space = FALSE;
+        sp.alt = FALSE;
+        sp.width = 0U;
+        sp.prec = OS_FMT_PREC_UNSET;
+        sp.length = OS_FMT_LEN_NONE;
+
+        for (;;) {
+            if (*p == '-') {
+                sp.left = TRUE;
+            } else if (*p == '0') {
+                sp.zero = TRUE;
+            } else if (*p == '+') {
+                sp.plus = TRUE;
+            } else if (*p == ' ') {
+                sp.space = TRUE;
+            } else if (*p == '#') {
+                sp.alt = TRUE;
+            } else {
+                break;
+            }
             p++;
         }
-        while ((*p >= '0') && (*p <= '9')) {      /* field width */
-            width = (width * 10U) + (UINT32)(*p - '0');
+        while ((*p >= '0') && (*p <= '9')) {
+            sp.width = (sp.width * 10U) + (UINT32)(*p - '0');
             p++;
         }
-        while ((*p == 'l') || (*p == 'h') || (*p == 'z')) {
-            p++;                                  /* length mods: 32-bit only */
+        if (*p == '.') {
+            sp.prec = 0U;
+            p++;
+            while ((*p >= '0') && (*p <= '9')) {
+                sp.prec = (sp.prec * 10U) + (UINT32)(*p - '0');
+                p++;
+            }
         }
-        spec = *p++;
-        ulValue = 0;
-        negative = FALSE;
-        ndig = 0;
-        switch (spec) {
-            case 'c':
-                dst[pos++] = (CHAR)va_arg(ap, INT32);
+        while ((*p == 'h') || (*p == 'l') || (*p == 'z')) {
+            if (*p == 'h') {
+                p++;
+                if (*p == 'h') {
+                    sp.length = OS_FMT_LEN_HH;
+                    p++;
+                } else {
+                    sp.length = OS_FMT_LEN_H;
+                }
+            } else if (*p == 'l') {
+                p++;
+                if (*p == 'l') {
+                    sp.length = OS_FMT_LEN_LL;
+                    p++;
+                } else {
+                    sp.length = OS_FMT_LEN_L;
+                }
+            } else {
+                sp.length = OS_FMT_LEN_Z;
+                p++;
+            }
+        }
+
+        switch (*p) {
+            case 'c': {
+                CHAR tmp[2];
+                tmp[0] = (CHAR)va_arg(ap, INT32);
+                tmp[1] = '\0';
+                p++;
+                if (OsFmtStr(dst, dstMax, &pos, tmp, &sp) != 0) {
+                    return -1;
+                }
                 continue;
-            case 's':
-                s = va_arg(ap, const CHAR *);
+            }
+            case 's': {
+                const CHAR *s = va_arg(ap, const CHAR *);
                 if (s == NULL) {
                     s = "(null)";
                 }
-                while (*s != '\0') {
-                    if (pos >= (dstMax - 1)) {
-                        dst[pos] = '\0';
-                        return -1;
-                    }
-                    dst[pos++] = *s++;
-                }
-                continue;
-            case 'd':
-            case 'i':
-                sValue = va_arg(ap, INT32);
-                negative = (sValue < 0);
-                ulValue = (negative ? (UINT32)(-sValue) : (UINT32)sValue);
-                break;
-            case 'u':
-                ulValue = va_arg(ap, UINT32);
-                break;
-            case 'p':
-                if (pos >= (dstMax - 3)) {
-                    dst[pos] = '\0';
+                p++;
+                if (OsFmtStr(dst, dstMax, &pos, s, &sp) != 0) {
                     return -1;
                 }
-                dst[pos++] = '0';
-                dst[pos++] = 'x';
-                ulValue = (UINT32)(UINTPTR)va_arg(ap, VOID *);
-                width = 0;
-                pad = ' ';
-                break;
+                continue;
+            }
+            case 'd':
+            case 'i': {
+                INT64 v = OsFmtGetSigned(&ap, sp.length);
+                BOOL neg = (v < 0) ? TRUE : FALSE;
+                UINT64 mag = neg ? ((UINT64)0U - (UINT64)v) : (UINT64)v;
+                p++;
+                if (OsFmtNum(dst, dstMax, &pos, mag, neg, &sp, 10U, FALSE, "") != 0) {
+                    return -1;
+                }
+                continue;
+            }
+            case 'u': {
+                UINT64 v = OsFmtGetUnsigned(&ap, sp.length);
+                p++;
+                sp.plus = FALSE;
+                sp.space = FALSE;
+                if (OsFmtNum(dst, dstMax, &pos, v, FALSE, &sp, 10U, FALSE, "") != 0) {
+                    return -1;
+                }
+                continue;
+            }
             case 'x':
-            case 'X':
-                ulValue = va_arg(ap, UINT32);
-                break;
-            default:                               /* unknown spec: verbatim */
-                if (pos >= (dstMax - 2)) {
+            case 'X': {
+                UINT64 v = OsFmtGetUnsigned(&ap, sp.length);
+                BOOL upper = (*p == 'X') ? TRUE : FALSE;
+                const CHAR *prefix = sp.alt ? (upper ? "0X" : "0x") : "";
+                p++;
+                sp.plus = FALSE;
+                sp.space = FALSE;
+                if (OsFmtNum(dst, dstMax, &pos, v, FALSE, &sp, 16U, upper, prefix) != 0) {
+                    return -1;
+                }
+                continue;
+            }
+            case 'o': {
+                UINT64 v = OsFmtGetUnsigned(&ap, sp.length);
+                const CHAR *prefix = sp.alt ? "0" : "";
+                p++;
+                sp.plus = FALSE;
+                sp.space = FALSE;
+                if (OsFmtNum(dst, dstMax, &pos, v, FALSE, &sp, 8U, FALSE, prefix) != 0) {
+                    return -1;
+                }
+                continue;
+            }
+            case 'p': {
+                UINTPTR v = (UINTPTR)va_arg(ap, VOID *);
+                p++;
+                sp.plus = FALSE;
+                sp.space = FALSE;
+                if (OsFmtNum(dst, dstMax, &pos, (UINT64)v, FALSE, &sp, 16U, FALSE, "0x") != 0) {
+                    return -1;
+                }
+                continue;
+            }
+            default: {
+                /* unknown spec: emit it verbatim, consume no argument */
+                if ((pos + 2U) >= dstMax) {
                     dst[pos] = '\0';
                     return -1;
                 }
                 dst[pos++] = '%';
-                dst[pos++] = spec;
+                if (*p != '\0') {
+                    dst[pos++] = *p++;
+                }
                 continue;
-        }
-        /* emit the numeric conversion for d/i/u/x/X/p */
-        if ((spec == 'x') || (spec == 'X') || (spec == 'p')) {
-            if (ulValue == 0) {
-                digits[ndig++] = '0';
             }
-            while (ulValue != 0) {
-                UINT32 v = ulValue & 0xFU;
-                digits[ndig++] = (CHAR)((v < 10U) ? ('0' + v) :
-                                        ((spec == 'x') ? ('a' + v - 10U) : ('A' + v - 10U)));
-                ulValue >>= 4;
-            }
-        } else {
-            if (ulValue == 0) {
-                digits[ndig++] = '0';
-            }
-            while (ulValue != 0) {
-                digits[ndig++] = (CHAR)('0' + (ulValue % 10U));
-                ulValue /= 10U;
-            }
-            if (negative) {
-                digits[ndig++] = '-';
-            }
-        }
-        if ((width != 0) && (width > ndig)) {
-            UINT32 padding = width - ndig;
-            if (pos + padding + ndig >= (dstMax - 1)) {
-                dst[pos] = '\0';
-                return -1;
-            }
-            for (i = 0; i < padding; i++) {
-                dst[pos++] = pad;
-            }
-        }
-        if (pos + ndig >= (dstMax - 1)) {
-            dst[pos] = '\0';
-            return -1;
-        }
-        while (ndig > 0) {
-            ndig--;
-            dst[pos++] = digits[ndig];
         }
     }
     dst[pos] = '\0';

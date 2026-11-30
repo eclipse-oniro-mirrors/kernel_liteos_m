@@ -469,6 +469,8 @@ extern BOOL OsHwiIsCreated(UINT32 index);
  * <li>The input irqParam could be NULL, if not, it should be address which point to a struct HWI_IRQ_PARAM_S,
  * the parameter pDevId and pName should be constant.</li>
  * <li>A smaller value indicates a higher interrupt priority, the interrupt processor is modified uniformly.</li>
+ * <li>The created interrupt stays masked until LOS_HwiEnable is called, unless HWI_ENABLE_ON_CREATE is enabled,
+ * in which case LOS_HwiCreate unmasks it before returning.</li>
  * </ul>
  *
  * @param  hwiNum     [IN] Type #HWI_HANDLE_T. The hardware interrupt number. The value range is

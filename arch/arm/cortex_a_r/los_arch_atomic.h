@@ -43,27 +43,12 @@ extern "C" {
 
 STATIC INLINE INT32 ArchAtomicRead(const Atomic *v)
 {
-    INT32 val;
-
-    __asm__ __volatile__("ldrex %0, [%1]\n"
-                         : "=&r"(val)
-                         : "r"(v)
-                         : "cc");
-
-    return val;
+    return *(const volatile INT32 *)v;
 }
 
 STATIC INLINE VOID ArchAtomicSet(Atomic *v, INT32 setVal)
 {
-    UINT32 status;
-
-    do {
-        __asm__ __volatile__("ldrex %0, [%1]\n"
-                             "strex %0, %2, [%1]\n"
-                             : "=&r"(status)
-                             : "r"(v), "r"(setVal)
-                             : "cc");
-    } while (__builtin_expect(status != 0, 0));
+    *(volatile INT32 *)v = setVal;
 }
 
 STATIC INLINE INT32 ArchAtomicAdd(Atomic *v, INT32 addVal)
@@ -72,9 +57,9 @@ STATIC INLINE INT32 ArchAtomicAdd(Atomic *v, INT32 addVal)
     UINT32 status;
 
     do {
-        __asm__ __volatile__("ldrex %1, [%2]\n"
-                             "add %1, %1, %3\n"
-                             "strex %0, %1, [%2]"
+        __asm__ __volatile__("ldrex   %1, [%2]\n"
+                             "add   %1, %1, %3\n"
+                             "strex   %0, %1, [%2]"
                              : "=&r"(status), "=&r"(val)
                              : "r"(v), "r"(addVal)
                              : "cc");
@@ -89,9 +74,9 @@ STATIC INLINE INT32 ArchAtomicSub(Atomic *v, INT32 subVal)
     UINT32 status;
 
     do {
-        __asm__ __volatile__("ldrex %1, [%2]\n"
-                             "sub %1, %1, %3\n"
-                             "strex %0, %1, [%2]"
+        __asm__ __volatile__("ldrex   %1, [%2]\n"
+                             "sub   %1, %1, %3\n"
+                             "strex   %0, %1, [%2]"
                              : "=&r"(status), "=&r"(val)
                              : "r"(v), "r"(subVal)
                              : "cc");
@@ -102,22 +87,66 @@ STATIC INLINE INT32 ArchAtomicSub(Atomic *v, INT32 subVal)
 
 STATIC INLINE VOID ArchAtomicInc(Atomic *v)
 {
-    (VOID)ArchAtomicAdd(v, 1);
+    INT32 val;
+    UINT32 status;
+
+    do {
+        __asm__ __volatile__("ldrex   %0, [%3]\n"
+                             "add   %0, %0, #1\n"
+                             "strex   %1, %0, [%3]"
+                             : "=&r"(val), "=&r"(status), "+m"(*v)
+                             : "r"(v)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
 }
 
 STATIC INLINE VOID ArchAtomicDec(Atomic *v)
 {
-    (VOID)ArchAtomicSub(v, 1);
+    INT32 val;
+    UINT32 status;
+
+    do {
+        __asm__ __volatile__("ldrex   %0, [%3]\n"
+                             "sub   %0, %0, #1\n"
+                             "strex   %1, %0, [%3]"
+                             : "=&r"(val), "=&r"(status), "+m"(*v)
+                             : "r"(v)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
 }
 
 STATIC INLINE INT32 ArchAtomicIncRet(Atomic *v)
 {
-    return ArchAtomicAdd(v, 1);
+    INT32 val;
+    UINT32 status;
+
+    do {
+        __asm__ __volatile__("ldrex   %0, [%3]\n"
+                             "add   %0, %0, #1\n"
+                             "strex   %1, %0, [%3]"
+                             : "=&r"(val), "=&r"(status), "+m"(*v)
+                             : "r"(v)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
+
+    return val;
 }
 
 STATIC INLINE INT32 ArchAtomicDecRet(Atomic *v)
 {
-    return ArchAtomicSub(v, 1);
+    INT32 val;
+    UINT32 status;
+
+    do {
+        __asm__ __volatile__("ldrex   %0, [%3]\n"
+                             "sub   %0, %0, #1\n"
+                             "strex   %1, %0, [%3]"
+                             : "=&r"(val), "=&r"(status), "+m"(*v)
+                             : "r"(v)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
+
+    return val;
 }
 
 /**
@@ -140,12 +169,12 @@ STATIC INLINE INT32 ArchAtomicDecRet(Atomic *v)
  */
 STATIC INLINE INT32 ArchAtomicXchg32bits(Atomic *v, INT32 val)
 {
-    INT32 prevVal = 0;
-    UINT32 status = 0;
+    INT32 prevVal;
+    UINT32 status;
 
     do {
-        __asm__ __volatile__("ldrex %0, [%3]\n"
-                             "strex %1, %4, [%3]"
+        __asm__ __volatile__("ldrex   %0, [%3]\n"
+                             "strex   %1, %4, [%3]"
                              : "=&r"(prevVal), "=&r"(status), "+m"(*v)
                              : "r"(v), "r"(val)
                              : "cc");
@@ -175,18 +204,17 @@ STATIC INLINE INT32 ArchAtomicXchg32bits(Atomic *v, INT32 val)
  */
 STATIC INLINE BOOL ArchAtomicCmpXchg32bits(Atomic *v, INT32 val, INT32 oldVal)
 {
-    INT32 prevVal = 0;
-    UINT32 status = 0;
+    INT32 prevVal;
+    UINT32 status;
 
     do {
-        __asm__ __volatile__("ldrex %0, %2\n"
+        __asm__ __volatile__("ldrex %0, [%3]\n"
                              "mov %1, #0\n"
-                             "cmp %0, %3\n"
-                             "bne 1f\n"
-                             "strex %1, %4, %2\n"
-                             "1:"
-                             : "=&r"(prevVal), "=&r"(status), "+Q"(*v)
-                             : "r"(oldVal), "r"(val)
+                             "teq %0, %4\n"
+                             "it eq\n"
+                             "strexeq %1, %5, [%3]"
+                             : "=&r"(prevVal), "=&r"(status), "+m"(*v)
+                             : "r"(v), "r"(oldVal), "r"(val)
                              : "cc");
     } while (__builtin_expect(status != 0, 0));
 
@@ -196,33 +224,43 @@ STATIC INLINE BOOL ArchAtomicCmpXchg32bits(Atomic *v, INT32 val, INT32 oldVal)
 STATIC INLINE INT64 ArchAtomic64Read(const Atomic64 *v)
 {
     INT64 val;
-    UINT32 intSave;
 
-    intSave = LOS_IntLock();
-    val = *v;
-    LOS_IntRestore(intSave);
+    __asm__ __volatile__("ldrexd   %0, %H0, [%1]"
+                         : "=&r"(val)
+                         : "r"(v)
+                         : "cc");
 
     return val;
 }
 
 STATIC INLINE VOID ArchAtomic64Set(Atomic64 *v, INT64 setVal)
 {
-    UINT32 intSave;
+    INT64 tmp;
+    UINT32 status;
 
-    intSave = LOS_IntLock();
-    *v = setVal;
-    LOS_IntRestore(intSave);
+    do {
+        __asm__ __volatile__("ldrexd   %1, %H1, [%2]\n"
+                             "strexd   %0, %3, %H3, [%2]"
+                             : "=&r"(status), "=&r"(tmp)
+                             : "r"(v), "r"(setVal)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
 }
 
 STATIC INLINE INT64 ArchAtomic64Add(Atomic64 *v, INT64 addVal)
 {
     INT64 val;
-    UINT32 intSave;
+    UINT32 status;
 
-    intSave = LOS_IntLock();
-    *v += addVal;
-    val = *v;
-    LOS_IntRestore(intSave);
+    do {
+        __asm__ __volatile__("ldrexd   %1, %H1, [%2]\n"
+                             "adds   %Q1, %Q1, %Q3\n"
+                             "adc   %R1, %R1, %R3\n"
+                             "strexd   %0, %1, %H1, [%2]"
+                             : "=&r"(status), "=&r"(val)
+                             : "r"(v), "r"(addVal)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
 
     return val;
 }
@@ -230,45 +268,101 @@ STATIC INLINE INT64 ArchAtomic64Add(Atomic64 *v, INT64 addVal)
 STATIC INLINE INT64 ArchAtomic64Sub(Atomic64 *v, INT64 subVal)
 {
     INT64 val;
-    UINT32 intSave;
+    UINT32 status;
 
-    intSave = LOS_IntLock();
-    *v -= subVal;
-    val = *v;
-    LOS_IntRestore(intSave);
+    do {
+        __asm__ __volatile__("ldrexd   %1, %H1, [%2]\n"
+                             "subs   %Q1, %Q1, %Q3\n"
+                             "sbc   %R1, %R1, %R3\n"
+                             "strexd   %0, %1, %H1, [%2]"
+                             : "=&r"(status), "=&r"(val)
+                             : "r"(v), "r"(subVal)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
 
     return val;
 }
 
 STATIC INLINE VOID ArchAtomic64Inc(Atomic64 *v)
 {
-    (VOID)ArchAtomic64Add(v, 1);
+    INT64 val;
+    UINT32 status;
+
+    do {
+        __asm__ __volatile__("ldrexd   %0, %H0, [%3]\n"
+                             "adds   %Q0, %Q0, #1\n"
+                             "adc   %R0, %R0, #0\n"
+                             "strexd   %1, %0, %H0, [%3]"
+                             : "=&r"(val), "=&r"(status), "+m"(*v)
+                             : "r"(v)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
 }
 
 STATIC INLINE INT64 ArchAtomic64IncRet(Atomic64 *v)
 {
-    return ArchAtomic64Add(v, 1);
+    INT64 val;
+    UINT32 status;
+
+    do {
+        __asm__ __volatile__("ldrexd   %0, %H0, [%3]\n"
+                             "adds   %Q0, %Q0, #1\n"
+                             "adc   %R0, %R0, #0\n"
+                             "strexd   %1, %0, %H0, [%3]"
+                             : "=&r"(val), "=&r"(status), "+m"(*v)
+                             : "r"(v)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
+
+    return val;
 }
 
 STATIC INLINE VOID ArchAtomic64Dec(Atomic64 *v)
 {
-    (VOID)ArchAtomic64Sub(v, 1);
+    INT64 val;
+    UINT32 status;
+
+    do {
+        __asm__ __volatile__("ldrexd   %0, %H0, [%3]\n"
+                             "subs   %Q0, %Q0, #1\n"
+                             "sbc   %R0, %R0, #0\n"
+                             "strexd   %1, %0, %H0, [%3]"
+                             : "=&r"(val), "=&r"(status), "+m"(*v)
+                             : "r"(v)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
 }
 
 STATIC INLINE INT64 ArchAtomic64DecRet(Atomic64 *v)
 {
-    return ArchAtomic64Sub(v, 1);
+    INT64 val;
+    UINT32 status;
+
+    do {
+        __asm__ __volatile__("ldrexd   %0, %H0, [%3]\n"
+                             "subs   %Q0, %Q0, #1\n"
+                             "sbc   %R0, %R0, #0\n"
+                             "strexd   %1, %0, %H0, [%3]"
+                             : "=&r"(val), "=&r"(status), "+m"(*v)
+                             : "r"(v)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
+
+    return val;
 }
 
 STATIC INLINE INT64 ArchAtomicXchg64bits(Atomic64 *v, INT64 val)
 {
     INT64 prevVal;
-    UINT32 intSave;
+    UINT32 status;
 
-    intSave = LOS_IntLock();
-    prevVal = *v;
-    *v = val;
-    LOS_IntRestore(intSave);
+    do {
+        __asm__ __volatile__("ldrexd   %0, %H0, [%3]\n"
+                             "strexd   %1, %4, %H4, [%3]"
+                             : "=&r"(prevVal), "=&r"(status), "+m"(*v)
+                             : "r"(v), "r"(val)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
 
     return prevVal;
 }
@@ -276,14 +370,19 @@ STATIC INLINE INT64 ArchAtomicXchg64bits(Atomic64 *v, INT64 val)
 STATIC INLINE BOOL ArchAtomicCmpXchg64bits(Atomic64 *v, INT64 val, INT64 oldVal)
 {
     INT64 prevVal;
-    UINT32 intSave;
+    UINT32 status;
 
-    intSave = LOS_IntLock();
-    prevVal = *v;
-    if (prevVal == oldVal) {
-        *v = val;
-    }
-    LOS_IntRestore(intSave);
+    do {
+        __asm__ __volatile__("ldrexd   %0, %H0, [%3]\n"
+                             "mov   %1, #0\n"
+                             "teq   %0, %4\n"
+                             "itt eq\n"
+                             "teqeq   %H0, %H4\n"
+                             "strexdeq   %1, %5, %H5, [%3]"
+                             : "=&r"(prevVal), "=&r"(status), "+m"(*v)
+                             : "r"(v), "r"(oldVal), "r"(val)
+                             : "cc");
+    } while (__builtin_expect(status != 0, 0));
 
     return prevVal != oldVal;
 }

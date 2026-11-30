@@ -55,7 +55,7 @@ static UINT32 Testcase(VOID)
      * MIE=bit3: 锁前=1(使能), 解锁前=0(锁定) */
     ICUNIT_ASSERT_EQUAL(((lockRet >> 3) & 1), 1, lockRet);
     ICUNIT_ASSERT_EQUAL(((unLockRet >> 3) & 1), 0, unLockRet);
-#elif defined(LOSCFG_ARCH_ARM_AARCH64)
+#elif defined(LOSCFG_ARCH_ARM_AARCH64) || defined(LOSCFG_ARCH_ARM_V7A)
     /* arm64(los_dispatch.S:69): mrs x0, daif 后清掩蔽 -> 返回完整旧 DAIF,
      * I 位=bit7/0x80(与 ArchIntLocked 同掩码口径): 锁前=0(使能), 解锁前=1(锁定) */
     ICUNIT_ASSERT_EQUAL((lockRet & 0x80), 0, lockRet);

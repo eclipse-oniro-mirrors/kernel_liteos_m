@@ -4,8 +4,7 @@
  *
  * The archive references libc entry points the liteos_m kernel musl port
  * does not compile in (printf.c / qsort.c are absent from MUSL_LIBC_SRC)
- * plus the fbb-kernel-only ArchExcActive hook. See
- * YAFFS2_BINARY_LIB_PORTING_PLAN.md section 3.2 for the full undefined-
+ * See YAFFS2_BINARY_LIB_PORTING_PLAN.md section 3.2 for the full undefined-
  * symbol audit. malloc/free come from the kernel posix library
  * (lib/posix/src/malloc.c) and are NOT shimmed here.
  *
@@ -29,18 +28,6 @@
 
 /* kernel/base/los_printf.c (no public header; same extern as the mmc shim) */
 extern VOID LkDprintf(const CHAR *fmt, va_list ap);
-
-/*
- * fbb kernel exception hook: returns nonzero while the exception handler is
- * running, so the closed yaffsfs_Lock() skips locking in dump context.
- * This port never touches the FS from exception context, so the answer is
- * always "not active".
- */
-unsigned int ArchExcActive(void)
-{
-    return 0;
-}
-
 #ifndef LOSCFG_LIB_LIBC
 /* fbb-style dprintf(fmt, ...) -> kernel console */
 int dprintf(const char *fmt, ...)

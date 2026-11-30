@@ -703,6 +703,67 @@ struct tm *localtime(const time_t *timer)
     return localtime_r(timer, &tm);
 }
 
+static int OsSetTimeOfDay(const struct timeval *tv, const struct timezone *tz)
+{
+    struct timespec ts;
+ 
+    if ((tv == NULL) && (tz == NULL)) {
+        errno = EFAULT;
+        return -1;
+    }
+ 
+    if ((tv != NULL) && (tv->tv_usec >= OS_SYS_US_PER_SECOND)) {
+        errno = EINVAL;
+        return -1;
+    }
+ 
+    if (tz != NULL) {
+        if ((tz->tz_minuteswest >= TIME_ZONE_MIN) &&
+            (tz->tz_minuteswest <= TIME_ZONE_MAX)) {
+#if (LOSCFG_LIBC_MUSL == 1)
+            if (LIBC_LOCK(g_tzdstLock) != 0) {
+                errno = EAGAIN;
+                return -1;
+            }
+            TIMEZONE = tz->tz_minuteswest * SECS_PER_MIN;
+            (void)LIBC_UNLOCK(g_tzdstLock);
+#else
+            TIMEZONE = tz->tz_minuteswest * SECS_PER_MIN;
+#endif
+        } else {
+            errno = EINVAL;
+            return -1;
+        }
+ 
+        if (g_rtcTimeFunc.RtcSetTimezoneHook != NULL) {
+            g_rtcTimeFunc.RtcSetTimezoneHook(TIMEZONE);
+        }
+    }
+ 
+    if (tv != NULL) {
+        if (g_rtcTimeFunc.RtcSetTimeHook != NULL) {
+            UINT64 usec;
+            g_rtcTimeBase = (UINT64)tv->tv_sec * OS_SYS_MS_PER_SECOND + (UINT64)tv->tv_usec / OS_SYS_MS_PER_SECOND;
+            usec = (UINT64)tv->tv_sec * OS_SYS_US_PER_SECOND + (UINT64)tv->tv_usec;
+            if (g_rtcTimeFunc.RtcSetTimeHook(g_rtcTimeBase, &usec) < 0) {
+                return -1;
+            }
+        } else {
+            ts.tv_sec = tv->tv_sec;
+            ts.tv_nsec = tv->tv_usec * OS_SYS_NS_PER_US;
+            if (clock_settime(CLOCK_REALTIME, &ts) < 0) {
+                return -1;
+            }
+        }
+    }
+ 
+    if (g_rtcTimeFunc.RtcGetTickHook != NULL) {
+        g_systickBase = g_rtcTimeFunc.RtcGetTickHook();
+    }
+ 
+    return 0;
+}
+
 int setlocalseconds(int seconds)
 {
     struct timeval tv = {0};
@@ -710,7 +771,7 @@ int setlocalseconds(int seconds)
     tv.tv_sec = seconds;
     tv.tv_usec = 0;
 
-    return settimeofday(&tv, NULL);
+    return OsSetTimeOfDay(&tv, NULL);
 }
 
 #ifndef __LP64__
@@ -746,7 +807,7 @@ int settimeofday64(const struct timeval64 *tv, const struct timezone *tz)
     /* the 32-bit kernel time base cannot hold values beyond time_t */
     tv32.tv_sec = (time_t)tv->tv_sec;
     tv32.tv_usec = (suseconds_t)tv->tv_usec;
-    return settimeofday(&tv32, NULL);
+    return OsSetTimeOfDay(&tv32, NULL);
 }
 #endif
 
@@ -865,6 +926,7 @@ time_t mktime(struct tm *tmptr)
 }
 #endif
 
+#pragma weak gettimeofday
 int gettimeofday(struct timeval *tv, void *ptz)
 {
     struct timezone *tz = (struct timezone *)ptz;
@@ -902,65 +964,10 @@ int gettimeofday(struct timeval *tv, void *ptz)
 FUNC_ALIAS(gettimeofday, _gettimeofday, (struct timeval *tv, void *ptz), int);
 #endif
 
+#pragma weak settimeofday
 int settimeofday(const struct timeval *tv, const struct timezone *tz)
 {
-    struct timespec ts;
-
-    if ((tv == NULL) && (tz == NULL)) {
-        errno = EFAULT;
-        return -1;
-    }
-
-    if ((tv != NULL) && (tv->tv_usec >= OS_SYS_US_PER_SECOND)) {
-        errno = EINVAL;
-        return -1;
-    }
-
-    if (tz != NULL) {
-        if ((tz->tz_minuteswest >= TIME_ZONE_MIN) &&
-            (tz->tz_minuteswest <= TIME_ZONE_MAX)) {
-#if (LOSCFG_LIBC_MUSL == 1)
-            if (LIBC_LOCK(g_tzdstLock) != 0) {
-                errno = EAGAIN;
-                return -1;
-            }
-            TIMEZONE = tz->tz_minuteswest * SECS_PER_MIN;
-            (void)LIBC_UNLOCK(g_tzdstLock);
-#else
-            TIMEZONE = tz->tz_minuteswest * SECS_PER_MIN;
-#endif
-        } else {
-            errno = EINVAL;
-            return -1;
-        }
-
-        if (g_rtcTimeFunc.RtcSetTimezoneHook != NULL) {
-            g_rtcTimeFunc.RtcSetTimezoneHook(TIMEZONE);
-        }
-    }
-
-    if (tv != NULL) {
-        if (g_rtcTimeFunc.RtcSetTimeHook != NULL) {
-            UINT64 usec;
-            g_rtcTimeBase = (UINT64)tv->tv_sec * OS_SYS_MS_PER_SECOND + (UINT64)tv->tv_usec / OS_SYS_MS_PER_SECOND;
-            usec = (UINT64)tv->tv_sec * OS_SYS_US_PER_SECOND + (UINT64)tv->tv_usec;
-            if (g_rtcTimeFunc.RtcSetTimeHook(g_rtcTimeBase, &usec) < 0) {
-                return -1;
-            }
-        } else {
-            ts.tv_sec = tv->tv_sec;
-            ts.tv_nsec = tv->tv_usec * OS_SYS_NS_PER_US;
-            if (clock_settime(CLOCK_REALTIME, &ts) < 0) {
-                return -1;
-            }
-        }
-    }
-
-    if (g_rtcTimeFunc.RtcGetTickHook != NULL) {
-        g_systickBase = g_rtcTimeFunc.RtcGetTickHook();
-    }
-
-    return 0;
+    return OsSetTimeOfDay(tv, tz);
 }
 
 int usleep(useconds_t useconds)

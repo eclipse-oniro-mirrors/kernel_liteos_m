@@ -58,12 +58,15 @@ extern "C" {
  * @par Attention:
  * <ul>
  * <li>hook: the interrupt handler (NULL when the IRQ is not created).</li>
- * <li>registerInfo: handler arg (pDevId / HWI_IRQ_PARAM_S*); 0 if none.
- *     Absorbs the old WITH_ARG g_hwiHandlerForm[].pParm.</li>
+ * <li>registerInfo: handler arg (pDevId, or the HWI_IRQ_PARAM_S * under
+ *     LOSCFG_HWI_ARG_TWO, not copied, valid until LOS_HwiDelete); 0 if none.
+ *     0 always dispatches the no-arg hook(), so arg-form handlers must
+ *     register a non-NULL irqParam (the != 0 anchor).</li>
  * <li>respCount: number of times this IRQ has been dispatched
  *     (read via LOS_HwiRespCntGet, cleared on create; only present when
  *     LOSCFG_IRQ_RESP_COUNT is 1).</li>
- * <li>shareMode: reserved (currently always 0).</li>
+ * <li>shareMode: reserved (currently always 0). Union'd with registerInfo:
+ *     it must stay 0 or the registerInfo != 0 anchor misfires.</li>
  * <li>next: reserved (currently always NULL).</li>
  * </ul>
  */

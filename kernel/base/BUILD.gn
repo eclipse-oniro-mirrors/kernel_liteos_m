@@ -42,6 +42,7 @@ kernel_module(module_name) {
     "los_mp.c",
     "los_percpu.c",
     "los_task.c",
+    "los_stackinfo.c",
     "los_tick.c",
     "los_bitmap.c",
     "los_exc.c",

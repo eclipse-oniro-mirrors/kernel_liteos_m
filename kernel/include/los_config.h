@@ -92,6 +92,18 @@ extern "C" {
  * @ingroup los_config
  * Number of Ticks in one second
  */
+#ifndef LOSCFG_KERNEL_CORE_NUM
+#define LOSCFG_KERNEL_CORE_NUM            1
+#endif
+
+#define KERNEL_TICK_PER_SECOND            LOSCFG_BASE_CORE_TICK_PER_SECOND
+#define KERNEL_TSK_SWTMR_STACK_SIZE       LOSCFG_BASE_CORE_TSK_SWTMR_STACK_SIZE
+#define KERNEL_SWTMR_LIMIT                LOSCFG_BASE_CORE_SWTMR_LIMIT
+#define KERNEL_SEM_LIMIT                  LOSCFG_BASE_IPC_SEM_LIMIT
+#define KERNEL_MUX_LIMIT                  LOSCFG_BASE_IPC_MUX_LIMIT
+#define KERNEL_QUEUE_LIMIT                LOSCFG_BASE_IPC_QUEUE_LIMIT
+#define KERNEL_TIMESLICE_TIMEOUT          LOSCFG_BASE_CORE_TIMESLICE_TIMEOUT
+
 #ifndef LOSCFG_BASE_CORE_TICK_PER_SECOND
 #define LOSCFG_BASE_CORE_TICK_PER_SECOND                    (100UL)
 #endif

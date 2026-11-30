@@ -33,5 +33,6 @@
 #define _LOS_HWI_H
 
 #include "los_interrupt.h"
+#include "los_arch_interrupt.h"
 
 #endif /* _LOS_HWI_H */

@@ -30,6 +30,7 @@
  */
 
 #include "los_task_pri.h"
+#include "los_stackinfo_pri.h"
 #include "los_arch_context.h"
 #include "los_init.h"
 #include "los_task_base.h"
@@ -66,7 +67,7 @@
  * @ingroup los_task
  * @brief the offset of task stack's top for skipping the magic word
  */
-#define OS_TASK_STACK_TOP_OFFSET                4
+#define OS_TASK_STACK_TOP_OFFSET                OS_STACK_MAGIC_SIZE
 
 #if (LOSCFG_EXC_HARDWARE_STACK_PROTECTION == 1)
 /**
@@ -323,7 +324,7 @@ UINT32 OsGetTaskWaterLine(UINT32 taskId)
     UINT32 *stackPtr = NULL;
     UINT32 peakUsed;
 
-    if (*(UINT32 *)(UINTPTR)OS_TCB_FROM_TID(taskId)->topOfStack == OS_TASK_MAGIC_WORD) {
+    if (OS_STACK_MAGIC_CHECK(OS_TCB_FROM_TID(taskId)->topOfStack)) {
         stackPtr = (UINT32 *)(UINTPTR)(OS_TCB_FROM_TID(taskId)->topOfStack + OS_TASK_STACK_TOP_OFFSET);
         while ((stackPtr < (UINT32 *)(OS_TCB_FROM_TID(taskId)->stackPointer)) && (*stackPtr == OS_TASK_STACK_INIT)) {
             stackPtr += 1;
@@ -765,7 +766,7 @@ LITE_OS_SEC_TEXT_MINOR VOID OsTaskSwitchCheck(const LosTaskCB *oldTask, const Lo
 #if (LOSCFG_EXC_HARDWARE_STACK_PROTECTION == 0)
     UINT32 endOfStack = newTask->topOfStack + newTask->stackSize;
 
-    if ((*(UINT32 *)(UINTPTR)(oldTask->topOfStack)) != OS_TASK_MAGIC_WORD) {
+    if (!OS_STACK_MAGIC_CHECK(oldTask->topOfStack)) {
         OsHandleRunTaskStackOverflow(oldTask);
     }
     if (((UINT32)(UINTPTR)(newTask->stackPointer) <= (newTask->topOfStack)) ||
@@ -1315,11 +1316,7 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
         taskCB->stackSize = TRUNCATE(taskCB->stackSize, OS_TASK_STACK_ADDR_ALIGN);
     }
 
-    /* initialize the task stack, write magic num to stack top */
-    (VOID)memset_s((VOID *)taskCB->topOfStack, taskCB->stackSize,
-                   (INT32)(OS_TASK_STACK_INIT & 0xFF), taskCB->stackSize);
-
-    *((UINT32 *)taskCB->topOfStack) = OS_TASK_MAGIC_WORD;
+    OsStackInit((VOID *)taskCB->topOfStack, taskCB->stackSize);
     taskCB->stackPointer = ArchTaskStackInit(taskCB->taskId, taskCB->stackSize, (VOID *)taskCB->topOfStack);
 }
 

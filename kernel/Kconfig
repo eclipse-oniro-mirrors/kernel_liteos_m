@@ -448,6 +448,14 @@ config HWI_WITH_ARG
     depends on KERNEL_MEM_ALLOC
     default y
 
+config HWI_ENABLE_ON_CREATE
+    bool "Enable Interrupt On Creation"
+    default n
+    help
+      LOS_HwiCreate also enables the interrupt. When disabled, the interrupt stays masked until
+      LOS_HwiEnable is called. Keep this disabled if a driver creates its interrupt before its
+      device is ready.
+
 config IRQ_RESP_COUNT
     bool "Enable resp count"
     default y

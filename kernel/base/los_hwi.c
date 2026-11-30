@@ -157,6 +157,17 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiCreate(HWI_HANDLE_T hwiNum, HWI_PRIOR_T hwiPrio,
         }
     }
 
+#if (LOSCFG_HWI_ENABLE_ON_CREATE == 1)
+    if (hwiOps->enableIrq != NULL) {
+        LOS_TRACE(HWI_ENABLE, hwiNum);
+        ret = hwiOps->enableIrq(hwiNum);
+        if (ret != LOS_OK) {
+            (VOID)OsHwiDel(hwiForm, hwiNum);
+            return ret;
+        }
+    }
+#endif
+
     return LOS_OK;
 }
 

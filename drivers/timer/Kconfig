@@ -42,9 +42,9 @@ config TIMER_ARCH_BRIDGE
       Adapter that wraps a HAL timer driver (HalClockInit/Start/GetCycles,
       hal_timer.h) into the liteos_m ArchTickTimer interface, exporting a
       weak ArchSysTickTimerGet. Consumers: the SysTick driver
-      (cortex_m_systick.c, no native table), and ws63 library delivery
-      owned by the SDK porting chain: bootloader-armed TIMER_0 +
-      libliteos_port.a HalClockStart/HalTickEntry).
+      (cortex_m_systick.c, no native table), and platforms whose tick
+      timer is owned by the vendor porting layer instead of an in-tree
+      ArchTickTimer table.
       OS_SYS_CLOCK must match the HAL timer input clock. Limitations:
       tickHandler override unsupported (a non-OsTickHandler handler logs a
       warning); a HAL driver without one-shot reload degrades tickless to

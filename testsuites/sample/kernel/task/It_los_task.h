@@ -195,6 +195,9 @@ extern VOID ItLosTask307(VOID);
 extern VOID ItLosTask308(VOID);
 extern VOID ItLosTask309(VOID);
 extern VOID ItLosTask310(VOID);
+extern VOID ItLosTask311(VOID);
+extern VOID ItLosTask312(VOID);
+extern VOID ItLosTask313(VOID);
 
 #ifdef __cplusplus
 #if __cplusplus

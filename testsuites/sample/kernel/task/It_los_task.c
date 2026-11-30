@@ -147,6 +147,11 @@ VOID ItSuiteLosTask()
     ItLosTask308();
     ItLosTask309();
     ItLosTask310();
+#if defined(LOSCFG_OBSOLETE_API) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
+    ItLosTask311();
+    ItLosTask312();
+    ItLosTask313();
+#endif
 
 #if (LOS_KERNEL_TEST_FULL == 1)
     ItLosTask039();

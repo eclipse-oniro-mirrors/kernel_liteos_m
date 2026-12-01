@@ -46,6 +46,7 @@ if(NOT DEFINED EVOLVE_MUSL_EXTRA_SOURCES)
         ${EVOLVE_MUSL_DIR}/src/string/strpbrk.c
         ${EVOLVE_MUSL_DIR}/src/string/strcasestr.c
         ${EVOLVE_MUSL_DIR}/src/time/difftime.c
+        ${EVOLVE_MUSL_DIR}/src/time/timegm.c
         ${EVOLVE_MUSL_DIR}/src/multibyte/mbrlen.c
         ${EVOLVE_MUSL_DIR}/src/multibyte/mbsrtowcs.c
         ${EVOLVE_MUSL_DIR}/src/multibyte/mbsnrtowcs.c

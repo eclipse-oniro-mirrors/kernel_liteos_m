@@ -29,6 +29,7 @@
  */
 
 #include "los_interrupt.h"
+#include "los_memory.h"
 #include "los_mp_pri.h"
 #include "los_trace.h"
 #include "los_debug.h"
@@ -67,6 +68,11 @@ size_t IntActive(VOID)
     return (size_t)intCount;
 }
 
+/* Handler forms by delivered argument count (0/1/2), for the dispatch below. */
+typedef VOID (*HWI_PROC_FUNC0)(VOID);
+typedef VOID (*HWI_PROC_FUNC1)(VOID *pDevId);
+typedef VOID (*HWI_PROC_FUNC2)(INT32 swIrq, VOID *pDevId);
+
 /* ===========================================================================
  * Kernel-level LOS_Hwi* APIs.
  *
@@ -82,6 +88,21 @@ size_t IntActive(VOID)
  * ===========================================================================
  */
 
+#if (LOSCFG_HWI_WITH_ARG == 1) && (LOSCFG_HWI_ARG_TWO == 1)
+STATIC HWI_ARG_T OsHwiCpIrqParam(const HWI_IRQ_PARAM_S *irqParam)
+{
+    HWI_IRQ_PARAM_S *paramByAlloc = NULL;
+
+    paramByAlloc = (HWI_IRQ_PARAM_S *)LOS_MemAlloc(m_aucSysMem0, sizeof(HWI_IRQ_PARAM_S));
+    if (paramByAlloc != NULL) {
+        paramByAlloc->swIrq = irqParam->swIrq;
+        paramByAlloc->pDevId = irqParam->pDevId;
+        paramByAlloc->pName = irqParam->pName;
+    }
+    return (HWI_ARG_T)(UINTPTR)paramByAlloc;
+}
+#endif
+
 STATIC UINT32 OsHwiCreate(HwiHandleInfo *hwiForm, HWI_MODE_T hwiMode, HWI_PROC_FUNC hwiHandler,
                           const HWI_IRQ_PARAM_S *irqParam)
 {
@@ -90,8 +111,20 @@ STATIC UINT32 OsHwiCreate(HwiHandleInfo *hwiForm, HWI_MODE_T hwiMode, HWI_PROC_F
     (VOID)hwiMode;
     LOS_SpinLockSave(&g_hwiSpin, &intSave);
     if (hwiForm->hook == NULL) {
-        hwiForm->hook = hwiHandler;
+#if (LOSCFG_HWI_WITH_ARG == 1) && (LOSCFG_HWI_ARG_TWO == 1)
+        if (irqParam != NULL) {
+            hwiForm->registerInfo = OsHwiCpIrqParam(irqParam);
+            if (hwiForm->registerInfo == (HWI_ARG_T)NULL) {
+                LOS_SpinUnlockRestore(&g_hwiSpin, intSave);
+                return OS_ERRNO_HWI_NO_MEMORY;
+            }
+        } else {
+            hwiForm->registerInfo = (HWI_ARG_T)NULL;
+        }
+#else
         hwiForm->registerInfo = (irqParam != NULL) ? (HWI_ARG_T)(UINTPTR)irqParam->pDevId : 0;
+#endif
+        hwiForm->hook = hwiHandler;
 #if (LOSCFG_IRQ_RESP_COUNT == 1)
         hwiForm->respCount = 0;
 #endif
@@ -111,6 +144,11 @@ STATIC UINT32 OsHwiDel(HwiHandleInfo *hwiForm, HWI_HANDLE_T hwiNum)
     (VOID)LOS_HwiDisable(hwiNum);
     LOS_SpinLockSave(&g_hwiSpin, &intSave);
     hwiForm->hook = NULL;
+#if (LOSCFG_HWI_WITH_ARG == 1) && (LOSCFG_HWI_ARG_TWO == 1)
+    if (hwiForm->registerInfo != (HWI_ARG_T)NULL) {
+        (VOID)LOS_MemFree(m_aucSysMem0, (VOID *)(UINTPTR)hwiForm->registerInfo);
+    }
+#endif
     hwiForm->registerInfo = 0;
 #if (LOSCFG_IRQ_RESP_COUNT == 1)
     hwiForm->respCount = 0;
@@ -327,7 +365,16 @@ VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
     /* Dispatch the IRQ handler. */
     if (handleForm->hook != NULL) {
 #if (LOSCFG_HWI_WITH_ARG == 1)
-        handleForm->hook((VOID *)(UINTPTR)handleForm->registerInfo);
+        if (handleForm->registerInfo != (HWI_ARG_T)NULL) {
+#ifdef LOSCFG_HWI_ARG_TWO
+            HWI_IRQ_PARAM_S *irqParam = (HWI_IRQ_PARAM_S *)(VOID *)(UINTPTR)handleForm->registerInfo;
+            ((HWI_PROC_FUNC2)handleForm->hook)(irqParam->swIrq, irqParam->pDevId);
+#else
+            ((HWI_PROC_FUNC1)handleForm->hook)((VOID *)(UINTPTR)handleForm->registerInfo);
+#endif
+        } else {
+            ((HWI_PROC_FUNC0)handleForm->hook)();
+        }
 #else
         handleForm->hook();
 #endif

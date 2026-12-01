@@ -55,6 +55,11 @@ UINT32 ArchIntLocked(VOID)
     return !(intSave & RISCV_MSTATUS_MIE);
 }
 
+BOOL ArchExcActive(VOID)
+{
+    return (IntActive() != 0) ? TRUE : FALSE;
+}
+
 #define RISCV_EXC_TYPE_NUM 16
 #define RISCV_EXC_LOAD_MISALIGNED 4
 #define RISCV_EXC_STORE_MISALIGNED 6

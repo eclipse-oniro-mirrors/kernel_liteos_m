@@ -97,9 +97,7 @@ VOID ItSuiteLosHwi()
     ItLosHwi044();
 #endif
 #if (LOSCFG_HWI_WITH_ARG == 1)
-#ifndef LOSCFG_PLATFORM_WS63_M  /* 045: WITH_ARG handler path crashes on ws63 when ISR runs (port incomplete). Skip. */
     ItLosHwi045();
-#endif
 #endif
     ItLosHwi046();
 #if (LOS_KERNEL_MULTI_HWI_TEST == 1)

@@ -456,6 +456,18 @@ config HWI_ENABLE_ON_CREATE
       LOS_HwiEnable is called. Keep this disabled if a driver creates its interrupt before its
       device is ready.
 
+config HWI_ARG_TWO
+    bool "Deliver handler args as (swIrq, pDevId)"
+    depends on HWI_WITH_ARG
+    default n
+    help
+      A non-NULL irqParam registers the handler in the two-argument
+      form handler(irqParam->swIrq, irqParam->pDevId); the struct is
+      not copied and must stay valid until LOS_HwiDelete, with the
+      swIrq field initialized. Disabled, the historical form
+      handler(irqParam->pDevId) is kept. Kernel-internal interrupts
+      register with NULL and are unaffected by this option.
+
 config IRQ_RESP_COUNT
     bool "Enable resp count"
     default y

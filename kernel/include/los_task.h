@@ -661,6 +661,13 @@ typedef struct tagTskInitParam {
 
 /**
  * @ingroup los_task
+ * Value of TSK_INIT_PARAM_S.uwResved for a detached (non-joinable) task.
+ * Any value without LOS_TASK_ATTR_JOINABLE set yields a detached task.
+ */
+#define LOS_TASK_STATUS_DETACHED                    0U
+
+/**
+ * @ingroup los_task
  * Task name length
  */
 #define LOS_TASK_NAMELEN                            32

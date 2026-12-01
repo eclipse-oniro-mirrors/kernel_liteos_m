@@ -368,7 +368,6 @@ extern EVENT_CB_S g_exampleEvent;
 #define TEST_TASK_PRIORITY_HIGH osPriorityAboveNormal // tskIDLE_PRIORITY + 12
 #define TEST_TASK_PRIORITY_MAX osPriorityAboveNormal5
 
-#define LOS_TASK_STATUS_DETACHED 0x0100
 #ifdef LOSCFG_KERNEL_SMP
 #define OS_TASK_STATUS_DETACHED 0
 #define OS_TASK_STATUS_CHECK_MASK  0x05FFU

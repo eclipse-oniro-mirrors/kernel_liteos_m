@@ -1502,7 +1502,7 @@ extern UINT32 LOS_TaskDetach(UINT32 taskId);
  * Task stack top magic number.
  *
  */
-#define OS_STACK_MAGIC_WORD                        0xCCCCCCCC
+#define OS_STACK_MAGIC_WORD                       0xCCCCCCCC
 #define OS_STACK_INIT                               0xCACACACA
 #define OS_STACK_MAGIC_SIZE                         16
 #define OS_STACK_MAGIC_WORD_BLOCK_0                 0

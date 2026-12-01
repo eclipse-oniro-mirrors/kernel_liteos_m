@@ -71,10 +71,12 @@ typedef struct {
 extern LosExcInfo g_excInfo;
 
 typedef VOID (*EXC_PROC_FUNC)(UINT32, LosExcContext *);
+typedef VOID (*NMI_PROC_FUNC)(const LosExcContext *);
 
 extern EXC_PROC_FUNC g_excRegHook;
 
 extern UINT32 ArchSetExcHook(EXC_PROC_FUNC excHook);
+extern EXC_PROC_FUNC ArchGetExcHook(VOID);
 
 /**
  * @ingroup los_arch_interrupt
@@ -151,12 +153,20 @@ extern UINT32 ArchSetExcHook(EXC_PROC_FUNC excHook);
 /**
  * Maximum usable interrupt number.
  */
+#ifndef OS_USER_HWI_MAX
 #define OS_USER_HWI_MAX        OS_HWI_MAX
+#endif
 
 /**
  * Minimum usable interrupt number.
  */
+#ifndef OS_USER_HWI_MIN
 #define OS_USER_HWI_MIN        OS_HWI_MIN
+#endif
+
+extern VOID OsExcInfoDisplay(UINT32 excType, const LosExcContext *excBufAddr);
+extern VOID OsExcStackInfo(VOID);
+extern UINT32 ArchBackTraceGet(UINTPTR fp, UINTPTR *callChain, UINT32 maxDepth, UINT32 ignrDepth);
 
 extern VOID HalHwiInit(VOID);
 extern UINT32 HalGetHwiFormCnt(HWI_HANDLE_T hwiNum);
@@ -164,6 +174,9 @@ extern VOID HalHwiInterruptDone(HWI_HANDLE_T hwiNum);
 /* Arch trap entry (defined in los_trap.S; LinxCore131: linx131/trap.S);
  * installed into mtvec by HalHwiInit. */
 extern VOID HalTrapVector(VOID);
+extern NMI_PROC_FUNC g_osNmiHook;
+extern UINT32 ArchSetNMIHook(NMI_PROC_FUNC nmiHook);
+extern NMI_PROC_FUNC ArchGetNMIHook(VOID);
 
 extern UINT32 HalUnalignedAccessFix(UINTPTR mcause, UINTPTR mepc, UINTPTR mtval, VOID *sp);
 

@@ -1495,7 +1495,7 @@ extern UINT32 LOS_TaskDetach(UINT32 taskId);
  * Boundary on which the stack address is aligned.
  *
  */
-#define OS_TASK_STACK_ADDR_ALIGN                    8
+#define OS_TASK_STACK_ADDR_ALIGN                    LOSCFG_STACK_POINT_ALIGN_SIZE
 
 /**
  * @ingroup los_task

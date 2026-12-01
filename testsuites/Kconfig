@@ -208,16 +208,17 @@ config TEST_TICK_PHASE_LAG
 
 config TEST_LOOP_ENABLE
     bool "Endurance loop: repeat the whole suite until the duration elapses"
-    default y
+    default n
     depends on KERNEL_TEST
     help
-      7x24 endurance runs: TestTaskEntry wraps the entire boot-time test
-      sequence (kernel/posix/cmsis/xts suites in their normal order) in a
-      round loop. Each round re-runs ICunitInit (resetting the fixed-size
-      per-case arrays: fail log, case table, module stats, slow-case top)
-      and ends with a [Loop] round summary (per-round delta plus
-      boot-cumulative pass/fail/crash-skip tallies, the ResLeak total and
-      the elapsed time). g_passResult/g_failResult/g_crashResult are never
+      Opt-in for 7x24 endurance runs (default off: normal builds run the
+      suite once and finish). When enabled, TestTaskEntry wraps the entire
+      boot-time test sequence (kernel/posix/cmsis/xts suites in their normal
+      order) in a round loop. Each round re-runs ICunitInit (resetting the
+      fixed-size per-case arrays: fail log, case table, module stats,
+      slow-case top) and ends with a [Loop] round summary (per-round delta
+      plus boot-cumulative pass/fail/crash-skip tallies, the ResLeak total
+      and the elapsed time). g_passResult/g_failResult/g_crashResult are never
       reset by ICunitInit, so the canonical 'failed/success count' tail
       reports boot-cumulative totals and the single '--- Test End ---'
       capture-stop marker is emitted only after the configured duration

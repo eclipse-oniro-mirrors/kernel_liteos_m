@@ -92,10 +92,6 @@ extern "C" {
  * @ingroup los_config
  * Number of Ticks in one second
  */
-#ifndef LOSCFG_KERNEL_CORE_NUM
-#define LOSCFG_KERNEL_CORE_NUM            1
-#endif
-
 #define KERNEL_TICK_PER_SECOND            LOSCFG_BASE_CORE_TICK_PER_SECOND
 #define KERNEL_TSK_SWTMR_STACK_SIZE       LOSCFG_BASE_CORE_TSK_SWTMR_STACK_SIZE
 #define KERNEL_SWTMR_LIMIT                LOSCFG_BASE_CORE_SWTMR_LIMIT

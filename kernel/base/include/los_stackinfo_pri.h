@@ -35,6 +35,7 @@
 #include "string.h"
 #include "los_typedef.h"
 #include "los_task.h"
+#include "los_percpu_pri.h"
 
 #ifdef __cplusplus
 extern "C" {

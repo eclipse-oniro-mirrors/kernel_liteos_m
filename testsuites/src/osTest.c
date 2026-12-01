@@ -34,6 +34,7 @@
 #include "test_gcov.h"
 #endif
 #include "los_config.h"
+#include "los_tick.h"
 #include "los_swtmr_pri.h"
 #include "los_resleak_test.h"
 #include "icunit_filter.h"
@@ -302,8 +303,39 @@ void TestCmsis2(void)
 }
 #endif
 
+#ifdef LOSCFG_TEST_LOOP_ENABLE
+/* LOS_TickCountGet 为 cycle 换算计数(g_cyclesPerTick 由板级 g_sysTickTimer->freq 推出),
+ * 板级 freq 与真实计数频率失配时(WS63 实测:OS 时间域=0.5×墙钟,ItLosTask120 用例
+ * OS 计时 15.000s vs 主机串口时间戳 29.997s)tick 计数不代表墙钟。时限/时长换算
+ * 优先用实测率 LOSCFG_TEST_LOOP_TICKS_PER_SEC(板级 fragment 标定),
+ * 0 则退回标称 LOSCFG_BASE_CORE_TICK_PER_SECOND。 */
+#if (LOSCFG_TEST_LOOP_TICKS_PER_SEC > 0)
+#define TEST_LOOP_TICK_RATE ((UINT64)LOSCFG_TEST_LOOP_TICKS_PER_SEC)
+#else
+#define TEST_LOOP_TICK_RATE ((UINT64)LOSCFG_BASE_CORE_TICK_PER_SECOND)
+#endif
+#endif
+
 VOID TestTaskEntry(VOID)
 {
+#ifdef LOSCFG_TEST_LOOP_ENABLE
+    /* 7x24 耐久循环:整个测试序列按轮次重复执行,直到 LOSCFG_TEST_LOOP_HOURS
+     * 小时届满才退出循环、打印唯一的 '--- Test End ---'(串口采集停采标记)。
+     * 时间判断基于 LOS_TickCountGet()(UINT64,无回绕)。
+     * - g_passResult/g_failResult/g_crashResult 为 boot 累计(ICunitInit 不清零),
+     *   轮间仅经 ICunitInit 复位定长数组(失败日志 50 条/用例表/模块统计/
+     *   慢用例 TOP10),轮内详情逐轮落盘;下方 'failed/success count' 尾段
+     *   统计天然是累计值。
+     * - ResLeak 只初始化一次:跨轮累计追踪资源泄漏(耐久测试关注点)。
+     * - 每轮末尾打印 [Loop] 小结:轮内增量+累计+ResLeak 总数+已进行时长。 */
+    UINT32 loopRound = 0;
+    UINT32 roundPassBase = 0;
+    UINT32 roundFailBase = 0;
+    UINT32 roundCrashBase = 0;
+    UINT64 loopBaseTick = LOS_TickCountGet();
+    UINT64 loopDeadlineTicks = (UINT64)LOSCFG_TEST_LOOP_HOURS * 3600ULL *
+                               TEST_LOOP_TICK_RATE;
+#endif
 #if defined(LOSCFG_TEST_KERNEL_FLASH_STAT)
     dprintf("\n[FLASH] invoking kernel APIs in task context\n");
     LosFlashLinkRef();
@@ -325,6 +357,16 @@ VOID TestTaskEntry(VOID)
 
     OsTestCalibrateBusyDelay();
 
+#ifdef LOSCFG_TEST_LOOP_ENABLE
+    while (1) {
+        if (loopRound > 0) {
+            dprintf("\t\n --- Test Start (round %u) --- \n\n", loopRound + 1);
+            ICunitInit();  /* 轮间复位定长统计数组;套件函数每轮自行重注册用例表 */
+        }
+        roundPassBase = g_passResult; /* 轮内增量基线(全局计数为 boot 累计) */
+        roundFailBase = g_failResult;
+        roundCrashBase = g_crashResult;
+#endif
     /* Let the idle task finish reclaiming boot-time deferred resources
      * (task stacks etc.) so the first case's ResLeak baseline is stable:
      * without this the reclamation lands inside the first case and shows
@@ -380,6 +422,33 @@ VOID TestTaskEntry(VOID)
     extern VOID PosixFsYaffsTest(VOID);
     PosixFsYaffsTest();
 #endif
+#endif
+
+#ifdef LOSCFG_TEST_LOOP_ENABLE
+        ICunitPrintFailLogs();  /* 轮内模块统计+失败明细(下轮 ICunitInit 复位前落盘) */
+        ICunitPrintTimeStats();
+        {
+            UINT64 loopElapsedTicks = LOS_TickCountGet() - loopBaseTick;
+            UINT64 loopHourTicks = 3600ULL * TEST_LOOP_TICK_RATE;
+            dprintf("[Loop] round %u done: this round pass %u, fail %u, crash-skip %u | "
+                    "cumulative pass %u, fail %u, crash-skip %u | res-leak total %u | "
+                    "elapsed %u h %u min / %u h\n",
+                    loopRound + 1,
+                    g_passResult - roundPassBase, g_failResult - roundFailBase,
+                    g_crashResult - roundCrashBase,
+                    g_passResult, g_failResult, g_crashResult,
+                    OsResLeakGetTotalLeakCnt(),
+                    (UINT32)(loopElapsedTicks / loopHourTicks),
+                    (UINT32)((loopElapsedTicks % loopHourTicks) / (loopHourTicks / 60)),
+                    (UINT32)LOSCFG_TEST_LOOP_HOURS);
+            if (loopElapsedTicks >= loopDeadlineTicks) {
+                dprintf("[Loop] endurance duration %u h reached after %u rounds, exiting loop\n",
+                        (UINT32)LOSCFG_TEST_LOOP_HOURS, loopRound + 1);
+                break;
+            }
+        }
+        loopRound++;
+    }
 #endif
 
     /* The log is used for testing entrance guard, please do not make any changes. */

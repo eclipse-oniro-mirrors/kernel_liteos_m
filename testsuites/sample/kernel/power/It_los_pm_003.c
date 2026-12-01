@@ -87,6 +87,13 @@ static UINT32 SystemPmEarly(UINT32 mode)
 
     ICUNIT_ASSERT_EQUAL(mode, LOS_SYS_LIGHT_SLEEP, mode);
 
+    /* 假唤醒保护(循环重入,机理与 Pm002 同源见彼处注释):轮 2 首个 PM 周期可能早于
+     * 场景任务创建(内核 g_pmEvent 事件位残留),入口已复位 g_taskID1/2=0,未创建则跳过
+     * 挂起,真唤醒后的 PM 轮覆盖不减。 */
+    if ((g_taskID1 == 0) || (g_taskID2 == 0)) {
+        return LOS_OK;
+    }
+
     ret = LOS_TaskSuspend(g_taskID2);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
@@ -104,6 +111,11 @@ static VOID SystemPmLate(UINT32 mode)
     UINT32 ret;
 
     ICUNIT_ASSERT_EQUAL_VOID(mode, LOS_SYS_LIGHT_SLEEP, mode);
+
+    /* 假唤醒配套守卫:early 跳过挂起的空转周期,late 同步跳过恢复。 */
+    if ((g_taskID1 == 0) || (g_taskID2 == 0)) {
+        return;
+    }
 
     ret = LOS_TaskResume(g_taskID2);
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
@@ -193,6 +205,15 @@ static UINT32 TestCase(VOID)
     g_sysCount = 0;
     g_deviceCount = 0;
     g_testCount = 0;
+    /* 循环重入性修复:与 It_los_pm_002 同款残留(g_pmTestCount 轮 1 EXIT 置 TEST_FLAGS
+     * 不复位 + g_pmTimeLock 轮 1 残留),轮 2 致 PmTestTask 秒退并与陈旧任务 ID 交错,
+     * SystemPmEarly 挂起报 TSK_NOT_CREATED 后冻结。入口复位使轮 2 与轮 1 等价。 */
+    g_pmTestCount = 0;
+    g_pmTimeLock = 0;
+    /* 场景任务 ID 复位(配套假唤醒守卫):轮 1 尾部 LOS_TaskDelete 后变量残留旧 ID。 */
+    g_taskID1 = 0;
+    g_taskID2 = 0;
+    g_testTaskID01 = 0;
 
     ret = LOS_EventInit(&g_pmTestEvent);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
@@ -230,6 +251,13 @@ static UINT32 TestCase(VOID)
     (VOID)LOS_EventRead(&g_pmTestEvent, 0xff, LOS_WAITMODE_OR | LOS_WAITMODE_CLR, LOS_WAIT_FOREVER);
 
     ret = LOS_PmUnregister(LOS_PM_TYPE_DEVICE, &g_device);
+    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+
+    /* 反注册 SYSCTRL(与 Pm001/005/006 对称):漏反注册则测试 sysctrl 泄漏到用例之后,
+     * 空闲任务 PM 循环带着 SystemPmEarly/Late 用 g_taskID1/2(任务槽已回收复用)继续
+     * 挂起/恢复随机任务,污染后续/下一轮所有用例(同 It_los_pm_002.c 2026-11-23 耐久
+     * 轮 2 冻结根因)。*/
+    ret = LOS_PmUnregister(LOS_PM_TYPE_SYSCTRL, &g_sysctrl);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     ret = LOS_PmModeSet(LOS_SYS_NORMAL_SLEEP);

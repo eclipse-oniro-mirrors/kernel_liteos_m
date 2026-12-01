@@ -1195,6 +1195,13 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, testFsOpendir002, Function | MediumTest | L
 
     remove(DIRA);
     dir = opendir(DIRA);
+    /* [loop-fix r5] 循环健壮性: 若上一轮残留使 opendir 意外成功, 先关闭再
+     * 断言——用例仍如实报失败, 但不再中途泄漏 DIR(DIR 不占 fd 表,
+     * mRefs/g_dirNum(配额 LOSCFG_MAX_OPEN_DIRS=10) 永久 +1, 连坐
+     * UmountRoot/Shell017 的 umount EBUSY, 且约 10 轮耗尽配额)。 */
+    if (dir != NULL) {
+        (void)closedir(dir);
+    }
     ICUNIT_ASSERT_EQUAL(dir, NULL, 0);
     return 0;
 }
@@ -1710,6 +1717,14 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, testFsOpen004, Function | MediumTest | Leve
     fd = open(FILE_IN_DIRA, O_CREAT | O_RDWR, TEST_MODE_NORMAL);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
     (void)close(fd);
+
+    /* [loop-fix r5] 链尾清理: testFsOpen002 创建并遗留 /a/FILE0(本用例依赖
+     * 该残留: rmdir(/a) 失败 + 打开已存在文件), 本用例是链上最后使用者,
+     * 结束时删除恢复轮初干净态。否则 /a 非空残留使下一轮 Opendir002/
+     * Remove002/004/Rmdir001-003 六连挂(qemu 实测 r2+ 每轮 8 fail 的
+     * 第一因, 另 2 个为 UmountRoot/Shell017 连坐)。 */
+    (void)remove(FILE_IN_DIRA);
+    (void)rmdir(DIRA);
 
     return 0;
 }

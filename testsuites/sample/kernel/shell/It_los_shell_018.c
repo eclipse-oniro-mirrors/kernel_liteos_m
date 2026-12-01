@@ -86,8 +86,10 @@ static UINT32 Testcase(VOID)
     ret = OsShellInit();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
+    /* 循环重入(2026-11-25): osCmdReg 无卸载接口, 上轮注册命令永久驻留, 轮 2 起
+     * 重注册返回 CMD_EXIST(实测 Errline 90/0x2003103)——同名同回调, 幂等放行。 */
     ret = osCmdReg(CMD_TYPE_EX, "tc_exec18", XARGS, ShellExec18Hook);
-    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ICUNIT_GOTO_EQUAL((ret == LOS_OK || ret == OS_ERRNO_SHELL_CMDREG_CMD_EXIST), 1, ret, EXIT);
 
     /* F-Pos: 双引号包裹命令名, GetCmdName 遇 '"' 切换引号态并跳过引号字符,
      * 提取出的命令名不含引号, 分发成功且参数原样传递 */

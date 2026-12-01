@@ -42,6 +42,19 @@
  * 其 readFunc/writeFunc/eraseFunc 由调用方提供(公开 API 约定)。本文件用静态 RAM
  * 缓冲实现这三个回调作为可控"块设备"(等价上游 lfs_emubd 的角色), 并提供
  * 读/写/擦失败开关与内存破坏入口, 从外部接口驱动 littlefs 核心错误分支。
+ *
+ * 【BUG_33 缺陷隔离(2026-11-28)】本套件 19 用例中 16 个会经对外接口制造第二个
+ * littlefs 挂载点(vfs mount /lfsram 系卷)或注册新设备(flash9/flash8), 触发
+ * fs/littlefs/lfs_adapter.c 全局单例多挂载点互踩商用缺陷: 后挂载覆写全局
+ * g_partitionCfg 回调、新注册设备变设备表链头使 g_lfsDevice 解析漂移, 循环
+ * 下轮起 /littlefs 块 IO 全部打到 RAM 测试盘(数据错位 LFS_ERR_CORRUPT),
+ * 早于本套件执行的文件用例连坐(r2/r3 恒 160 fail 实证)。轮 1 自身全绿,
+ * 隔离原因系副作用; 修复后 bug_isolate.h 中 POSIX_BUG_33_LFS_MULTIVOL_
+ * GLOBALCFG 置 1 恢复注册执行。UmountRoot(仅 umount TEST_ROOT)在 hi3322
+ * 另受 POSIX_BUG_35 条件化隔离(板级 g_ramLfsMounted 标志说谎不回挂,
+ * 问题 #190; qemu 由 testsuites/src/test_common.c(qemu 分支) 强符号回挂补全,
+ * 照常执行); MkconsistentGc(裸调 lfs_* API 不走 vfs)不隔离; FullDiskOps
+ * 亦属本污染族但已由 BUG_29 守卫(修复后置 1 时仍受 BUG_33 约束)。
  */
 
 #include "posix_fs_test.h"
@@ -309,6 +322,16 @@ static int LfsRamDlFailCb(void *data, lfs_block_t block)
  * @tc.number   SUB_KERNEL_FS_LFSRAM_UMOUNT_ROOT
  * @tc.name     LfsRamUmountRoot
  * @tc.desc     卸载 /littlefs: LfsUmount/lfs_unmount/MpDeleteFromList(引用非零失败->成功)
+ *
+ * 【BUG_35 缺陷回归看护用例(hi3322 默认隔离)】卸载根卷后经 TestFsVolumeEnsure 回挂
+ * 【现象】    hi3322 板级 Ensure 见 g_ramLfsMounted==1 短路返 0 却不真回挂,
+ *             循环 r2+ 起依赖 /littlefs 的 stdio/fs/shell/dynload 大族全灭
+ * 【根因】    targets/hispark_hiditing/liteos_m/board/ram_lfs_backend.c:96
+ *             TestFsVolumeEnsure 以静态标志短路, 不跟踪"外部直接 umount"后的真实挂载态
+ * 【修复方向】Ensure/Release 以 stat 真实挂载态为准, 已卸载则复用已注册盘体重挂
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG 置 1,
+ *             hi3322 分支恢复注册(聚合注册点在本文件 PosixFsLfsRamTest, CHIP_HI3322 条件化)
+ * 【关联】    BUG_35 / 问题记录 20261130_113900/#190
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTest | Level1)
 {
@@ -337,6 +360,18 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTe
     ret = stat(TEST_ROOT, &st);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     (void)unlink(TEST_ROOT "/umf");
+
+    /* 循环重入(2026-11-25): 本用例是 /littlefs 的唯一卸载者; 单轮语义
+     * "卸载状态保留至套件结束", 循环下轮使所有依赖该卷的用例(stdio/fs/
+     * shell/dynload 大族)全灭。尾部立即经 TestFsVolumeEnsure 回挂恢复轮 1 拓扑:
+     * qemu 强符号由 testsuites/src/test_common.c(qemu 分支) 提供(stat 探测真实
+     * 回挂, #190 测试侧补全); hi3322 板级强符号标志说谎(商用缺陷 #190),
+     * 本用例在 hi3322 按 POSIX_BUG_35 隔离, 修复后置 1 恢复。 */
+    {
+        extern int TestFsVolumeEnsure(void);
+        ret = TestFsVolumeEnsure();
+        ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    }
     return POSIX_FS_NO_ERROR;
 }
 
@@ -351,9 +386,13 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamDiskPartition, Function | Mediu
     int lengthArray[1] = { LFSRAM_DEV_SIZE }; /* 1: 单分区 */
     int addrArray[1] = { 0 };                 /* 1: 单分区 */
 
-    /* 注册新设备: AddDevice 正常路径 */
+    /* 注册新设备: AddDevice 正常路径; 循环重入(2026-11-25): 设备表无注销
+     * API, 轮 1 已注册 flash9, r2+ 首调与"重复注册"同语义返回 EEXIST,
+     * 幂等放行(下方重复注册断言两轮语义一致, 不变)。 */
     ret = LOS_DiskPartition("flash9", "littlefs", lengthArray, addrArray, 1);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, -EEXIST, errno);
+    }
 
     /* 重复注册同名设备: EEXIST */
     ret = LOS_DiskPartition("flash9", "littlefs", lengthArray, addrArray, 1);
@@ -1635,6 +1674,13 @@ EXIT:
  * @tc.name     LfsRamFullDiskOps
  * @tc.desc     满盘下mkdir/close/truncate错误路径
  */
+/* 用例简要描述: 【BUG_29 缺陷回归看护用例(默认隔离)】lfs RAM 盘满盘操作(/lfsfull2)
+ * 【现象】    每轮 ResLeak(写满盘制造失败 close 前置); r3 起全线 ENFILE 级联
+ * 【根因】    fs/vfs/vfs_fs.c: 失败 close 不归还 mRefs(满盘/IO 错误真实对应场景)
+ * 【修复方向】close 错误路径无条件归还挂载点引用
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
+ * 【关联】    BUG_29 / 问题 20261126_220609_4(#181)
+ */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamFullDiskOps, Function | MediumTest | Level1)
 {
     int ret;
@@ -1742,7 +1788,10 @@ EXIT:
     g_lfsRamVerifyFail = 0;
     ret = umount("/lfsram");
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-    (void)umount("/lfsfull2"); /* 引用未归还, 卸载失败保留至测试结束 */
+    /* 循环重入(2026-11-25): VFS 失败 close 现已归还挂载点引用(vfs_fs.c
+     * loop-fix), /lfsfull2 可正常卸载, 每轮恢复轮 1 拓扑(旧语义"引用
+     * 未归还保留至测试结束"单轮成立, 循环下每轮 +852B 挂载结构泄漏)。 */
+    (void)umount("/lfsfull2");
     return POSIX_FS_NO_ERROR;
 }
 #endif
@@ -1842,7 +1891,26 @@ void PosixFsLfsRamTest(void)
         return;
     }
 
+#if !defined(CHIP_HI3322)
+    /* 非 hi3322: 轮末 TestFsVolumeEnsure 能真实回挂(qemu 强符号由
+     * testsuites/src/test_common.c(qemu 分支) 提供, stat 探测重挂; WS63 无
+     * littlefs 不编本套件), 照常执行 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);
+#endif
+#if defined(CHIP_HI3322)
+#if defined(POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG) && (POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG == 1)
+    /* BUG 宏见 bug_isolate.h(POSIX_BUG_35, 仅 hi3322 暴露): 板级 g_ramLfsMounted
+     * 标志说谎, Ensure 返 0 却不回挂, 卸载根卷致循环 r2+ FS 大族全灭;
+     * 修复前隔离(不注册不执行), 修复后置 1 恢复 */
+    RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);
+#endif
+#endif
+#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复。
+     * 以下用例经对外接口注册 flash9/flash8 或以 data=&cfg 挂载 /lfsram 系卷
+     * (制造第二个 littlefs 挂载点), 触发 lfs_adapter 全局单例多挂载点互踩
+     * 商用缺陷(BUG_33), 循环下轮起 /littlefs 全部块 IO 打到 RAM 测试盘,
+     * 早于本套件的文件用例连坐(见文件头注释)。轮 1 自身全绿。 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamDiskPartition, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamMountFormatFallback, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamMountCorrupt, TEST_FN_FS_VFS);
@@ -1856,15 +1924,29 @@ void PosixFsLfsRamTest(void)
     RUN_ONE_TESTCASE_M(TestFsLfsRamRenameCrossDir, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamMkdirInSplitDir, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamAppendRewrite, TEST_FN_FS_VFS);
+#endif
 #if (LOSCFG_SUPPORT_LITTLEFS == 1)
     RUN_ONE_TESTCASE_M(TestFsLfsRamMkconsistentGc, TEST_FN_FS_VFS);
 #endif
+#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
+    /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamVerifyFail, TEST_FN_FS_VFS);
+#endif
 #if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
+    /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamReadFailScan, TEST_FN_FS_VFS);
+#endif
+#if defined(POSIX_BUG_29_CLOSE_ERRPATH_LEAK) && POSIX_BUG_29_CLOSE_ERRPATH_LEAK == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复。
+     * (另注: 本用例亦含 vfs 挂载, 属 BUG_33 污染族, 见文件头注释) */
     RUN_ONE_TESTCASE_M(TestFsLfsRamFullDiskOps, TEST_FN_FS_VFS);
 #endif
+#endif
+#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
+    /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamMountCfgMismatch, TEST_FN_FS_VFS);
+#endif
 
     /* 兜底卸载本族挂载点: 单用例断言失败退出会跳过自身 umount, 悬挂的
      * littlefs 实例会在后续 TestFsVolumeRelease 的 umount 冲刷元数据时

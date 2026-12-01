@@ -342,6 +342,12 @@ extern UINT32 g_poolNum;
 VOID TestGetAddrSize(UINTPTR *poolAddr, UINT32 *poolSize);
 VOID TestReleaseAddrSize(VOID *pool);
 VOID TEST_MulPoolUnRegister(VOID);
+/* mulpool 外源池隔离 helper(循环重入加固, 实现见 it_los_mem.c): 用例外壳入口
+ * 摘链暂存外源池(链上非主池且非本套件 g_poolMem[] 槽位记录的池), 用例结束
+ * 原样挂回, 防跨轮常驻池(如 yaffs 测试盘)承接本套件分配致断言失真/泄漏。 */
+#define MULPOOL_FOREIGN_POOL_MAX 8
+UINT32 MulPoolForeignPoolsQuarantine(VOID **saved, UINT32 max);
+VOID MulPoolForeignPoolsRestore(VOID **saved, UINT32 cnt);
 VOID ItLosMulPool001(void);
 VOID ItLosMulPool002(void);
 VOID ItLosMulPool003(void);

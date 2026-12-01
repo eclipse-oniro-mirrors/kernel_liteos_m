@@ -161,7 +161,7 @@ VOID ItSuiteLosTask()
     ItLosTask063();
     ItLosTask075();
     ItLosTask079();
-    ItLosTask081();
+    ItLosTask081(); /* Delay(10) tick 契约: 测前 tick 同步 + 容忍 n-1 合法量化误差(全板) */
     ItLosTask082();
     ItLosTask083();
     ItLosTask085();

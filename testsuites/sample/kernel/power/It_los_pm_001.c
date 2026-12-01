@@ -88,6 +88,19 @@ static UINT32 TestCase(VOID)
 {
     UINT32 ret;
 
+    /* 循环重入性修复(2026-11-23 WS63 耐久轮 2 确定性复现):轮 1 跑完后 g_device1 与
+     * g_tickTimer 的回调字段残留在结构体内不复位,轮 2 注册负分支断言期望
+     * LOS_ERRNO_PM_INVALID_PARAM 却得 LOS_OK(字段已填全直接注册成功)于 Errline 95 失败。
+     * 入口手动清回静态初始化全 NULL 态,使两轮序列逐字段等价。 */
+    g_device1.suspend = NULL;
+    g_device1.resume = NULL;
+    g_tickTimer.tickLock = NULL;
+    g_tickTimer.tickUnlock = NULL;
+    g_tickTimer.timerStart = NULL;
+    g_tickTimer.timerStop = NULL;
+    g_tickTimer.timerCycleGet = NULL;
+    g_tickTimer.freq = 0;
+
     ret = LOS_PmRegister(LOS_PM_TYPE_DEVICE, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_PM_INVALID_PARAM, ret);
 

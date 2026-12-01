@@ -66,6 +66,7 @@ static UINT32 Testcase(VOID)
     const CHAR *argvUp[1] = {".."};
     const CHAR *argvDot[1] = {TC12_DIR "/."};
     const CHAR *argvDotDot[1] = {TC12_DIR "/.."};
+    const CHAR *argvRoot[1] = {"/"};
 
     /* 前置: 创建被枚举/切换的目录与文件(POSIX 对外接口搭台) */
     ret = mkdir(TC12_DIR, 0777);
@@ -122,6 +123,16 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/littlefs", 0, EXIT);
 
+    /* cd back to root "/" must succeed even though root is not a mount point */
+    ret = OsShellCmdCd(1, argvRoot);
+    ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/", 0, EXIT);
+
+    /* From root, an absolute path must still resolve */
+    ret = OsShellCmdCd(1, argvDir);
+    ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), TC12_DIR, 0, EXIT);
+
 EXIT:
     /* 异常路径同样清理: 关闭残留 fd, 恢复工作目录, 删除夹具(尽力而为) */
     if (fd >= 0) {
@@ -135,10 +146,11 @@ EXIT:
 
 /*
  * @tc.name     ItLosShell012
- * @tc.desc     验证 ls/cd/pwd 成功路径: 子目录枚举与 stat 目录文件判定分支,
- *              无参 ls 枚举工作目录, cd 切换/回溯("/." "/.." "..")后
- *              OsShellGetWorkingDirtectory 结果校验, cd 普通文件失败保持 cwd,
- *              pwd 无参打印。依赖 qemu /littlefs 挂载, 用例自包含无全局副作用
+ * @tc.desc     ls/cd/pwd success paths: sub-directory enumeration, stat on a
+ *              directory, plain ls, cd forward and backward ("/." "/.." ".."),
+ *              cd to a regular file keeping the cwd, cd back to root "/" and
+ *              then an absolute path, and pwd without arguments.
+ *              Requires the /littlefs mount; the case is self-contained.
  */
 VOID ItLosShell012(VOID)
 {

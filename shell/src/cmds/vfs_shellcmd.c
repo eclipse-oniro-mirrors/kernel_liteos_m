@@ -91,16 +91,24 @@ INT32 OsShellCmdDoChdir(const CHAR *path)
     ERROR_OUT_IF(ret < 0, SetErr(-ret, "cd error"), return -1);
 
     fullpathBak = fullpath;
-    dirent = opendir(fullpath);
-    if (dirent == NULL) {
-        free(fullpathBak);
-        /* this is a not exist directory */
-        PRINTK("no such file or directory\n");
-        return -1;
+    /* "/" is the logical root and must always be a valid working directory, but
+     * this VFS has no root node: opendir("/") finds no mount point (mounts live
+     * at /littlefs, /lfsram, ...) and would fail, leaving 'cd /' broken and the
+     * shell unable to return to the root. Every other path still has to be a
+     * directory of a mounted fs. */
+    if ((fullpath[0] == '/') && (fullpath[1] == '\0')) {
+        dirent = NULL;
+    } else {
+        dirent = opendir(fullpath);
+        if (dirent == NULL) {
+            free(fullpathBak);
+            /* this is a not exist directory */
+            PRINTK("no such file or directory\n");
+            return -1;
+        }
+        /* close directory stream */
+        (VOID)closedir(dirent);
     }
-
-    /* close directory stream */
-    (VOID)closedir(dirent);
 
     /* copy full path to working directory */
     LOS_TaskLock();

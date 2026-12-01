@@ -45,7 +45,7 @@ static UINT32 TestCase(VOID)
     ICUNIT_ASSERT_WITHIN_EQUAL(ret, 0, LOS_CPUP_PRECISION, ret);
 
     /* F-Pos: Stop/Start 闭环(恢复现场, 与内核默认启动态一致)后监控仍成功 */
-#ifdef LOSCFG_CPUP_START_STOP
+#if defined(LOSCFG_CPUP_START_STOP) && !defined(LOSCFG_OBSOLETE_API)
     LOS_CpupStop();
     LOS_CpupStart();
     ret = LOS_TaskInfoMonitor();

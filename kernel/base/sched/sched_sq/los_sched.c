@@ -44,7 +44,7 @@
 #if (LOSCFG_KERNEL_PM == 1)
 #include "los_pm.h"
 #endif
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"
 #endif
 #if (LOSCFG_DEBUG_TOOLS == 1)
@@ -390,7 +390,7 @@ LosTaskCB *OsSchedStart(VOID)
 #endif
     OsCurrTaskSet(newTask);
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     OsCpupStartToRun(OsCurrTaskGet()->taskId);
 #endif
 

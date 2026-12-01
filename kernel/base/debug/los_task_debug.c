@@ -43,12 +43,12 @@
 #define OS_INVALID_SEM_ID  0xFFFFFFFF
 
 #ifdef LOSCFG_KERNEL_CPUP
-LITE_OS_SEC_BSS STATIC CPUP_INFO_S g_taskCpupAll[LOSCFG_BASE_CORE_TSK_LIMIT];
-LITE_OS_SEC_BSS STATIC CPUP_INFO_S g_taskCpupMultiRecord[LOSCFG_BASE_CORE_TSK_LIMIT];
-LITE_OS_SEC_BSS STATIC CPUP_INFO_S g_taskCpupOneRecord[LOSCFG_BASE_CORE_TSK_LIMIT];
+LITE_OS_SEC_BSS STATIC CPUP_INFO_S g_taskCpupAll[KERNEL_TSK_LIMIT];
+LITE_OS_SEC_BSS STATIC CPUP_INFO_S g_taskCpupMultiRecord[KERNEL_TSK_LIMIT];
+LITE_OS_SEC_BSS STATIC CPUP_INFO_S g_taskCpupOneRecord[KERNEL_TSK_LIMIT];
 #endif
 
-LITE_OS_SEC_BSS STATIC UINT32      g_taskWaterLine[LOSCFG_BASE_CORE_TSK_LIMIT];
+LITE_OS_SEC_BSS STATIC UINT32      g_taskWaterLine[KERNEL_TSK_LIMIT];
 
 typedef struct {
     UINT16 status;
@@ -111,8 +111,12 @@ STATIC VOID OsDebugTskInfoTitle(VOID)
                    "StackSize    WaterLine      StackPoint             TopOfStack             SemID        EventMask");
 
 #ifdef LOSCFG_KERNEL_CPUP
+#if defined(LOSCFG_OBSOLETE_API)
+    EXCINFO_PRINTK("   CPUP  CPUP10s     CPUP1s   ");
+#else
     EXCINFO_PRINTK("  CPUP  CPUP%3d.%ds  CPUP%3d.%ds  ", OS_CPUP_MULTI_PERIOD_S, OS_CPUP_MULTI_PERIOD_MS, \
         OS_CPUP_PERIOD_S, OS_CPUP_PERIOD_MS);
+#endif
 #endif /* LOSCFG_KERNEL_CPUP */
 #ifdef LOSCFG_MEM_TASK_STAT
     EXCINFO_PRINTK("   MEMUSE");
@@ -125,7 +129,11 @@ STATIC VOID OsDebugTskInfoTitle(VOID)
     EXCINFO_PRINTK("--------   --------     "
            "---------    ----------     ----------             ----------             ----------   ---------");
 #ifdef LOSCFG_KERNEL_CPUP
+#if defined(LOSCFG_OBSOLETE_API)
+    EXCINFO_PRINTK("   ----  -------     ------   ");
+#else
     EXCINFO_PRINTK("  ----  ----------  ----------  ");
+#endif
 #endif /* LOSCFG_KERNEL_CPUP */
 #ifdef LOSCFG_MEM_TASK_STAT
     EXCINFO_PRINTK("   ------");
@@ -235,13 +243,19 @@ UINT32 OsDbgTskInfoGet(UINT32 taskId)
             SCHEDULER_LOCK(intSave);
             lockFlag = TRUE;
         }
-#if defined(LOSCFG_KERNEL_CPUP) && !defined(LOSCFG_OBSOLETE_API)
+#ifdef LOSCFG_KERNEL_CPUP
+#ifdef LOSCFG_OBSOLETE_API
+        (VOID)LOS_AllTaskCpuUsage(g_taskCpupAll, CPUP_LESS_THAN_1S);
+        (VOID)LOS_AllTaskCpuUsage(g_taskCpupMultiRecord, CPUP_IN_10S);
+        (VOID)LOS_AllTaskCpuUsage(g_taskCpupOneRecord, CPUP_IN_1S);
+#else
         /* LOS_AllCpuUsage() and the CPUP_LAST_* / CPUP_ALL_TIME modes exist only
          * in the current CPUP implementation; the obsolete one (LOSCFG_OBSOLETE_API)
          * provides LOS_AllTaskCpuUsage() instead. */
         (VOID)LOS_AllCpuUsage(LOSCFG_BASE_CORE_TSK_LIMIT, g_taskCpupAll, CPUP_ALL_TIME, 1);
         (VOID)LOS_AllCpuUsage(LOSCFG_BASE_CORE_TSK_LIMIT, g_taskCpupMultiRecord, CPUP_LAST_MULIT_RECORD, 1);
         (VOID)LOS_AllCpuUsage(LOSCFG_BASE_CORE_TSK_LIMIT, g_taskCpupOneRecord, CPUP_LAST_ONE_RECORD, 1);
+#endif
 #endif
         OsTaskWaterLineGet(g_osTaskCBArray);
 

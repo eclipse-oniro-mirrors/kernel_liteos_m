@@ -51,7 +51,7 @@
 #include "los_memory.h"
 #include "los_queue.h"
 #include "los_queue_pri.h"
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup.h"
 #endif
 #include "los_tick.h"
@@ -97,10 +97,15 @@ extern "C" {
 #endif
 #define LOS_KERNEL_FS_TEST 0
 #define LOS_KERNEL_MEM_TEST 1
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#if defined(LOSCFG_BASE_CORE_CPUP) && !defined(LOSCFG_OBSOLETE_API)
 #define LOS_KERNEL_CORE_CPUP_TEST 1
 #else
 #define LOS_KERNEL_CORE_CPUP_TEST 0
+#endif
+#if defined(LOSCFG_BASE_CORE_CPUP) && defined(LOSCFG_OBSOLETE_API)
+#define LOS_KERNEL_CORE_CPUP_OBSOLETE_TEST 1
+#else
+#define LOS_KERNEL_CORE_CPUP_OBSOLETE_TEST 0
 #endif
 #define LOS_KERNEL_DYNLINK_TEST 0
 /* DSO test images are generated at build time; suite runs on AARCH32/RISC-V only. */
@@ -608,6 +613,7 @@ extern VOID ItSuiteLosHwi(void);
 extern VOID ItSuiteLosMem(void);
 extern VOID ItSuiteLosTrace(void);
 extern VOID ItSuiteLosCpup(void);
+extern VOID ItSuiteLosCpupObsolete(void);
 extern VOID ItSuiteLosDynlink(void);
 extern VOID ItSuiteLosHpl(void);
 extern VOID ItSuiteLosCppsupport(void);

@@ -19,7 +19,7 @@
 #include "los_arch_interrupt.h"
 #include "nvic.h"
 #include "los_hwi_pri.h"
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 #include "los_cpup_pri.h"
 #endif
 
@@ -120,13 +120,13 @@ LITE_OS_SEC_TEXT VOID HalInterrupt(VOID)
 
     hwiIndex = HwiNumGet();
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     if (hwiIndex >= OS_SYS_VECTOR_CNT) {
         OsCpupIrqStart(OS_HWI_INVALID_IRQ, hwiIndex);
     }
 #endif
     OsIntHandle(hwiIndex, &g_hwiHandleForm[hwiIndex]);
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     if (hwiIndex >= OS_SYS_VECTOR_CNT) {
         OsCpupIrqEnd(OS_HWI_INVALID_IRQ, hwiIndex);
     }

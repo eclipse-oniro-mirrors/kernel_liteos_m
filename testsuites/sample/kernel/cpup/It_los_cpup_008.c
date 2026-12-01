@@ -32,7 +32,7 @@
 
 #include "It_los_cpup.h"
 
-#if (LOSCFG_CPUP_START_STOP == 1)
+#if defined(LOSCFG_CPUP_START_STOP) && !defined(LOSCFG_OBSOLETE_API)
 /* 用例简要描述: LOS_CpupStart/Stop 闭环+UsageMonitor 成功+恢复现场 */
 static UINT32 TestCase008(VOID)
 {
@@ -60,7 +60,7 @@ static UINT32 TestCase008(VOID)
 
 VOID ItLosCpup008(VOID)
 {
-#if (LOSCFG_CPUP_START_STOP == 1)
+#if defined(LOSCFG_CPUP_START_STOP) && !defined(LOSCFG_OBSOLETE_API)
     TEST_ADD_CASE("ItLosCpup008", TestCase008, TEST_LOS, TEST_FN_KERNEL_CPUP, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

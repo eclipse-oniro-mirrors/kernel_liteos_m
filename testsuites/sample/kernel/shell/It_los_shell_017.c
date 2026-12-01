@@ -29,6 +29,14 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* 用例简要描述: 【BUG_27 缺陷回归看护用例(默认隔离)】log 命令全分支+根挂载 ls+LK 联动
+ * 【现象】    qemu 每轮 +408B ResLeak(CmdLog path 成功分支); 多实例挂载段 r2+ 漂移(关联 #182)
+ * 【根因】    shell/src/base/shell_lk.c OsLkLogFileSet(110-125) 新 fd 直接覆盖 g_logger.fd;
+ *             OsLkLoggerInit(243) 纯 memset 抹 fd: 两条丢弃路径均孤儿化 VFS fd 槽与 lfs_file_t
+ * 【修复方向】覆盖/memset 前 if (g_logger.fd > 0) close(g_logger.fd)
+ * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_27_SHELL_LOGFD_LEAK 置 1 恢复注册执行
+ * 【关联】    BUG_27 / 问题 20261126_220609_1(#178)+20261126_220609_2(#179); 挂载段 220609_5(#182)
+ */
 #include "It_los_shell.h"
 #include "shcmd.h"
 #include <unistd.h>
@@ -66,12 +74,19 @@
 #define LK017_RAM_DEV_SIZE (LK017_RAM_BLOCKS * LK017_RAM_BLOCK_SIZE)
 static UINT8 g_lk017RamDev[LK017_RAM_DEV_SIZE];
 static volatile UINT32 g_lk017RamBase = 0; /* 首次访问捕获的设备基地址 */
+/* [loop-fix r5] 基址"已捕获"标志: 原以 g_lk017RamBase==0 兼任未捕获哨兵,
+ * 遇零基址设备(startAddr=0, 如 DiskPartition 注册的 flash9)时首捕后仍
+ * 恒为 0, 每次回调重捕 base:=当前 offset, 索引恒塌缩为 0, 全部块 IO
+ * 读写同一数组头, lfs 挂载/格式化双败(实测 Errline :230)。标志与基址
+ * 值解耦后零基址亦可正确按 offset 直索引。 */
+static volatile UINT32 g_lk017RamBased = 0;
 
 static int Lk017RamRead(int partition, UINT32 *offset, void *buf, UINT32 size)
 {
     (VOID)partition;
-    if (g_lk017RamBase == 0) {
+    if (g_lk017RamBased == 0) {
         g_lk017RamBase = *offset;
+        g_lk017RamBased = 1;
     }
     if ((*offset < g_lk017RamBase) || (*offset + size > g_lk017RamBase + sizeof(g_lk017RamDev))) {
         return -1;
@@ -83,8 +98,9 @@ static int Lk017RamRead(int partition, UINT32 *offset, void *buf, UINT32 size)
 static int Lk017RamWrite(int partition, UINT32 *offset, const void *buf, UINT32 size)
 {
     (VOID)partition;
-    if (g_lk017RamBase == 0) {
+    if (g_lk017RamBased == 0) {
         g_lk017RamBase = *offset;
+        g_lk017RamBased = 1;
     }
     if ((*offset < g_lk017RamBase) || (*offset + size > g_lk017RamBase + sizeof(g_lk017RamDev))) {
         return -1;
@@ -96,8 +112,9 @@ static int Lk017RamWrite(int partition, UINT32 *offset, const void *buf, UINT32 
 static int Lk017RamErase(int partition, UINT32 offset, UINT32 size)
 {
     (VOID)partition;
-    if (g_lk017RamBase == 0) {
+    if (g_lk017RamBased == 0) {
         g_lk017RamBase = offset;
+        g_lk017RamBased = 1;
     }
     if ((offset < g_lk017RamBase) || (offset + size > g_lk017RamBase + sizeof(g_lk017RamDev))) {
         return -1;
@@ -128,7 +145,8 @@ static VOID Lk017FillVirtCfg(struct PartitionCfg *cfg)
  * module 合法与越界/path 失败与 NULL/未知子命令, 覆盖 OsLkTraceLvSet/OsLkModuleLvSet/
  * OsLkLogFileSet/OsLkCurLogLvGet; qemu 上另含: 在 "/" 临时挂载 RAM littlefs 使
  * opendir("/") 成功(覆盖 OsLs 根路径枚举与 BAD file 分支,结束重挂恢复 /littlefs),
- * 之后才执行 path 打开成功分支(日志 fd 由 g_logger 设计性永久持有,此后不再 umount)。
+ * 之后才执行 path 打开成功分支(日志 fd 由 g_logger 持有至本用例收尾,
+ * EXIT 经 OsLkLoggerInit 释放, 内存与 fd 槽在用例内闭环)。
  * 用例自包含: 全部全局副作用在本用例内部闭合,与其余用例无执行顺序依赖 */
 static UINT32 Testcase(VOID)
 {
@@ -194,6 +212,13 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
 #if (LK017_QEMU_ROOTFS == 1)
+    /* [loop-fix r4] 跨轮粘滞基址复位: 段入口清零, 首次回调按本轮实际
+     * 寻址模式重新捕获(r1 绝对基址 / 零基址)。[loop-fix r5] 起本段挂载
+     * 已绑定 flash0(见下方 mount 注释), 各轮寻址模式一致, 此复位仅作
+     * 轮内卫生保留。 */
+    g_lk017RamBase = 0;
+    g_lk017RamBased = 0;
+
     /* 前置: 创建探针文件用于重挂恢复验证(open 后即关闭,不占挂载点引用) */
     fd = open(LK017_PROBE_FILE, O_CREAT | O_RDWR, 0666);
     ICUNIT_GOTO_NOT_EQUAL(fd, -1, fd, EXIT);
@@ -219,6 +244,7 @@ static UINT32 Testcase(VOID)
     cfg.readFunc = Lk017RamRead;
     cfg.writeFunc = Lk017RamWrite;
     cfg.eraseFunc = Lk017RamErase;
+    cfg.partNo = FLASH_PARTITION_DATA0;
     ret = mount(NULL, "/", "littlefs", 0, &cfg);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     rootMounted = 1;
@@ -237,8 +263,9 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
     /* F-Pos: path 指向可创建文件, 打开成功(OsLkLogFileSet 成功分支)。
-     * 日志 fd 由 g_logger 设计性永久持有(无对外关闭接口,会占用挂载点引用),
-     * 故本子步骤置于根挂载段之后执行,此后本用例不再 umount /littlefs */
+     * 日志 fd 由 g_logger 持有直至本用例收尾(EXIT 经 OsLkLoggerInit
+     * 释放, 其句柄内存在用例内闭环), 期间占用挂载点引用, 故本子步骤
+     * 置于根挂载段之后执行, 此后本用例不再 umount /littlefs */
     ret = CmdLog(2, argvPath);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 #endif
@@ -269,6 +296,13 @@ EXIT:
     if (fd >= 0) {
         (VOID)close(fd);
     }
+    /* 重初始化日志器: 经 OsLkLoggerInit 的 fd 释放(商用修复)归还本轮
+     * CmdLog 持有的日志文件句柄, 使其内存占用(+408B)在本用例内闭环——
+     * 此前该 fd 孤儿化, 依赖轮内后续用例(LfsRamUmountRoot 开头全量
+     * close 循环)兜底回收, ResLeak 按用例粒度将其误报为每轮泄漏。
+     * 同时恢复默认级别/hook, 与 S002/S003/S004 的收尾模式一致;
+     * 须在 unlink 日志文件前执行(先关后删)。 */
+    OsLkLoggerInit("");
     (VOID)unlink(LK017_PROBE_FILE);
     (VOID)unlink(LK017_LOG_FILE);
 #endif
@@ -279,7 +313,8 @@ EXIT:
 /*
  * @tc.name     ItLosShell017
  * @tc.desc     验证 log 命令对外接口全分支: argc 非法/level 合法、越界、非数字/
- *              module 合法与越界/path 成功(qemu,日志 fd 设计性持有)与失败与 NULL/
+ *              module 合法与越界/path 成功(qemu,日志 fd 持有至收尾经
+ *              OsLkLoggerInit 释放)与失败与 NULL/
  *              未知子命令; 覆盖 OsLkTraceLvSet/OsLkModuleLvSet/OsLkLogFileSet/
  *              OsLkCurLogLvGet; qemu 上另在 "/" 临时挂载 RAM littlefs 覆盖
  *              OsLs 根路径枚举与 BAD file 分支(结束重挂恢复); DMESG 板经

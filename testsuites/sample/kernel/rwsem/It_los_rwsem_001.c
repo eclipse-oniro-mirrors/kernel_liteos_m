@@ -31,6 +31,7 @@
 
 
 #include "It_los_rwsem.h"
+#include "los_rwsem_pri.h" /* GET_RWSEM_INDEX: 句柄代次高位解码(SYS_RES_CHECK) */
 
 #if (LOSCFG_BASE_IPC_RWSEM == 1)
 
@@ -40,10 +41,13 @@ static UINT32 Testcase(VOID)
     UINT32 ret;
     UINT32 rwsemHandle = 0xFFFFFFFF; /* -1, init as invalid */
 
-    /* F-Pos: 创建成功, 句柄 < RWSEM_LIMIT */
+    /* F-Pos: 创建成功, 句柄有效(SYS_RES_CHECK 下句柄含代次高位 (count<<SPLIT)|index,
+     * 原始值恒 >= LIMIT——轮 2 起代次>=1 必误杀; 校验 index 位段才是正确口径,
+     * 2026-11-24 循环实测 Errline 46/RetCode=句柄值)。 */
     ret = LOS_RwsemCreate(&rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ICUNIT_GOTO_EQUAL((rwsemHandle < (UINT32)LOSCFG_BASE_IPC_RWSEM_LIMIT), 1, rwsemHandle, EXIT);
+    ICUNIT_GOTO_EQUAL((GET_RWSEM_INDEX(rwsemHandle) < (UINT32)LOSCFG_BASE_IPC_RWSEM_LIMIT), 1,
+                      GET_RWSEM_INDEX(rwsemHandle), EXIT);
 
     /* F-Inv: NULL 句柄指针(los_rwsem.c:85) */
     ret = LOS_RwsemCreate(NULL);

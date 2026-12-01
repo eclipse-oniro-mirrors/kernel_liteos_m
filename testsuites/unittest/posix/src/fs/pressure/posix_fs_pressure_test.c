@@ -108,7 +108,9 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsPressure002, Function | MediumTest | 
     for (int32_t times = 0; times < PRESSURE_RUN_TIMES; times++) {
         (void)memset_s(readBuf, READ_WRITE_BUF_SIZE, 'r', READ_WRITE_BUF_SIZE);
         fd = open(tmpFileName, O_CREAT | O_RDWR, TEST_MODE_HIGH);
-        ICUNIT_ASSERT_NOT_EQUAL(fd, POSIX_FS_IS_ERROR, fd);
+        /* [loop-fix 2026-11-25 r3] GOTO 化: 循环内 open 失败直接 return 会
+         * 泄漏双缓冲(每次 +2080B), 统一走 EXIT1 清理 */
+        ICUNIT_GOTO_NOT_EQUAL(fd, POSIX_FS_IS_ERROR, fd, EXIT1);
 
         ret = write(fd, writeBuf, READ_WRITE_BUF_SIZE / 2);     /* 2, common data for test, no special meaning */
         ICUNIT_GOTO_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT1);
@@ -139,8 +141,12 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsPressure002, Function | MediumTest | 
     return POSIX_FS_NO_ERROR;
 
 EXIT1:
-    ret = close(fd);
-    ICUNIT_ASSERT_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
+    /* [loop-fix 2026-11-25 r3] fd 守卫 + 断言后置: open 失败(fd=-1)从循环内
+     * GOTO 进入时 close(-1) 必失败, 原断言在此 return 会跳过双缓冲 free */
+    if (fd >= 0) {
+        ret = close(fd);
+        ICUNIT_ASSERT_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
+    }
 EXIT:
     ret = unlink(tmpFileName);
     ICUNIT_ASSERT_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);

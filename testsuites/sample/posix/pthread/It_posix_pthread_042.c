@@ -90,6 +90,12 @@ static UINT32 Testcase(VOID)
     INT32 ret;
     UINT32 i;
 
+    /* 循环重入(2026-11-25): 静态 g_cond042/g_mux042 跨轮残留"已销毁"标记, 轮 2
+     * 收尾 pthread_cond_destroy 返回 EINVAL(22, 实测 Errline 131)。入口重置为
+     * PTHREAD_*_INITIALIZER(零值), 恢复首轮懒初始化条件。 */
+    (VOID)memset(&g_cond042, 0, sizeof(g_cond042));
+    (VOID)memset(&g_mux042, 0, sizeof(g_mux042));
+
     g_pthread042Ready = 0;
     g_pthread042Done = 0;
     g_pthread042WaitRet = -1;

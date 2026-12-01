@@ -85,6 +85,7 @@ static UINT32 Testcase(VOID)
 #endif
 
     g_testCount = 0;
+    g_testCount1 = 0; /* 循环重入: TaskF01 尾部 g_testCount1++ 跨轮残留, 轮 2 断言 2!=1 */
     g_uwEventMask = 1;
 
     LOS_EventInit(&g_pevent);

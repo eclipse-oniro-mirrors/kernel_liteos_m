@@ -93,7 +93,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsFull002, Function | MediumTest | Leve
     (void)memset_s(readBuf, READ_WRITE_BUF_SIZE, 'r', READ_WRITE_BUF_SIZE);
 
     fd = open(tmpFileName, O_CREAT | O_RDWR, TEST_MODE_HIGH);
-    ICUNIT_ASSERT_NOT_EQUAL(fd, POSIX_FS_IS_ERROR, fd);
+    ICUNIT_GOTO_NOT_EQUAL(fd, POSIX_FS_IS_ERROR, fd, EXIT);
 
     ret = write(fd, writeBuf, READ_WRITE_BUF_SIZE / 2);     /* 2, number of writes */
     ICUNIT_GOTO_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
@@ -113,14 +113,19 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsFull002, Function | MediumTest | Leve
     }
 
 EXIT:
-    ret = close(fd);
-    ICUNIT_ASSERT_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
+    /* [loop-fix 2026-11-25 r3] free 前置: 任何断言失败路径都不再泄漏双缓冲
+     * (r2+ 每次 +2080B, 约 40 轮耗尽 80KB 堆); close/unlink 断言失败时
+     * 缓冲已释放, fd 由套件级扫尾(UmountRoot fd 探测)回收。 */
+    free(writeBuf);
+    free(readBuf);
+    if (fd >= 0) {
+        ret = close(fd);
+        ICUNIT_ASSERT_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
+    }
 
     ret = unlink(tmpFileName);
     ICUNIT_ASSERT_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
-    free(writeBuf);
-    free(readBuf);
     return POSIX_FS_NO_ERROR;
 }
 
@@ -278,7 +283,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsFull005, Function | MediumTest | Leve
     (void)memset_s(writeBuf, WRITE_BUF_SIZE, 'w', WRITE_BUF_SIZE);
 
     fd = open(tmpFileName, O_CREAT | O_RDWR);
-    ICUNIT_ASSERT_NOT_EQUAL(fd, POSIX_FS_IS_ERROR, fd);
+    ICUNIT_GOTO_NOT_EQUAL(fd, POSIX_FS_IS_ERROR, fd, EXIT);
 
     ret = write(fd, writeBuf, WRITE_BUF_SIZE);
     ICUNIT_GOTO_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
@@ -299,13 +304,17 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsFull005, Function | MediumTest | Leve
     }
 
 EXIT:
-    ret = close(fd);
-    ICUNIT_ASSERT_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
+    /* [loop-fix 2026-11-25 r3] free 前置 + fd 守卫: 断言失败路径不再泄漏
+     * writeBuf(r2+ 每次 +144B), fd 交由套件级扫尾回收 */
+    free(writeBuf);
+    if (fd >= 0) {
+        ret = close(fd);
+        ICUNIT_ASSERT_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
+    }
 
     ret = unlink(tmpFileName);
     ICUNIT_ASSERT_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
-    free(writeBuf);
     return POSIX_FS_NO_ERROR;
 }
 

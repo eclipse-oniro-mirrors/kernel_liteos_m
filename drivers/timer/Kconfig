@@ -37,14 +37,15 @@ config DW_APB_TIMER
 config TIMER_ARCH_BRIDGE
     bool "Bridge HAL timer drivers to ArchTickTimer"
     default n
-    select ARCH_TIMER_VENDOR
+    depends on ARCH_TIMER_VENDOR
     help
-      Adapter that wraps a HAL timer driver (HalClockInit/Start/GetCycles,
-      hal_timer.h) into the liteos_m ArchTickTimer interface, exporting a
-      weak ArchSysTickTimerGet. Consumers: the SysTick driver
-      (cortex_m_systick.c, no native table), and platforms whose tick
-      timer is owned by the vendor porting layer instead of an in-tree
-      ArchTickTimer table.
+      Adapter that wraps a board-provided HAL timer driver
+      (HalClockInit/Start/GetCycles, hal_timer.h) into the liteos_m
+      ArchTickTimer interface, exporting a weak ArchSysTickTimerGet.
+      Used when the tick timer is owned by the board porting layer rather
+      than an in-tree ArchTickTimer driver: cortex_m_systick.c has no
+      native table and relies on this bridge; drivers with a native
+      ArchTickTimer table (dw_apb_timer.c) do not.
       OS_SYS_CLOCK must match the HAL timer input clock. Limitations:
       tickHandler override unsupported (a non-OsTickHandler handler logs a
       warning); a HAL driver without one-shot reload degrades tickless to

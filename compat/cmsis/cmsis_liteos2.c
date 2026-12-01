@@ -1325,8 +1325,13 @@ osMessageQueueId_t osMessageQueueNew(uint32_t msg_count, uint32_t msg_size, cons
 
 #ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
     if (staticMem != NULL) {
+#ifdef LOSCFG_OBSOLETE_API
+        ret = LOS_QueueCreateStatic((const CHAR *)queueName, (UINT16)msg_count, &queueId, \
+                                    (UINT8 *)staticMem, 0, (UINT16)queueSize / msg_count);
+#else
         ret = LOS_QueueCreateStatic((const CHAR *)queueName, (UINT16)msg_count, &queueId, \
                                     0, (UINT16)msg_size, (VOID *)staticMem, (UINT16)queueSize);
+#endif
     } else {
         ret = LOS_QueueCreate((const CHAR *)queueName, (UINT16)msg_count, &queueId, 0, (UINT16)msg_size);
     }

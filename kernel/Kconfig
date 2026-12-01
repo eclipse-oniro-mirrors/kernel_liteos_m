@@ -945,6 +945,6 @@ config OBSOLETE_API
     bool "Enable Obsolete API"
     default n
     help
-      Task processing function parameters use the old way.
+      Enable obsolete API forms kept for legacy sources.
 
 endmenu

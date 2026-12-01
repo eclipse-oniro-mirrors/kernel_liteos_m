@@ -256,11 +256,11 @@ LITE_TEST_CASE(PosixTimeFuncTestSuite, testTimeLocaltime001, Function | MediumTe
     struct tm *tmStart = localtime(&tStart);
     strftime(cTime, sizeof(cTime), "%H:%M:%S", tmStart);
     ICUNIT_ASSERT_STRING_EQUAL(cTime, "07:59:59", 0);
-    LOG("\n time_t=%lld, first time:%s", tStart, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tStart, cTime);
     struct tm *tmEnd = localtime(&tEnd);
     strftime(cTime, sizeof(cTime), "%H:%M:%S", tmEnd);
     ICUNIT_ASSERT_STRING_EQUAL(cTime, "08:00:01", 0);
-    LOG("\n time_t=%lld, first time:%s", tEnd, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tEnd, cTime);
     return 0;
 }
 
@@ -276,25 +276,25 @@ LITE_TEST_CASE(PosixTimeFuncTestSuite, testTimeLocaltime002, Function | MediumTe
     struct tm *tmStart = localtime(&tStart);
     strftime(cTime, sizeof(cTime), "%y-%m-%d %H:%M:%S", tmStart);
     ICUNIT_ASSERT_STRING_EQUAL(cTime, "38-01-19 11:14:07", 0);
-    LOG("\n time_t=%lld, first time:%s", tStart, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tStart, cTime);
 
     tStart = LONG_MIN;
     tmStart = localtime(&tStart);
     strftime(cTime, sizeof(cTime), "%y-%m-%d %H:%M:%S", tmStart);
     ICUNIT_ASSERT_STRING_EQUAL(cTime, "01-12-14 04:45:52", 0);
-    LOG("\n time_t=%lld, first time:%s", tStart, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tStart, cTime);
 
     tStart = 0;
     tmStart = localtime(&tStart);
     strftime(cTime, sizeof(cTime), "%y-%m-%d %H:%M:%S", tmStart);
     ICUNIT_ASSERT_STRING_EQUAL(cTime, "70-01-01 08:00:00", 0);
-    LOG("\n time_t=%lld, first time:%s", tStart, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tStart, cTime);
 
     tStart = -1;
     tmStart = localtime(&tStart);
     strftime(cTime, sizeof(cTime), "%y-%m-%d %H:%M:%S", tmStart);
     ICUNIT_ASSERT_STRING_EQUAL(cTime, "70-01-01 07:59:59", 0);
-    LOG("\n time_t=%lld, first time:%s", tStart, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tStart, cTime);
     return 0;
 }
 
@@ -326,11 +326,11 @@ LITE_TEST_CASE(PosixTimeFuncTestSuite, testTimeLocaltime003, Function | MediumTe
     struct tm *tmStart = localtime(&tStart);
     strftime(cTime, sizeof(cTime), "%H:%M:%S", tmStart);
     ICUNIT_ASSERT_STRING_EQUAL(cTime, "07:59:59", 0);
-    LOG("\n time_t=%lld, first time:%s", tStart, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tStart, cTime);
     struct tm *tmEnd = localtime(&tEnd);
     strftime(cTime, sizeof(cTime), "%H:%M:%S", tmEnd);
     ICUNIT_ASSERT_STRING_EQUAL(cTime, "08:00:01", 0);
-    LOG("\n time_t=%lld, first time:%s", tEnd, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tEnd, cTime);
     return 0;
 }
 
@@ -385,25 +385,25 @@ LITE_TEST_CASE(PosixTimeFuncTestSuite, testTimeLocaltimer002, Function | MediumT
     struct tm *tmStart = localtime_r(&tStart, &tmrResult);
     strftime(cTime, sizeof(cTime), "%y-%m-%d %H:%M:%S", tmStart);
     ICUNIT_ASSERT_STRING_EQUAL("38-01-19 11:14:07", cTime, 0);
-    LOG("\n time_t=%lld, first time:%s", tStart, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tStart, cTime);
 
     tStart = LONG_MIN;
     tmStart = localtime_r(&tStart, &tmrResult);
     strftime(cTime, sizeof(cTime), "%y-%m-%d %H:%M:%S", tmStart);
     ICUNIT_ASSERT_STRING_EQUAL("01-12-14 04:45:52", cTime, 0);
-    LOG("\n time_t=%lld, first time:%s", tStart, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tStart, cTime);
 
     tStart = 0;
     tmStart = localtime_r(&tStart, &tmrResult);
     strftime(cTime, sizeof(cTime), "%y-%m-%d %H:%M:%S", tmStart);
     ICUNIT_ASSERT_STRING_EQUAL("70-01-01 08:00:00", cTime, 0);
-    LOG("\n time_t=%lld, first time:%s", tStart, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tStart, cTime);
 
     tStart = -1;
     tmStart = localtime_r(&tStart, &tmrResult);
     strftime(cTime, sizeof(cTime), "%y-%m-%d %H:%M:%S", tmStart);
     ICUNIT_ASSERT_STRING_EQUAL("70-01-01 07:59:59", cTime, 0);
-    LOG("\n time_t=%lld, first time:%s", tStart, cTime);
+    LOG("\n time_t=%lld, first time:%s", (long long)tStart, cTime);
     return 0;
 }
 #endif

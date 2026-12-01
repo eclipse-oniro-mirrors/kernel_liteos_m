@@ -220,8 +220,13 @@ STATIC struct MountPoint *VfsMountPointInit(const char *source, const char *targ
 
     /* find mp by target, to see if it was mounted */
     mp = VfsMpFind(target, &pathInMp);
-    if (mp != NULL && pathInMp != NULL) {
-        errno = EINVAL;
+    if ((mp != NULL) && (pathInMp != NULL)) {
+        /* VfsMpFind() hits for two different cases and only one of them is a
+         * duplicate mount: "target is exactly a mount point root" -> EBUSY
+         * (POSIX: the mount point is already in use); "target is a path inside
+         * an existing mount point" -> EINVAL, because this VFS does not stack a
+         * mount on top of another one. */
+        errno = (VfsMpPathIsRoot(mp, target) == TRUE) ? EBUSY : EINVAL;
         return NULL;
     }
 
@@ -400,18 +405,39 @@ errout:
     return (int)LOS_NOK;
 }
 
-static void CloseFdsInMp(const struct MountPoint *mp)
+/* Give back the VFS resources of the descriptors that a forced unmount
+ * invalidates. The fs-level close is deliberately NOT called here: by the time
+ * this runs the unmount has already succeeded and the fs has dropped its own
+ * state (fatfs/yaffs2 release mp->mData inside umount2), so touching its
+ * per-file handles would be a use-after-free.
+ * The fs owns those handles and must release them in its own umount2 when it
+ * accepts a forced unmount with files still open: fatfs frees only fatfs->win
+ * and mp->mData (the FIL allocated in FatfsOpen is left behind) and
+ * f_mount(NULL, ...) does not reject open files, while yaffs2 keeps an fd index
+ * in file->fData, so the VFS cannot free them generically. In practice this
+ * path is only reachable for a fs that lets the mount point refs drop to zero
+ * while files are still open (umount2 returns EBUSY otherwise).
+ * The fd slot must go back to VfsFileGet, otherwise every forced unmount leaks
+ * one slot forever (fStatus stays READY and is never reused) and fullPath/mRefs
+ * leak with it.
+ * Inline instead of VfsClose() because umount2() already holds LOS_FsLock and
+ * VfsClose() would retake it through VfsAttachFile(); VfsFilePut() only resets
+ * fields, so it is safe inside this critical section. */
+static void CloseFdsInMp(struct MountPoint *mp)
 {
     for (int fd = 0; fd < NR_OPEN_DEFAULT; fd++) {
         struct File *f = FdToFile(fd);
-        if (f == NULL) {
+
+        if ((f == NULL) || (f->fMp != mp)) {
             continue;
         }
-        if ((f->fMp == mp) &&
-            (f->fFops != NULL) &&
-            (f->fFops->close != NULL)) {
-            (void)f->fFops->close(f);
+        if (mp->mRefs > 0) {  /* guard against underflow: mRefs is UINT32 */
+            mp->mRefs--;
         }
+        if (f->fullPath != NULL) {
+            LOSCFG_FS_FREE_HOOK((void *)f->fullPath);
+        }
+        VfsFilePut(f);
     }
 }
 
@@ -447,15 +473,19 @@ int umount2(const char *target, int flag)
         goto errout;
     }
 
-    /* Close all files under the mount point */
-    if ((UINT32)flag & MNT_FORCE) {
-        CloseFdsInMp(mp);
-    }
-
+    /* The fs umount2 is what can refuse the unmount, so it must run before any
+     * descriptor is touched: if it fails, the open files stay exactly as they
+     * were (a failed unmount must not invalidate callers' fds). */
     ret = mp->mFs->fsMops->umount2(mp, flag);
     if (ret != 0) {
         /* errno is set */
         goto errout;
+    }
+
+    /* Unmount succeeded, so the descriptors on this mount point are invalidated
+     * by the forced unmount; give their VFS resources back now. */
+    if ((UINT32)flag & MNT_FORCE) {
+        CloseFdsInMp(mp);
     }
 
     /* delete mp from mount list */

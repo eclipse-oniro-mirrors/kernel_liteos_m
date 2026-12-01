@@ -1,32 +1,20 @@
 /*
- * hi3322_testsuits 专用 RAM littlefs 测试后端
- * （XTS_TESTLOG_FAILURE_ANALYSIS.md 方案 B：按套件挂/卸 TEST_ROOT 卷）。
+ * RAM littlefs test backend for hispark_hiditing_testsuits.
  *
- * FS/stdio 域用例经 TEST_ROOT="/littlefs" 访问文件系统（posix_fs_test.h 由
- * LOSCFG_SUPPORT_LITTLEFS 选定路径）。本文件提供 TestFsVolumeEnsure/Release
- * 强符号，由 PosixStdioFuncTest()/PosixFsFuncTest() 首尾调用：套件运行期挂载、
- * 结束即卸载并归还内存，套件外零占用。
+ * FS/stdio cases access TEST_ROOT ("/littlefs"). This file provides the strong
+ * TestFsVolumeEnsure/Release hooks that mount the volume around
+ * PosixStdioFuncTest()/PosixFsFuncTest() and release it afterwards.
  *
- * 后端选型：RAM 虚拟 flash（qemu arm_mps2_an386 的 fs_init.c + ram_virt_flash.c
- * 同构）——
- *   - 不落 NOR：hi3322 与 hi3322_testsuits 两套固件共享同一块 NOR flash，
- *     测试写入会毁掉主产品 /nboot /nsystem /nuser 卷数据（nor_lfs_bridge.c
- *     卷规划）；
- *   - 每次挂载前整盘清 0xFF，空盘使 LfsMount 自动走 format 兜底
- *     （lfs_adapter.c: mount 失败 → format → 重挂），套件之间天然干净盘；
- *   - 盘体从内核堆懒分配。系统堆仅 ~180KB（实测池 0x2cd60，同
- *     It_los_dynload_011.c "hi3322 系统堆仅 ~190KB"），旧 128KB(32×4096)
- *     单块申请已失败（shell 套件期 free 0x1f5b8/最大空闲节点 0x1e5a4 均小于
- *     请求 0x20010，ItLosShell012-015 全体 mkdir ENOENT）——历史 "470KB 堆"
- *     结论随测试 bss 增长失效。改用 ws63 同款 2048B 块几何：默认 24 块/48KB
- *     覆盖 shell 012-014 具具与 FS/stdio 域，80KB 级申请（dynload 20×4096
- *     先例）在本堆实测可满足；块数与块大小解耦（littlefs 每目录固定 2 块
- *     元数据对），4096B 块下 Shell015 需 ~36 块=144KB 同样超预算。
+ * A RAM virtual flash is used instead of NOR: both firmware images share one
+ * NOR chip, so test writes would corrupt the product volumes. The disk body is
+ * allocated from the kernel heap on demand and erased to 0xFF before each
+ * mount, so LfsMount falls back to format and every suite starts clean. The
+ * 2048 B block geometry (24 blocks, 48 KB) fits the heap budget and covers the
+ * shell, FS and stdio suites.
  *
- * 约束：lfs_adapter.c 的 g_partitionCfg 是全局单套块回调（LfsMount 覆盖式
- * 赋值），同一镜像只能存在一套 littlefs 块后端。测试产品（LOSCFG_TEST）
- * 不挂 NOR/NAND 卷，无共存冲突；若未来需要共存，须先改造 lfs_adapter 的
- * 回调多实例化。
+ * Only one RAM backend is registered on this board. Block backends are per
+ * mount point, so several littlefs mounts can coexist; sharing the board with
+ * the product NOR/NAND volumes is a board decision, not an adapter limit.
  */
 
 #ifdef LOSCFG_TEST

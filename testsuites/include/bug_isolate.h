@@ -271,7 +271,7 @@
                                                  * EINVAL); hi3322/WS63 偶发 Failed@111
                                                  * (BUG_28, 问题 20261126_220609_3/#180)。
                                                  * 隔离点 It_posix_time.c 聚合注册点 */
-#define POSIX_BUG_29_CLOSE_ERRPATH_LEAK 0      /* TestFsLfsRamFullDiskOps/TestFsVfsFileOps/
+#define POSIX_BUG_29_CLOSE_ERRPATH_LEAK 1      /* TestFsLfsRamFullDiskOps/TestFsVfsFileOps/
                                                  * TestFsVfsNullOps/testYaffsClosedirTwice:
                                                  * 失败的 close 不减挂载点引用 mRefs, 失败/
                                                  * 二次 closedir 不归还 mRefs 与 g_dirNum 配额
@@ -281,7 +281,7 @@
                                                  * 隔离点 posix_fs_lfsram_test.c/
                                                  * posix_fs_vfs_test.c/posix_fs_yaffs_test.c
                                                  * 套件注册行 */
-#define POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS 0   /* TestFsMountAlreadyMounted/TestFsVfsMountUmount/
+#define POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS 1   /* TestFsMountAlreadyMounted/TestFsVfsMountUmount/
                                                 * TestFsVfsUmountNullOp:
                                                  * ①重复挂载误报 EINVAL(POSIX 规定 EBUSY),
                                                  * VfsMountPointInit 将重复挂载与目标嵌套混报:
@@ -298,14 +298,14 @@
                                                  * (BUG_30, 问题 20261126_220609_5/#182)。
                                                  * 隔离点 posix_fs_mount_test.c/
                                                  * posix_fs_vfs_test.c 套件注册行 */
-#define POSIX_BUG_31_UMOUNT2_FD_ZOMBIE 0       /* TestFsVfsUmount2Force: umount2(MNT_FORCE) 对
+#define POSIX_BUG_31_UMOUNT2_FD_ZOMBIE 1       /* TestFsVfsUmount2Force: umount2(MNT_FORCE) 对
                                                  * 挂载点上仍打开文件仅 fs 级强关, VFS fd 槽
                                                  * 僵尸化(不归还 VfsFilePut/mRefs/fullPath),
                                                  * 每轮恒泄 1 槽(约 250 轮 EMFILE, 长稳必挂;
                                                  * 该用例 r2+ 亦有 EBUSY 幂等断言, 关联
                                                  * BUG_30)(BUG_31, 问题 20261126_220609_6/#183)。
                                                  * 隔离点 posix_fs_vfs_test.c 套件注册行 */
-#define KERNEL_BUG_32_SHELL_CDROOT_CWD 0       /* ItLosShell011/ItLosShell012: ①cd 回根
+#define KERNEL_BUG_32_SHELL_CDROOT_CWD 1       /* ItLosShell011/ItLosShell012: ①cd 回根
                                                  * opendir("/") 无挂载点匹配恒 ENOENT, 被判
                                                  * "目录不存在"回 -1, cwd 永远切不回根;
                                                  * ②Shell012 在坏 cwd 上 ls, stat 读出乱
@@ -322,7 +322,7 @@
                                                  * 从 CHIP_HI3322 扩围为 LOSCFG_FS_LITTLEFS
                                                  * (BUG_32, 问题 20261128_195300/#185)。
                                                  * 隔离点 It_los_shell.c 聚合注册点两处 */
-#define POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG 0 /* TestFsLfsRamDiskPartition 等 16 例:
+#define POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG 1 /* TestFsLfsRamDiskPartition 等 16 例:
                                                 * fs/littlefs/lfs_adapter.c 用全局单例
                                                 * 承载挂载状态——g_partitionCfg(块 IO
                                                 * 回调)被后一次挂载静默覆写, g_lfsDevice

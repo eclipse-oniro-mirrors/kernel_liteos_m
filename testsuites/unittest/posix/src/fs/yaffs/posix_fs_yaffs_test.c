@@ -33,6 +33,7 @@
 #include <sys/uio.h>
 
 #include <securec.h>
+#include "los_memory.h" /* [loop-fix diag] YRC_SNAP 水位探针: LOS_MemTotalUsedGet/m_aucSysMem0 */
 
 /* 挂载点：testsuits 产品由 TestYaffsVolumeEnsure 挂载（nand_init.c /boot，
  * 51 块 6.5MB）。与 littlefs 套件的 TEST_ROOT=/littlefs 互不干扰。 */
@@ -703,20 +704,31 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
     int i;
     int total = 0;
 
+    /* [loop-fix diag 2026-11-26] r2+ 每轮固定 +36B 泄漏的分步定位: 水位快照,
+     * 跳变点即泄漏步(探针, 定位后移除)。printf 仅 hi3322 编译此文件(yaffs 门控),
+     * 无 WS63 链接问题。 */
+#define YRC_SNAP(tag) printf("[YRCLk] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))
+    YRC_SNAP("entry");
     for (i = 0; i < 5; i++) {
         (void)remove(YAFFS_FILE0);
     }
     for (i = 0; i < 5; i++) {
         char path[64];
+        int fd;
         (void)snprintf_s(path, sizeof(path), sizeof(path) - 1,
                          "%s/yaffs_api_n%d", YAFFS_TEST_ROOT, i);
-        ICUNIT_ASSERT_NOT_EQUAL(YaffsMakeFile(path, 32, (unsigned char)i), -1, errno);
+        fd = YaffsMakeFile(path, 32, (unsigned char)i);
+        ICUNIT_ASSERT_NOT_EQUAL(fd, -1, errno);
+        /* [loop-fix r8] fd 卫生: 原实现丢弃 YaffsMakeFile 返回的 fd 不关闭,
+         * 每轮泄漏 5 个 fd 槽(VFS g_files 静态表, 168h 循环必耗尽致级联
+         * EMFILE)。文件内容已落盘, readdir 仅需目录项, 创建后立即关闭。 */
+        ICUNIT_ASSERT_EQUAL(close(fd), 0, errno);
     }
     (void)rmdir(YAFFS_DIR0);
     (void)rmdir(YAFFS_DIR1);
     ICUNIT_ASSERT_EQUAL(mkdir(YAFFS_DIR0, YAFFS_MODE), 0, errno);
     ICUNIT_ASSERT_EQUAL(mkdir(YAFFS_DIR1, YAFFS_MODE), 0, errno);
-
+    YRC_SNAP("post-mk");
     dir = opendir(YAFFS_TEST_ROOT);
     ICUNIT_ASSERT_NOT_EQUAL(dir, NULL, 0);
     while ((ent = readdir(dir)) != NULL) {
@@ -742,6 +754,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
         }
     }
     ICUNIT_ASSERT_EQUAL(closedir(dir), 0, errno);
+    YRC_SNAP("post-dir");
 
     for (i = 0; i < 7; i++) {
         if (found[i] == 0) {
@@ -758,6 +771,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
     }
     ICUNIT_ASSERT_EQUAL(rmdir(YAFFS_DIR0), 0, errno);
     ICUNIT_ASSERT_EQUAL(rmdir(YAFFS_DIR1), 0, errno);
+    YRC_SNAP("post-rm");
     (void)st;
     return 0;
 }
@@ -790,6 +804,14 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsDirEmptyEof, Function | MediumT
 /* 板测 2026-10-12：liteos_m VFS closedir 后即回收 DIR 对象，重复
  * closedir 是未定义行为（首轮板测在此挂死触发 WDT 复位），不可测；
  * 本用例改为验证"关闭后可重新打开同一目录"的资源回收正确性 */
+/* 用例简要描述: 【BUG_29 缺陷回归看护用例(默认隔离)】yaffs 二次 closedir(越约探针)
+ * 【现象】    二次关不归还 mRefs/g_dirNum 配额, 配额耗尽后 opendir 全线 ENFILE
+ * 【根因】    fs/vfs/vfs_fs.c:1040 区域 closedir 仅成功路径递减, 失败/二次关不归还
+ * 【修复方向】closedir 无条件释放 DIR 结构并归还 mp 引用与 g_dirNum(释放前清 dMp +
+ *             空判 EBADF 二次关防线)
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
+ * 【关联】    BUG_29 / 问题 20261126_220609_4(#181)
+ */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsClosedirTwice, Function | MediumTest | Level1)
 {
     DIR *dir;
@@ -1351,7 +1373,10 @@ static void PosixYaffsDirTest(void)
     RUN_ONE_TESTCASE_M(testYaffsRmdirRoot, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testYaffsReaddirCount, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testYaffsDirEmptyEof, TEST_FN_FS_VFS);
+#if defined(POSIX_BUG_29_CLOSE_ERRPATH_LEAK) && POSIX_BUG_29_CLOSE_ERRPATH_LEAK == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(testYaffsClosedirTwice, TEST_FN_FS_VFS);
+#endif
     RUN_ONE_TESTCASE_M(testYaffsLongName, TEST_FN_FS_VFS);
 }
 

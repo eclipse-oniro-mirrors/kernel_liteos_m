@@ -66,6 +66,11 @@ STATIC HplProbeSeen g_probeSeen[HPL_PROBE_ROW_MAX];
 STATIC UINT64 g_probeAna[HPL_PROBE_ROW_MAX];
 STATIC UINT32 g_probeRowCnt;
 STATIC UINT32 g_probeLast;
+/* 循环重入(2026-11-25): 全部探针调用点的 STATIC fmtId 跨轮缓存
+ * (los_hpl_c_preprocessor.c OsHplAssistant: 已赋值即跳过静态信息重
+ * 注册)——首轮 38 个接受点各产生 1 条 fmt 条目(流内含哨兵格式串),
+ * 后续轮静态信息不再进入流; custom 字符串无去重每次直录, 断言不变。 */
+STATIC UINT32 s_hpl015First = 1;
 /* First encoding-expectation violation, recorded by the worker; the test task
  * asserts it after the worker finished (ICUNIT asserts cannot return from the
  * worker without killing the suite). kind: 1=argNum 2=argType 3=analysis
@@ -287,10 +292,11 @@ STATIC UINT32 TestHplProbeWalk(VOID)
 
     /* The static info of the new call sites must be present in the stream,
      * including the three sentinels for the length modifier and the dynamic
-     * width/precision combination. */
-    ICUNIT_ASSERT_EQUAL(lfFmtFound, 1, lfFmtFound);
-    ICUNIT_ASSERT_EQUAL(upperXFmtFound, 1, upperXFmtFound);
-    ICUNIT_ASSERT_EQUAL(starStarFmtFound, 1, starStarFmtFound);
+     * width/precision combination. 循环重入(2026-11-25): 哨兵 fmt 条目
+     * 首轮=1/后续轮=0(静态信息跨轮缓存), custom 字符串每轮重录恒=1。 */
+    ICUNIT_ASSERT_EQUAL(lfFmtFound, s_hpl015First, lfFmtFound);
+    ICUNIT_ASSERT_EQUAL(upperXFmtFound, s_hpl015First, upperXFmtFound);
+    ICUNIT_ASSERT_EQUAL(starStarFmtFound, s_hpl015First, starStarFmtFound);
     ICUNIT_ASSERT_EQUAL(customFound, 1, customFound);
     ICUNIT_ASSERT_EQUAL(customLenOk, 1, customLenOk);
     return LOS_OK;
@@ -673,9 +679,15 @@ static UINT32 TestCase(VOID)
     }
 
     /* Every accepted call site registered exactly one format entry (the 29
-     * argument probe is rejected before registration). */
-    ICUNIT_ASSERT_EQUAL((g_hplFmtEntryCnt - fmtBefore) >= (g_probeRowCnt - 1), 1,
-                        g_hplFmtEntryCnt - fmtBefore);
+     * argument probe is rejected before registration). 循环重入
+     * (2026-11-25): 首轮 >=38 条, 后续轮静态信息跨轮缓存恒为 0。 */
+    if (s_hpl015First != 0) {
+        ICUNIT_ASSERT_EQUAL((g_hplFmtEntryCnt - fmtBefore) >= (g_probeRowCnt - 1), 1,
+                            g_hplFmtEntryCnt - fmtBefore);
+    } else {
+        ICUNIT_ASSERT_EQUAL(g_hplFmtEntryCnt - fmtBefore, 0, g_hplFmtEntryCnt - fmtBefore);
+    }
+    s_hpl015First = 0;
 
     /* Restore the shared statistics hook and level for the following cases. */
     TestHplPrepare();

@@ -48,7 +48,7 @@ static UINT32 Testcase(VOID)
     UINT32 ret;
     UINT32 swTmrID;
 #ifdef __RISC_V__
-    UINT16 swtmrId2;
+    UINT32 swtmrId2;
     UINT32 tick;
 #endif
     g_testCount = 0;

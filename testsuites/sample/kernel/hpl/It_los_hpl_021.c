@@ -43,6 +43,11 @@ static VOID TaskF21(VOID)
 
 static UINT32 TestCase(VOID)
 {
+    /* 循环重入(2026-11-25): 调用点 STATIC fmtId/analysis 跨轮缓存
+     * (los_hpl_c_preprocessor.c OsHplAssistant: 已赋值即跳过静态信息
+     * 重注册)——首轮该调用点注册 1 条 fmt 条目, 后续轮 0 条; 下方 fmt
+     * 增量断言按首轮=1/后续=0 期望, args 条目断言(每轮 50 条)不变。 */
+    static UINT32 s_fmtFirstRun = 1;
     UINT32 ret;
     UINT32 wait = 0;
     UINT32 fmtBefore;
@@ -82,8 +87,9 @@ static UINT32 TestCase(VOID)
 #ifdef LOSCFG_KERNEL_HPL_SCRIPT_PREPROCESSOR
     ICUNIT_ASSERT_EQUAL(fmtNow - fmtBefore, 0, fmtNow - fmtBefore);
 #else
-    ICUNIT_ASSERT_EQUAL(fmtNow - fmtBefore, 1, fmtNow - fmtBefore);
+    ICUNIT_ASSERT_EQUAL(fmtNow - fmtBefore, s_fmtFirstRun, fmtNow - fmtBefore);
 #endif
+    s_fmtFirstRun = 0;
     argsNow = g_hplArgsEntryCnt;
     ICUNIT_ASSERT_EQUAL(argsNow - argsBefore, HPL_TEST_LOG_COUNT, argsNow - argsBefore);
 

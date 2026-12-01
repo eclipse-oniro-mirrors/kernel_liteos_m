@@ -30,6 +30,7 @@
  */
 
 #include "It_los_mem.h"
+#include "los_memory_pri.h" /* OsMemMulPool* 纯链原语(mulpool 外源池隔离 helper) */
 
 void *g_memPool = NULL;
 void *g_testPool = NULL;
@@ -37,8 +38,34 @@ void *g_testPool = NULL;
 UINT8 g_memTcPoolA[TEST_POOL_SIZE] __attribute__((aligned(64)));
 UINT8 g_memTcPoolB[TEST_POOL_SIZE] __attribute__((aligned(64)));
 
+/* 循环重入卫生(2026-11-24): 归还 g_memPool/g_testPool 前先 LOS_MemDeInit 摘除
+ * 多池注册态, 防"已注册池的内存归还系统堆"留下内核 multipool 注册表悬挂指针。
+ * 根因背景: 案例级 MemStart/MemEnd 配对(ItLosMem045/048/049/050/051/315/320)
+ * 会把套件级 MemStart 分配的两池指针覆盖后置 NULL, 套件尾部 MemEnd 实际
+ * free(NULL) —— 套件级两池(0x2000+8192, 含头各 8224B)每轮泄漏 16448B,
+ * WS63 循环实测线性发散至轮 15 内存池耗尽停摆(调用链: TestKernel→
+ * ItSuiteLosMem→MemStart→LOS_MemAlloc×2, [GapJump] 探针定位)。 */
+static void MemPoolReclaim(void)
+{
+    if (g_memPool != NULL) {
+#if (LOSCFG_MEM_MUL_POOL == 1)
+        (VOID)LOS_MemDeInit(g_memPool);
+#endif
+        (VOID)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_memPool);
+        g_memPool = NULL;
+    }
+    if (g_testPool != NULL) {
+#if (LOSCFG_MEM_MUL_POOL == 1)
+        (VOID)LOS_MemDeInit(g_testPool);
+#endif
+        (VOID)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_testPool);
+        g_testPool = NULL;
+    }
+}
+
 void MemStart(void)
 {
+    MemPoolReclaim(); /* 上一持有未归还(失败路径跳过 MemEnd/套件级被覆盖)先回收 */
     g_memPool = LOS_MemAlloc(LOSCFG_SYS_HEAP_ADDR, TEST_MEM_SIZE);
     g_testPool = LOS_MemAlloc(LOSCFG_SYS_HEAP_ADDR, TEST_POOL_SIZE);
 
@@ -49,10 +76,7 @@ void MemStart(void)
 
 void MemEnd(void)
 {
-    (VOID)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_memPool);
-    (VOID)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_testPool);
-    g_memPool = NULL;
-    g_testPool = NULL;
+    MemPoolReclaim();
 }
 
 void MemInit(void)
@@ -148,6 +172,88 @@ VOID TEST_MulPoolUnRegister(VOID)
     (VOID)LOS_MuxDelete(g_mulPoolMux);
     g_poolFlag = 0;
     g_mulPoolMux = 0;
+}
+
+/* [loop-fix 2026-11-25 r4] mulpool 外源池隔离 helper(仅测试侧, 内核零改动)。
+ *
+ * 根因: LOS_MulPoolAlloc 的既定语义是先遍历 LOS_MemInit 全局池链(跳过主池,
+ * 链上非主池均为历代 LOS_MemInit 所挂, 尾插见 los_multipool.c OsMemMulPoolInit),
+ * 全部失败才经注册钩子扩池(OsMulPoolExpand → TestGetAddrSize)。循环模式下
+ * 前序轮次的域会往链上留下常驻池——FS 域 yaffs 测试盘 g_yaffs_pool_mem
+ * (124KB, TestYaffsVolumeEnsure 时 LOS_MemInit、Release 刻意保持挂载),
+ * r2 起链序=主池→yaffs池, mulpool 用例的全部分配被 yaffs 池承接:
+ *   - 钩子永不触发 → g_poolMem[]/g_poolNum 账本全空
+ *   - 用例断言"分配落在本套件扩展池内"必然失真(001/002/005, hi3322 r2+ 每轮 3 挂)
+ *   - 断言挂在中途 return 不释放 → 分配滞留 yaffs 池, 每轮再净泄(有耗尽风险)
+ *   - 用例内 LOS_MulPoolShrink 还可能误回收链上无占用外源池
+ *
+ * 修复: 用例外壳入口把链上"非主池且非本套件槽位(g_poolMem[])记录"的外源池
+ * 经 OsMemMulPoolDeinit 摘下暂存, 用例结束经 OsMemMulPoolInit 原样挂回。
+ * 两个原语都是 los_multipool.c 导出的纯链表操作, 不改池内容;
+ * LOS_MemAlloc(指定池)不走链遍历, 被隔离的 yaffs 卷在窗口内(XTS 单任务
+ * 顺序执行, mulpool 与 FS 域不同时)零影响。外壳包住整个用例: Inner 内
+ * 断言宏失败直接 return 也保证挂回。
+ *
+ * 链序说明: OsMemMulPoolInit 尾插, 挂回后外源池位于链尾; 链序仅
+ * LOS_MulPoolAlloc/Shrink 遍历可见, 对系统其它路径(直指定池)无影响。
+ * qemu 无 yaffs/nand, 稳态链上无外源池, 本 helper 为无害 no-op。 */
+
+/* 判定是否外源池: g_poolMem 槽位记录的池是本套件(或上轮残留)的扩展池,
+ * 留给用例入口 MulPoolUnRegisterIfRegistered 的常规清理路径(在链上才能
+ * DeInit 成功并归还主堆)。 */
+static BOOL MulPoolIsForeignPool(const VOID *pool)
+{
+    UINT32 i;
+
+    for (i = 0; i < TEST_POOL_MAX_NUM; i++) {
+        if (g_poolMem[i] == pool) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+/* 摘链: 返回暂存的外源池数量(<= max)。链上主池(OsMemMulPoolHeadGet)不动;
+ * DeInit 用纯摘链原语 OsMemMulPoolDeinit(非 LOS_MemDeInit, 避开 LMS/完整
+ * 性检查副作用)。暂存槽满时原样挂回防丢失。 */
+UINT32 MulPoolForeignPoolsQuarantine(VOID **saved, UINT32 max)
+{
+    VOID *pool;
+    VOID *next;
+    UINT32 cnt = 0;
+
+    pool = OsMemMulPoolHeadGet();
+    if (pool == NULL) {
+        return 0;
+    }
+
+    next = ((LosMemPoolInfo *)pool)->nextPool;
+    while (next != NULL) {
+        pool = next;
+        next = ((LosMemPoolInfo *)pool)->nextPool;
+        if (!MulPoolIsForeignPool(pool)) {
+            continue;
+        }
+        if (OsMemMulPoolDeinit(pool) == LOS_OK) {
+            if (cnt < max) {
+                saved[cnt] = pool;
+                cnt++;
+            } else {
+                (VOID)OsMemMulPoolInit(pool, LOS_MemPoolSizeGet(pool));
+            }
+        }
+    }
+    return cnt;
+}
+
+/* 挂回: 原样 OsMemMulPoolInit(纯挂链, 池内容零改动)。 */
+VOID MulPoolForeignPoolsRestore(VOID **saved, UINT32 cnt)
+{
+    UINT32 i;
+
+    for (i = 0; i < cnt; i++) {
+        (VOID)OsMemMulPoolInit(saved[i], LOS_MemPoolSizeGet(saved[i]));
+    }
 }
 #endif
 
@@ -273,7 +379,7 @@ VOID ItSuiteLosMem(void)
 #endif
 
 #if (LOS_KERNEL_TEST_FULL == 1)
-    ItLosTick001();
+    ItLosTick001(); /* Delay(30) tick 契约: 测前 tick 同步 + 容忍 n-1 合法量化误差(全板) */
     ItLosTick002();
     ItLosTick003();
     ItLosTick004();

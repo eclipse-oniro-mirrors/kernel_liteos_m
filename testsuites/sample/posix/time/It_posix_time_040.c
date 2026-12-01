@@ -52,6 +52,14 @@
  */
 
 /* 用例简要描述: 定时器设置查询错误参数矩阵 */
+/* 用例简要描述: 【BUG_28 缺陷回归看护用例(默认隔离)】timer_gettime/getoverrun 越界句柄子项
+ * 【现象】    越界句柄(如 0x7FFFFFFF)跨板偶发 Failed@[Errline:111](hi3322 r4 / WS63 ×10 实测)
+ * 【根因】    lib/posix/src/time.c:262/:281 拿用户句柄不经校验直接 OS_SWT_FROM_SWTID 取模落槽,
+ *             静默别名到池内槽, 野指针读他人定时器并返回 0(POSIX 应返回 EINVAL)
+ * 【修复方向】两处入口改用内核官方校验器 OsSwtmrIdVerify(kernel/base/include/los_swtmr_pri.h:113)
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_28_TIMER_GET_NOVALID 置 1 恢复注册执行
+ * 【关联】    BUG_28 / 问题 20261126_220609_3(#180)
+ */
 #include "It_posix_time.h"
 
 static VOID Time040Callback(union sigval v)

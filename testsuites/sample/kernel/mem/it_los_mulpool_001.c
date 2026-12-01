@@ -33,13 +33,39 @@
 
 #ifdef LOSCFG_MEM_MUL_POOL_ALLOC
 
-static UINT32 TestCase(VOID)
+/* [loop-fix r4] 外源池隔离 helper(测试侧新增, 内核零改动, 见头文件注) */
+
+/* [loop-fix 2026-11-25 r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
+ * DeInit 无条件安全, 但其 LOS_MuxDelete(g_mulPoolMux) 不查注册态: 未注册时
+ * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——hi3322 首轮曾
+ * 因此 LOS_FsLock 全线失败(maintest_hi3322_loopfix2_20261125_194600, 1430
+ * 次)。g_poolFlag!=0 时句柄必为 Register 创建的有效自有锁, 清理安全。 */
+static VOID MulPoolUnRegisterIfRegistered(VOID)
+{
+    extern UINT32 g_poolFlag; /* los_multipool.c: 0=未注册, 1=已注册 */
+
+    if (g_poolFlag != 0) {
+        TEST_MulPoolUnRegister();
+    }
+}
+
+static UINT32 TestCaseInner(VOID)
 {
     UINT32 ret;
     VOID *ptr1 = NULL;
     VOID *ptr2 = NULL;
     VOID *ptr3 = NULL;
     UINT32 allocSize = TEST_EACH_POOL_SIZE / 2;
+
+    /* [loop-fix 2026-11-25] 循环自愈: 上轮任一 mulpool 用例若断言中途
+     * 退出, 其尾部清理被跳过, 钩子/槽位/池链残留(flag 仍 REGISTER ->
+     * 本例 Register 直接 NOK; 分配落入残留池 -> 地址断言失真)。入口先
+     * 清理, 每轮从"未注册 + 空池链"起步; r1 首入为未注册态, 守卫直接
+     * 跳过(未注册态删锁会误杀 0 号 mux, 见上方包装注释)。 */
+    MulPoolUnRegisterIfRegistered();
+
+    /* [loop-fix diag] r2+ 首挂第一因取证: 入口池槽/注册态快照(2026-11-25) */
+    dprintf("[MulPoolDiag] 001 entry: slots 0=%p 1=%p 2=%p\n", g_poolMem[0], g_poolMem[1], g_poolMem[2]);
 
     g_poolNum = 0;
 
@@ -49,6 +75,10 @@ static UINT32 TestCase(VOID)
     /* ptr1: small alloc triggers expand pool 0 */
     ptr1 = LOS_MulPoolAlloc(64);
     ICUNIT_ASSERT_NOT_EQUAL(ptr1, NULL, 0);
+    /* [loop-fix diag] 首分配落点: hookA 未触发时 slots 全空, ptr1 来自链上
+     * 外源池(前序用例 LOS_MemInit 残留), 地址断言 :74 由此失败 */
+    dprintf("[MulPoolDiag] 001 ptr1=%p slots 0=%p 1=%p g_poolNum=%u\n",
+            ptr1, g_poolMem[0], g_poolMem[1], g_poolNum);
     ICUNIT_ASSERT_WITHIN_EQUAL((UINTPTR)ptr1,
         (UINTPTR)g_poolMem[0], (UINTPTR)g_poolMem[0] + TEST_EACH_POOL_SIZE - 1, 0);
 
@@ -79,8 +109,24 @@ static UINT32 TestCase(VOID)
     ret = LOS_MulPoolShrink();
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    TEST_MulPoolUnRegister();
+    MulPoolUnRegisterIfRegistered();
     return LOS_OK;
+}
+
+/* [loop-fix r4] 外源池隔离外壳: 循环 r2+ 链上常驻外源池(FS 域 yaffs 测试盘
+ * 124KB)承接 LOS_MulPoolAlloc 的遍历段, 扩池钩子路径不可达, g_poolMem 账本
+ * 断言失真(:81 挂后中途 return, 分配滞留外源池逐轮累积)。外壳隔离链上外源
+ * 池(池内容零改动), Inner 断言失败也保证挂回。 */
+static UINT32 TestCase(VOID)
+{
+    VOID *foreignPools[MULPOOL_FOREIGN_POOL_MAX];
+    UINT32 foreignCnt;
+    UINT32 ret;
+
+    foreignCnt = MulPoolForeignPoolsQuarantine(foreignPools, MULPOOL_FOREIGN_POOL_MAX);
+    ret = TestCaseInner();
+    MulPoolForeignPoolsRestore(foreignPools, foreignCnt);
+    return ret;
 }
 
 /**

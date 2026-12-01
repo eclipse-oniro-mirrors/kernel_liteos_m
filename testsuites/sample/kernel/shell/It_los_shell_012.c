@@ -29,6 +29,18 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* 用例简要描述: 【BUG_32 缺陷回归看护用例(RISC_V 板默认隔离)】ls/cd/pwd 成功路径
+ * 【现象】    hi3322 r1: Shell011 cd fail 后本用例 ls 打印乱 size(f1.txt 写 5B 显示
+ *             1375776768)+ NO_WORKING_DIR, 随后 strncpy_s 写野指针(0x144)Store fault
+ *             崩板(task IT_TST_INI, mtval=0x144); qemu(ARM)全绿
+ * 【根因】    vfs_shellcmd.c OsShellCmdDoChdir 根目录 opendir 缺陷(BUG_32①)致 cwd 异常,
+ *             ls/stat 在坏 cwd 上读出乱元数据, cwd 缓冲被后续路径操作踩坏
+ * 【修复方向】同 ItLosShell011(根目录豁免); stat 乱 size 的 lfs 元数据读取路径待商用侧
+ *             一并核查(hi3322 ram_lfs 后端形态)
+ * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_32_SHELL_CDROOT_CWD 置 1 恢复注册执行
+ *             (qemu/ARM 板不受宏影响恒注册)
+ * 【关联】    BUG_32 / 问题 20261128_195300(#185); 前置触发 ItLosShell011
+ */
 #include "It_los_shell.h"
 #include "shcmd.h"
 #include <fcntl.h>

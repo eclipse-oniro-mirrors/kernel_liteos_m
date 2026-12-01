@@ -32,19 +32,41 @@
 
 #ifdef LOSCFG_MEM_MUL_POOL_ALLOC
 
+/* [loop-fix r4] 外源池隔离 helper(测试侧新增, 内核零改动, 见头文件注) */
+
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
+/* [loop-fix 2026-11-25 r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
+ * DeInit 无条件安全, 但其 LOS_MuxDelete(g_mulPoolMux) 不查注册态: 未注册时
+ * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——hi3322 首轮曾
+ * 因此 LOS_FsLock 全线失败(maintest_hi3322_loopfix2_20261125_194600, 1430
+ * 次)。g_poolFlag!=0 时句柄必为 Register 创建的有效自有锁, 清理安全。 */
+static VOID MulPoolUnRegisterIfRegistered(VOID)
+{
+    extern UINT32 g_poolFlag; /* los_multipool.c: 0=未注册, 1=已注册 */
+
+    if (g_poolFlag != 0) {
+        TEST_MulPoolUnRegister();
+    }
+}
+
 /* 用例简要描述: 有占用池shrink跳过不释放 */
-static UINT32 TestCase(VOID)
+static UINT32 TestCaseInner(VOID)
 {
     UINT32 ret;
     UINT32 i;
     VOID *ptr = NULL;
     UINT32 ptrSize = 0x100; /* > SLAB 上限(128), 保证走 bestfit 节点 */
+
+    /* [loop-fix 2026-11-25] 循环自愈: 全量清理前置到 Register 之前
+     * (原清理在 Register 之后, 上轮残留的 REGISTER flag 会让本例
+     * Register 直接 NOK; 且原清理不删 mux/不复位 flag)。
+     * r2: 仅残留注册态才执行, 未注册态删锁会误杀 0 号 mux(见上)。 */
+    MulPoolUnRegisterIfRegistered();
 
     g_poolNum = 0;
     ret = LOS_MulPoolRegister(TestGetAddrSize, TestReleaseAddrSize);
@@ -100,7 +122,7 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ptr = NULL;
 
-    TEST_MulPoolUnRegister();
+    MulPoolUnRegisterIfRegistered();
     return LOS_OK;
 
 EXIT:
@@ -108,8 +130,23 @@ EXIT:
         (VOID)LOS_MulPoolFree(ptr);
     }
     (VOID)LOS_MulPoolShrink();
-    TEST_MulPoolUnRegister();
+    MulPoolUnRegisterIfRegistered();
     return LOS_OK;
+}
+
+/* [loop-fix r4] 外源池隔离外壳(同 it_los_mulpool_001: 循环 r2+ 链上
+ * yaffs 测试盘承接分配, 扩池钩子不可达, :101 g_poolNum 断言失真; 隔离
+ * 同时防止 Shrink 误回收链上无占用外源池)。 */
+static UINT32 TestCase(VOID)
+{
+    VOID *foreignPools[MULPOOL_FOREIGN_POOL_MAX];
+    UINT32 foreignCnt;
+    UINT32 ret;
+
+    foreignCnt = MulPoolForeignPoolsQuarantine(foreignPools, MULPOOL_FOREIGN_POOL_MAX);
+    ret = TestCaseInner();
+    MulPoolForeignPoolsRestore(foreignPools, foreignCnt);
+    return ret;
 }
 
 /**

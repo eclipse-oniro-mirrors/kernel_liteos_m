@@ -121,6 +121,12 @@ OUT:
 
 STATIC UINT32 TestCase(VOID)
 {
+    /* 循环重入(2026-11-25): 每调用点 STATIC fmtId 跨轮缓存
+     * (los_hpl_c_preprocessor.c OsHplAssistant: 已赋值即跳过静态信息
+     * 重注册)——首轮 10 个锚点调用点各产生 1 条 fmt 条目, 后续轮静态
+     * 信息不再进入流(fmtCnt==0, 与 script 模式同形); args 条目数断言
+     * (每轮 10 条)不变。 */
+    static UINT32 s_fmtFirstRun = 1;
     UINT32 i;
     UINT32 j;
     UINT32 end;
@@ -171,7 +177,13 @@ STATIC UINT32 TestCase(VOID)
      * stream itself carries no format entry. */
     ICUNIT_ASSERT_EQUAL(fmtCnt, 0, fmtCnt);
 #else
-    ICUNIT_ASSERT_EQUAL((fmtCnt >= HPL_E2E_LOG_COUNT), 1, fmtCnt);
+    if (s_fmtFirstRun != 0) {
+        ICUNIT_ASSERT_EQUAL((fmtCnt >= HPL_E2E_LOG_COUNT), 1, fmtCnt);
+    } else {
+        /* 循环重入: 锚点调用点静态信息已缓存, 流内无 fmt 条目 */
+        ICUNIT_ASSERT_EQUAL(fmtCnt, 0, fmtCnt);
+    }
+    s_fmtFirstRun = 0;
 #endif
 
     /* Serial HEX dump for the host-side end-to-end comparison. */

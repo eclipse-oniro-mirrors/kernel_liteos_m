@@ -354,12 +354,18 @@ VOID OsResLeakCheckEnd(const CHAR *caseName)
     if (after.taskCnt != g_resLeakBeforeStat.taskCnt) {
         dprintf("[ResLeak] %s: task leak! before=%u after=%u\n",
                 caseName, g_resLeakBeforeStat.taskCnt, after.taskCnt);
-        leakCnt++;
+        if (after.taskCnt > g_resLeakBeforeStat.taskCnt) {
+            leakCnt++; /* 仅增量计泄漏: 减量=异步回收/对冲归还(7x24 耐久实测
+                          Pm005 漏 task 与 Base001 归还逐轮互平, 双向计数虚增) */
+        }
     }
     if (after.memUsed != g_resLeakBeforeStat.memUsed) {
         dprintf("[ResLeak] %s: memory leak! before=%u after=%u\n",
                 caseName, g_resLeakBeforeStat.memUsed, after.memUsed);
-        leakCnt++;
+        if (after.memUsed > g_resLeakBeforeStat.memUsed) {
+            leakCnt++; /* 仅正向增长计泄漏: 套件级池在案例级 MemStart 窗口被回收
+                          表现为负向 delta, 双向误计令 res-leak 每轮虚增 */
+        }
     }
 
     if (leakCnt > 0) {

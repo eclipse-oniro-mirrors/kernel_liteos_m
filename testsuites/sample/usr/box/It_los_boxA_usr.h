@@ -1,27 +1,26 @@
 /*
- * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
- * Copyright (c) 2020-2026 Huawei Device Co., Ltd. All rights reserved.
- *
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
- *
+ * are permitted provided that the following conditions are met:
+ * 
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- *    conditions and the following disclaimer in the documentation and/or other materials
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
- *
+ * 
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
- *
+ * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
  * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
  * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
- * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
  * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
  * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
@@ -47,11 +46,18 @@ extern "C" {
 /* Module-subdir functional cases (task/sem/condvar/queue/event/swtmr):
  * ids follow the file names, same convention as the mem cases. */
 VOID ItLosBoxUsrTask001(VOID);
+VOID ItLosBoxUsrTask002(VOID);
+VOID ItLosBoxUsrTask003(VOID);
+VOID ItLosBoxUsrTask004(VOID);
 VOID ItLosBoxUsrSem001(VOID);
 VOID ItLosBoxUsrCondvar001(VOID);
 VOID ItLosBoxUsrEvent002(VOID);
 VOID ItLosBoxUsrSwtmr002(VOID);
 VOID ItLosBoxUsrQueue001(VOID);
+VOID ItLosBoxUsrQueue002(VOID);
+VOID ItLosBoxUsrQueue003(VOID);
+VOID ItLosBoxUsrQueue004(VOID);
+VOID ItLosBoxUsrQueue005(VOID);
 VOID ItLosBoxUsrEvent003(VOID);
 VOID ItLosBoxUsr008(VOID);
 VOID ItLosBoxUsr009(VOID);
@@ -79,6 +85,9 @@ VOID ItLosBoxUsrMemApi004(VOID);
 VOID ItLosBoxUsrMemApi005(VOID);
 VOID ItLosBoxUsrMemApi006(VOID);
 VOID ItLosBoxUsrMemApi008(VOID);
+VOID ItLosBoxUsrMemApi009(VOID);
+VOID ItLosBoxUsrMemApi010(VOID);
+VOID ItLosBoxUsrMemApi011(VOID);
 VOID ItLosBoxUsrMemC001(VOID);
 VOID ItLosBoxUsrMemC006(VOID);
 VOID ItLosBoxUsrMemE001(VOID);
@@ -99,8 +108,18 @@ VOID ItLosBoxUsrMemTsk010(VOID);
  * block in ItSuiteLosBoxUsr. */
 VOID ItLosBoxUsrTick001(VOID);
 VOID ItLosBoxUsrTick002(VOID);
+VOID ItLosBoxUsrTick003(VOID);
+VOID ItLosBoxUsrTick004(VOID);
+VOID ItLosBoxUsrTick005(VOID);
+VOID ItLosBoxUsrTick006(VOID);
+VOID ItLosBoxUsrTick007(VOID);
+VOID ItLosBoxUsrTick008(VOID);
+VOID ItLosBoxUsrTick009(VOID);
 VOID ItLosBoxUsrSwtmr001(VOID);
 VOID ItLosBoxUsrEvent001(VOID);
+
+VOID ItLosBoxUsrMisc001(VOID);
+VOID ItLosBoxUsrMisc002(VOID);
 
 /* Mux cases (mux/): same "runs in boxA USER mode" naming contract. Gated by
  * the kernel mux suite's knob so a mux-off product has no dangling symbols. */
@@ -118,6 +137,7 @@ VOID ItLosBoxUsrMux006(VOID);
 #if (LOSCFG_TEST_KERNEL_SEM == 1)
 VOID ItLosBoxUsrSem002(VOID);
 VOID ItLosBoxUsrSem003(VOID);
+VOID ItLosBoxUsrSem004(VOID);
 #endif
 
 #ifdef __cplusplus

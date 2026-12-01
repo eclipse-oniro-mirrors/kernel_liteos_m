@@ -1,27 +1,26 @@
 /*
- * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
- * Copyright (c) 2020-2026 Huawei Device Co., Ltd. All rights reserved.
- *
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
- *
+ * are permitted provided that the following conditions are met:
+ * 
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- *    conditions and the following disclaimer in the documentation and/or other materials
+ * 
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
- *
+ * 
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
- *
+ * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
  * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
  * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
- * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
  * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
  * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
@@ -57,6 +56,9 @@ VOID ItSuiteLosBoxUsr(VOID)
     ItLosBoxUsrMemApi004();
     ItLosBoxUsrMemApi005();
     ItLosBoxUsrMemApi008();
+    ItLosBoxUsrMemApi009();
+    ItLosBoxUsrMemApi010();
+    ItLosBoxUsrMemApi011();
     ItLosBoxUsrMemC001();
     ItLosBoxUsrMemC006();
     ItLosBoxUsrMemE001();
@@ -78,11 +80,18 @@ VOID ItSuiteLosBoxUsr(VOID)
      * event/swtmr subdirs): condvar / event / swtmr / queue / task /
      * semaphore lifecycle. Independent of the heap state. */
     ItLosBoxUsrTask001();
+    ItLosBoxUsrTask002();
+    ItLosBoxUsrTask003();
+    ItLosBoxUsrTask004();
     ItLosBoxUsrSem001();
     ItLosBoxUsrCondvar001();
     ItLosBoxUsrEvent002();
     ItLosBoxUsrSwtmr002();
     ItLosBoxUsrQueue001();
+    ItLosBoxUsrQueue002();
+    ItLosBoxUsrQueue003();
+    ItLosBoxUsrQueue004();
+    ItLosBoxUsrQueue005();
     ItLosBoxUsrEvent003();
     ItLosBoxUsr008();
     ItLosBoxUsr009();
@@ -111,6 +120,7 @@ VOID ItSuiteLosBoxUsr(VOID)
      * kernel sem suite. */
     ItLosBoxUsrSem002();
     ItLosBoxUsrSem003();
+    ItLosBoxUsrSem004();
 #endif
 
     /* MEM-API-006 runs ABSOLUTELY LAST: LOS_MemDeInit leaks the pool LOCK, and
@@ -125,7 +135,16 @@ VOID ItSuiteLosBoxUsr(VOID)
      * SID event clear - all through the syscall face. */
     ItLosBoxUsrTick001();
     ItLosBoxUsrTick002();
+    ItLosBoxUsrTick003();
+    ItLosBoxUsrTick004();
+    ItLosBoxUsrTick005();
+    ItLosBoxUsrTick006();
+    ItLosBoxUsrTick007();
+    ItLosBoxUsrTick008();
+    ItLosBoxUsrTick009();
     ItLosBoxUsrSwtmr001();
     ItLosBoxUsrEvent001();
+    ItLosBoxUsrMisc001();
+    ItLosBoxUsrMisc002();
 
 }

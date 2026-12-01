@@ -31,7 +31,6 @@
 #ifndef _SYSCALL_H
 #define _SYSCALL_H
 
-
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
@@ -66,6 +65,12 @@ extern "C" {
 #define LOS_CurTaskPriSet             PREFIX(LOS_CurTaskPriSet)
 #define LOS_TaskInfoGet               PREFIX(LOS_TaskInfoGet)
 #define LOS_TaskStatusGet             PREFIX(LOS_TaskStatusGet)
+#define LOS_CurTaskIDGet              PREFIX(LOS_CurTaskIDGet)
+#define LOS_TaskResRecycle            PREFIX(LOS_TaskResRecycle)
+#ifdef LOSCFG_TASK_JOINABLE
+#define LOS_TaskDetach                PREFIX(LOS_TaskDetach)
+#define LOS_TaskJoin                  PREFIX(LOS_TaskJoin)
+#endif
 #ifdef LOSCFG_BASE_IPC_EVENT
 #define LOS_TaskEventRead             PREFIX(LOS_TaskEventRead)
 #define LOS_TaskEventWrite            PREFIX(LOS_TaskEventWrite)
@@ -90,6 +95,15 @@ extern VOID LOS_GetCpuCycle(UINT32 *highCnt, UINT32 *lowCnt);
 extern UINT32 LOS_MS2Tick(UINT32 millisec);
 extern UINT32 LOS_Tick2MS(UINT32 tick);
 extern UINT64 LOS_TickCountGet(VOID);
+#define LOS_Msleep                     PREFIX(LOS_Msleep)
+#define LOS_MDelay                     PREFIX(LOS_MDelay)
+#define LOS_UDelay                     PREFIX(LOS_UDelay)
+#define LOS_SysCycleGet                PREFIX(LOS_SysCycleGet)
+#define LOS_CyclePerTickGet            PREFIX(LOS_CyclePerTickGet)
+extern VOID LOS_MDelay(UINT32 millisec);
+extern VOID LOS_UDelay(UINT64 microseconds);
+extern UINT64 LOS_SysCycleGet(VOID);
+extern UINT32 LOS_CyclePerTickGet(VOID);
 #ifdef LOSCFG_BASE_IPC_EVENT
 #define LOS_EventCreate               PREFIX(LOS_EventCreate)
 #define LOS_EventDelete               PREFIX(LOS_EventDelete)
@@ -104,6 +118,11 @@ extern UINT64 LOS_TickCountGet(VOID);
 #define LOS_QueueDelete               PREFIX(LOS_QueueDelete)
 #define LOS_QueueWriteCopy            PREFIX(LOS_QueueWriteCopy)
 #define LOS_QueueReadCopy             PREFIX(LOS_QueueReadCopy)
+#define LOS_QueueWriteHeadCopy       PREFIX(LOS_QueueWriteHeadCopy)
+#define LOS_QueueInfoGet              PREFIX(LOS_QueueInfoGet)
+#if (LOSCFG_QUEUE_STATIC_ALLOCATION == 1)
+#define LOS_QueueCreateStatic         PREFIX(LOS_QueueCreateStatic)
+#endif
 #endif
 
 #ifdef LOSCFG_BASE_IPC_MUX
@@ -121,6 +140,7 @@ extern UINT64 LOS_TickCountGet(VOID);
 #define LOS_SemPend                   PREFIX(LOS_SemPend)
 #define LOS_SemPost                   PREFIX(LOS_SemPost)
 #define LOS_SemGetValue               PREFIX(LOS_SemGetValue)
+#define LOS_BinarySemCreate           PREFIX(LOS_BinarySemCreate)
 #endif
 
 #ifdef LOSCFG_BASE_IPC_CONDVAR
@@ -133,7 +153,6 @@ extern UINT32 OsCondVarDelete(UINT32 sId);
 extern UINT32 OsCondVarSignal(UINT32 sId, BOOL isBroadcast);
 extern UINT32 OsCondVarWait(UINT32 sId, UINT32 mutexId, UINT32 absTicks);
 #endif
-
 
 #ifdef __cplusplus
 }

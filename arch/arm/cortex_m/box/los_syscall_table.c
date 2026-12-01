@@ -41,6 +41,7 @@
 #include "los_queue.h"
 #include "los_swtmr.h"
 #include "los_tick.h"
+#include "los_base.h"
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
 #include "los_swtmr_usr_pri.h"
 #endif

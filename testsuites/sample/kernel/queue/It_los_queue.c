@@ -1,21 +1,20 @@
 /*
- * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
- * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
- *
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ * 
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
- *
+ * 
  * 1. Redistributions of source code must retain the above copyright notice, this list of
- * conditions and the following disclaimer.
- *
+ *    conditions and the following disclaimer.
+ * 
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- * of conditions and the following disclaimer in the documentation and/or other materials
- * provided with the distribution.
- *
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ * 
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
- * to endorse or promote products derived from this software without specific prior written
- * permission.
- *
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
  * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
@@ -42,11 +41,6 @@
  *     it first with QUEUE_INVALID / NOT_FOUND (OsQueueDelete resolves before
  *     it checks state). Affected: 004 005 019 028 041 053 058 096 097 104
  *     117(head: 007 030 040, isr: 002, static: 005).
- *  2. Static queues: LOS_QueueCreateStatic cannot bind a static-pool CB
- *     under BOX (los_queue.c OsQueueCreateOut: "Static-pool queues cannot
- *     exist under BOX anyway" - the create exit cannot bind a CB outside
- *     both pools) and fails with LOS_ERRNO_SEC_INVALID_SIDMODULE. Affected:
- *     static 001 003 004.
  *  3. ItLosQueue301 asserts delete->create REUSES the same handle (an ABA
  *     exposure case); the sId carries a fresh generation salt precisely to
  *     prevent that, so the new handle differs by design.

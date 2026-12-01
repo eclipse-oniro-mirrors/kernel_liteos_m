@@ -93,12 +93,12 @@ static BOOL PosixMathLowBranchFuncTestSuiteTearDown(void)
 }
 
 /* *
- * @tc.number    : TEST_MATH_SQRT_SUBNORMAL_001
+ * @tc.number    : TEST_MATH_SQRT_SUBNORMAL_SCALE_001
  * @tc.name      : sqrt subnormal normalization loop
  * @tc.desc      : [C- SOFTWARE -0200]
  * sqrt.c:106-115——次正规输入的逐位前导零扫描归一化。sqrt(DBL_TRUE_MIN*4)=2*sqrt(TRUE_MIN)。
  */
-LITE_TEST_CASE(PosixMathLowBranchFuncTestSuite, testMathSqrtSubnormal001, Function | MediumTest | Level1)
+LITE_TEST_CASE(PosixMathLowBranchFuncTestSuite, testMathSqrtSubnormalScale001, Function | MediumTest | Level1)
 {
     double tiny = 4.9406564584124654e-324; /* DBL_TRUE_MIN */
     double ret = sqrt(tiny * 4.0);
@@ -111,13 +111,13 @@ LITE_TEST_CASE(PosixMathLowBranchFuncTestSuite, testMathSqrtSubnormal001, Functi
 }
 
 /* *
- * @tc.number    : TEST_MATH_FMOD_EDGE_001
+ * @tc.number    : TEST_MATH_FMOD_EXTREME_001
  * @tc.name      : fmod extreme branches (inf divisor/subnormal chain/quotient fallback)
  * @tc.desc      : [C- SOFTWARE -0200]
  * fmod.c:19-63——±inf 除数返回 0*x（:19-20）、次正规被除数前导零扫描（:26-27）、
  * 次正规除数扫描（:33-34）、y 为 x 整数倍返回 0（:53）、商移位回退（:63）。
  */
-LITE_TEST_CASE(PosixMathLowBranchFuncTestSuite, testMathFmodEdge001, Function | MediumTest | Level1)
+LITE_TEST_CASE(PosixMathLowBranchFuncTestSuite, testMathFmodExtreme001, Function | MediumTest | Level1)
 {
     double tiny = 4.9406564584124654e-324;
     double ret;
@@ -260,8 +260,8 @@ RUN_TEST_SUITE(PosixMathLowBranchFuncTestSuite);
 void PosixMathLowBranchFuncTest(void)
 {
     LOG("begin PosixMathLowBranchFuncTest....");
-    RUN_ONE_TESTCASE(testMathSqrtSubnormal001);
-    RUN_ONE_TESTCASE(testMathFmodEdge001);
+    RUN_ONE_TESTCASE(testMathSqrtSubnormalScale001);
+    RUN_ONE_TESTCASE(testMathFmodExtreme001);
     RUN_ONE_TESTCASE(testMathScalbnMid001);
 #ifdef LTREE_ROOT
     RUN_ONE_TESTCASE(testStdioFlushNull001);

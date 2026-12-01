@@ -66,12 +66,12 @@ static BOOL PosixMathLogFuncTestSuiteTearDown(void)
 }
 
 /* *
- * @tc.number    : TEST_MATH_SQRT_001
+ * @tc.number    : TEST_MATH_SQRT_SPECIAL_001
  * @tc.name      : sqrt main path and special values
  * @tc.desc      : [C- SOFTWARE -0200]
  * sqrt 完全平方/非完全平方（相对误差 1ulp）/特殊值（±0/负→NaN/inf/nan）。
  */
-LITE_TEST_CASE(PosixMathLogFuncTestSuite, testMathSqrt001, Function | MediumTest | Level1)
+LITE_TEST_CASE(PosixMathLogFuncTestSuite, testMathSqrtSpecial001, Function | MediumTest | Level1)
 {
     /* 完全平方 */
     double ret = sqrt(4.0);
@@ -168,7 +168,7 @@ RUN_TEST_SUITE(PosixMathLogFuncTestSuite);
 void PosixMathLogFuncTest(void)
 {
     LOG("begin PosixMathLogFuncTest....");
-    RUN_ONE_TESTCASE(testMathSqrt001);
+    RUN_ONE_TESTCASE(testMathSqrtSpecial001);
     RUN_ONE_TESTCASE(testMathFmodFrexp001);
 
     return;

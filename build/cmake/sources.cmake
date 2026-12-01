@@ -96,6 +96,7 @@ endif()
     ${EVOLVE_TOP_DIR}/kernel/base/los_sem.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_sortlink.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_swtmr.c
+    ${EVOLVE_TOP_DIR}/kernel/base/los_stackinfo.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_task.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_tick.c
     ${EVOLVE_TOP_DIR}/kernel/base/mem/bestfit/los_memory.c

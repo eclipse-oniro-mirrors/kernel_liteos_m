@@ -54,7 +54,7 @@
 #include "los_swtmr.h"
 #endif
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"
 #endif
 #include "los_sched_pri.h"
@@ -324,7 +324,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsMain(VOID)
     }
 #endif
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     ret = OsCpupInit();
     if (ret != LOS_OK) {
         PRINT_ERR("OsCpupInit error\n");

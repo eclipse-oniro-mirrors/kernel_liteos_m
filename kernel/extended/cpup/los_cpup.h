@@ -47,7 +47,6 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-
 /**
 * @ingroup los_cpup
 * CPU usage error code: The request for memory fails.
@@ -138,6 +137,17 @@ typedef enum {
     TASK_CPU_USAGE,      /* task cpu occupancy rate */
 } CPUP_TYPE_E;
 
+#ifdef LOSCFG_OBSOLETE_API
+/**
+ * @ingroup los_monitor
+ * Mode of the CPU usage query.
+ */
+typedef enum {
+    CPUP_IN_10S = 0,     /* cpu occupancy rate in 10s */
+    CPUP_IN_1S,          /* cpu occupancy rate in 1s */
+    CPUP_LESS_THAN_1S,   /* cpu occupancy rate less than 1s, if the input mode is none of them, it will be this. */
+} CPUP_MODE_E;
+#else /* !LOSCFG_OBSOLETE_API */
 /**
  * @ingroup los_monitor
  * Mode of the CPU usage query.
@@ -152,6 +162,168 @@ typedef enum {
 #define CPUP_IN_1S  CPUP_LAST_ONE_RECORD
 #define CPUP_LAST_TEN_SECONDS CPUP_LAST_MULIT_RECORD
 #define CPUP_LAST_ONE_SECONDS CPUP_LAST_ONE_RECORD
+
+/**
+ * @ingroup los_cpup
+ * @brief Obtain the CPU usage of tasks and hardware interrupts.
+ *
+ * @par Description:
+ * This API is used to obtain the CPU usage of specified number of tasks or hardware interrupts.
+ * The first parameter maxNum means the maximum number of tasks or hardware interrupts. And the
+ * last parameter flag determines to obtain the CPU usage of tasks or hardware interrupts.
+ * @attention
+ * <ul>
+ * <li>This API can be called only the CPU usage has been initialized. Otherwise, the obtainment
+ * of the CPU usage will be failed.</li>
+ * <li>The input parameter pointer (cpupInfo) must not be NULL, and the maximum number (maxNum)
+ * must be usable. Otherwise, the obtainment of the CPU usage will be failed.</li>
+ * <li>The input parameter pointer (cpupInfo) point to the structure array whose size should
+ * be greater than (maxNum * sizeof(CPUP_INFO_S)).</li>
+ * </ul>
+ *
+ * @param maxNum    [IN]  Type #UINT16.       The Maximum number of tasks or hardware interrupts
+ *                                            to be obtained.
+ * @param cpupInfo  [OUT] Type #CPUP_INFO_S*. The pointer used to save the CPU usage information.
+ * @param mode     [IN] Type #UINT32.        Task mode. The parameter value 0 indicates that the
+ *                                            CPU usage in the last ten seconds will be obtained,
+ *                                            and the parameter value 1 indicates that the CPU
+ *                                            usage in the former one second will be obtained.
+ *                                            Other values indicate that the CPU usage in all time
+ *                                            will be obtained.
+ * @param flag      [IN]  Type #UINT16.       The parameter value 0 indicates that the API only
+ *                                            obtains hardware interrupt CPU usage. Other values
+ *                                            indicate that the API only obtains the task CPU usage.
+ *
+ * @retval #LOS_ERRNO_CPUP_NO_INIT            The CPU usage is not initialized.
+ * @retval #LOS_ERRNO_CPUP_TASK_PTR_NULL      The input parameter pointer is NULL.
+ * @retval #LOS_ERRNO_CPUP_MAXNUM_INVALID     The maximum number of tasks or hardware interrupts is
+ *                                            invalid.
+ * @retval #LOS_OK                            The CPU usage is successfully obtained.
+ * @par Dependency:
+ * <ul><li>los_cpup.h: the header file that contains the API declaration.</li></ul>
+ */
+extern UINT32 LOS_AllCpuUsage(UINT16 maxNum, CPUP_INFO_S *cpupInfo, UINT32 mode, UINT16 flag);
+
+/**
+ * @ingroup los_cpup
+ * @brief Reset the data of CPU usage.
+ *
+ * @par Description:
+ * This API is used to reset the CPU usage. It will clear the historical CPU usage. If this API
+ * is called, the CPU usage in all time will become the time period from the API calling to now.
+ * @attention
+ * None.
+ *
+ * @param None.
+ *
+ * @retval None.
+ *
+ * @par Dependency:
+ * <ul><li>los_cpup.h: the header file that contains the API declaration.</li></ul>
+ */
+extern VOID LOS_CpupReset(VOID);
+
+/**
+ * @ingroup los_cpup
+ * @brief Stop LiteOS CPUP module.
+ *
+ * @par Description:
+ * This API is used to stop the CPUP module. It just only stops the recording periodical software timer,
+ * instead of clearing cpup record data. From then on, no more cpup usage information will be recorded.
+ * @attention
+ * <ul>
+ * <li>When CPUP is already stopped, the API does not work.</li>
+ * <li>API will work when the macro LOSCFG_CPUP_START_STOP is ON.</li>
+ * </ul>
+ *
+ * @param None.
+ *
+ * @retval None.
+ *
+ * @par Dependency:
+ * <ul><li>los_cpup.h: the header file that contains the API declaration.</li></ul>
+ * @see LOS_CpupStart | LOS_CpupReset
+ */
+extern VOID LOS_CpupStop(VOID);
+
+/**
+ * @ingroup los_cpup
+ * @brief Start LiteOS CPUP module.
+ *
+ * @par Description:
+ * This API is used to start the CPUP module. It will firstly clear the historical CPU usage data to zero,
+ * and start periodical software timer to record. If this API is called, the previously recorded CPU usage data
+ * will be ignored and recalculate from then on.
+ *
+ * @attention
+ * <ul>
+ * <li>When CPUP is already running, the API does not work.</li>
+ * <li>API will work when the macro LOSCFG_CPUP_START_STOP is ON.</li>
+ * </ul>
+ *
+ * @param None.
+ *
+ * @retval None.
+ *
+ * @par Dependency:
+ * <ul><li>los_cpup.h: the header file that contains the API declaration.</li></ul>
+ * @see LOS_CpupStop | LOS_CpupReset
+ */
+extern VOID LOS_CpupStart(VOID);
+#endif /* LOSCFG_OBSOLETE_API */
+
+/**
+ * @ingroup los_cpup
+ * @brief Obtain the historical CPU usage.
+ *
+ * @par Description:
+ * This API is used to obtain the historical CPU usage.
+ * @attention
+ * <ul>
+ * <li>This API can be called only after the CPU usage is initialized. Otherwise, the CPU usage fails
+ * to be obtained.</li>
+ * </ul>
+ *
+ * @param mode     [IN] UINT16. Task mode. The parameter value 0 indicates that the CPU usage within 10s will be
+ * obtained, and the parameter value 1 indicates that the CPU usage in the former 1s will be obtained. Other values
+ * indicate that the CPU usage in the period that is less than 1s will be obtained.
+ *
+ * @retval #OS_ERRNO_CPUP_NO_INIT           0x02001e02: The CPU usage is not initialized.
+ * @retval #cpup                            [0,1000], historical CPU usage, of which the precision is adjustable.
+ * @par Dependency:
+ * <ul><li>los_cpup.h: the header file that contains the API declaration.</li></ul>
+ * @see LOS_HistoryTaskCpuUsage
+ */
+extern UINT32 LOS_HistorySysCpuUsage(UINT32 mode);
+
+/**
+ * @ingroup los_cpup
+ * @brief Obtain the historical CPU usage of a specified task.
+ *
+ * @par Description:
+ * This API is used to obtain the historical CPU usage of a task specified by a passed-in task ID.
+ * @attention
+ * <ul>
+ * <li>This API can be called only after the CPU usage is initialized. Otherwise,
+ * the CPU usage fails to be obtained.</li>
+ * <li>The passed-in task ID must be valid and the task specified by the task ID must be created. Otherwise,
+ * the CPU usage fails to be obtained.</li>
+ * </ul>
+ *
+ * @param taskId   [IN] UINT32. Task ID.
+ * @param mode     [IN] UINT16. Task mode. The parameter value 0 indicates that the CPU usage within 10s
+ * will be obtained, and the parameter value 1 indicates that the CPU usage in the former 1s will be obtained.
+ * Other values indicate that the CPU usage in the period that is less than 1s will be obtained.
+ *
+ * @retval #OS_ERRNO_CPUP_NO_INIT             0x02001e02: The CPU usage is not initialized.
+ * @retval #OS_ERRNO_CPUP_TSK_ID_INVALID      0x02001e05: The target task ID is invalid.
+ * @retval #OS_ERRNO_CPUP_THREAD_NO_CREATED   0x02001e04: The target thread is not created.
+ * @retval #cpup                              [0,1000], CPU usage of the specified task.
+ * @par Dependency:
+ * <ul><li>los_cpup.h: the header file that contains the API declaration.</li></ul>
+ * @see LOS_HistorySysCpuUsage
+ */
+extern UINT32 LOS_HistoryTaskCpuUsage(UINT32 taskId, UINT32 mode);
 
 /**
  * @ingroup los_cpup
@@ -174,30 +346,6 @@ typedef enum {
  * @see LOS_SysCpuUsage
  */
 extern UINT32 LOS_SysCpuUsage(VOID);
-
-/**
- * @ingroup los_cpup
- * @brief Obtain the historical CPU usage.
- *
- * @par Description:
- * This API is used to obtain the historical CPU usage.
- * @attention
- * <ul>
- * <li>This API can be called only after the CPU usage is initialized. Otherwise, the CPU usage fails
- * to be obtained.</li>
- * </ul>
- *
- * @param  mode     [IN] UINT16. Task mode. The parameter value 0 indicates that the CPU usage within 10s will be
- * obtained, and the parameter value 1 indicates that the CPU usage in the former 1s will be obtained. Other values
- * indicate that the CPU usage in the period that is less than 1s will be obtained.
- *
- * @retval #OS_ERRNO_CPUP_NO_INIT           0x02001e02: The CPU usage is not initialized.
- * @retval #cpup                            [0,1000], historical CPU usage, of which the precision is adjustable.
- * @par Dependency:
- * <ul><li>los_cpup.h: the header file that contains the API declaration.</li></ul>
- * @see LOS_HistoryTaskCpuUsage
- */
-extern UINT32 LOS_HistorySysCpuUsage(UINT32 mode);
 
 /**
  * @ingroup los_cpup
@@ -224,35 +372,6 @@ extern UINT32 LOS_HistorySysCpuUsage(UINT32 mode);
  * @see LOS_HistoryTaskCpuUsage
  */
 extern UINT32 LOS_TaskCpuUsage(UINT32 taskId);
-
-/**
- * @ingroup los_cpup
- * @brief  Obtain the historical CPU usage of a specified task.
- *
- * @par Description:
- * This API is used to obtain the historical CPU usage of a task specified by a passed-in task ID.
- * @attention
- * <ul>
- * <li>This API can be called only after the CPU usage is initialized. Otherwise,
- * the CPU usage fails to be obtained.</li>
- * <li>The passed-in task ID must be valid and the task specified by the task ID must be created. Otherwise,
- * the CPU usage fails to be obtained.</li>
- * </ul>
- *
- * @param taskId   [IN] UINT32. Task ID.
- * @param mode     [IN] UINT16. Task mode. The parameter value 0 indicates that the CPU usage within 10s
- * will be obtained, and the parameter value 1 indicates that the CPU usage in the former 1s will be obtained.
- * Other values indicate that the CPU usage in the period that is less than 1s will be obtained.
- *
- * @retval #OS_ERRNO_CPUP_NO_INIT             0x02001e02: The CPU usage is not initialized.
- * @retval #OS_ERRNO_CPUP_TSK_ID_INVALID      0x02001e05: The target task ID is invalid.
- * @retval #OS_ERRNO_CPUP_THREAD_NO_CREATED   0x02001e04: The target thread is not created.
- * @retval #cpup                              [0,1000], CPU usage of the specified task.
- * @par Dependency:
- * <ul><li>los_cpup.h: the header file that contains the API declaration.</li></ul>
- * @see LOS_HistorySysCpuUsage
- */
-extern UINT32 LOS_HistoryTaskCpuUsage(UINT32 taskId, UINT32 mode);
 
 /**
  * @ingroup los_cpup
@@ -306,12 +425,7 @@ extern UINT32 LOS_AllTaskCpuUsage(CPUP_INFO_S *cpupInfo, UINT16 mode);
  */
 extern UINT32 LOS_CpupUsageMonitor(CPUP_TYPE_E type, CPUP_MODE_E mode, UINT32 taskId);
 
-extern UINT32 LOS_AllCpuUsage(UINT16 maxNum, CPUP_INFO_S *cpupInfo, UINT32 mode, UINT16 flag);
-extern VOID LOS_CpupStart(VOID);
-extern VOID LOS_CpupStop(VOID);
-extern VOID LOS_CpupReset(VOID);
-
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 extern UINT32 LOS_GetAllIrqCpuUsage(UINT16 mode, CPUP_INFO_S *cpupInfo);
 #endif
 

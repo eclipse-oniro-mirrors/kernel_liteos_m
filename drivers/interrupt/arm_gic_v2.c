@@ -15,7 +15,7 @@
 #endif
 #include "los_hwi_pri.h"
 #include "los_debug.h"
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 #include "los_cpup_pri.h"
 #endif
 
@@ -174,11 +174,11 @@ LITE_OS_SEC_TEXT VOID HalInterrupt(VOID)
     }
     HwiHandleInfo *handleForm = (HwiHandleInfo *)HalGetHandleForm(hwiIndex);
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     OsCpupIrqStart(OS_HWI_INVALID_IRQ, hwiIndex);
 #endif
     OsIntHandle(hwiIndex, handleForm);
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     OsCpupIrqEnd(OS_HWI_INVALID_IRQ, hwiIndex);
 #endif
 

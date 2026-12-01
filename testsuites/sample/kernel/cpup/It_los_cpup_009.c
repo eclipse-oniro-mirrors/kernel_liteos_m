@@ -54,7 +54,7 @@
 
 #include "It_los_cpup.h"
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#if defined(LOSCFG_BASE_CORE_CPUP) && !defined(LOSCFG_OBSOLETE_API)
 
 static VOID ItCpup009TaskEntry(VOID)
 {
@@ -93,7 +93,7 @@ static UINT32 TestCase009(VOID)
     ret = LOS_AllCpuUsage(0, taskCpup, CPUP_ALL_TIME, 1);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_CPUP_MAXNUM_INVALID, ret);
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     /* F-Inv: flag=0(含 IRQ 段)且 maxNum 超上限 → LOS_ERRNO_CPUP_MAXNUM_INVALID
        (los_cpup.c:738-741;qemu TSK_LIMIT=24,上限=0xFFFF-25=65510,0xFFFF 越界) */
     ret = LOS_AllCpuUsage(0xFFFF, taskCpup, CPUP_ALL_TIME, 0);
@@ -161,7 +161,7 @@ static UINT32 TestCase009(VOID)
     ret = LOS_CpupUsageMonitor(TASK_CPU_USAGE, CPUP_IN_10S, taskId);
     ICUNIT_ASSERT_EQUAL(ret, OS_ERROR, ret);
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     {
         CPUP_INFO_S irqCpup[LOSCFG_PLATFORM_HWI_LIMIT] = {0};
 

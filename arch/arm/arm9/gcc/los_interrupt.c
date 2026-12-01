@@ -38,7 +38,7 @@
 #include "los_sched_pri.h"
 #include "los_memory.h"
 #include "los_membox.h"
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 #include "los_cpup_pri.h"
 #include "los_hwi_pri.h"
 #endif
@@ -119,11 +119,11 @@ LITE_OS_SEC_TEXT VOID HalInterrupt(VOID)
 
     hwiIndex = HwiNumGet();
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     OsCpupIrqStart(OS_HWI_INVALID_IRQ, hwiIndex);
 #endif
     OsIntHandle(hwiIndex, &g_hwiHandleForm[hwiIndex]);
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     OsCpupIrqEnd(OS_HWI_INVALID_IRQ, hwiIndex);
 #endif
 }

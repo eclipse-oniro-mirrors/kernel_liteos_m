@@ -221,6 +221,9 @@ void TestKernel(void)
     ItSuiteSmpCpup();
 #endif
 #endif
+#if (LOS_KERNEL_CORE_CPUP_OBSOLETE_TEST == 1)
+    ItSuiteLosCpupObsolete();
+#endif
 #if (LOS_KERNEL_DYNLINK_TEST == 1)
     ItSuiteLosDynlink();
 #endif

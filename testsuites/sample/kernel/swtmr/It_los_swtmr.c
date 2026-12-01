@@ -48,7 +48,7 @@ UINT32 g_uwsTick3;
 
 VOID ItSuiteLosSwtmr(void)
 {
-#ifdef LOSCFG_KERNEL_CPUP
+#if defined(LOSCFG_KERNEL_CPUP) && !defined(LOSCFG_OBSOLETE_API)
     /* 停用 cpup guard timer，消除其对齐锚点相位对本系列用例断言窗口的干扰 */
     OsCpupStop();
 #endif
@@ -195,7 +195,7 @@ VOID ItSuiteLosSwtmr(void)
     ItLosSwtmr124();
 #endif
 #endif
-#ifdef LOSCFG_KERNEL_CPUP
+#if defined(LOSCFG_KERNEL_CPUP) && !defined(LOSCFG_OBSOLETE_API)
     OsCpupStart();
 #endif
 }

@@ -39,12 +39,12 @@
 #        <html_out>/<dir>/index.html        per-directory summary, clickable
 #        <html_out>/<dir>/<file>.html       source view, line-level coloring
 #
-# Usage:
-#   gen_coverage.py <ws63_capture.log> [build_root] [html_out_dir]
+# Usage: pass the ws63 capture log as the first argument to this script; the
+#   optional second and third arguments are build_root and html_out_dir.
 #
 # Defaults:
 #   build_root  = autodetected from the first .gcda path
-#   html_out_dir= ./ws63_coverage_html
+#   html_out_dir defaults to ./ws63_coverage_html
 
 import glob
 import os
@@ -92,7 +92,8 @@ BRANCH_RE = re.compile(r"Branches executed:(?P<v>[\d.]+)% of (?P<n>\d+)")
 
 def run_parse(log_path, build_root):
     """Write .gcda files in place at the absolute paths the device emitted
-    (next to the matching .gcno); return the written .gcda paths."""
+    (next to the matching .gcno); return the written .gcda paths.
+    """
     cmd = [sys.executable, os.path.join(HERE, "parse_gcov_log.py"), log_path]
     subprocess.check_call(cmd)
     root = build_root or "/"
@@ -111,7 +112,8 @@ def run_gcov(gcda_path):
     every TU from <build_root> (== out/<board>/<product>, the dir
     containing the obj/ tree), so we must run gcov from there for the
     relative source paths to resolve and produce an annotated .gcov. The
-    .gcda is found next to the .gcno (passed relative to build_root)."""
+    .gcda is found next to the .gcno (passed relative to build_root).
+    """
     gcov = gcov_tool_for(gcda_path)
     gcno = gcda_path[:-5] + ".gcno"
     if not os.path.exists(gcno):
@@ -142,7 +144,8 @@ def run_gcov(gcda_path):
 
 def normalize_src(src):
     """Strip leading ../ sequences so the path is relative to the repo root,
-    giving a clean tree (e.g. kernel/liteos_m/.../los_task.c)."""
+    giving a clean tree (e.g. kernel/liteos_m/.../los_task.c).
+    """
     while src.startswith("../"):
         src = src[3:]
     return src
@@ -299,7 +302,8 @@ def crumb_html_for(rel_dir):
     which a browser would mis-resolve against the current page's dir).
 
     For an ancestor at depth i (0-based) when the current depth is D, the
-    href is: (D-i-1) levels of '../' + ancestor_path + '/index.html'."""
+    href is: (D-i-1) levels of '../' + ancestor_path + '/index.html'.
+    """
     parts = [p for p in rel_dir.split("/") if p]
     depth = len(parts)
     crumbs = ['<a href="%sindex.html">root</a>' % ("../" * depth)]

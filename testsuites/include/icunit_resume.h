@@ -3,18 +3,18 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted under the following conditions:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
- *    conditions and the following disclaimer.
+ * conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of conditions and the following disclaimer in the documentation and/or other materials
- *    provided with the distribution.
+ * of conditions and the following disclaimer in the documentation and/or other materials
+ * provided with the distribution.
  *
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
- *    to endorse or promote products derived from this software without specific prior written
- *    permission.
+ * to endorse or promote products derived from this software without specific prior written
+ * permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
@@ -23,9 +23,10 @@
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
- * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
- * USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
 #ifndef _ICUNIT_RESUME_H
@@ -40,13 +41,13 @@
  * 使用方法：
  *   1. 从上次测试日志中找到崩溃/卡死的那条用例名（即 [Passed]/[Failed] 之后
  *      最后一条打印出来的用例名，或崩溃前最后执行的用例名）。
- *   2. 取消下面 ICUNIT_RESUME_CASE 的注释，把字符串换成该用例名。
+ *   2. 把下面 ICUNIT_RESUME_CASE 宏的取值由 NULL 改成该用例名（保留双引号）。
  *   3. touch icunit_filter.c && hb build  重新编译。
  *   4. 烧录运行：匹配到该用例名之前的所有用例会被跳过（不执行），
  *      该用例本身被标记为 [Crash-Skip] 并跳过，从下一条用例开始正常执行
  *      直到跑完。
  *   5. 跑完后若又崩溃在新用例，重复步骤 1-4，把名字换成新的崩溃用例。
- *   6. 全部跑通后，务必把 ICUNIT_RESUME_CASE 重新注释掉（或留空），
+ *   6. 全部跑通后，务必把 ICUNIT_RESUME_CASE 的取值改回 NULL，
  *      恢复全量执行，再做一次完整验证。
  *
  * 用例名即各测试文件 TEST_ADD_CASE(...) 的第一个参数，如 "ItLosTask042"。
@@ -65,8 +66,9 @@
  * ──────────────────────────────────────────────────────────────────
  */
 
-/* 取消下一行注释并替换为崩溃用例名，即可启用续跑 */
-/* #define ICUNIT_RESUME_CASE "ItLosTask042" */
+/* 续跑开关（默认 NULL = 全量执行）：把下行宏值改为崩溃用例名（含双引号，如 "ItLosTask042"）
+ * 即启用续跑；跑通后把宏值改回 NULL 恢复全量。完整步骤见上方使用说明与 icunit-failed-filter 技能。 */
+#define ICUNIT_RESUME_CASE NULL
 
 #ifndef ICUNIT_RESUME_CASE
 #define ICUNIT_RESUME_CASE NULL

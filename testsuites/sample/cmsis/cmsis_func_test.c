@@ -2513,7 +2513,7 @@ static UINT32 TestCmsisKernel010(VOID)
     CHAR idBuf[32] = {0};
     osStatus_t ret;
 
-    /* id_size=8 < sizeof("HUAWEI-LiteOS")=15: memcpy_s 返回非 EOK → osError (覆盖 127-128 行) */
+    /* id_size=8 < sizeof(KERNEL_ID)=15: memcpy_s 返回非 EOK → osError (覆盖 127-128 行) */
     ret = osKernelGetInfo(&ver, idBuf, 8);
     ICUNIT_ASSERT_EQUAL(ret, osError, ret);
 

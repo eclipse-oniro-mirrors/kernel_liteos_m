@@ -57,8 +57,8 @@ cd kernel/liteos_m/testsuites/sample/mcs/host
 
 - `host_server`：主核常驻服务（见附录 B.1）
 - `mcs_cmd`：命令行客户端（AF_UNIX socket → host_server）
-- 交叉编译：OH clang + musl sysroot（`MUSL=` 可覆盖）；libmica/open-amp 预编译件
-  来自 master-code 的 soc 仓
+- 交叉编译：OHOS LLVM 编译器 + libc sysroot（sysroot 路径环境变量可覆盖，变量名见 `build_host.sh`）；
+  libmica/open-amp 预编译件来自 master-code 的 soc 仓
 
 ### 1.3 部署集
 
@@ -67,7 +67,7 @@ cd kernel/liteos_m/testsuites/sample/mcs/host
 | OHOS_Image（从核固件） | /data/liteos-m.elf |
 | host_server / mcs_cmd | /data/（chmod +x） |
 | mcs_km.ko / mcs_net.ko / mcs_can.ko | /data/ |
-| libmica.so / libmetal.so.1 / libopen_amp.so.1 / libc.so / ld-musl-aarch64.so.1 | /data/lib/（loader 路径写死 ELF，目录不可改名） |
+| libmica.so / libmetal.so.1 / libopen_amp.so.1 / libc.so / 动态加载器（sysroot 自带，精确文件名见 `build_host.sh` 的 `LDFLAGS`） | /data/lib/（loader 路径写死 ELF，目录不可改名） |
 
 ## 二、执行
 

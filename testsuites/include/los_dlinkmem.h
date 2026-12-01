@@ -153,8 +153,9 @@ extern UINT32 LOS_DLnkFreeMem(VOID *pool, VOID *mem);
  *
  * @par Description:
  * <ul>
- * <li>This API is used to re-allocate memory if the memory allocated before is insufficient. Data in the original memory
- will be copied to the re-allocated memory, after which the original memory will be freed.</li>
+ * <li>This API is used to re-allocate memory if the memory allocated before is insufficient.
+ * Data in the original memory will be copied to the re-allocated memory,
+ * after which the original memory will be freed.</li>
 
  * </ul>
  * @attention

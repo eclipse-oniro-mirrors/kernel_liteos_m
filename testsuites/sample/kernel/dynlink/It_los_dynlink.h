@@ -30,13 +30,14 @@
 #ifndef IT_LOS_DYNLINK_H
 #define IT_LOS_DYNLINK_H
 
+#include "iCunit.h"
+
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-#include "iCunit.h"
 
 #define DSO_PATH "/music/"
 #define DSO_FULL_PATH(p) DSO_PATH p

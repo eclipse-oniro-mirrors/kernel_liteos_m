@@ -31,7 +31,7 @@
  * speedMbps=0 which NetInit rejects with -EINVAL; autoneg must be set. */
 static inline void ItDriverNetCfgAutoneg(netConfig *cfg)
 {
-    (void)memset(cfg, 0, sizeof(*cfg));
+    (void)memset_s(cfg, sizeof(*cfg), 0, sizeof(*cfg));
     cfg->portId = NET_PORT_GMAC1_RK3568;
     cfg->mode = NET_MODE_IRQ;
     cfg->autoneg = 1;
@@ -42,15 +42,22 @@ static inline void ItDriverNetCfgAutoneg(netConfig *cfg)
  * ethertype 0x88AB test protocol), len must be 14..1514 */
 static inline void ItDriverNetFillFrame(uint8_t *frame, uint32_t len)
 {
+    /* 以太网帧头模板（IEEE 802.3，14 字节）：
+     * 目的 MAC = FF:FF:FF:FF:FF:FF：全 1 广播地址，验证驱动广播收发路径；
+     * 源 MAC = 02:11:22:33:44:55：本地管理测试地址，首字节 0x02 置
+     * locally administered 位，避免占用真实厂商 OUI；
+     * EtherType = 0x88AB：测试自定义私有协议号（大端），与真实业务报文区分。
+     * 帧头按模板整体拷入，避免逐字节下标魔数 */
+    static const uint8_t ethHdr[] = {
+        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, /* 目的 MAC：广播地址 */
+        0x02, 0x11, 0x22, 0x33, 0x44, 0x55, /* 源 MAC：本地管理测试地址 */
+        0x88, 0xAB,                         /* EtherType：测试私有协议 */
+    };
     uint32_t i;
     for (i = 0; i < len; i++) {
         frame[i] = (uint8_t)(i + 1);
     }
-    frame[0] = 0xFF; frame[1] = 0xFF; frame[2] = 0xFF;
-    frame[3] = 0xFF; frame[4] = 0xFF; frame[5] = 0xFF;
-    frame[6] = 0x02; frame[7] = 0x11; frame[8] = 0x22;
-    frame[9] = 0x33; frame[10] = 0x44; frame[11] = 0x55;
-    frame[12] = 0x88; frame[13] = 0xAB;
+    (void)memcpy_s(frame, len, ethHdr, sizeof(ethHdr));
 }
 
 /* 域聚合 */

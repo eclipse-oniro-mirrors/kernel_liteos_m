@@ -36,6 +36,7 @@
 #include "los_memory.h"
 #include "los_config.h"
 #include "iCunit.h"
+#include "los_lms_pri.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -110,7 +111,6 @@ extern void ws63_watchdog_feed(void);
 #endif
 
 /* ==================== LMS Test Sandbox ==================== */
-#include "los_lms_pri.h"
 
 #define LMS_TEST_SANDBOX_SIZE  (2 * PAGE_SIZE)
 extern CHAR g_lmsSandboxBuf[LMS_TEST_SANDBOX_SIZE];

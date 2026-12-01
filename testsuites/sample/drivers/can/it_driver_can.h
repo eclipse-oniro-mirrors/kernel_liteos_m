@@ -39,7 +39,7 @@ static inline int ItDriverCanRecvWait(canDevice *dev, canFrame *frame, uint32_t 
         if (waited >= timeoutMs) {
             break;
         }
-        LOS_TaskDelay(2);
+        LOS_TaskDelay(2); /* 2 tick：500Hz tick 下即 4ms，与下方 waited += 4 对齐 */
         waited += 4; /* tick 500Hz: one delay = 4ms */
     }
     return ret;
@@ -48,7 +48,7 @@ static inline int ItDriverCanRecvWait(canDevice *dev, canFrame *frame, uint32_t 
 static inline void ItDriverCanFillFrame(canFrame *f, uint32_t id, uint8_t flags, uint8_t len)
 {
     uint32_t i;
-    (void)memset(f, 0, sizeof(*f));
+    (void)memset_s(f, sizeof(*f), 0, sizeof(*f));
     f->id = id;
     f->flags = flags;
     f->len = len;

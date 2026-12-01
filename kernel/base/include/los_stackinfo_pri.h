@@ -32,6 +32,7 @@
 #ifndef _LOS_STACK_INFO_PRI_H
 #define _LOS_STACK_INFO_PRI_H
 
+#include "securec.h"
 #include "string.h"
 #include "los_typedef.h"
 #include "los_task.h"
@@ -63,9 +64,8 @@ extern VOID OsGetStackInfo(const StackInfo **stackInfo, UINT32 *stackNum);
 
 STATIC INLINE VOID OsStackInit(VOID *topOfStack, UINT32 stacksize)
 {
-    /* initialize the task stack, write magic num to stack top */
-    (VOID)memset(topOfStack, (INT32)OS_STACK_INIT, stacksize);
-    (VOID)memset(topOfStack, (INT32)OS_STACK_MAGIC_WORD, OS_STACK_MAGIC_SIZE);
+    (VOID)memset_s(topOfStack, stacksize, (INT32)OS_STACK_INIT, stacksize);
+    (VOID)memset_s(topOfStack, stacksize, (INT32)OS_STACK_MAGIC_WORD, OS_STACK_MAGIC_SIZE);
 }
 
 #ifdef __cplusplus

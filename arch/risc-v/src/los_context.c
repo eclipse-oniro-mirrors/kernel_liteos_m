@@ -78,4 +78,7 @@ LITE_OS_SEC_TEXT_INIT VOID *ArchTaskStackInit(UINT32 taskId, UINT32 stackSize, V
     return (VOID *)context;
 }
 
-
+const CHAR *ArchCpuInfo(VOID)
+{
+    return "riscv";
+}

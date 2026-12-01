@@ -44,9 +44,15 @@ extern "C" {
 #define DSB()       __asm__ volatile("dsb sy" : : : "memory")
 #define DMB()       __asm__ volatile("dmb sy" : : : "memory")
 #define ISB()       __asm__ volatile("isb" : : : "memory")
+#ifndef dsb
 #define dsb DSB
+#endif
+#ifndef dmb
 #define dmb DMB
+#endif
+#ifndef isb
 #define isb ISB
+#endif
 
 #elif defined(__thumb__) || (defined(__ARM_ARCH) && (__ARM_ARCH >= 7))
 /*
@@ -57,9 +63,15 @@ extern "C" {
 #define DSB()       __asm__ volatile("dsb" : : : "memory")
 #define DMB()       __asm__ volatile("dmb" : : : "memory")
 #define ISB()       __asm__ volatile("isb" : : : "memory")
+#ifndef dsb
 #define dsb DSB
+#endif
+#ifndef dmb
 #define dmb DMB
+#endif
+#ifndef isb
 #define isb ISB
+#endif
 
 #elif defined(__arm__)
 /*
@@ -81,9 +93,15 @@ extern VOID isb(VOID);
 #define DMB()       __asm__ volatile("fence" : : : "memory")
 #define ISB()       __asm__ volatile("fence.i" : : : "memory")
 #define MB()        __asm__ volatile("fence" : : : "memory")
+#ifndef dsb
 #define dsb DSB
+#endif
+#ifndef dmb
 #define dmb DMB
+#endif
+#ifndef isb
 #define isb ISB
+#endif
 #define mb MB
 
 #else
@@ -93,9 +111,15 @@ extern VOID isb(VOID);
 #define DSB()       __asm__ volatile("" : : : "memory")
 #define DMB()       __asm__ volatile("" : : : "memory")
 #define ISB()       __asm__ volatile("" : : : "memory")
+#ifndef dsb
 #define dsb DSB
+#endif
+#ifndef dmb
 #define dmb DMB
+#endif
+#ifndef isb
 #define isb ISB
+#endif
 #endif
 
 #if defined(__thumb__)
@@ -106,7 +130,9 @@ extern VOID isb(VOID);
 #define SEV()
 #define WFE()
 #define WFI()       __asm__ volatile("wfi" : : : "memory")
+#ifndef wfi
 #define wfi WFI
+#endif
 #else
 #define SEV()
 #define WFE()

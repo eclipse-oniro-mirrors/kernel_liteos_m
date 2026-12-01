@@ -427,8 +427,8 @@ uint32_t osTaskStackWaterMarkGet(UINT32 taskId)
         return 0;
     }
 
-    // first 4 bytes is OS_TASK_MAGIC_WORD, skip
-    ptopOfStack = (UINT32 *)(UINTPTR)pstTaskCB->topOfStack + 1;
+    /* skip the magic words stamped by OsStackInit */
+    ptopOfStack = (UINT32 *)(UINTPTR)pstTaskCB->topOfStack + OS_STACK_MAGIC_SIZE / sizeof(UINT32);
 
     while (*ptopOfStack == (UINT32)OS_TASK_STACK_INIT) {
         ++ptopOfStack;

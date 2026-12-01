@@ -38,6 +38,8 @@
 #include "los_sched.h"
 #include "los_sched_pri.h"
 #include "los_debug.h"
+#include "los_spinlock.h"
+#include "los_percpu_pri.h"
 #include "stdint.h"
 
 LITE_OS_SEC_BSS STATIC ArchTickTimer *g_sysTickTimer = NULL;
@@ -47,6 +49,14 @@ LITE_OS_SEC_BSS UINT32 g_cyclesPerTick;
 LITE_OS_SEC_BSS UINT32 g_sysClock;
 LITE_OS_SEC_BSS STATIC BOOL g_sysTimerIsInit = FALSE;
 LITE_OS_SEC_BSS STATIC UINT64 g_tickTimerStartTime;
+
+#if !defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
+LITE_OS_SEC_BSS volatile UINT64 g_tickCount[LOSCFG_KERNEL_CORE_NUM] = {0};
+LITE_OS_SEC_BSS SPIN_LOCK_INIT(g_tickSpin);
+
+#define TICK_LOCK(state)                       LOS_SpinLockSave(&g_tickSpin, &(state))
+#define TICK_UNLOCK(state)                     LOS_SpinUnlockRestore(&g_tickSpin, (state))
+#endif
 
 #if (LOSCFG_BASE_CORE_TICK_WTIMER == 0)
 STATIC UINT64 g_tickTimerBase;
@@ -74,6 +84,13 @@ LITE_OS_SEC_TEXT VOID OsTickTimerBaseReset(UINT64 currTime)
 
 LITE_OS_SEC_TEXT VOID OsTickHandler(VOID)
 {
+#if !defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
+    UINT32 intSave;
+
+    TICK_LOCK(intSave);
+    g_tickCount[ArchCurrCpuid()]++;
+    TICK_UNLOCK(intSave);
+#endif
 #if (LOSCFG_BASE_CORE_TICK_WTIMER == 0)
     OsUpdateSysTimeBase();
 #endif
@@ -309,7 +326,25 @@ Return      : current tick
 *****************************************************************************/
 LITE_OS_SEC_TEXT_MINOR UINT64 LOS_TickCountGet(VOID)
 {
+#if !defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
+    UINT32 intSave;
+    UINT64 tick;
+
+    /*
+
+     * use core0's tick as system's timeline,
+
+     * the tick needs to be atomic.
+
+     */
+    TICK_LOCK(intSave);
+    tick = g_tickCount[0];
+    TICK_UNLOCK(intSave);
+
+    return tick;
+#else
     return OS_SYS_CYCLE_TO_TICK(LOS_SysCycleGet() - g_tickTimerStartTime);
+#endif
 }
 
 /*****************************************************************************
@@ -333,11 +368,22 @@ Return      : Tick
 *****************************************************************************/
 LITE_OS_SEC_TEXT_MINOR UINT32 LOS_MS2Tick(UINT32 millisec)
 {
-    if (millisec == OS_NULL_INT) {
-        return OS_NULL_INT;
+    UINT64 temp;
+    UINT64 delayTick;
+
+    if (millisec == UINT32_MAX) {
+        return UINT32_MAX;
     }
 
-    return ((UINT64)millisec * LOSCFG_BASE_CORE_TICK_PER_SECOND) / OS_SYS_MS_PER_SECOND;
+    temp = (UINT64)millisec * KERNEL_TICK_PER_SECOND;
+    delayTick = (temp + OS_SYS_MS_PER_SECOND - 1) / OS_SYS_MS_PER_SECOND;
+
+    /* Returns UINT32_MAX if flipping occurs */
+    if (delayTick > UINT32_MAX) {
+        return UINT32_MAX;
+    } else {
+        return (UINT32)delayTick;
+    }
 }
 
 /*****************************************************************************
@@ -436,7 +482,7 @@ Input       : microseconds ---------- microseconds
 Output      : None
 Return      : None
 *****************************************************************************/
-VOID LOS_UDelay(UINT64 microseconds)
+VOID __attribute__((weak)) LOS_UDelay(UINT64 microseconds)
 {
     UINT64 endTime;
 

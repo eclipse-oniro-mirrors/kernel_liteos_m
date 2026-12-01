@@ -85,6 +85,7 @@ kernel_module("arch") {
     "los_dispatch.S",
     "los_exc.S",
     "los_interrupt.c",
+    "los_sleep.c",
     "los_trap.S",
   ]
   if (!defined(LOSCFG_ARCH_TIMER_VENDOR)) {

@@ -31,6 +31,7 @@
     ${EVOLVE_TOP_DIR}/arch/risc-v/src/los_dispatch.S
     ${EVOLVE_TOP_DIR}/arch/risc-v/src/los_exc.S
     ${EVOLVE_TOP_DIR}/arch/risc-v/src/los_interrupt.c
+    ${EVOLVE_TOP_DIR}/arch/risc-v/src/los_sleep.c
   )
 
 # ---- module: kernel_liteos_m_compat_cmsis_cmsis  (switch: LOSCFG_KAL_CMSIS)

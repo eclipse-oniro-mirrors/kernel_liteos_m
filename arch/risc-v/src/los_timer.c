@@ -152,10 +152,3 @@ ArchTickTimer *ArchSysTickTimerGet(VOID)
     return &g_archTickTimer;
 }
 
-UINT32 ArchEnterSleep(VOID)
-{
-    wfi();
-
-    return LOS_OK;
-}
-

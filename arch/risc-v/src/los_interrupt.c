@@ -80,6 +80,13 @@ VOID OsNMIHandlerEntry(const LosExcContext *excBufAddr)
 {
     if (g_osNmiHook != NULL) {
         g_osNmiHook(excBufAddr);
+        return;
+    }
+
+    /* No hook registered: NMI is not recoverable, dump the context and stop. */
+    PRINTK("Oops:NMI\n");
+    OsExcInfoDisplay(excBufAddr->mcause, excBufAddr);
+    while (TRUE) {
     }
 }
 

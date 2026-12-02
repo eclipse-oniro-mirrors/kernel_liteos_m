@@ -83,6 +83,7 @@ endif()
 # ---- module: kernel_liteos_m_kernel_base_base  (always)
   list(APPEND EVOLVE_KERNEL_SOURCES
     ${EVOLVE_TOP_DIR}/kernel/base/debug/los_swtmr_debug.c
+    ${EVOLVE_TOP_DIR}/kernel/base/debug/los_task_debug.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_bitmap.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_event.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_exc.c
@@ -96,8 +97,8 @@ endif()
     ${EVOLVE_TOP_DIR}/kernel/base/los_rwsem.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_sem.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_sortlink.c
-    ${EVOLVE_TOP_DIR}/kernel/base/los_swtmr.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_stackinfo.c
+    ${EVOLVE_TOP_DIR}/kernel/base/los_swtmr.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_task.c
     ${EVOLVE_TOP_DIR}/kernel/base/los_tick.c
     ${EVOLVE_TOP_DIR}/kernel/base/mem/bestfit/los_memory.c

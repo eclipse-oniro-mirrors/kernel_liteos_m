@@ -30,8 +30,6 @@
  */
 
 #include "los_arch_context.h"
-#include "los_timer.h"
-#include "los_arch_interrupt.h"
 
 UINT32 ArchEnterSleep(VOID)
 {

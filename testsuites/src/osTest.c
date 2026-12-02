@@ -268,6 +268,10 @@ void TestKernel(void)
     ItSuiteLosShell();
 #endif
 
+#if (LOS_KERNEL_FATFS_TEST == 1)
+    ItSuiteFatfs();
+#endif
+
 #if (LOS_KERNEL_TCB_VERIFY_TEST == 1)
     ItSuiteLosTcbVerify();
 #endif

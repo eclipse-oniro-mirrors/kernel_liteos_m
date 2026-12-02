@@ -1338,7 +1338,7 @@ int ftruncate(int fd, off_t length)
     int ret = (int)LOS_NOK;
     struct File *file = NULL;
 
-    if (length <= 0) {
+    if (length < 0) {
         VFS_ERRNO_SET(EINVAL);
         return ret;
     }

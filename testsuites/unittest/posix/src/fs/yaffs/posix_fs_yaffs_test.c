@@ -1116,7 +1116,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateGrow, Function | Mediu
     return 0;
 }
 
-/* TC-YFF-044 ftruncate 非法参数/只读 fd/坏 fd 均失败 */
+/* TC-YFF-044 ftruncate 负长度/只读 fd/坏 fd 失败, 截零成功 */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateBad, Function | MediumTest | Level1)
 {
     int fd;
@@ -1126,9 +1126,9 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateBad, Function | Medium
     fd = YaffsMakeFile(YAFFS_FILE0, 64, 0xD3);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
 
-    /* length<=0 → EINVAL（VFS 契约 vfs_fs.c:1306） */
+    /* 截零(length=0)为 POSIX 合法参数, yaffs 适配层已实现 truncate: 成功 */
     errno = 0;
-    ICUNIT_ASSERT_EQUAL(ftruncate(fd, 0), -1, errno);
+    ICUNIT_ASSERT_EQUAL(ftruncate(fd, 0), 0, errno);
     errno = 0;
     ICUNIT_ASSERT_EQUAL(ftruncate(fd, -1), -1, errno);
     ICUNIT_ASSERT_EQUAL(close(fd), 0, fd);

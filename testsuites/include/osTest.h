@@ -173,6 +173,12 @@ extern "C" {
 #define LOS_KERNEL_SHELL_TEST 0
 #endif
 
+#if (LOSCFG_SUPPORT_FATFS == 1)
+#define LOS_KERNEL_FATFS_TEST 1
+#else
+#define LOS_KERNEL_FATFS_TEST 0
+#endif
+
 #if (LOSCFG_BASE_IPC_RWSEM == 1)
 #define LOS_KERNEL_IPC_RWSEM_TEST 1
 #else
@@ -621,6 +627,7 @@ extern VOID ItSuiteLosMisc(void);
 extern VOID ItSuiteLosCache(void);
 extern VOID ItSuiteLosExc(void);
 extern VOID ItSuiteLosShell(void);
+extern VOID ItSuiteFatfs(void);
 extern VOID ItSuiteLosTcbVerify(void);
 
 extern int PthreadFuncTestSuite(void);

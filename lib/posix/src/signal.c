@@ -36,7 +36,7 @@
 #include "los_task.h"
 #include "los_tick.h"
 
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 
 static inline unsigned int TimeSpec2Tick(const struct timespec *tp)
 {

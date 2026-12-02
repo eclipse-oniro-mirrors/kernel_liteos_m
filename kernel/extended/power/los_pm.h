@@ -266,7 +266,7 @@ UINT32 OsPmInit(VOID);
  * <ul><li>los_pm.h: the header file that contains the API declaration.</li></ul>
  * @see
  */
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
 BOOL OsIsPmMode(VOID);
 #else
 STATIC INLINE BOOL OsIsPmMode(VOID)

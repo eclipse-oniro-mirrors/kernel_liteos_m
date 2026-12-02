@@ -40,7 +40,7 @@ extern "C" {
 #endif /* __cplusplus */
 
 struct OsMemNodeHead {
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
     UINT32 magic;
 #endif
 #if (LOSCFG_MEM_LEAKCHECK == 1)
@@ -50,10 +50,10 @@ struct OsMemNodeHead {
         struct OsMemNodeHead *prev; /* The prev is used for current node points to the previous node */
         struct OsMemNodeHead *next; /* The next is used for sentinel node points to the expand node */
     } ptr;
-#if (LOSCFG_TASK_MEM_USED == 1)
+#ifdef LOSCFG_TASK_MEM_USED
     UINT32 taskId;
     UINT32 sizeAndFlag;
-#elif (LOSCFG_MEM_FREE_BY_TASKID == 1)
+#elif defined(LOSCFG_MEM_FREE_BY_TASKID)
     UINT32 taskId : 6;
     UINT32 sizeAndFlag : 26;
 #else

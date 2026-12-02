@@ -36,7 +36,7 @@
 #include "los_tick.h"
 #include "los_percpu_pri.h"
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
 #endif
 
@@ -164,7 +164,7 @@ LITE_OS_SEC_TEXT_INIT OsCpupCB *OsCpupCBGet(UINT32 index)
     return &g_cpup[index];
 }
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 LITE_OS_SEC_TEXT_INIT VOID OsCpupGuard(VOID)
 {
     UINT16 prevPos = g_hisPos;
@@ -248,7 +248,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsCpupInit(VOID)
         return LOS_ERRNO_CPUP_NO_MEMORY;
     }
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     OsCpupGuardInit();
 #endif
 

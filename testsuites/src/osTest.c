@@ -841,7 +841,7 @@ VOID TestDumpCpuid(VOID)
     return;
 }
 
-#if (LOSCFG_BASE_IPC_SEM == 1)
+#ifdef LOSCFG_BASE_IPC_SEM
 UINT32 TestSemDelete(UINT32 semHandle)
 {
     return LOS_SemDelete(semHandle);

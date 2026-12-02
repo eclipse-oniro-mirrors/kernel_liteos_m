@@ -61,7 +61,7 @@ typedef VOID (**HWI_VECTOR_FUNC)(VOID);
 #define OS_HWI_MAX_NUM                        LOSCFG_PLATFORM_HWI_LIMIT
 #endif
 
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
 typedef struct {
     HWI_PROC_FUNC pfnHandler;
     VOID *pParm;

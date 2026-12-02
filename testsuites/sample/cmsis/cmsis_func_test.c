@@ -57,7 +57,7 @@ static VOID CmsisStackFunc01(void)
  */
 
 static volatile UINT32 g_cmsisLowFreqTimerRan;
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 static void CmsisLowFreqTimerCb(void *argument)
 {
     (void)argument;
@@ -2463,7 +2463,7 @@ static UINT32 TestCmsisLowFreq001(VOID)
     name = osEventFlagsGetName(NULL);
     ICUNIT_GOTO_EQUAL((UINTPTR)name, (UINTPTR)NULL, (UINTPTR)name, EXIT);
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
     osTimerFunc_t fn = CmsisLowFreqTimerCb;
     /* F-Inv: 定时器创建负路径——NULL 回调 / 非法 type。 */
     timerId = osTimerExtNew(NULL, osTimerPeriodic, NULL, NULL, osTimerRousesAllow, osTimerAlignAllow);

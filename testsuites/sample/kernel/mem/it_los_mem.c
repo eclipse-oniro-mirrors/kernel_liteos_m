@@ -48,14 +48,14 @@ UINT8 g_memTcPoolB[TEST_POOL_SIZE] __attribute__((aligned(64)));
 static void MemPoolReclaim(void)
 {
     if (g_memPool != NULL) {
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
         (VOID)LOS_MemDeInit(g_memPool);
 #endif
         (VOID)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_memPool);
         g_memPool = NULL;
     }
     if (g_testPool != NULL) {
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
         (VOID)LOS_MemDeInit(g_testPool);
 #endif
         (VOID)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_testPool);
@@ -86,7 +86,7 @@ void MemInit(void)
 
 void MemFree(void)
 {
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     (void)LOS_MemDeInit(g_memPool);
 #endif
 }
@@ -264,7 +264,7 @@ VOID ItSuiteLosMem(void)
     ItSmpLosMem002();
     ItSmpLosMem003();
     ItSmpLosMem005();
-#if defined(LOSCFG_KERNEL_SMP) && (LOSCFG_MEM_FREE_BY_TASKID == 1)
+#if defined(LOSCFG_KERNEL_SMP) && defined(LOSCFG_MEM_FREE_BY_TASKID)
     ItSmpLosMem006();
 #endif
     ItSmpLosMem007();
@@ -326,7 +326,7 @@ VOID ItSuiteLosMem(void)
 #if defined(LOSCFG_KERNEL_MEM_TLSF) || defined(LOSCFG_KERNEL_MEM_BESTFIT)
     ItLosMem049(); /* LOS_MemFreeNodeShow */
 #endif
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     ItLosMem050(); /* LOS_MemPoolList + LOS_MemDeInit */
 #endif
 #ifdef LOSCFG_KERNEL_MEM_TLSF
@@ -367,14 +367,14 @@ VOID ItSuiteLosMem(void)
 #if defined(LOSCFG_KERNEL_MEM_BESTFIT) && (defined(LOSCFG_MEM_DEBUG) || defined(LOSCFG_MEM_TASK_STAT))
     ItLosMem328(); /* LOS_MemInfoGet/PoolList fuzz: END-node magic broken (bestfit) */
 #endif
-#if defined(LOSCFG_KERNEL_MEM_BESTFIT) && (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#if defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK)
     ItLosMem329(); /* LOS_MemIntegrityCheck fuzz: dlink head pstPrev broken (bestfit) */
 #endif
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
     ItLosMem330(); /* LOS_MemTaskIdGet: freed-node + END-address miss branches (bestfit) */
     ItLosMem331(); /* LOS_MemLastUsedGet: used-last-neighbor exact value (bestfit) */
 #endif
-#if (LOSCFG_KERNEL_MEM_TLSF == 1) && (LOSCFG_MEM_FREE_BY_TASKID == 1)
+#if (LOSCFG_KERNEL_MEM_TLSF == 1) && defined(LOSCFG_MEM_FREE_BY_TASKID)
     ItLosMem058(); /* LOS_MemFreeByTaskID */
 #endif
 

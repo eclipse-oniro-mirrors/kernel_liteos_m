@@ -42,7 +42,7 @@
 #include "los_exc.h"
 #include "los_hook.h"
 
-#if (LOSCFG_BASE_IPC_SEM == 1)
+#ifdef LOSCFG_BASE_IPC_SEM
 
 LITE_OS_SEC_BSS LosSemCB *g_osAllSem = NULL;
 LITE_OS_SEC_BSS STATIC LOS_DL_LIST g_unusedSemList;
@@ -329,4 +329,4 @@ LITE_OS_SEC_TEXT UINT32 LOS_SemGetValue(UINT32 semHandle, INT32 *currVal)
     return 0;
 }
 
-#endif /* (LOSCFG_BASE_IPC_SEM == 1) */
+#endif /* LOSCFG_BASE_IPC_SEM */

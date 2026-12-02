@@ -37,9 +37,10 @@
 #include "los_arch_interrupt.h"
 
 #if (LOSCFG_DEBUG_TOOLS == 1)
-
-#if defined(LOSCFG_CPUP_INCLUDE_IRQ) && (LOSCFG_BASE_CORE_SWTMR == 1) && defined(LOSCFG_OBSOLETE_API)
+ 
+#if defined(LOSCFG_CPUP_INCLUDE_IRQ) && defined(LOSCFG_BASE_CORE_SWTMR) && defined(LOSCFG_OBSOLETE_API)
 #include "los_cpup_pri.h"
+
 
 #define IRQ_CPUP_INFO_SIZE     (sizeof(CPUP_INFO_S) * LOSCFG_PLATFORM_HWI_LIMIT)
 #define IRQ_CPUP_ALL_INFO_SIZE (IRQ_CPUP_INFO_SIZE + IRQ_CPUP_INFO_SIZE)

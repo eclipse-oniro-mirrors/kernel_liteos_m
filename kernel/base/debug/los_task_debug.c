@@ -40,8 +40,6 @@
 #include "los_cpup_pri.h"
 #endif
 
-#ifdef LOSCFG_DEBUG_TASK
-
 #define OS_INVALID_SEM_ID  0xFFFFFFFF
 
 #ifdef LOSCFG_KERNEL_CPUP
@@ -261,4 +259,3 @@ UINT32 OsDbgTskInfoGet(UINT32 taskId)
 
     return LOS_OK;
 }
-#endif /* LOSCFG_DEBUG_TASK */

@@ -36,7 +36,6 @@
 #include "los_arch_context.h"
 #include "los_hwi_pri.h"
 #include "los_task_pri.h"
-#include "los_cpup.h"   /* LOS_HistoryTaskCpuUsage / CPUP_LAST_* */
 #include "los_sched.h"
 #include "los_sched_pri.h"
 #include "los_debug.h"
@@ -327,7 +326,11 @@ VOID OsExcInfoDisplay(UINT32 excType, const LosExcContext *excBufAddr)
     g_excInfo.context = (LosExcContext *)excBufAddr;
 
     PRINTK("\nException Information     \n");
-    if (g_excInfo.type < RISCV_EXC_TYPE_NUM) {
+    if ((excType & TRAP_INTERRUPT_MODE_MASK) != 0U) {
+        /* Interrupt bit set: an NMI, not an exception code. Do not look it up
+         * in the exception table; print the full mcause instead. */
+        PRINTK("Exc  type : NMI, mcause = 0x%x\n", excType);
+    } else if (g_excInfo.type < RISCV_EXC_TYPE_NUM) {
         PRINTK("Exc  type : Oops  - %s\n", g_excInformation[g_excInfo.type]);
     } else {
         PRINTK("Exc  type : Oops  - Invalid\n");

@@ -38,5 +38,12 @@ config("public") {
 }
 
 group("net") {
-  deps = [ "$ohos_kernel_liteos_m_lwip_path" ]
+  deps = [
+    "$ohos_kernel_liteos_m_lwip_path",
+    ":select_adapt",
+  ]
+}
+
+kernel_module("select_adapt") {
+  sources = [ "select_adapt.c" ]
 }

@@ -35,7 +35,6 @@
 #include "los_backtrace.h"
 #include "shcmd.h"
 #include "shell.h"
-#define OS_ALL_TASK_MASK 0xFFFFFFFF
 
 LITE_OS_SEC_TEXT_MINOR UINT32 OsShellCmdTskInfoGet(UINT32 taskId)
 {

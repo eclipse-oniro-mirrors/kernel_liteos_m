@@ -204,26 +204,6 @@ STATIC VOID ExcInfoDisplayContext(const LosExcInfo *exc)
 #endif
 }
 
-STATIC VOID ExcInfoDisplay(VOID)
-{
-    PRINTK("\nException Information     \n");
-
-    if (g_excInfo.type < RISCV_EXC_TYPE_NUM) {
-        PRINTK("Exc  type : Oops  - %s\n", g_excInformation[g_excInfo.type]);
-    } else {
-        PRINTK("Exc  type : Oops  - Invalid\n");
-    }
-
-    if (LOS_TaskIsScheduled()) {
-    PRINTK("taskName = %s\n", g_newTask->taskName);
-    PRINTK("taskID = %u\n", g_newTask->taskId);
-    } else {
-        PRINTK("The exception occurs during system startup!\n");
-    }
-    PRINTK("system mem addr:0x%x\n", (UINTPTR)LOSCFG_SYS_HEAP_ADDR);
-    ExcInfoDisplayContext(&g_excInfo);
-}
-
 #define RA_OFFSET   4
 #define FP_OFFSET   8
 #define FP_ALIGN(value)   (((UINT32)(value) & (UINT32)(LOSCFG_STACK_POINT_ALIGN_SIZE - 1)) == 0)
@@ -397,7 +377,7 @@ VOID HalExcEntry(const LosExcContext *excBufAddr)
         }
     }
 
-    ExcInfoDisplay();
+    OsExcInfoDisplay(excBufAddr->mcause, excBufAddr);
 
     if (LOS_TaskIsScheduled()) {
         PRINTK("----------------All Task information ------------\n");

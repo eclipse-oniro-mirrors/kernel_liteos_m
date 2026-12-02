@@ -180,6 +180,11 @@ HalNmiEntry:
     SREG  t0, 0 * REGBYTES(sp)        /* slot 0 = mstatus */
     csrr  t0, mepc
     SREG  t0, 1 * REGBYTES(sp)        /* slot 1 = mepc */
+    /* Keep interrupts masked while the NMI handler runs: an IRQ taken here
+     * would overwrite mscratch, which the interrupted ISR relies on. The
+     * saved mstatus in slot 0 restores MIE on return. */
+    li    t0, LOS_MSTATUS_MIE
+    csrc  mstatus, t0
     addi  sp, sp, -EXC_SPECIAL_REG_SIZE
     sw    a0, 0 * REGBYTES(sp)        /* LosExcContext.mcause  */
     csrr  t0, mtval
@@ -190,11 +195,14 @@ HalNmiEntry:
     addi  t0, sp, EXC_SIZE_ON_STACK
     sw    t0, (EXC_SPECIAL_REG_SIZE + 3 * REGBYTES)(sp)  /* TaskContext.sp */
     mv    a0, sp                      /* a0 = excBufAddr       */
-    csrw  mscratch, sp                /* context address, restored on return */
+    /* Hold the context pointer in a callee-saved register instead of mscratch:
+     * the interrupted code (ISR or exception path) owns mscratch. s11 was
+     * saved by PUSH_CALLEE_REG and is restored by POP_ALL_REG_IN_EXCPTION. */
+    mv    s11, sp
     la    sp, __nmi_stack_top
     call  OsNMIHandlerEntry
 
-    csrr  sp, mscratch
+    mv    sp, s11
     addi  sp, sp, EXC_SPECIAL_REG_SIZE
     lw    t0, 0 * REGBYTES(sp)
     csrw  mstatus, t0

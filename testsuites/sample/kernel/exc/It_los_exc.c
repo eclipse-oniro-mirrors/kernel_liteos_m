@@ -61,4 +61,6 @@ VOID ItSuiteLosExc(VOID)
 #endif
     // Arch-level hook register/unregister, both boards
     ItLosExc015();
+    // Non-destructive: OsExcInfoDisplay with synthetic exception / NMI context
+    ItLosExc016();
 }

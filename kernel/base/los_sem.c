@@ -318,12 +318,13 @@ OUT:
 
 LITE_OS_SEC_TEXT UINT32 LOS_SemGetValue(UINT32 semHandle, INT32 *currVal)
 {
-    LosSemCB *sem = GET_SEM(semHandle);
+    LosSemCB *sem = NULL;
 
     if (GET_SEM_INDEX(semHandle) >= (UINT32)LOSCFG_BASE_IPC_SEM_LIMIT) {
         return LOS_ERRNO_SEM_INVALID;
     }
 
+    sem = GET_SEM(semHandle);
     *currVal = sem->semCount;
     return 0;
 }

@@ -36,6 +36,7 @@
 #include "fcntl.h"
 #include "errno.h"
 #include "securec.h"
+#include "unistd.h"
 
 #ifdef LOSCFG_SHELL_DMESG
 #include "dmesg_pri.h"
@@ -119,6 +120,10 @@ VOID OsLkLogFileSet(const CHAR *str)
     if (fd < 0) {
         PRINTK("Error can't open the %s file,errno %d\n", str, errno);
         return;
+    }
+
+    if (g_logger.fd > 0) {
+        (VOID)close(g_logger.fd);
     }
 
     g_logger.fd = fd;

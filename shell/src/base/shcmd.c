@@ -194,12 +194,12 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsCmdKeyShift(const CHAR *cmdKey, CHAR *cmdOut, UI
     ret = strncpy_s(cmdOut, size, output, len);
     if (ret != EOK) {
         PRINT_ERR("%s,%d strncpy_s failed, err:%d!\n", __FUNCTION__, __LINE__, ret);
-        (VOID)LOS_MemFree(m_aucSysMem0, output);
+        (VOID)LOS_MemFree(m_aucSysMem0, outputBak);
         return OS_ERROR;
     }
     cmdOut[len] = '\0';
 
-    (VOID)LOS_MemFree(m_aucSysMem0, output);
+    (VOID)LOS_MemFree(m_aucSysMem0, outputBak);
 
     return LOS_OK;
 }

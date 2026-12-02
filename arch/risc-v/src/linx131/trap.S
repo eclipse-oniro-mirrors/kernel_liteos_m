@@ -166,7 +166,8 @@ HalTrapVector:
     mret
 
 /*
- * NMI entry, mirroring FBB exception.S (TrapHandle save block + NmiEntry).
+ * NMI entry. Saves the interrupted context the same way HalTrapEntry does
+ * (TrapHandle save block + NmiEntry).
  * Context is saved on the interrupted stack (task / IRQ stack); its address
  * goes to mscratch. The handler then runs on the dedicated NMI stack, so an
  * NMI raised while another exception is being handled never shares the

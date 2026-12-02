@@ -1,0 +1,460 @@
+/*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#include "los_typedef.h"
+#include "los_task_pri.h"
+#include "los_task.h"
+#include "los_memory.h"
+#include "los_box_pri.h"
+#include "los_sec_pri.h"
+#include "los_err.h"
+#include "los_printf.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+
+LosTaskCB *g_boxTaskCBArray[LOSCFG_BASE_BOX_MAX_LIMIT];
+LOS_DL_LIST g_boxFreeTask[LOSCFG_BASE_BOX_MAX_LIMIT];
+STATIC LOS_DL_LIST g_boxFreeKerStackList[LOSCFG_BASE_BOX_MAX_LIMIT];
+
+UINT32 OsBoxTaskInit(UINT16 boxId, LosTaskCB *taskList, LosTaskStack *stackList, UINT32 taskNum)
+{
+    UINT32 idx;
+
+    if (boxId >= LOSCFG_BASE_BOX_MAX_LIMIT) {
+        return LOS_ERRNO_TSK_ID_INVALID;
+    }
+    if ((taskList == NULL) || (stackList == NULL) || (taskNum == 0)) {
+        return LOS_ERRNO_TSK_PTR_NULL;
+    }
+
+    LOS_ListInit(&g_boxFreeTask[boxId]);
+    LOS_ListInit(&g_boxFreeKerStackList[boxId]);
+    g_boxTaskCBArray[boxId] = taskList;
+    for (idx = 0; idx < taskNum; idx++) {
+        taskList[idx].taskStatus = OS_TASK_STATUS_UNUSED;
+        taskList[idx].taskId = OS_BOX_SET_ID(boxId, idx);
+        LOS_ListTailInsert(&g_boxFreeTask[boxId], &taskList[idx].pendList);
+        LOS_ListTailInsert(&g_boxFreeKerStackList[boxId], &stackList[idx].pendList);
+    }
+    return LOS_OK;
+}
+
+BOOL OsBoxTaskIdCheckInvalid(UINT32 taskId)
+{
+    LosBoxCB *boxCB = NULL;
+    UINT32 boxId;
+
+    if (OS_TASK_ID_IS_KER(taskId)) {
+        return (OS_TSK_GET_INDEX(taskId) >= g_taskMaxNum) ? TRUE : FALSE;
+    }
+    boxId = OS_BOX_GET_BID(taskId);
+    if (boxId >= LOSCFG_BASE_BOX_MAX_LIMIT) {
+        return TRUE;
+    }
+    if (g_boxTaskCBArray[boxId] == NULL) {
+        return TRUE;
+    }
+    boxCB = &g_boxCBArr[boxId];
+    if (boxCB->boxStatus == OS_BOX_UNINIT) {
+        return TRUE;
+    }
+    return (OS_BOX_GET_ID(taskId) >= boxCB->boxResTaskNum) ? TRUE : FALSE;
+}
+
+UINT32 OsTaskIdPermCheck(UINT32 taskId)
+{
+    LosBoxCB *curBox = OsGetCurBoxCB();
+
+    if (curBox == NULL) {
+        return LOS_OK;
+    }
+    if (OS_TASK_ID_IS_KER(taskId) || (OS_BOX_GET_BID(taskId) != curBox->boxId)) {
+        return LOS_ERRNO_TSK_ID_PERM_ERR;
+    }
+    return LOS_OK;
+}
+
+UINT32 OsBoxTaskGetFreeTaskCB(LosTaskCB **taskCB, const LosBoxCB *boxCB)
+{
+    LOS_DL_LIST *freeTask = &g_boxFreeTask[boxCB->boxId];
+
+    if (LOS_ListEmpty(freeTask)) {
+        return LOS_ERRNO_TSK_TCB_UNAVAILABLE;
+    }
+    *taskCB = OS_TCB_FROM_PENDLIST(LOS_DL_LIST_FIRST(freeTask));
+    LOS_ListDelete(LOS_DL_LIST_FIRST(freeTask));
+    return LOS_OK;
+}
+
+VOID OsBoxTaskFreeUsedTaskCB(LosTaskCB *taskCB, const LosBoxCB *boxCB)
+{
+    LOS_ListAdd(&g_boxFreeTask[boxCB->boxId], &taskCB->pendList);
+}
+
+VOID *OsBoxKernelStackAlloc(const LosBoxCB *boxCB, UINT32 stackSize)
+{
+    LOS_DL_LIST *node = NULL;
+    LosTaskStack *stack = NULL;
+
+    (VOID)stackSize;
+    if (LOS_ListEmpty(&g_boxFreeKerStackList[boxCB->boxId])) {
+        return NULL;
+    }
+    node = LOS_DL_LIST_FIRST(&g_boxFreeKerStackList[boxCB->boxId]);
+    LOS_ListDelete(node);
+    stack = LOS_DL_LIST_ENTRY(node, LosTaskStack, pendList);
+    return (VOID *)stack->stack;
+}
+
+VOID OsBoxKernelStackFree(LosTaskCB *taskCB)
+{
+    LosTaskStack *stack = (LosTaskStack *)(VOID *)taskCB->topOfStack;
+
+    LOS_ListTailInsert(&g_boxFreeKerStackList[OS_BOX_GET_BID(taskCB->taskId)], &stack->pendList);
+}
+
+VOID OsBoxKernelStackFreeNode(VOID *stackBase, const LosBoxCB *boxCB)
+{
+    LosTaskStack *stack = (LosTaskStack *)stackBase;
+
+    LOS_ListAdd(&g_boxFreeKerStackList[boxCB->boxId], &stack->pendList);
+}
+
+VOID OsBoxUserStackRecycle(LosTaskCB *taskCB)
+{
+    LosBoxCB *boxCB = &g_boxCBArr[OS_BOX_GET_BID(taskCB->taskId)];
+    UINTPTR *stackList = (UINTPTR *)boxCB->boxResRecycleStackList;
+
+    if (stackList == NULL) {
+        LOS_Panic("BoxID: 0x%x, boxResRecycleStackList is NULL\n", boxCB->boxId);
+    }
+    if (boxCB->boxResRecycleStackNum >= boxCB->boxResTaskNum) {
+        LOS_Panic("BoxID: 0x%x, boxResRecycleStackNum is overflow:%u\n",
+                  boxCB->boxId, boxCB->boxResRecycleStackNum);
+    }
+    stackList[boxCB->boxResRecycleStackNum] = taskCB->userTopOfStack;
+    boxCB->boxResRecycleStackNum++;
+}
+
+VOID OsBoxUserStackFree(VOID *stack, LosBoxCB *boxCB)
+{
+    UINTPTR *stackList = (UINTPTR *)boxCB->boxResRecycleStackList;
+    UINT32 intSave;
+    UINT32 idx;
+
+    SCHEDULER_LOCK(intSave);
+    for (idx = 0; idx < boxCB->boxResRecycleStackNum; idx++) {
+        if (stackList[idx] == (UINTPTR)stack) {
+            break;
+        }
+    }
+    if (idx < boxCB->boxResRecycleStackNum) {
+        boxCB->boxResRecycleStackNum--;
+        stackList[idx] = stackList[boxCB->boxResRecycleStackNum];
+        stackList[boxCB->boxResRecycleStackNum] = (UINTPTR)NULL;
+    }
+    SCHEDULER_UNLOCK(intSave);
+
+    (VOID)LOS_MemFree(boxCB->layout[0].boxMemPoolAddr, stack);
+}
+
+VOID OsTaskBoxCBInitDefault(LosTaskCB *taskCB)
+{
+    taskCB->curBoxId = (UINT8)OS_KERNEL_BOX;
+}
+
+UINT32 OsTaskCreateTCBGet(LosTaskCB **taskCB, const VOID *boxPtr)
+{
+    if (boxPtr != NULL) {
+        return OsBoxTaskGetFreeTaskCB(taskCB, (const LosBoxCB *)boxPtr);
+    }
+    if (LOS_ListEmpty(&g_losFreeTask)) {
+        return LOS_ERRNO_TSK_TCB_UNAVAILABLE;
+    }
+    *taskCB = OS_TCB_FROM_PENDLIST(LOS_DL_LIST_FIRST(&g_losFreeTask));
+    LOS_ListDelete(LOS_DL_LIST_FIRST(&g_losFreeTask));
+    return LOS_OK;
+}
+
+VOID OsTaskCreateTCBRewind(LosTaskCB *taskCB, const VOID *boxPtr)
+{
+    if (boxPtr != NULL) {
+        OsBoxTaskFreeUsedTaskCB(taskCB, (const LosBoxCB *)boxPtr);
+        return;
+    }
+    LOS_ListAdd(&g_losFreeTask, &taskCB->pendList);
+}
+
+VOID OsTaskResRelease(LosTaskCB *taskCB, UINT32 taskId)
+{
+    if (OS_TASK_ID_IS_KER(taskId)) {
+        return;
+    }
+    LOS_ListDelete(&taskCB->boxTaskList);
+    OsBoxKernelStackFree(taskCB);
+    if (taskCB->staticStack == 0) {
+        OsBoxUserStackRecycle(taskCB);
+    }
+    taskCB->userTopOfStack = 0;
+    taskCB->userStackSize = 0;
+    taskCB->userStackPointer = NULL;
+    taskCB->boxCB = NULL;
+}
+
+VOID OsTaskTCBRecycle(LosTaskCB *taskCB, UINT32 taskId)
+{
+    if (!OS_TASK_ID_IS_KER(taskId)) {
+        LOS_ListAdd(&g_boxFreeTask[OS_BOX_GET_BID(taskId)], &taskCB->pendList);
+    } else {
+        LOS_ListAdd(&g_losFreeTask, &taskCB->pendList);
+    }
+}
+
+BOOL OsTaskBoxDelRunDefer(LosTaskCB *taskCB)
+{
+    if (OS_TASK_ID_IS_KER(taskCB->taskId)) {
+        return FALSE;
+    }
+    LOS_ListTailInsert(&g_taskRecycleList, &taskCB->pendList);
+    return TRUE;
+}
+
+STATIC UINT32 OsBoxEntryTaskCheck(const LosBoxCB *boxCB, const TSK_INIT_PARAM_S *initParam)
+{
+    const BoxMemLayout *layout = &boxCB->layout[0];
+    UINTPTR entry = (UINTPTR)initParam->pfnTaskEntry;
+
+    if ((initParam->pfnTaskEntry == NULL) || (initParam->pcName == NULL)) {
+        return LOS_ERRNO_TSK_PTR_NULL;
+    }
+    if ((entry < layout->boxTextStartAddr) || (entry >= layout->boxTextEndAddr)) {
+        return LOS_ERRNO_TSK_ID_INVALID;
+    }
+    if (initParam->usTaskPrio > OS_TASK_PRIORITY_LOWEST) {
+        return LOS_ERRNO_TSK_PRIOR_ERROR;
+    }
+    return LOS_OK;
+}
+
+UINT32 OsUsrTaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *usrTopStack,
+                           LosBoxCB *boxCB, BOOL taskStackType)
+{
+    UINT32 ret;
+    UINT32 intSave;
+    UINT32 userStackSize = initParam->uwStackSize;
+    VOID *kernelStack = NULL;
+    LosTaskCB *taskCB = NULL;
+    VOID *usrStackSP = NULL;
+
+    kernelStack = OsBoxKernelStackAlloc(boxCB, LOSCFG_USR_THREAD_KERNEL_STACK_SIZE);
+    if (kernelStack == NULL) {
+        return LOS_ERRNO_TSK_NO_MEMORY;
+    }
+
+    initParam->uwStackSize = LOSCFG_USR_THREAD_KERNEL_STACK_SIZE;
+    ret = OsTaskCreateOnly(taskId, initParam, kernelStack, TRUE, (const VOID *)boxCB);
+    initParam->uwStackSize = userStackSize;
+    if (ret != LOS_OK) {
+        OsBoxKernelStackFreeNode(kernelStack, boxCB);
+        return ret;
+    }
+
+    taskCB = OS_TCB_FROM_TID(*taskId);
+    usrStackSP = OsBoxTskUserStackInit(taskCB, usrTopStack, userStackSize);
+
+    SCHEDULER_LOCK(intSave);
+    taskCB->userStackPointer = usrStackSP;
+    taskCB->userTopOfStack = (UINTPTR)usrTopStack;
+    taskCB->userStackSize = userStackSize;
+    taskCB->staticStack = (taskStackType == STACK_TYPE_STATIC) ? 1 : 0;
+    taskCB->boxCB = (VOID *)boxCB;
+    taskCB->curBoxId = (UINT8)boxCB->boxId;
+    taskCB->taskStatus |= OS_TASK_STATUS_INUSER;
+    LOS_ListInit(&taskCB->boxTaskList);
+    LOS_ListAdd(&boxCB->taskCBList, &taskCB->boxTaskList);
+    SCHEDULER_UNLOCK(intSave);
+    return LOS_OK;
+}
+
+UINT32 OsFirstBoxTaskCreate(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *topStack, LosBoxCB *boxCB)
+{
+    UINT32 ret;
+
+    if (boxCB == NULL) {
+        return LOS_ERRNO_TSK_PTR_NULL;
+    }
+
+    ret = OsBoxEntryTaskCheck(boxCB, initParam);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+
+    ret = OsUsrTaskCreateOnly(taskId, initParam, topStack, boxCB, STACK_TYPE_STATIC);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+    BOX_SET_INIT_STATUS(boxCB->boxStatus, OS_BOX_INIT);
+    return LOS_TaskResume(*taskId);
+}
+
+STATIC UINT32 OsUsrTaskCreateParamCheck(const TSK_INIT_PARAM_S *initParam, const VOID *usrTopStack,
+                                        const LosBoxCB *boxCB, BOOL checkStack)
+{
+    if (initParam->pfnTaskEntry == NULL || initParam->pcName == NULL) {
+        return LOS_ERRNO_TSK_PTR_NULL;
+    }
+    if (initParam->usTaskPrio > OS_TASK_PRIORITY_LOWEST) {
+        return LOS_ERRNO_TSK_PRIOR_ERROR;
+    }
+    if (initParam->uwStackSize < LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE) {
+        return LOS_ERRNO_TSK_STKSZ_TOO_SMALL;
+    }
+    {
+        const BoxMemLayout *layout = &boxCB->layout[0];
+        UINTPTR entry = (UINTPTR)initParam->pfnTaskEntry;
+        if ((entry < layout->boxTextStartAddr) || (entry >= layout->boxTextEndAddr)) {
+            return LOS_ERRNO_TSK_ID_INVALID;
+        }
+    }
+    if (checkStack && (usrTopStack != NULL)) {
+        if (((UINTPTR)usrTopStack & (LOSCFG_STACK_POINT_ALIGN_SIZE - 1U)) != 0U) {
+            return LOS_ERRNO_TSK_STKSZ_NOT_ALIGN;
+        }
+        const BoxMemLayout *layout = &boxCB->layout[0];
+        UINTPTR top = (UINTPTR)usrTopStack;
+        UINTPTR end = top + initParam->uwStackSize;
+        if ((top < layout->boxDataStartAddr) || (end > layout->boxDataEndAddr)) {
+            return LOS_ERRNO_TSK_ID_INVALID;
+        }
+    }
+    return LOS_OK;
+}
+
+STATIC UINT32 OsTaskCreateOnlyDynamicDo(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *usrTopStack)
+{
+    UINT32 ret;
+    LosBoxCB *boxCB = OsGetCurBoxCB();
+
+    if (boxCB == NULL) {
+        return LOS_ERRNO_TSK_PTR_NULL;
+    }
+    ret = OsUsrTaskCreateParamCheck(initParam, usrTopStack, boxCB, TRUE);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+    return OsUsrTaskCreateOnly(taskId, initParam, usrTopStack, boxCB, STACK_TYPE_DYNAMIC);
+}
+
+UINT32 OsTaskCreateStaticDo(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *usrTopStack)
+{
+    UINT32 ret;
+    LosBoxCB *boxCB = OsGetCurBoxCB();
+
+    if (boxCB == NULL) {
+        return LOS_ERRNO_TSK_PTR_NULL;
+    }
+    ret = OsUsrTaskCreateParamCheck(initParam, usrTopStack, boxCB, TRUE);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+    return OsUsrTaskCreateOnly(taskId, initParam, usrTopStack, boxCB, STACK_TYPE_STATIC);
+}
+
+UINT32 OsTaskKernelCreateDynamicDo(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *topStack)
+{
+    return OsTaskCreateOnlyDynamicDo(taskId, initParam, topStack);
+}
+
+UINT32 OsTaskCreateOnlyDynamic(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *usrTopStack)
+{
+    UINT32 ret;
+    UINT32 newTaskId;
+    TSK_INIT_PARAM_S localParam;
+
+    if ((taskId == NULL) || (initParam == NULL) || (usrTopStack == NULL)) {
+        return LOS_ERRNO_TSK_PTR_NULL;
+    }
+    localParam = *initParam;
+    ret = OsTaskCreateOnlyDynamicDo(&newTaskId, &localParam, usrTopStack);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+    *taskId = newTaskId;
+    return LOS_OK;
+}
+
+VOID *OsTaskGetRecycleStack(VOID)
+{
+    UINT32 intSave;
+    UINT32 stackNum;
+    VOID *ret = NULL;
+    UINTPTR *stackList;
+    LosBoxCB *boxCB = OsGetCurBoxCB();
+
+    if (boxCB == NULL) {
+        return NULL;
+    }
+    stackList = (UINTPTR *)boxCB->boxResRecycleStackList;
+    if (stackList == NULL) {
+        return NULL;
+    }
+    SCHEDULER_LOCK(intSave);
+    stackNum = boxCB->boxResRecycleStackNum;
+    if (stackNum > 0) {
+        ret = (VOID *)(stackList[stackNum - 1U]);
+        stackList[stackNum - 1U] = (UINTPTR)NULL;
+        boxCB->boxResRecycleStackNum--;
+    }
+    SCHEDULER_UNLOCK(intSave);
+    return ret;
+}
+
+VOID OsTaskDestroy(LosBoxCB *boxCB)
+{
+    LosTaskCB *delTask;
+
+    if (boxCB == NULL) {
+        return;
+    }
+    while (!LOS_ListEmpty(&boxCB->taskCBList)) {
+        delTask = LOS_DL_LIST_ENTRY(boxCB->taskCBList.pstNext, LosTaskCB, boxTaskList);
+        if (delTask->boxCB != boxCB || OS_TASK_IS_JOINABLE(delTask) ||
+            OsTaskDelete(delTask->taskId, 0) != LOS_OK ||
+            boxCB->taskCBList.pstNext == &delTask->boxTaskList) {
+            LOS_Panic("BOX: task teardown made no progress");
+        }
+    }
+}
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */

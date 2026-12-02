@@ -102,7 +102,7 @@ UINT32 OsMemTaskUsage(UINT32 taskId)
     LosMemPoolInfo *pool = NULL;
     Memstat *stat = NULL;
 
-#if (LOSCFG_MEM_MUL_POOL != 1)
+#ifndef LOSCFG_MEM_MUL_POOL
     /* If Multi-pool is not enabled, then trace SYSTEM MEM only */
     pool = (LosMemPoolInfo *)OS_SYS_MEM_ADDR;
     stat = &(pool->stat);

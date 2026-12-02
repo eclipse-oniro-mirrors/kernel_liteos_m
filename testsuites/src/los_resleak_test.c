@@ -41,7 +41,7 @@
 #include "los_task.h"
 #include "los_memory_pri.h"
 #include "los_config.h"
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 #include "los_signal.h"
 #include <signal.h>
 #endif
@@ -211,7 +211,7 @@ STATIC VOID OsResLeakLazyLockPreInit(VOID)
     (VOID)fflush(NULL);
 #endif
 
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
     /* 触发当前任务(测试主任务) OsSigCB 的懒分配(los_signal.c SignalCBInit),
      * 避免首个信号用例(如 ItLosSignal001)被误报 +304B 内存泄漏。
      * SIGHUP 无用例使用,设为 SIG_DFL 不改变任何用例可见行为 */

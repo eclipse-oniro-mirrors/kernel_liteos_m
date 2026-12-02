@@ -207,7 +207,7 @@ typedef struct LosTaskCB {
 #endif
     VOID                        *msg;                     /* Memory allocated to queues */
     INT32                       errorNo;
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
     VOID                        *sig;                     /* Task signal */
 #endif
 #ifdef LOSCFG_KERNEL_SMP

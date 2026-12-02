@@ -108,7 +108,7 @@ BOOL OsHwiIsCreated(UINT32 index)
 }
 #endif
 
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
 
 /* *
  * @ingroup los_hwi

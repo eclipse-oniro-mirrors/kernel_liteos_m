@@ -81,6 +81,9 @@ config("optimize_config") {
 config("kconfig_config") {
   cflags = kconfig_config_cflags
   asmflags = kconfig_config_asmflags
+  # The cxx tool of build/lite/toolchain does not expand {{cflags}}, so C++ sources
+  # only receive -imacros through cflags_cc.
+  cflags_cc = kconfig_config_cflags
 }
 
 config("warn_config") {

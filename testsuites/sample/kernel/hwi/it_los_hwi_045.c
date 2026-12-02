@@ -30,7 +30,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
 
 static volatile UINT32 g_withArgHit;
 static volatile VOID *g_withArgDevId;

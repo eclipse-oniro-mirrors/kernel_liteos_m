@@ -50,7 +50,7 @@
 #include "los_interrupt.h"
 #endif
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
 #endif
 
@@ -71,7 +71,7 @@
 #include "los_backtrace.h"
 #endif
 
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
 #include "los_pm.h"
 #endif
 
@@ -95,7 +95,7 @@ extern UINT32 OsDynloadInit(VOID);
 #include "pipe_impl.h"
 #endif
 
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 #include "los_signal.h"
 #endif
 
@@ -205,14 +205,14 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsIpcInit(VOID)
 {
     UINT32 ret = LOS_OK;
 
-#if (LOSCFG_BASE_IPC_SEM == 1)
+#ifdef LOSCFG_BASE_IPC_SEM
     ret = OsSemInit();
     if (ret != LOS_OK) {
         return ret;
     }
 #endif
 
-#if (LOSCFG_BASE_IPC_MUX == 1)
+#ifdef LOSCFG_BASE_IPC_MUX
     ret = OsMuxInit();
     if (ret != LOS_OK) {
         return ret;
@@ -313,7 +313,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsMain(VOID)
         return ret;
     }
 
-#if (LOSCFG_BASE_CORE_TSK_MONITOR == 1)
+#ifdef LOSCFG_BASE_CORE_TSK_MONITOR
     ret = OsTaskMonInit();
     if (ret != LOS_OK) {
         return ret;
@@ -333,7 +333,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsMain(VOID)
         return ret;
     }
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     ret = OsSwtmrInit();
     if (ret != LOS_OK) {
         PRINT_ERR("OsSwtmrInit error\n");
@@ -383,7 +383,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_KernelInit(VOID)
     }
 #endif
 
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
     ret = OsPmInit();
     if (ret != LOS_OK) {
         PRINT_ERR("Pm init failed!\n");
@@ -422,7 +422,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_KernelInit(VOID)
     }
 #endif
 
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
     ret = OsSignalInit();
     if (ret != LOS_OK) {
         PRINT_ERR("Signal init failed!\n");

@@ -50,7 +50,7 @@ VOID ItSuiteLosHwi()
     ItLosHwi022();
     ItLosHwi023();
     ItLosHwi024();
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1) && !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && !defined(LOSCFG_KERNEL_SMP)
+#if defined(LOSCFG_BASE_CORE_SWTMR_ALIGN) && !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && !defined(LOSCFG_KERNEL_SMP)
 /**
  * 026: swtmr callback runs in tick-interrupt context with LOSCFG_BASE_CORE_SWTMR_IN_ISR,
  * so the HwiCreate -> TestHwiTrigger -> TestHwiDelete sequence in SwtmrF01 pends the
@@ -96,7 +96,7 @@ VOID ItSuiteLosHwi()
 #if (LOSCFG_HWI_PRE_POST_PROCESS == 1)
     ItLosHwi044();
 #endif
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
     ItLosHwi045();
 #endif
     ItLosHwi046();

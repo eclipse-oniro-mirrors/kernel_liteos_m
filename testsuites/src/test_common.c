@@ -29,7 +29,7 @@ volatile UINT32 g_itersPerTick = 0;
  * The fallback uses LOS_SysCycleGet() across LOS_TaskDelay(10) and assumes
  * CPU frequency == g_sysClock (true on real hardware, not on QEMU).
  * ======================================================================== */
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 
 /* --- swtmr-based calibration --- */
 /*
@@ -99,7 +99,7 @@ VOID OsTestCalibrateBusyDelay(VOID)
             g_calibCount, g_itersPerTick);
 }
 
-#else /* LOSCFG_BASE_CORE_SWTMR == 0 */
+#else /* !LOSCFG_BASE_CORE_SWTMR */
 
 /* --- fallback: LOS_SysCycleGet across LOS_TaskDelay(10) --- */
 VOID OsTestCalibrateBusyDelay(VOID)

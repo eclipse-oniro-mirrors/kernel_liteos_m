@@ -744,7 +744,7 @@ osStatus_t osDelayUntil(uint32_t ticks)
 }
 
 //  ==== Timer Management Functions ====
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 osTimerId_t osTimerNew(osTimerFunc_t func, osTimerType_t type, void *argument, const osTimerAttr_t *attr)
 {
     UNUSED(attr);
@@ -769,7 +769,7 @@ osTimerId_t osTimerNew(osTimerFunc_t func, osTimerType_t type, void *argument, c
     return (osTimerId_t)OS_SWT_FROM_SWTID(swtmrId);
 }
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 osTimerId_t osTimerExtNew(osTimerFunc_t func, osTimerType_t type, void *argument, const osTimerAttr_t *attr,
     osTimerRouses_t rouses, osTimerAlign_t sensitive)
 {
@@ -1048,7 +1048,7 @@ osStatus_t osEventFlagsDelete(osEventFlagsId_t ef_id)
 }
 
 //  ==== Mutex Management Functions ====
-#if (LOSCFG_BASE_IPC_MUX == 1)
+#ifdef LOSCFG_BASE_IPC_MUX
 osMutexId_t osMutexNew(const osMutexAttr_t *attr)
 {
     UINT32 ret;
@@ -1171,7 +1171,7 @@ osStatus_t osMutexDelete(osMutexId_t mutex_id)
 #endif
 
 //  ==== Semaphore Management Functions ====
-#if (LOSCFG_BASE_IPC_SEM == 1)
+#ifdef LOSCFG_BASE_IPC_SEM
 osSemaphoreId_t osSemaphoreNew(uint32_t max_count, uint32_t initial_count, const osSemaphoreAttr_t *attr)
 {
     UINT32 ret;

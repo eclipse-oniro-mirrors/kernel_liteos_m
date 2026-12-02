@@ -38,7 +38,7 @@
 #include "los_tick.h"
 #include "los_init.h"
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
 #endif
 
@@ -77,7 +77,7 @@ LITE_OS_SEC_BSS OsIrqCpupCB *g_irqCpup = NULL;
 LITE_OS_SEC_BSS STATIC UINT64 g_cpuHistoryTime[OS_CPUP_HISTORY_RECORD_NUM];
 #define OS_CPUP_USED      0x1U
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 LITE_OS_SEC_TEXT_INIT VOID OsCpupGuard(VOID)
 {
     UINT16 prevPos;
@@ -131,7 +131,7 @@ Return     : LOS_OK or Error Information
 *****************************************************************************/
 LITE_OS_SEC_TEXT_INIT UINT32 OsCpupDaemonInit(VOID)
 {
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     if (g_irqCpupInitFlg == 1) {
         return LOS_OK;
     }
@@ -142,7 +142,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsCpupDaemonInit(VOID)
     return LOS_OK;
 }
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 LITE_OS_SEC_TEXT_INIT STATIC VOID OsCpupDaemonStart(VOID)
 {
     TSK_INIT_PARAM_S taskInitParam = {0};
@@ -182,7 +182,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsCpupInit(VOID)
     g_cpup = (OsCpupCB *)cpupMem;
 #ifdef LOSCFG_CPUP_INCLUDE_IRQ
     g_irqCpup = (OsIrqCpupCB *)(cpupMem + g_taskMaxNum * sizeof(OsCpupCB));
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     OsCpupDaemonStart();
 #endif
 #endif

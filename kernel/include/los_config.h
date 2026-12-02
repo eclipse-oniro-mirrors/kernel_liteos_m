@@ -100,10 +100,6 @@ extern "C" {
 #define KERNEL_QUEUE_LIMIT                LOSCFG_BASE_IPC_QUEUE_LIMIT
 #define KERNEL_TIMESLICE_TIMEOUT          LOSCFG_BASE_CORE_TIMESLICE_TIMEOUT
 
-#ifndef LOSCFG_BASE_CORE_TICK_PER_SECOND
-#define LOSCFG_BASE_CORE_TICK_PER_SECOND                    (100UL)
-#endif
-
 /**
  * @ingroup los_config
  * Minimum response error accuracy of tick interrupts, number of ticks in one second.
@@ -181,16 +177,6 @@ extern "C" {
 #define LOSCFG_PLATFORM_HWI                                 1
 #endif
 
-/* *
- * @ingroup los_interrupt
- * Configuration item for interrupt with argument
- */
-#ifndef LOSCFG_HWI_WITH_ARG
-#define LOSCFG_HWI_WITH_ARG                                 0
-/* Legacy macro */
-#define LOSCFG_PLATFORM_HWI_WITH_ARG                        0
-#endif
-
 /**
  * @ingroup los_config
  * Configuration item for using system defined vector base address and interrupt handlers.
@@ -209,97 +195,15 @@ extern "C" {
     #endif
 #endif
 
-/**
- * @ingroup los_config
- * Maximum number of used hardware interrupts, including Tick timer interrupts.
- */
-#ifndef LOSCFG_PLATFORM_HWI_LIMIT
-#define LOSCFG_PLATFORM_HWI_LIMIT                           32
-#endif
-
-#ifndef LOSCFG_HWI_STACK_SIZE
-#define LOSCFG_HWI_STACK_SIZE                              1024
-#endif
-
-#ifndef LOSCFG_EXC_STACK_SIZE
-#define LOSCFG_EXC_STACK_SIZE                              1024
-#endif
-
-#ifndef LOSCFG_NMI_STACK_SIZE
-#define LOSCFG_NMI_STACK_SIZE                              1024
-#endif
-
-#ifndef LOSCFG_IRQ_STACK_SIZE
-#define LOSCFG_IRQ_STACK_SIZE                              2048
-#endif
-
 /* =============================================================================
                                        Task module configuration
 ============================================================================= */
-/**
- * @ingroup los_config
- * Minimum stack size.
- *
- * 0x80 bytes, aligned on a boundary of 8.
- */
-#ifndef LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE
-#define LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE                 (ALIGN(0x80, 4))
-#endif
-
-/**
- * @ingroup los_config
- * Default task priority
- */
-#ifndef LOSCFG_BASE_CORE_TSK_DEFAULT_PRIO
-#define LOSCFG_BASE_CORE_TSK_DEFAULT_PRIO                   10
-#endif
-
-/**
- * @ingroup los_config
- * Maximum supported number of tasks except the idle task rather than the number of usable tasks
- */
-#ifndef LOSCFG_BASE_CORE_TSK_LIMIT
-#define LOSCFG_BASE_CORE_TSK_LIMIT                          5
-#endif
-
-/**
- * @ingroup los_config
- * Size of the idle task stack
- */
-#ifndef LOSCFG_BASE_CORE_TSK_IDLE_STACK_SIZE
-#define LOSCFG_BASE_CORE_TSK_IDLE_STACK_SIZE                0x180UL
-#endif
-
-/**
- * @ingroup los_config
- * Default task stack size
- */
-#ifndef LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE
-#define LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE             0x400UL
-#endif
-
-/**
- * @ingroup los_config
- * Configuration item for task Robin tailoring
- */
-#ifndef LOSCFG_BASE_CORE_TIMESLICE
-#define LOSCFG_BASE_CORE_TIMESLICE                         1
-#endif
-
 /**
  * @ingroup los_config
  * Longest execution time of tasks with the same priorities
  */
 #ifndef LOSCFG_BASE_CORE_TIMESLICE_TIMEOUT
 #define LOSCFG_BASE_CORE_TIMESLICE_TIMEOUT                  20000 /* 20ms */
-#endif
-
-/**
- * @ingroup los_config
- * Configuration item for task (stack) monitoring module tailoring
- */
-#ifndef LOSCFG_BASE_CORE_TSK_MONITOR
-#define LOSCFG_BASE_CORE_TSK_MONITOR                        0
 #endif
 
 /**
@@ -368,22 +272,6 @@ extern "C" {
 ============================================================================= */
 /**
  * @ingroup los_config
- * Configuration item for semaphore module tailoring
- */
-#ifndef LOSCFG_BASE_IPC_SEM
-#define LOSCFG_BASE_IPC_SEM                                 0
-#endif
-
-/**
- * @ingroup los_config
- * Maximum supported number of semaphores
- */
-#ifndef LOSCFG_BASE_IPC_SEM_LIMIT
-#define LOSCFG_BASE_IPC_SEM_LIMIT                           6
-#endif
-
-/**
- * @ingroup los_config
  * Maximum number of semaphores.
  */
 #ifndef OS_SEM_COUNTING_MAX_COUNT
@@ -391,72 +279,10 @@ extern "C" {
 #endif
 
 /* =============================================================================
-                                       Mutex module configuration
-============================================================================= */
-/**
- * @ingroup los_config
- * Configuration item for mutex module tailoring
- */
-#ifndef LOSCFG_BASE_IPC_MUX
-#define LOSCFG_BASE_IPC_MUX                                 0
-#endif
-
-/**
- * @ingroup los_config
- * Maximum supported number of mutexes
- */
-#ifndef LOSCFG_BASE_IPC_MUX_LIMIT
-#define LOSCFG_BASE_IPC_MUX_LIMIT                           6
-#endif
-
-/* =============================================================================
-                                       Queue module configuration
-============================================================================= */
-
-/**
- * @ingroup los_config
- * Maximum supported number of static queues rather than the number of usable queues
- * This macro is no longer used, LOSCFG_BASE_IPC_QUEUE_LIMIT will contain dynamic and static queues.
- */
-#define LOSCFG_BASE_IPC_STATIC_QUEUE_LIMIT                  0
-
-/* =============================================================================
                                        Software timer module configuration
 ============================================================================= */
-/**
- * @ingroup los_config
- * Configuration item for software timer module tailoring
- */
-#ifndef LOSCFG_BASE_CORE_SWTMR
-#define LOSCFG_BASE_CORE_SWTMR                              0
-#endif
-
-/**
- * @ingroup los_config
- * Maximum supported number of software timers rather than the number of usable software timers
- */
-#ifndef LOSCFG_BASE_CORE_SWTMR_LIMIT
-#define LOSCFG_BASE_CORE_SWTMR_LIMIT                        5
-#endif
-
-/**
- * @ingroup los_config
- * Software timer task stack size
- */
-#ifndef LOSCFG_BASE_CORE_TSK_SWTMR_STACK_SIZE
-#define LOSCFG_BASE_CORE_TSK_SWTMR_STACK_SIZE               LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE
-#endif
-
-/**
- * @ingroup los_config
- * Configurate item for software timer align tailoring
- */
-#ifndef LOSCFG_BASE_CORE_SWTMR_ALIGN
-#define LOSCFG_BASE_CORE_SWTMR_ALIGN                        0
-#endif
-
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
-    #if (LOSCFG_BASE_CORE_SWTMR == 0)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
+    #ifndef LOSCFG_BASE_CORE_SWTMR
         #error "if LOSCFG_BASE_CORE_SWTMR_ALIGN is set to 1, then LOSCFG_BASE_CORE_SWTMR must also be set to 1"
     #endif
 #endif
@@ -518,51 +344,6 @@ extern UINTPTR g_sys_mem_addr_end;
  */
 #ifndef LOSCFG_SYS_HEAP_SIZE
 #define LOSCFG_SYS_HEAP_SIZE                                0x10000UL
-#endif
-
-/**
- * @ingroup los_config
- * Configuration module tailoring of more memory pool checking
- */
-#ifndef LOSCFG_MEM_MUL_POOL
-#define LOSCFG_MEM_MUL_POOL                                 0
-#endif
-
-/**
- * @ingroup los_config
- * Configuration module tailoring of memory released by task id
- */
-#ifndef LOSCFG_MEM_FREE_BY_TASKID
-#define LOSCFG_MEM_FREE_BY_TASKID                           0
-#endif
-
-/**
- * @ingroup los_config
- * Configuration module tailoring of mem node integrity checking
- */
-#ifndef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
-#define LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK                0
-#endif
-
-/**
- * @ingroup los_config
- * The default is 4, which means that the function call stack is recorded from the kernel interface,
- * such as LOS_MemAlloc/LOS_MemAllocAlign/LOS_MemRealloc/LOS_MemFree. If you want to further ignore
- * the number of function call layers, you can increase this value appropriately.
- * @attention
- * The default is in the IAR tool. Under different compilation environments, this value needs to be adjusted.
- */
-#ifndef LOSCFG_MEM_OMIT_LR_CNT
-#define LOSCFG_MEM_OMIT_LR_CNT                              4
-#endif
-
-/**
- * @ingroup los_config
- * The record number of layers of the function call relationship starting from the number of
- * ignored layers(LOSCFG_MEM_OMIT_LR_CNT).
- */
-#ifndef LOSCFG_MEM_RECORD_LR_CNT
-#define LOSCFG_MEM_RECORD_LR_CNT                            3
 #endif
 
 /**
@@ -657,24 +438,8 @@ extern UINTPTR g_sys_mem_addr_end;
 /* =============================================================================
                                        misc configuration
 ============================================================================= */
-/**
- * @ingroup los_config
- * Configuration item for mpu.
- */
-#ifndef LOSCFG_MPU_ENABLE
-#define LOSCFG_MPU_ENABLE                                    0
-#endif
-
-#if (LOSCFG_EXC_HARDWARE_STACK_PROTECTION == 1) && (LOSCFG_MPU_ENABLE == 0)
+#if (LOSCFG_EXC_HARDWARE_STACK_PROTECTION == 1) && !defined(LOSCFG_MPU_ENABLE)
 #error "if hardware stack protection is enabled, then MPU should be supported and enabled"
-#endif
-
-/**
- * @ingroup los_config
- * Configuration item to get task used memory.
- */
-#ifndef LOSCFG_TASK_MEM_USED
-#define LOSCFG_TASK_MEM_USED                                 0
 #endif
 
 /**
@@ -695,38 +460,6 @@ extern UINTPTR g_sys_mem_addr_end;
 #endif
 #ifndef LOSCFG_TASK_DELETE_EXTENSION_HOOK
 #define LOSCFG_TASK_DELETE_EXTENSION_HOOK(taskCB)
-#endif
-
-/**
- * @ingroup los_config
- * Configuration item to enable kernel signal.
- */
-#ifndef LOSCFG_KERNEL_SIGNAL
-#define LOSCFG_KERNEL_SIGNAL                          0
-#endif
-
-/**
- * @ingroup los_config
- * Configuration item to enable kernel power module.
- */
-#ifndef LOSCFG_KERNEL_PM
-#define LOSCFG_KERNEL_PM                              0
-#endif
-
-/**
- * @ingroup los_config
- * Configuration item to enable kernel power module in idle task.
- */
-#ifndef LOSCFG_KERNEL_PM_IDLE
-#define LOSCFG_KERNEL_PM_IDLE                         0
-#endif
-
-/**
- * @ingroup los_config
- * Configuration item to set shell stack size.
- */
-#ifndef LOSCFG_SHELL_STACK_SIZE
-#define LOSCFG_SHELL_STACK_SIZE                         0x1000
 #endif
 
 /*

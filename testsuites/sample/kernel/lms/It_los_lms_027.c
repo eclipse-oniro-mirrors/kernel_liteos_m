@@ -51,7 +51,7 @@ static UINT32 TestCase(VOID)
      * 陈旧池滞留链上还会污染 LOS_MulPool* 的链遍历与 LOS_MemMusedGet 全局统计
      * (实测 MulPool001~005/Mem057 轮 2 连锁失败)。入口先 DeInit 摘链;
      * 注: 不能用 memset 清零代替——链节点内嵌池头, 清零=断链。 */
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     (VOID)LOS_MemDeInit(poolBuf);
 #endif
 
@@ -85,7 +85,7 @@ static UINT32 TestCase(VOID)
      * 链遍历会把分配服务到本池(MulPool001 WITHIN 断言爆, 002~005 级联沦陷)。
      * 出口摘链, 保证每轮零残留。 */
     LOS_LmsDelCheckPool(poolBuf);
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     (VOID)LOS_MemDeInit(poolBuf);
 #endif
 

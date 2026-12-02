@@ -605,7 +605,7 @@ __attribute__((always_inline)) STATIC inline VOID OsMemLinkRegisterRecord(LosMem
     return;
 }
 
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
 STATIC VOID OsMemNodeBacktraceInfo(const LosMemDynNode *tmpNode, const LosMemDynNode *preNode)
 {
     INT32 i;
@@ -1070,7 +1070,7 @@ STATIC INLINE VOID OsMemCheckUsedNode(const VOID *pool, const LosMemDynNode *nod
 }
 #endif
 
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
 LITE_OS_SEC_TEXT_MINOR STATIC INLINE UINT32 OsMemPoolDlinkcheck(const LosMemPoolInfo *pool, LOS_DL_LIST listHead)
 {
     if (((UINTPTR)listHead.pstPrev < (UINTPTR)(pool + 1)) ||
@@ -1381,13 +1381,13 @@ STATIC VOID *OsMemAllocWithCheck(LosMemPoolInfo *pool, UINT32 size)
     LosMemDynNode *allocNode = NULL;
     UINT32 allocSize;
 
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
     LosMemDynNode *tmpNode = NULL;
     LosMemDynNode *preNode = NULL;
 #endif
     const VOID *firstNode = (const VOID *)((UINT8 *)OS_MEM_HEAD_ADDR(pool) + OS_DLNK_HEAD_SIZE);
 
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
     if (OsMemIntegrityCheck(pool, &tmpNode, &preNode)) {
         OsMemIntegrityCheckError(tmpNode, preNode);
         return NULL;

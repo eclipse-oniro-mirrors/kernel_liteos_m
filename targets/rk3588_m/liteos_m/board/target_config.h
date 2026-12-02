@@ -44,17 +44,6 @@
 #define LOSCFG_BASE_CORE_EXC_TSK_SWITCH 1
 
 /*=============================================================================
-                                Software timer module configuration
-=============================================================================*/
-#define LOSCFG_BASE_CORE_SWTMR 1
-#define LOSCFG_BASE_CORE_SWTMR_ALIGN 0
-/* Kconfig supplies the limit (vendor debug/release config, value 48);
- * guard keeps a fallback for builds without the Kconfig pipeline. */
-#ifndef LOSCFG_BASE_CORE_SWTMR_LIMIT
-#define LOSCFG_BASE_CORE_SWTMR_LIMIT 48
-#endif
-
-/*=============================================================================
                                 Memory module configuration
 =============================================================================*/
 extern unsigned long __heap_start;
@@ -71,12 +60,6 @@ extern unsigned long __heap_size;
 #define LOSCFG_KERNEL_PRINTF 1
 
 #define LOS_KERNEL_TEST_NOT_SMOKE 0
-
-/*=============================================================================
-                                Shell module configuration
-=============================================================================*/
-#define LOSCFG_USE_SHELL 1
-#define LOSCFG_SHELL_PRIO 3
 
 /*=============================================================================
                                 Initcall mechanism

@@ -59,13 +59,13 @@ static UINT32 TestCase(VOID)
     g_leavingTaskNum = LOSCFG_BASE_CORE_TSK_LIMIT - taskCnt;
     LOS_TaskLock();
 
-    if (LOSCFG_BASE_CORE_SWTMR == 1) {
-        startIndex = 1;
-        pro = 1;
-    } else {
-        startIndex = 0;
-        pro = 0;
-    }
+#ifdef LOSCFG_BASE_CORE_SWTMR
+    startIndex = 1;
+    pro = 1;
+#else
+    startIndex = 0;
+    pro = 0;
+#endif
 
     g_testCount = 0;
 

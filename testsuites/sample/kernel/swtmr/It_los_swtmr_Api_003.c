@@ -32,7 +32,7 @@
 #include "osTest.h"
 #include "It_los_swtmr.h"
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 static VOID SwtmrApi003Func(UINTPTR arg)
 {
     ICUNIT_ASSERT_EQUAL_VOID(arg, 0xffff, arg);

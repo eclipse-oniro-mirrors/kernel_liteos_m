@@ -32,7 +32,7 @@
 #include "osTest.h"
 #include "It_los_swtmr.h"
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 static  UINT32 g_swtmrCount1;
 static  UINT32 g_swtmrCount2;
 static  UINT32 g_swtmrCount3;

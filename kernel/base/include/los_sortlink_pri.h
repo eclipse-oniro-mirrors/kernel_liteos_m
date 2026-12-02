@@ -165,7 +165,7 @@ STATIC INLINE VOID OsDeleteNodeSortLink(SortLinkList *sortList)
 STATIC INLINE UINT64 OsGetNextRollSum(const SortLinkAttribute *taskSortLink, const SortLinkAttribute *swtmrSortLink)
 {
     UINT64 taskRollSum = OsSortLinkGetNextExpireTime(taskSortLink);
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     UINT64 swtmrRollSum = OsSortLinkGetNextExpireTime(swtmrSortLink);
 #else
     (void)swtmrSortLink;

@@ -78,7 +78,7 @@ VOID ItSuiteLosSwtmr(void)
     ItLosSwtmr027();
     ItLosSwtmrApi001();
     ItLosSwtmrApi002();
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
     ItLosSwtmrApi003();
     ItLosSwtmrApi004();
     ItLosSwtmrAlign001();
@@ -135,7 +135,7 @@ VOID ItSuiteLosSwtmr(void)
     ItLosSwtmr080();
     ItLosSwtmr081();
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
     ItLosSwtmrAlign005();
     ItLosSwtmrAlign006();
     ItLosSwtmrAlign007();

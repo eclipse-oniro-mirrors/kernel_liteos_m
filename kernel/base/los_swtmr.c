@@ -54,7 +54,7 @@
 #endif
 
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 
 #ifdef LOSCFG_DEBUG_RESOURCE_INFO
 LITE_OS_SEC_BSS UINT8 g_swtmrUsed;
@@ -83,7 +83,7 @@ LITE_OS_SEC_BSS STATIC LOS_DL_LIST g_swtmrSortlink[LOSCFG_KERNEL_CORE_NUM][OS_TS
 #define SWTMR_MAX_RUNNING_TICKS 2
 #define OS_SWTMR_MAX_TIMERID    ((0xFFFFFFFF / LOSCFG_BASE_CORE_SWTMR_LIMIT) * LOSCFG_BASE_CORE_SWTMR_LIMIT)
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 STATIC INLINE UINT32 OsSwtmrGetWaitTime(LosSwtmrCB *alignSwtmr)
 {
     UINT64 remainTime = OsSortLinkGetTargetExpireTime(&OsPercpuGet()->swtmrSortLink, &alignSwtmr->sortList);
@@ -171,7 +171,7 @@ LITE_OS_SEC_TEXT VOID OsSwtmrStart(LosSwtmrCB *swtmr)
         (swtmr->mode == LOS_SWTMR_MODE_NO_SELFDELETE))) {
         waitTicks = swtmr->expiry;
     } else {
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
         waitTicks = OsSwtmrFindAlignTime(swtmr);
 #else
         waitTicks = swtmr->interval;
@@ -209,7 +209,7 @@ STATIC INLINE VOID OsSwtmrDelete(LosSwtmrCB *swtmr)
     SWTMR_UNLOCK(intSave);
 #endif
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
     swtmr->alignEnable = FALSE;
     swtmr->isAligned = FALSE;
 #endif
@@ -491,7 +491,7 @@ LITE_OS_SEC_TEXT STATIC VOID OsSwtmrStop(LosSwtmrCB *swtmr)
     OsSchedResetSchedResponseTime(0);
     OsSchedUpdateExpireTime();
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
     swtmr->isAligned = FALSE;
 #endif
 }
@@ -518,7 +518,7 @@ LITE_OS_SEC_TEXT STATIC UINT32 OsSwtmrTimeGet(const LosSwtmrCB *swtmr)
     return OsSwtmrRollToTick(time);
 }
 
-#if (LOSCFG_OBSOLETE_API == 1) && (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#if defined(LOSCFG_OBSOLETE_API) && defined(LOSCFG_BASE_CORE_SWTMR_ALIGN)
 LITE_OS_SEC_TEXT_INIT UINT32 LOS_SwtmrCreate(UINT32 interval,
                                              UINT8 mode,
                                              SWTMR_PROC_FUNC handler,
@@ -611,7 +611,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_SwtmrCreate(UINT32 interval,
     UINT32 intSave;
     SortLinkList *sortList = NULL;
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
     UINT8 originalMode = mode;
 #endif
     mode &= ~LOS_SWTMR_ALIGN_FLAG;
@@ -653,7 +653,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_SwtmrCreate(UINT32 interval,
     swtmr->state    = OS_SWTMR_STATUS_CREATED;
     SET_SORTLIST_VALUE(&swtmr->sortList, OS_SORT_LINK_INVALID_TIME);
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
     if ((originalMode & LOS_SWTMR_ALIGN_FLAG) && (mode == LOS_SWTMR_MODE_PERIOD)) {
         swtmr->alignEnable = TRUE;
     } else {
@@ -935,7 +935,7 @@ LITE_OS_SEC_TEXT VOID OsSwtmrResponseTimeReset(VOID)
             SortLinkList *sortList = LOS_DL_LIST_ENTRY(listNext, SortLinkList, sortLinkNode);
             LosSwtmrCB *swtmr = LOS_DL_LIST_ENTRY(sortList, LosSwtmrCB, sortList);
             OsDeleteNodeSortLink(sortList);
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
             swtmr->isAligned = FALSE;
 #endif
             OsSwtmrStart(swtmr);
@@ -958,4 +958,4 @@ LITE_OS_SEC_TEXT UINT32 LOS_SwtmrSyncDelete(UINT32 swtmrId)
 }
 #endif /* LOSCFG_SWTMR_SYNC_DELETE */
 
-#endif /* (LOSCFG_BASE_CORE_SWTMR == 1) */
+#endif /* LOSCFG_BASE_CORE_SWTMR */

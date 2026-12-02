@@ -102,7 +102,7 @@ STATIC INLINE UINT32 OsMemSlGet(UINT32 size, UINT32 fl)
 }
 
 /* The following is the memory algorithm related macro definition and interface implementation. */
-#if (LOSCFG_TASK_MEM_USED != 1 && LOSCFG_MEM_FREE_BY_TASKID == 1 && (LOSCFG_BASE_CORE_TSK_LIMIT + 1) > 64)
+#if (!defined(LOSCFG_TASK_MEM_USED) && defined(LOSCFG_MEM_FREE_BY_TASKID) && (LOSCFG_BASE_CORE_TSK_LIMIT + 1) > 64)
 #error "When enter here, LOSCFG_BASE_CORE_TSK_LIMIT larger than 63 is not support"
 #endif
 
@@ -111,7 +111,7 @@ struct OsMemUsedNodeHead {
 };
 
 #define OS_MEM_NODE_MAGIC          0xABCDDCBA
-#if (LOSCFG_TASK_MEM_USED != 1 && LOSCFG_MEM_FREE_BY_TASKID == 1)
+#if (!defined(LOSCFG_TASK_MEM_USED) && defined(LOSCFG_MEM_FREE_BY_TASKID))
 #define OS_MEM_NODE_USED_FLAG      (1U << 25)
 #define OS_MEM_NODE_ALIGNED_FLAG   (1U << 24)
 #if (LOSCFG_MEM_LEAKCHECK == 1)
@@ -193,7 +193,7 @@ struct OsMemUsedNodeHead {
     (((UINT8 *)(startAddr) <= (UINT8 *)(middleAddr)) && ((UINT8 *)(middleAddr) < (UINT8 *)(endAddr)))
 #define OS_MEM_MIDDLE_ADDR(startAddr, middleAddr, endAddr) \
     (((UINT8 *)(startAddr) <= (UINT8 *)(middleAddr)) && ((UINT8 *)(middleAddr) <= (UINT8 *)(endAddr)))
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
 STATIC INLINE UINT32 OsMemAllocCheck(struct OsMemPoolHead *pool, UINT32 intSave);
 #define OS_MEM_SET_MAGIC(node)      ((node)->magic = OS_MEM_NODE_MAGIC)
 #define OS_MEM_MAGIC_VALID(node)    ((node)->magic == OS_MEM_NODE_MAGIC)
@@ -222,7 +222,7 @@ STATIC INLINE UINT32 OsMemAllocCheck(struct OsMemPoolHead *pool, UINT32 intSave)
 STATIC INLINE VOID OsMemFreeNodeAdd(VOID *pool, struct OsMemFreeNodeHead *node);
 STATIC INLINE UINT32 OsMemFree(struct OsMemPoolHead *pool, struct OsMemNodeHead *node);
 
-#if (LOSCFG_MEM_FREE_BY_TASKID == 1 || LOSCFG_TASK_MEM_USED == 1)
+#if (defined(LOSCFG_MEM_FREE_BY_TASKID) || defined(LOSCFG_TASK_MEM_USED))
 STATIC INLINE VOID OsMemNodeSetTaskID(struct OsMemUsedNodeHead *node)
 {
     node->header.taskId = LOS_CurTaskIDGet();
@@ -264,7 +264,7 @@ STATIC VOID OsAllMemNodeDoHandle(const VOID *pool, VOID (*handle)(struct OsMemNo
     MEM_UNLOCK(poolInfo, intSave);
 }
 
-#if (LOSCFG_TASK_MEM_USED == 1)
+#ifdef LOSCFG_TASK_MEM_USED
 STATIC VOID GetTaskMemUsedHandle(struct OsMemNodeHead *curNode, VOID *arg)
 {
     UINT32 *args = (UINT32 *)arg;
@@ -824,7 +824,7 @@ STATIC INLINE VOID *OsMemCreateUsedNode(VOID *addr)
 {
     struct OsMemUsedNodeHead *node = (struct OsMemUsedNodeHead *)addr;
 
-#if (LOSCFG_MEM_FREE_BY_TASKID == 1 || LOSCFG_TASK_MEM_USED == 1)
+#if (defined(LOSCFG_MEM_FREE_BY_TASKID) || defined(LOSCFG_TASK_MEM_USED))
     OsMemNodeSetTaskID(node);
 #endif
 
@@ -892,7 +892,7 @@ STATIC UINT32 OsMemPoolInit(VOID *pool, UINT32 size)
     return LOS_OK;
 }
 
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
 /* OsMemPoolDeInit/OsMemPoolAdd/OsMemPoolDelete are provided by common los_multipool.c */
 #endif
 
@@ -913,7 +913,7 @@ UINT32 LOS_MemInit(VOID *pool, UINT32 size)
         return LOS_NOK;
     }
 
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     if (OsMemMulPoolInit(pool, size)) {
         (VOID)OsMemMulPoolDeinit(pool);
         return LOS_NOK;
@@ -932,7 +932,7 @@ STATIC INLINE VOID *OsMemAlloc(struct OsMemPoolHead *pool, UINT32 size, UINT32 i
 {
     struct OsMemNodeHead *allocNode = NULL;
 
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
     if (OsMemAllocCheck(pool, intSave) == LOS_NOK) {
         return NULL;
     }
@@ -1408,7 +1408,7 @@ VOID *LOS_MemRealloc(VOID *pool, VOID *ptr, UINT32 size)
     return newPtr;
 }
 
-#if (LOSCFG_MEM_FREE_BY_TASKID == 1)
+#ifdef LOSCFG_MEM_FREE_BY_TASKID
 STATIC VOID MemNodeFreeByTaskIDHandle(struct OsMemNodeHead *curNode, VOID *arg)
 {
     UINT32 *args = (UINT32 *)arg;
@@ -1497,7 +1497,7 @@ UINT32 LOS_MemTotalUsedGet(VOID *pool)
 
 STATIC INLINE VOID OsMemMagicCheckPrint(struct OsMemNodeHead **tmpNode)
 {
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
     PRINT_ERR("[%s], %d, memory check error!\n"
               "memory used but magic num wrong, magic num = 0x%x\n",
               __FUNCTION__, __LINE__, (*tmpNode)->magic);
@@ -1652,24 +1652,24 @@ STATIC VOID OsMemNodeInfo(const struct OsMemNodeHead *tmpNode,
     if (OS_MEM_NODE_GET_USED_FLAG(tmpNode->sizeAndFlag)) {
         usedNode = (struct OsMemUsedNodeHead *)tmpNode;
         PRINTK("\n broken node head: %p  "
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
             "0x%x  "
 #endif
             "0x%x, ",
             usedNode->header.ptr.prev,
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
             usedNode->header.magic,
 #endif
             usedNode->header.sizeAndFlag);
     } else {
         freeNode = (struct OsMemFreeNodeHead *)tmpNode;
         PRINTK("\n broken node head: %p  %p  %p  "
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
             "0x%x  "
 #endif
             "0x%x, ",
             freeNode->header.ptr.prev, freeNode->next, freeNode->prev,
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
             freeNode->header.magic,
 #endif
             freeNode->header.sizeAndFlag);
@@ -1678,24 +1678,24 @@ STATIC VOID OsMemNodeInfo(const struct OsMemNodeHead *tmpNode,
     if (OS_MEM_NODE_GET_USED_FLAG(preNode->sizeAndFlag)) {
         usedNode = (struct OsMemUsedNodeHead *)preNode;
         PRINTK("prev node head: %p  "
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
             "0x%x  "
 #endif
             "0x%x\n",
             usedNode->header.ptr.prev,
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
             usedNode->header.magic,
 #endif
             usedNode->header.sizeAndFlag);
     } else {
         freeNode = (struct OsMemFreeNodeHead *)preNode;
         PRINTK("prev node head: %p  %p  %p  "
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
             "0x%x  "
 #endif
             "0x%x, ",
             freeNode->header.ptr.prev, freeNode->next, freeNode->prev,
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
             freeNode->header.magic,
 #endif
             freeNode->header.sizeAndFlag);
@@ -1730,7 +1730,7 @@ STATIC VOID OsMemIntegrityCheckError(struct OsMemPoolHead *pool,
     OsMemNodeInfo(tmpNode, preNode);
 #endif
     OsMemCheckInfoRecord(tmpNode, preNode);
-#if (LOSCFG_MEM_FREE_BY_TASKID == 1 || LOSCFG_TASK_MEM_USED == 1)
+#if (defined(LOSCFG_MEM_FREE_BY_TASKID) || defined(LOSCFG_TASK_MEM_USED))
     LosTaskCB *taskCB = NULL;
     if (OS_MEM_NODE_GET_USED_FLAG(preNode->sizeAndFlag)) {
         struct OsMemUsedNodeHead *usedNode = (struct OsMemUsedNodeHead *)preNode;
@@ -1758,7 +1758,7 @@ STATIC VOID OsMemIntegrityCheckError(struct OsMemPoolHead *pool,
 #endif
 }
 
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
 STATIC INLINE UINT32 OsMemAllocCheck(struct OsMemPoolHead *pool, UINT32 intSave)
 {
     struct OsMemNodeHead *tmpNode = NULL;
@@ -2149,7 +2149,7 @@ VOID OsMemExcErrInfoGet(VOID *pool, MemInfoCB *memExcInfo)
         if (OS_MEM_NODE_GET_USED_FLAG(tmpNode->sizeAndFlag)) {
             if (!OS_MEM_MAGIC_VALID(tmpNode) ||
                 !OsMemAddrValidCheck(poolHead, tmpNode->ptr.prev)) {
-#if (LOSCFG_MEM_FREE_BY_TASKID == 1 || LOSCFG_TASK_MEM_USED == 1)
+#if (defined(LOSCFG_MEM_FREE_BY_TASKID) || defined(LOSCFG_TASK_MEM_USED))
                 taskId = ((struct OsMemUsedNodeHead *)tmpNode)->header.taskId;
 #endif
                 goto ERROUT;

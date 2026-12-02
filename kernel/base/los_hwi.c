@@ -88,7 +88,7 @@ typedef VOID (*HWI_PROC_FUNC2)(INT32 swIrq, VOID *pDevId);
  * ===========================================================================
  */
 
-#if (LOSCFG_HWI_WITH_ARG == 1) && (LOSCFG_HWI_ARG_TWO == 1)
+#if defined(LOSCFG_HWI_WITH_ARG) && (LOSCFG_HWI_ARG_TWO == 1)
 STATIC HWI_ARG_T OsHwiCpIrqParam(const HWI_IRQ_PARAM_S *irqParam)
 {
     HWI_IRQ_PARAM_S *paramByAlloc = NULL;
@@ -111,7 +111,7 @@ STATIC UINT32 OsHwiCreate(HwiHandleInfo *hwiForm, HWI_MODE_T hwiMode, HWI_PROC_F
     (VOID)hwiMode;
     LOS_SpinLockSave(&g_hwiSpin, &intSave);
     if (hwiForm->hook == NULL) {
-#if (LOSCFG_HWI_WITH_ARG == 1) && (LOSCFG_HWI_ARG_TWO == 1)
+#if defined(LOSCFG_HWI_WITH_ARG) && (LOSCFG_HWI_ARG_TWO == 1)
         if (irqParam != NULL) {
             hwiForm->registerInfo = OsHwiCpIrqParam(irqParam);
             if (hwiForm->registerInfo == (HWI_ARG_T)NULL) {
@@ -144,7 +144,7 @@ STATIC UINT32 OsHwiDel(HwiHandleInfo *hwiForm, HWI_HANDLE_T hwiNum)
     (VOID)LOS_HwiDisable(hwiNum);
     LOS_SpinLockSave(&g_hwiSpin, &intSave);
     hwiForm->hook = NULL;
-#if (LOSCFG_HWI_WITH_ARG == 1) && (LOSCFG_HWI_ARG_TWO == 1)
+#if defined(LOSCFG_HWI_WITH_ARG) && (LOSCFG_HWI_ARG_TWO == 1)
     if (hwiForm->registerInfo != (HWI_ARG_T)NULL) {
         (VOID)LOS_MemFree(m_aucSysMem0, (VOID *)(UINTPTR)hwiForm->registerInfo);
     }
@@ -364,7 +364,7 @@ VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
 #endif
     /* Dispatch the IRQ handler. */
     if (handleForm->hook != NULL) {
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
         if (handleForm->registerInfo != (HWI_ARG_T)NULL) {
 #ifdef LOSCFG_HWI_ARG_TWO
             HWI_IRQ_PARAM_S *irqParam = (HWI_IRQ_PARAM_S *)(VOID *)(UINTPTR)handleForm->registerInfo;

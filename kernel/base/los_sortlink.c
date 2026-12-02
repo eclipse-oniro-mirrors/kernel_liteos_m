@@ -347,7 +347,7 @@ VOID OsSortLinkResponseTimeConvertFreq(UINT32 oldFreq)
     Percpu *percpu = OsPercpuGet();
     SortLinkNodeTimeUpdate(&percpu->taskSortLink, oldFreq);
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     SortLinkNodeTimeUpdate(&percpu->swtmrSortLink, oldFreq);
 #endif
 #else

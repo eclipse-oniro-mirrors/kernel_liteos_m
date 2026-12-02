@@ -59,7 +59,7 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* DeInit the pool */
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     ret = LOS_MemDeInit(pool);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 #endif
@@ -75,7 +75,7 @@ static UINT32 TestCase(VOID)
     ret = LOS_MemFree(pool, p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     ret = LOS_MemDeInit(pool);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 #endif

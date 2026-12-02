@@ -69,7 +69,7 @@ typedef struct tagSwtmrCB {
     UINT8               mode;           /* Software timer mode                                   */
     UINT8               overrun;        /* Times that a software timer repeats timing            */
     UINT8               inProcess;      /* Handler-in-progress counter (deferred delete support)  */
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
     UINT8               alignEnable;    /* Whether the timer needs to be aligned                 */
     UINT8               isAligned;      /* Whether alignment has been performed                  */
 #endif
@@ -93,7 +93,7 @@ extern SPIN_LOCK_S g_swtmrSpin;
 
 #define OS_SWT_FROM_SWTID(swtmrId) ((SWTMR_CTRL_S *)g_osSwtmrCBArray + ((swtmrId) % LOSCFG_BASE_CORE_SWTMR_LIMIT))
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 typedef struct {
     SWTMR_CTRL_S *swtmr;
     UINT32        wakeTime;

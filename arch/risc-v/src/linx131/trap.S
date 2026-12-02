@@ -80,13 +80,14 @@ HalTrapVector:
 
     csrr  a0, mcause
     li    a1, TRAP_INTERRUPT_MODE_MASK
-    li    a2, MCAUSE_INT_ID_MASK
-    and   a1, a0, a1               /* a1 = interrupt bit               */
-    and   a0, a0, a2               /* a0 = interrupt number (hwiNum)   */
+    and   a1, a0, a1               /* a1 = interrupt bit                */
+    beqz  a1, HalTrapEntry         /* not interrupt → exception (a0 = full mcause) */
 
-    beqz  a1, HalTrapEntry         /* not interrupt → exception        */
+    li    a2, MCAUSE_INT_ID_MASK
+    and   a3, a0, a2               /* a3 = interrupt number (hwiNum) */
     li    a2, NUM_HAL_INTERRUPT_NMI
-    beq   a0, a2, HalTrapEntry     /* NMI → exception handler          */
+    beq   a3, a2, HalNmiEntry      /* NMI → dedicated NMI entry      */
+    mv    a0, a3                   /* a0 = hwiNum for the IRQ path   */
 
     /* Save mstatus + mepc at slots 0/1 (within PUSH_CALLER_REG frame)
      * for POP_IRQ_REG to restore after the nesting mechanism may have
@@ -163,4 +164,45 @@ HalTrapVector:
 
     POP_IRQ_REG
     mret
+
+/*
+ * NMI entry, mirroring FBB exception.S (TrapHandle save block + NmiEntry).
+ * Context is saved on the interrupted stack (task / IRQ stack); its address
+ * goes to mscratch. The handler then runs on the dedicated NMI stack, so an
+ * NMI raised while another exception is being handled never shares the
+ * exception stack. Context layout is LosExcContext, same as HalTrapEntry.
+ */
+    .global HalNmiEntry
+HalNmiEntry:
+    PUSH_CALLEE_REG
+    csrr  t0, mstatus
+    SREG  t0, 0 * REGBYTES(sp)        /* slot 0 = mstatus */
+    csrr  t0, mepc
+    SREG  t0, 1 * REGBYTES(sp)        /* slot 1 = mepc */
+    addi  sp, sp, -EXC_SPECIAL_REG_SIZE
+    sw    a0, 0 * REGBYTES(sp)        /* LosExcContext.mcause  */
+    csrr  t0, mtval
+    sw    t0, 1 * REGBYTES(sp)        /* LosExcContext.mtval   */
+    sw    zero, 2 * REGBYTES(sp)      /* LosExcContext.medeleg */
+    sw    gp, 3 * REGBYTES(sp)        /* LosExcContext.gp      */
+    sw    tp, (EXC_SPECIAL_REG_SIZE + 2 * REGBYTES)(sp)  /* TaskContext.tp */
+    addi  t0, sp, EXC_SIZE_ON_STACK
+    sw    t0, (EXC_SPECIAL_REG_SIZE + 3 * REGBYTES)(sp)  /* TaskContext.sp */
+    mv    a0, sp                      /* a0 = excBufAddr       */
+    csrw  mscratch, sp                /* context address, restored on return */
+    la    sp, __nmi_stack_top
+    call  OsNMIHandlerEntry
+
+    csrr  sp, mscratch
+    addi  sp, sp, EXC_SPECIAL_REG_SIZE
+    lw    t0, 0 * REGBYTES(sp)
+    csrw  mstatus, t0
+    lw    t0, 1 * REGBYTES(sp)
+    csrw  mepc, t0
+    POP_ALL_REG_IN_EXCPTION
+    mret
+
+    .global TrapVector
+    .set    TrapVector, HalTrapVector
+
 #endif /* _LOS_TRAP_S */

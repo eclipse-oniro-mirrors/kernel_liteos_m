@@ -36,6 +36,7 @@
 #include "los_arch_context.h"
 #include "los_hwi_pri.h"
 #include "los_task_pri.h"
+#include "los_cpup.h"   /* LOS_HistoryTaskCpuUsage / CPUP_LAST_* */
 #include "los_sched.h"
 #include "los_sched_pri.h"
 #include "los_debug.h"
@@ -59,6 +60,29 @@ BOOL ArchExcActive(VOID)
 {
     return (IntActive() != 0) ? TRUE : FALSE;
 }
+
+NMI_PROC_FUNC g_osNmiHook = NULL;
+
+UINT32 ArchSetNMIHook(NMI_PROC_FUNC nmiHook)
+{
+    UINT32 intSave = LOS_IntLock();
+    g_osNmiHook = nmiHook;
+    (VOID)LOS_IntRestore(intSave);
+    return LOS_OK;
+}
+
+NMI_PROC_FUNC ArchGetNMIHook(VOID)
+{
+    return g_osNmiHook;
+}
+
+VOID OsNMIHandlerEntry(const LosExcContext *excBufAddr)
+{
+    if (g_osNmiHook != NULL) {
+        g_osNmiHook(excBufAddr);
+    }
+}
+
 
 #define RISCV_EXC_TYPE_NUM 16
 #define RISCV_EXC_LOAD_MISALIGNED 4
@@ -194,6 +218,125 @@ STATIC VOID ExcInfoDisplay(VOID)
     ExcInfoDisplayContext(&g_excInfo);
 }
 
+#define RA_OFFSET   4
+#define FP_OFFSET   8
+#define FP_ALIGN(value)   (((UINT32)(value) & (UINT32)(LOSCFG_STACK_POINT_ALIGN_SIZE - 1)) == 0)
+
+STATIC INLINE BOOL IsValidFP(UINTPTR regFP, UINTPTR start, UINTPTR end)
+{
+    return (regFP > start) && (regFP <= end) && FP_ALIGN(regFP);
+}
+
+extern CHAR __int_stack_start;
+extern CHAR __int_stack_end;
+
+STATIC INLINE BOOL FindSuitableStack(UINTPTR regFP, UINTPTR *start, UINTPTR *end)
+{
+    UINT32 index;
+    UINTPTR stackStart;
+    UINTPTR stackEnd;
+    BOOL found = FALSE;
+    LosTaskCB *taskCB = NULL;
+
+    for (index = 0; index < g_taskMaxNum; index++) {
+        taskCB = OS_TCB_FROM_TID(index);
+        if (taskCB->taskStatus & OS_TASK_STATUS_UNUSED) {
+            continue;
+        }
+        stackStart = taskCB->topOfStack;
+        stackEnd = taskCB->topOfStack + (UINTPTR)taskCB->stackSize;
+        if (IsValidFP(regFP, stackStart, stackEnd)) {
+            found = TRUE;
+            goto FOUND;
+        }
+    }
+    stackStart = (UINTPTR)&__int_stack_start;
+    stackEnd = (UINTPTR)&__int_stack_end;
+    if (IsValidFP(regFP, stackStart, stackEnd)) {
+        found = TRUE;
+    }
+FOUND:
+    if (found == TRUE) {
+        *start = stackStart;
+        *end = stackEnd;
+    }
+    return found;
+}
+
+UINT32 ArchBackTraceGet(UINTPTR fp, UINTPTR *callChain, UINT32 maxDepth, UINT32 ignrDepth)
+{
+    UINTPTR tmpFP;
+    UINTPTR backRa;
+    UINTPTR backFP = fp;
+    UINTPTR stackStart;
+    UINTPTR stackEnd;
+    UINT32 count;
+
+    if (FindSuitableStack(fp, &stackStart, &stackEnd) == FALSE) {
+        PRINT_ERR("fp error, backtrace fp failed!\n");
+        return 0;
+    }
+
+    tmpFP = *((UINTPTR *)(UINTPTR)(fp - RA_OFFSET));
+    if (IsValidFP(tmpFP, stackStart, stackEnd)) {
+        backFP = tmpFP;
+        if (callChain == NULL) {
+            PRINT_ERR("traceback fp fixed, trace using fp = 0x%x\n", backFP);
+        }
+    }
+
+    for (count = 0; count < maxDepth; count++) {
+        if (!IsValidFP(backFP, stackStart, stackEnd)) {
+            break;
+        }
+        tmpFP = backFP;
+        backRa = *((UINTPTR *)(UINTPTR)(tmpFP - RA_OFFSET));
+        backFP = *((UINTPTR *)(UINTPTR)(tmpFP - FP_OFFSET));
+        if (count < ignrDepth) {
+            continue;
+        }
+        if (callChain == NULL) {
+            PRINT_ERR("traceback %u -- ra = 0x%x    fp = 0x%x\n",
+                     count - ignrDepth, backRa, backFP);
+        } else {
+            callChain[count - ignrDepth] = backRa;
+        }
+        if (backFP == tmpFP) {
+            break;
+        }
+    }
+    return count;
+}
+
+VOID OsExcInfoDisplay(UINT32 excType, const LosExcContext *excBufAddr)
+{
+    if (excBufAddr == NULL) {
+        PRINTK("!EXC ctx=NULL\n");
+        return;
+    }
+
+    g_excInfo.type = (UINT16)(excType & 0x1FF);
+    g_excInfo.thrID = LOS_TaskIsScheduled() ? g_newTask->taskId : OS_NULL_INT;
+    g_excInfo.context = (LosExcContext *)excBufAddr;
+
+    PRINTK("\nException Information     \n");
+    if (g_excInfo.type < RISCV_EXC_TYPE_NUM) {
+        PRINTK("Exc  type : Oops  - %s\n", g_excInformation[g_excInfo.type]);
+    } else {
+        PRINTK("Exc  type : Oops  - Invalid\n");
+    }
+    if (LOS_TaskIsScheduled()) {
+        PRINTK("taskName = %s\n", g_newTask->taskName);
+        PRINTK("taskID = %u\n", g_newTask->taskId);
+    } else {
+        PRINTK("The exception occurs during system startup!\n");
+    }
+    PRINTK("thrID = 0x%x, faultAddr = 0x%x\n",
+           g_excInfo.thrID, excBufAddr->mtval);
+    PRINTK("system mem addr:0x%x\n", (UINTPTR)LOSCFG_SYS_HEAP_ADDR);
+    ExcInfoDisplayContext(&g_excInfo);
+}
+
 WEAK UINT32 HalUnalignedAccessFix(UINTPTR mcause, UINTPTR mepc, UINTPTR mtval, VOID *sp)
 {
     (VOID)mcause;
@@ -211,6 +354,7 @@ VOID HalExcEntry(const LosExcContext *excBufAddr)
     UINT32 ret;
     g_excInfo.type = excBufAddr->mcause & 0x1FF;
     g_excInfo.context = (LosExcContext *)excBufAddr;
+
     if (g_excInfo.nestCnt > 2) { /* 2: Number of layers of exception nesting */
         PRINTK("hard fault!\n");
         goto SYSTEM_DEATH;

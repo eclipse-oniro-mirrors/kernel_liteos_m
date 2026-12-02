@@ -43,7 +43,6 @@ kernel_module(module_name) {
     "los_percpu.c",
     "los_task.c",
     "los_stackinfo.c",
-    "debug/los_task_debug.c",
     "los_tick.c",
     "los_bitmap.c",
     "los_exc.c",
@@ -83,6 +82,9 @@ kernel_module(module_name) {
   }
   if (defined(LOSCFG_DEBUG_SWTMR)) {
     sources += [ "debug/los_swtmr_debug.c" ]
+  }
+  if (defined(LOSCFG_DEBUG_TASK)) {
+    sources += [ "debug/los_task_debug.c" ]
   }
   if (defined(LOSCFG_DEBUG_MUTEX)) {
     sources += [ "debug/los_mux_debug.c" ]

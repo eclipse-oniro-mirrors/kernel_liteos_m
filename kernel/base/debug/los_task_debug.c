@@ -235,7 +235,10 @@ UINT32 OsDbgTskInfoGet(UINT32 taskId)
             SCHEDULER_LOCK(intSave);
             lockFlag = TRUE;
         }
-#ifdef LOSCFG_KERNEL_CPUP
+#if defined(LOSCFG_KERNEL_CPUP) && !defined(LOSCFG_OBSOLETE_API)
+        /* LOS_AllCpuUsage() and the CPUP_LAST_* / CPUP_ALL_TIME modes exist only
+         * in the current CPUP implementation; the obsolete one (LOSCFG_OBSOLETE_API)
+         * provides LOS_AllTaskCpuUsage() instead. */
         (VOID)LOS_AllCpuUsage(LOSCFG_BASE_CORE_TSK_LIMIT, g_taskCpupAll, CPUP_ALL_TIME, 1);
         (VOID)LOS_AllCpuUsage(LOSCFG_BASE_CORE_TSK_LIMIT, g_taskCpupMultiRecord, CPUP_LAST_MULIT_RECORD, 1);
         (VOID)LOS_AllCpuUsage(LOSCFG_BASE_CORE_TSK_LIMIT, g_taskCpupOneRecord, CPUP_LAST_ONE_RECORD, 1);

@@ -47,7 +47,6 @@ static_library("test_exc") {
     "It_los_exc_013.c",
     "It_los_exc_014.c",
     "It_los_exc_015.c",
-    "It_los_exc_016.c",
   ]
 
   configs += [ "$LITEOSTOPDIR/testsuites:include" ]

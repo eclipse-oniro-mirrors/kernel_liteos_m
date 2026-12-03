@@ -45,7 +45,11 @@ static UINT32 TestCase(VOID)
     array[1] = (UINTPTR)CppStep2;
     array[2] = (UINTPTR)CppStep3;
 
+#ifdef LOSCFG_OBSOLETE_API
+    ret = LOS_CppSystemInit((UINTPTR)&array[0], (UINTPTR)&array[3]);
+#else
     ret = LOS_CppSystemInit((UINTPTR)&array[0], (UINTPTR)&array[3], NO_SCATTER);
+#endif
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     /* all entries ran, exactly once each, in table order */

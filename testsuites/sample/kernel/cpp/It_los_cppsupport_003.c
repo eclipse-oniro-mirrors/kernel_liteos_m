@@ -8,6 +8,9 @@
 #include "osTest.h"
 #include "It_los_cppsupport.h"
 
+/* The three-argument (flag) form exists only when the obsolete API is disabled. */
+#ifndef LOSCFG_OBSOLETE_API
+
 /* ItLosCppsupport003: BEFORE_SCATTER / AFTER_SCATTER stage filtering — the
  * two-arg API this module replaced could not do this.
  *
@@ -84,3 +87,4 @@ VOID ItLosCppsupport003(VOID) // IT_Layer_ModuleORFeature_No
     TEST_ADD_CASE("ItLosCppsupport003", TestCase, TEST_LOS, TEST_FN_KERNELEXT_CPPSUPPORT,
                   TEST_LEVEL0, TEST_FUNCTION);
 }
+#endif

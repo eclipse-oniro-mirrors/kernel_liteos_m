@@ -43,6 +43,15 @@ config TRACE_BUFFER_SIZE
     default 2048
     depends on RECORDER_MODE_OFFLINE
 
+config TRACE_OBJ_MAX_NUM
+    int "Max number of kernel objects (tasks) recorded in the trace obj table"
+    range 0 64
+    default 0
+    depends on RECORDER_MODE_OFFLINE
+    help
+      Number of object entries carved from the head of the trace buffer.
+      0 records no object info and task ids stay unmasked.
+
 config TRACE_CLIENT_INTERACT
     bool "Enable Trace Client Visualization and Control"
     default n

@@ -400,7 +400,7 @@ extern UINT32 LOS_SwtmrCreate(UINT32 interval,
  * Note: 'mode' must not have side effects (evaluated more than once in the
  * 7-parameter branch).
  */
-#if (LOSCFG_OBSOLETE_API == 1) && (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#if defined(LOSCFG_OBSOLETE_API) && (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
 #define LOS_SWTMR_CREATE(interval, mode, handler, swtmrID, arg)              \
     LOS_SwtmrCreate((interval),                                              \
                     (mode) & ~(UINT8)LOS_SWTMR_ALIGN_FLAG,                   \

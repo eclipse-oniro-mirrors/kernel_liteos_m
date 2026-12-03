@@ -53,7 +53,7 @@
 #if (LOSCFG_KERNEL_SIGNAL == 1)
 #include "los_signal.h"
 #endif
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"
 #endif
 #if (LOSCFG_KERNEL_PM == 1)
@@ -338,7 +338,7 @@ UINT32 OsGetTaskWaterLine(UINT32 taskId)
     return peakUsed;
 }
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
 STATIC UINT32 GetAllTskCpupInfo(CPUP_INFO_S **cpuLessOneSec,
                                 CPUP_INFO_S **cpuTenSec,
                                 CPUP_INFO_S **cpuOneSec)
@@ -378,7 +378,11 @@ STATIC UINT32 GetAllTskCpupInfo(CPUP_INFO_S **cpuLessOneSec,
                    (INT32)0, sizeof(CPUP_INFO_S) * g_taskMaxNum);
 
     LOS_TaskLock();
+#ifdef LOSCFG_OBSOLETE_API
+    (VOID)LOS_AllTaskCpuUsage(*cpuLessOneSec, CPUP_LESS_THAN_1S);
+#else
     (VOID)LOS_AllTaskCpuUsage(*cpuLessOneSec, CPUP_ALL_TIME);
+#endif
     (VOID)LOS_AllTaskCpuUsage(*cpuTenSec, CPUP_IN_10S);
     (VOID)LOS_AllTaskCpuUsage(*cpuOneSec, CPUP_IN_1S);
     LOS_TaskUnlock();
@@ -418,8 +422,12 @@ STATIC VOID PrintTskInfoHeader(VOID)
 #if (LOSCFG_TASK_MEM_USED == 1)
     PRINTK(" AllocSize");
 #endif
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
+#ifdef LOSCFG_OBSOLETE_API
+    PRINTK("  CPU<1s CPUUSE10s CPUUSE1s ");
+#else
     PRINTK("  CPUUSE CPUUSE10s CPUUSE1s ");
+#endif
 #endif /* LOSCFG_BASE_CORE_CPUP */
     PRINTK("  TaskEntry name\n");
     PRINTK(" ---  -------- -------- ");
@@ -427,7 +435,7 @@ STATIC VOID PrintTskInfoHeader(VOID)
 #if (LOSCFG_TASK_MEM_USED == 1)
     PRINTK("--------- ");
 #endif
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     PRINTK("------- --------- --------  ");
 #endif /* LOSCFG_BASE_CORE_CPUP */
     PRINTK("---------- ----\n");
@@ -449,7 +457,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsGetAllTskInfo(VOID)
 #if (LOSCFG_KERNEL_PRINTF != 0)
     LosTaskCB    *taskCB = (LosTaskCB *)NULL;
     UINT32       loopNum;
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     CPUP_INFO_S *cpuLessOneSec = (CPUP_INFO_S *)NULL;
     CPUP_INFO_S *cpuTenSec = (CPUP_INFO_S *)NULL;
     CPUP_INFO_S *cpuOneSec = (CPUP_INFO_S *)NULL;
@@ -460,7 +468,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsGetAllTskInfo(VOID)
     OsTaskMemUsed((VOID *)OS_SYS_MEM_ADDR, g_taskMemUsed, g_taskMaxNum);
 #endif
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     if (GetAllTskCpupInfo(&cpuLessOneSec, &cpuTenSec, &cpuOneSec) != LOS_OK) {
         return OS_ERROR;
     }
@@ -479,7 +487,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsGetAllTskInfo(VOID)
         PRINTK("%#10x", g_taskMemUsed[loopNum]);
 #endif
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
         PRINTK("%6u.%-2u%7u.%-2u%6u.%-2u ",
                cpuLessOneSec[taskCB->taskId].uwUsage / LOS_CPUP_PRECISION_MULT,
                cpuLessOneSec[taskCB->taskId].uwUsage % LOS_CPUP_PRECISION_MULT,
@@ -491,7 +499,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsGetAllTskInfo(VOID)
         PRINTK("%#10x %-32s\n", (UINT32)(UINTPTR)taskCB->taskEntry, taskCB->taskName);
     }
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     (VOID)LOS_MemFree((VOID *)OS_SYS_MEM_ADDR, cpuLessOneSec);
     (VOID)LOS_MemFree((VOID *)OS_SYS_MEM_ADDR, cpuTenSec);
     (VOID)LOS_MemFree((VOID *)OS_SYS_MEM_ADDR, cpuOneSec);
@@ -795,7 +803,7 @@ LITE_OS_SEC_TEXT_MINOR VOID OsTaskSwitchCheck(const LosTaskCB *oldTask, const Lo
 
     LOSCFG_BASE_CORE_TSK_SWITCH_HOOK();
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     OsTaskCycleEndStart(newTask);
 #endif
 }
@@ -1393,7 +1401,7 @@ STATIC UINT32 OsTaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID
 
     LOSCFG_TASK_CREATE_EXTENSION_HOOK(taskCB);
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     SCHEDULER_LOCK(intSave);
     OsCpupCBTaskCreate(taskCB->taskId, taskCB->taskStatus);
     SCHEDULER_UNLOCK(intSave);
@@ -1462,7 +1470,7 @@ LITE_OS_SEC_TEXT_INIT STATIC INLINE VOID OsTaskResourceReclaim(LosTaskCB *taskCB
     taskCB->event.uwEventID = OS_NULL_INT;
     taskCB->eventMask = 0;
 #endif
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     OsCpupCBTaskDelete(taskCB->taskId);
 #endif
 #if (LOSCFG_KERNEL_SIGNAL == 1)

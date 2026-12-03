@@ -224,7 +224,11 @@ group("testsuites") {
     deps += [ "sample/kernel/cache:test_cache" ]
   }
   if (defined(LOSCFG_BASE_CORE_CPUP) && defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
-    deps += [ "sample/kernel/cpup:test_cpup" ]
+    if (defined(LOSCFG_OBSOLETE_API)) {
+      deps += [ "sample/kernel/cpup/obsolete:test_cpup_obsolete" ]
+    } else {
+      deps += [ "sample/kernel/cpup:test_cpup" ]
+    }
   }
   if (defined(LOSCFG_BASE_IPC_RWSEM) && defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
     deps += [ "sample/kernel/rwsem:test_rwsem" ]

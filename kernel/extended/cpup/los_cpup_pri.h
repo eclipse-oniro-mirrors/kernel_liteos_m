@@ -41,6 +41,53 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
+#define OS_HWI_INVALID_IRQ                0xFFFF
+
+extern UINT32 OsCpupInit(VOID);
+extern VOID OsCpupStartToRun(UINT32 taskId);
+extern VOID OsTaskCycleEndStart(const LosTaskCB *newTask);
+extern VOID OsCpupCBTaskCreate(UINT32 taskId, UINT16 taskStatus);
+extern VOID OsCpupCBTaskDelete(UINT32 taskId);
+
+VOID OsCpupIrqStart(UINT32 prevHwi, UINT32 currHwi);
+VOID OsCpupIrqEnd(UINT32 prevHwi, UINT32 currHwi);
+
+#ifdef LOSCFG_OBSOLETE_API
+/**
+ * @ingroup los_cpup
+ * Number of historical running time records
+ */
+#define OS_CPUP_HISTORY_RECORD_NUM   10
+
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
+typedef struct {
+    UINT32 cpupID;                                        /**< Irq ID */
+    UINT16 status;                                        /**< Irq status */
+    UINT64 allTime;                                       /**< Total running time */
+    UINT64 startTime;                                     /**< Time before a task is invoked */
+    UINT64 timeMax;                                       /**< Max running time of a single interrupt */
+    UINT64 count;                                         /**< Irq samples count */
+    UINT64 historyTime[OS_CPUP_HISTORY_RECORD_NUM];       /**< Historical running time */
+} OsIrqCpupCB;
+
+extern OsIrqCpupCB *OsGetIrqCpupArrayBase(VOID);
+extern UINT32 OsCpupDaemonInit(VOID);
+#endif
+
+/**
+ * @ingroup los_cpup
+ * Count the CPU usage structures of a task.
+ */
+typedef struct {
+    UINT32 cpupID;                                        /**< Task ID */
+    UINT16 status;                                        /**< Task status */
+    UINT64 allTime;                                       /**< Total running time */
+    UINT64 startTime;                                     /**< Time before a task is invoked */
+    UINT64 historyTime[OS_CPUP_HISTORY_RECORD_NUM];       /**< Historical running time */
+} OsCpupCB;
+
+extern OsCpupCB *g_cpup;
+#else /* !LOSCFG_OBSOLETE_API */
 #ifndef LOSCFG_CPUP_IRQ_CB_NUM
 #define LOSCFG_CPUP_IRQ_CB_NUM LOSCFG_PLATFORM_HWI_LIMIT
 #endif
@@ -62,8 +109,6 @@ extern "C" {
 #define OS_CPUP_MULTI_PERIOD_S  OS_CPUP_TICK_TO_S_PART(LOSCFG_CPUP_SAMPLE_PERIOD * LOSCFG_CPUP_HISTORY_RECORD_NUM)
 #define OS_CPUP_MULTI_PERIOD_MS OS_CPUP_TICK_TO_MS_PART(LOSCFG_CPUP_SAMPLE_PERIOD * LOSCFG_CPUP_HISTORY_RECORD_NUM)
 
-#define OS_HWI_INVALID_IRQ                0xFFFF
-
 #ifndef UINT16_MAX
 #define UINT16_MAX                        0xFFFFU
 #endif
@@ -78,20 +123,13 @@ typedef struct {
 extern OsCpupCB *g_cpup;
 extern OsCpupCB *OsCpupCBGet(UINT32 index);
 extern UINT16 OsCpupHisPosGet(VOID);
-extern UINT32 OsCpupInit(VOID);
 extern VOID OsCpupSetCycle(UINT64 startCycles);
 extern UINT64 OsCpupGetCycle(VOID);
-extern VOID OsCpupStartToRun(UINT32 taskId);
-extern VOID OsTaskCycleEndStart(const LosTaskCB *newTask);
 
-extern VOID OsCpupCBTaskCreate(UINT32 taskId, UINT16 taskStatus);
-extern VOID OsCpupCBTaskDelete(UINT32 taskId);
 extern UINT32 OsCpupCBIrqCreate(HWI_HANDLE_T hwiNum);
-
 extern UINT32 OsCpupIrqCBIdGet(HWI_HANDLE_T hwiNum, BOOL isTaskExcluded);
 
-VOID OsCpupIrqStart(UINT32 prevHwi, UINT32 currHwi);
-VOID OsCpupIrqEnd(UINT32 prevHwi, UINT32 currHwi);
+#endif /* LOSCFG_OBSOLETE_API */
 
 #ifdef __cplusplus
 #if __cplusplus

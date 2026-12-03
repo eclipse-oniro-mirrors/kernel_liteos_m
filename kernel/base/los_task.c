@@ -187,11 +187,15 @@ LITE_OS_SEC_TEXT WEAK VOID OsIdleTask(VOID)
 #ifdef LOSCFG_KERNEL_PM
         LOWPOWERIDLEHOOK lowPowerHook = OsLowpowerHookGet();
         if (lowPowerHook != NULL) {
-            lowPowerHook();
-            continue;                       /* the hook performs its own sleep */
+            LOS_TRACE(TASK_IDLE_SLEEP, OsPercpuGet()->idleTaskId);
+            lowPowerHook();                  /* the hook performs its own sleep */
+            LOS_TRACE(TASK_IDLE_WAKE, OsPercpuGet()->idleTaskId);
+            continue;
         }
 #endif
+        LOS_TRACE(TASK_IDLE_SLEEP, OsPercpuGet()->idleTaskId);
         (VOID)ArchEnterSleep();
+        LOS_TRACE(TASK_IDLE_WAKE, OsPercpuGet()->idleTaskId);
     }
 }
 

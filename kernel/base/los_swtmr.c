@@ -68,6 +68,8 @@ LITE_OS_SEC_BSS UINT8 *g_osSwtmrTaskStack[LOSCFG_KERNEL_CORE_NUM];
 LITE_OS_SEC_BSS STATIC UINT8 g_swtmrTaskStack[LOSCFG_KERNEL_CORE_NUM][LOSCFG_BASE_CORE_TSK_SWTMR_STACK_SIZE]
     LITE_OS_ATTR_ALIGN(LOSCFG_STACK_POINT_ALIGN_SIZE);
 #endif
+
+LITE_OS_SEC_BSS STATIC UINTPTR g_swtmrExpiryBuf[LOSCFG_KERNEL_CORE_NUM][LOSCFG_BASE_CORE_SWTMR_LIMIT];
 #endif
 LITE_OS_SEC_BSS LOS_DL_LIST     g_swtmrFreeList;            /* Free list of Software Timer */
 
@@ -339,6 +341,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsSwtmrInit(VOID)
     }
 
 #if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR)
+    OsPercpuGet()->expiryList.buf = g_swtmrExpiryBuf[cpuid];
     OsPercpuGet()->expiryList.free = LOSCFG_BASE_CORE_SWTMR_LIMIT;
 
     ret = OsSwtmrTaskCreate();
@@ -911,7 +914,7 @@ STATIC UINT32 OsSwtmrDeleteOption(UINT32 swtmrId, BOOL isSync)
 EXIT:
     SWTMR_UNLOCK(intSave);
     OsHookCall(LOS_HOOK_TYPE_SWTMR_DELETE, swtmr);
-    LOS_TRACE(SWTMR_DELETE, swtmr->timerId);
+    LOS_TRACE(SWTMR_DELETE, swtmrId);
     return ret;
 }
 

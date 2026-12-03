@@ -43,7 +43,7 @@
  *            漂移抵消, 改读 A 控制块(timerId 代数 + state==DELETING)判定;
  *            ⑤215 tick 长忙等触发 tickless 时间片响应模式(g_schedResponseID,
  *            los_sched_tick.c:202/423)冻结 tick 内 swtmr 扫描; ⑥最终定位:
- *            qemu 板级配置 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(target_config.h:69),
+ *            qemu 产品配置 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(debug.config),
  *            回调在 tick ISR 内联执行, expiryList 环形队列分支整体编译出局
  *            (镜像无 OsSwtmrTask, expiryList.free 为 BSS 零假象) —— 本缺陷
  *            在 qemu 结构性不可达, 仅 swtmr 任务形态板(周期 tick, 如 ws63)

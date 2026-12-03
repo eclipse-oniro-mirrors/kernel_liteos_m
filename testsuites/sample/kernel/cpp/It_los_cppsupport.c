@@ -10,7 +10,9 @@ VOID ItSuiteLosCppsupport(void)
 {
     ItLosCppsupport001();
     ItLosCppsupport002();
+#ifndef LOSCFG_OBSOLETE_API
     ItLosCppsupport003();
+#endif
     ItLosCppsupport004();
     ItLosCppsupport005();
 }

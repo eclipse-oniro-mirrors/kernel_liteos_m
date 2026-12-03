@@ -83,6 +83,9 @@ kernel_module(module_name) {
   if (defined(LOSCFG_DEBUG_SWTMR)) {
     sources += [ "debug/los_swtmr_debug.c" ]
   }
+  if (defined(LOSCFG_DEBUG_TASK)) {
+    sources += [ "debug/los_task_debug.c" ]
+  }
   if (defined(LOSCFG_DEBUG_MUTEX)) {
     sources += [ "debug/los_mux_debug.c" ]
   }

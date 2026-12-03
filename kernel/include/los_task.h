@@ -661,6 +661,13 @@ typedef struct tagTskInitParam {
 
 /**
  * @ingroup los_task
+ * Value of TSK_INIT_PARAM_S.uwResved for a detached (non-joinable) task.
+ * Any value without LOS_TASK_ATTR_JOINABLE set yields a detached task.
+ */
+#define LOS_TASK_STATUS_DETACHED                    0U
+
+/**
+ * @ingroup los_task
  * Task name length
  */
 #define LOS_TASK_NAMELEN                            32
@@ -1495,7 +1502,7 @@ extern UINT32 LOS_TaskDetach(UINT32 taskId);
  * Boundary on which the stack address is aligned.
  *
  */
-#define OS_TASK_STACK_ADDR_ALIGN                    8
+#define OS_TASK_STACK_ADDR_ALIGN                    LOSCFG_STACK_POINT_ALIGN_SIZE
 
 /**
  * @ingroup los_task

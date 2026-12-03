@@ -50,7 +50,6 @@
 #ifndef TASK_STACK_SIZE_TEST
 #define TASK_STACK_SIZE_TEST 0x400
 #endif
-#define LOS_TASK_STATUS_DETACHED 0x0100
 
 extern S_ElementInit g_element[ELEMENT_LEN];
 extern int g_iteration;

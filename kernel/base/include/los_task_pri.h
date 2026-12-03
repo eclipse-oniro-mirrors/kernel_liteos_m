@@ -74,6 +74,7 @@ extern "C" {
 
 /* default and non-running task's ownership id */
 #define OS_TASK_INVALID_CPUID       0xFFFF
+#define OS_ALL_TASK_MASK           0xFFFFFFFFU
 
 #ifdef LOSCFG_KERNEL_SMP
 STATIC INLINE VOID OsTaskSignalSet(LosTaskCB *taskCB, UINT32 mpSignal)
@@ -173,6 +174,9 @@ extern LosTaskCB            g_mainTask[LOSCFG_KERNEL_CORE_NUM];
                                      OS_TASK_STATUS_SUSPEND)
 
 extern VOID                 OsIdleHandler(VOID);
+#ifdef LOSCFG_DEBUG_TASK
+extern UINT32               OsDbgTskInfoGet(UINT32 taskId);
+#endif
 
 STATIC INLINE LosTaskCB *OsCurrTaskGet(VOID)
 {

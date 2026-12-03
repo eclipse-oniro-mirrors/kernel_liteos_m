@@ -31,8 +31,26 @@
 
 #include "los_sortlink_pri.h"
 #include "los_debug.h"
+#include "los_exc.h"
 #include "los_percpu_pri.h"
 #include "los_tick.h"
+
+STATIC VOID OsCheckSortLink(const LOS_DL_LIST *listHead, const LOS_DL_LIST *listNode)
+{
+    LOS_DL_LIST *tmp = listNode->pstPrev;
+
+    /* recursive check until double link round to itself */
+    while (tmp != listNode) {
+        if (tmp == listHead) {
+            return;
+        }
+        tmp = tmp->pstPrev;
+    }
+
+#ifdef LOSCFG_KERNEL_BACKTRACE
+    OsBackTrace();
+#endif
+}
 
 #ifdef LOSCFG_BASE_CORE_USE_MULTI_LIST
 
@@ -142,6 +160,9 @@ VOID OsDeleteSortLink(const SortLinkAttribute *sortLinkHeader, SortLinkList *sor
     }
     LOS_DL_LIST *listObject = sortLinkHeader->sortLink + SORT_INDEX(sortList->idxRollNum);
     SortLinkList *nextSortList = NULL;
+
+    /* check if pstSortList node is on the right sortlink */
+    OsCheckSortLink(listObject, &sortList->sortLinkNode);
 
     if (listObject != sortList->sortLinkNode.pstNext) {
         nextSortList = LOS_DL_LIST_ENTRY(sortList->sortLinkNode.pstNext, SortLinkList, sortLinkNode);
@@ -275,6 +296,9 @@ VOID OsDeleteSortLink(const SortLinkAttribute *sortLinkHeader, SortLinkList *sor
     }
     LOS_DL_LIST *listObject = sortLinkHeader->sortLink;
     SortLinkList *nextSortList = NULL;
+
+    /* check if pstSortList node is on the right sortlink */
+    OsCheckSortLink(listObject, &sortList->sortLinkNode);
 
     if (listObject != sortList->sortLinkNode.pstNext) {
         nextSortList = LOS_DL_LIST_ENTRY(sortList->sortLinkNode.pstNext, SortLinkList, sortLinkNode);

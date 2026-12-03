@@ -119,6 +119,11 @@ extern UINTPTR g_intheap_size;
 #define LOSCFG_USE_SHELL                                    0
 #endif
 
+/*=============================================================================
+                                        Initcall mechanism
+=============================================================================*/
+#define LOSCFG_KERNEL_INITCALL                              1
+
 #ifdef __cplusplus
 #if __cplusplus
 }

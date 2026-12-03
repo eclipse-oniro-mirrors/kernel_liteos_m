@@ -643,18 +643,6 @@ extern UINTPTR g_sys_mem_addr_end;
  * Configuration trace tool
  */
 
-#if (LOSCFG_KERNEL_TRACE == 1)
-
-#ifndef NUM_HAL_INTERRUPT_UART
-#define NUM_HAL_INTERRUPT_UART                              0xff
-#endif
-
-#ifndef OS_TICK_INT_NUM
-#define OS_TICK_INT_NUM                                     0xff
-#endif
-
-#endif
-
 /* =============================================================================
                                        printf configuration
 ============================================================================= */

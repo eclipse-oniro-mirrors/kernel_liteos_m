@@ -40,12 +40,18 @@
 #define OS_TRACE_BUFF_ALIGN  8
 
 LITE_OS_SEC_BSS STATIC TraceOfflineHeaderInfo g_traceRecoder;
-LITE_OS_SEC_BSS STATIC UINT32 g_tidMask[LOSCFG_BASE_CORE_TSK_LIMIT] = {0};
+LITE_OS_SEC_BSS STATIC UINT32 g_tidMask[KERNEL_TSK_LIMIT] = {0};
 LITE_OS_SEC_BSS STATIC BOOL g_traceBufDynAlloc = FALSE;
+
+/* Slot marks for the obj table ring: entries of system tasks are sticky. */
+#define OBJ_SLOT_STICKY 0x1
+#if (LOSCFG_TRACE_OBJ_MAX_NUM > 0)
+LITE_OS_SEC_BSS STATIC UINT8 g_objSlotFlags[LOSCFG_TRACE_OBJ_MAX_NUM];
+#endif
 
 UINT32 OsTraceGetMaskTid(UINT32 tid)
 {
-    return tid | ((tid < LOSCFG_BASE_CORE_TSK_LIMIT) ? g_tidMask[tid] << BITS_NUM_FOR_TASK_ID : 0); /* tid < 65535 */
+    return tid | ((tid < KERNEL_TSK_LIMIT) ? g_tidMask[tid] << BITS_NUM_FOR_TASK_ID : 0); /* tid < 65535 */
 }
 
 UINT32 OsTraceBufInit(VOID *buf, UINT32 size)
@@ -73,6 +79,9 @@ UINT32 OsTraceBufInit(VOID *buf, UINT32 size)
     }
 
     (VOID)memset_s(buf, size, 0, size);
+#if (LOSCFG_TRACE_OBJ_MAX_NUM > 0)
+    (VOID)memset_s(g_objSlotFlags, sizeof(g_objSlotFlags), 0, sizeof(g_objSlotFlags));
+#endif
     g_traceRecoder.head = (OfflineHead *)buf;
     g_traceRecoder.head->baseInfo.bigLittleEndian = TRACE_BIGLITTLE_WORD;
     g_traceRecoder.head->baseInfo.version         = TRACE_VERSION(TRACE_MODE_OFFLINE);
@@ -106,7 +115,10 @@ VOID OsTraceObjAdd(UINT32 eventType, UINT32 taskId)
 {
     UINT32 intSave;
     UINT32 index;
+#if (LOSCFG_TRACE_OBJ_MAX_NUM > 0)
+    LosTaskCB *taskCb = OS_TCB_FROM_TID(taskId);
     ObjData *obj = NULL;
+#endif
 
     TRACE_LOCK(intSave);
     /* add obj begin */
@@ -115,18 +127,57 @@ VOID OsTraceObjAdd(UINT32 eventType, UINT32 taskId)
         TRACE_UNLOCK(intSave);
         return;
     }
+#if (LOSCFG_TRACE_OBJ_MAX_NUM > 0)
+    /* A recycled task id refreshes its previous entry instead of taking a new slot. */
+    for (UINT32 scan = 0; scan < LOSCFG_TRACE_OBJ_MAX_NUM; scan++) {
+        if ((g_traceRecoder.ctrl.objBuf[scan].id & ((1U << BITS_NUM_FOR_TASK_ID) - 1)) == taskId) {
+            index = scan;
+            goto WRITE_SLOT;
+        }
+    }
+
+    /*
+     * Never evict a live system-task entry (idle, Swt_Task, shell ...): its
+     * system flag is usually set after this hook ran, so promote it here.
+     */
+    for (UINT32 scan = 0; scan < LOSCFG_TRACE_OBJ_MAX_NUM; scan++) {
+        UINT32 slotTid = g_traceRecoder.ctrl.objBuf[index].id & ((1U << BITS_NUM_FOR_TASK_ID) - 1);
+        BOOL evictable = TRUE;
+        if ((g_objSlotFlags[index] & OBJ_SLOT_STICKY) == 0) {
+            if (slotTid < KERNEL_TSK_LIMIT) {
+                LosTaskCB *slotTask = OS_TCB_FROM_TID(slotTid);
+                if ((slotTask->taskStatus != OS_TASK_STATUS_UNUSED) &&
+                    ((slotTask->taskFlags & OS_TASK_FLAG_SYSTEM) != 0)) {
+                    g_objSlotFlags[index] |= OBJ_SLOT_STICKY; /* promote: live system task */
+                    evictable = FALSE;
+                }
+            }
+        } else {
+            evictable = FALSE;
+        }
+        if (evictable) {
+            break; /* victim found */
+        }
+        index++;
+        if (index >= LOSCFG_TRACE_OBJ_MAX_NUM) {
+            index = 0;
+        }
+    }
+WRITE_SLOT:
+    g_objSlotFlags[index] = ((taskCb->taskFlags & OS_TASK_FLAG_SYSTEM) != 0) ? OBJ_SLOT_STICKY : 0;
     obj = &g_traceRecoder.ctrl.objBuf[index];
 
-    if (taskId < LOSCFG_BASE_CORE_TSK_LIMIT) {
+    if (taskId < KERNEL_TSK_LIMIT) {
         g_tidMask[taskId]++;
     }
 
-    OsTraceSetObj(obj, OS_TCB_FROM_TID(taskId));
+    OsTraceSetObj(obj, taskCb);
 
-    g_traceRecoder.ctrl.curObjIndex++;
+    g_traceRecoder.ctrl.curObjIndex = index + 1;
     if (g_traceRecoder.ctrl.curObjIndex >= g_traceRecoder.ctrl.maxObjCount) {
         g_traceRecoder.ctrl.curObjIndex = 0; /* turn around */
     }
+#endif
     /* add obj end */
     TRACE_UNLOCK(intSave);
 }

@@ -92,7 +92,21 @@ LITE_OS_SEC_BSS SPIN_LOCK_INIT(g_traceSpin);
 
 STATIC_INLINE BOOL OsTraceHwiFilter(UINT32 hwiNum)
 {
-    BOOL ret = ((hwiNum == NUM_HAL_INTERRUPT_UART) || (hwiNum == OS_TICK_INT_NUM));
+    /*
+     * Filter only the IRQs the board declares. An undeclared macro means the
+     * board has no such contract, so there is nothing to match against.
+     */
+    BOOL ret = FALSE;
+#ifdef NUM_HAL_INTERRUPT_UART
+    if (hwiNum == NUM_HAL_INTERRUPT_UART) {
+        ret = TRUE;
+    }
+#endif
+#ifdef OS_TICK_INT_NUM
+    if (hwiNum == OS_TICK_INT_NUM) {
+        ret = TRUE;
+    }
+#endif
 #if (LOSCFG_KERNEL_SMP == 1)
     ret |= (hwiNum == LOS_MP_IPI_SCHEDULE);
 #endif

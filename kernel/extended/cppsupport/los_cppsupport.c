@@ -33,6 +33,20 @@
 
 typedef VOID (*InitFunc)(VOID);
 
+#ifdef LOSCFG_OBSOLETE_API
+LITE_OS_SEC_TEXT_MINOR INT32 LOS_CppSystemInit(UINTPTR initArrayStart, UINTPTR initArrayEnd)
+{
+    UINTPTR *start;
+    InitFunc initFunc = NULL;
+
+    for (start = (UINTPTR *)initArrayStart; start < (UINTPTR *)initArrayEnd; start++) {
+        initFunc = (InitFunc)(*start);
+        initFunc();
+    }
+
+    return 0;
+}
+#else
 LITE_OS_SEC_TEXT_MINOR INT32 LOS_CppSystemInit(UINTPTR initArrayStart, UINTPTR initArrayEnd, INT32 flag)
 {
     UINTPTR fastEnd    = (UINTPTR)&__fast_end;
@@ -59,3 +73,4 @@ LITE_OS_SEC_TEXT_MINOR INT32 LOS_CppSystemInit(UINTPTR initArrayStart, UINTPTR i
 
     return LOS_OK;
 }
+#endif

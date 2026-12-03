@@ -43,7 +43,9 @@ extern "C" {
 
 VOID ItLosCppsupport001(VOID);
 VOID ItLosCppsupport002(VOID);
+#ifndef LOSCFG_OBSOLETE_API
 VOID ItLosCppsupport003(VOID);
+#endif
 VOID ItLosCppsupport004(VOID);
 VOID ItLosCppsupport005(VOID);
 

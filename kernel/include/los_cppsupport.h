@@ -84,7 +84,11 @@ extern "C" {
  * @par Dependency:
  * <ul><li>los_cppsupport.h: the header file that contains the API declaration.</li></ul>
  */
+#ifdef LOSCFG_OBSOLETE_API
+extern INT32 LOS_CppSystemInit(UINTPTR initArrayStart, UINTPTR initArrayEnd);
+#else
 extern INT32 LOS_CppSystemInit(UINTPTR initArrayStart, UINTPTR initArrayEnd, INT32 flag);
+#endif
 
 #ifdef __cplusplus
 }

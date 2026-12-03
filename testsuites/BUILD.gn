@@ -260,6 +260,10 @@ group("testsuites") {
   if (defined(LOSCFG_SHELL) && defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
     deps += [ "sample/kernel/shell:test_shell" ]
   }
+  if (defined(LOSCFG_SUPPORT_FATFS) && defined(LOSCFG_FS_VFS) &&
+      defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
+    deps += [ "sample/kernel/fatfs:test_fatfs" ]
+  }
   if (!module_switch) {
     deps = []
   }

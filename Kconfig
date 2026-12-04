@@ -391,9 +391,9 @@ config BASE_MEM_NODE_INTEGRITY_CHECK
 
 config MEM_WATERLINE
     bool "Enable memory pool waterline or not"
-    default n
+    default y
     depends on DEBUG_VERSION && MEM_DEBUG
-    depends on KERNEL_MEM_TLSF
+    depends on KERNEL_MEM_TLSF || KERNEL_MEM_BESTFIT
 
 config TASK_MEM_USED
     bool "Enable show task mem used or not"

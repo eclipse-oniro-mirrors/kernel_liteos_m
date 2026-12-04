@@ -290,7 +290,7 @@ VOID OsTaskMemUsed(VOID *pool, UINT32 *tskMemInfoBuf, UINT32 tskMemInfoCnt)
 }
 #endif
 
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
 STATIC INLINE VOID OsMemWaterUsedRecord(struct OsMemPoolHead *pool, UINT32 size)
 {
     pool->info.curUsedSize += size;
@@ -879,7 +879,7 @@ STATIC UINT32 OsMemPoolInit(VOID *pool, UINT32 size)
     endNode->ptr.prev = newNode;
     OS_MEM_NODE_SET_USED_FLAG(endNode->sizeAndFlag);
 #endif
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
     poolHead->info.curUsedSize = sizeof(struct OsMemPoolHead) + OS_MEM_NODE_HEAD_SIZE;
     poolHead->info.waterLine = poolHead->info.curUsedSize;
 #endif
@@ -1182,7 +1182,7 @@ STATIC INLINE UINT32 OsMemFree(struct OsMemPoolHead *pool, struct OsMemNodeHead 
         return ret;
     }
 
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
     pool->info.curUsedSize -= OS_MEM_NODE_GET_SIZE(node->sizeAndFlag);
 #endif
 
@@ -1284,13 +1284,13 @@ UINT32 LOS_MemFree(VOID *pool, VOID *ptr)
 
 STATIC INLINE VOID OsMemReAllocSmaller(VOID *pool, UINT32 allocSize, struct OsMemNodeHead *node, UINT32 nodeSize)
 {
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
     struct OsMemPoolHead *poolInfo = (struct OsMemPoolHead *)pool;
 #endif
     node->sizeAndFlag = nodeSize;
     if ((allocSize + OS_MEM_MIN_LEFT_SIZE) <= nodeSize) {
         OsMemSplitNode(pool, node, allocSize);
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
         poolInfo->info.curUsedSize -= nodeSize - allocSize;
 #endif
 #ifdef LOSCFG_KERNEL_LMS
@@ -1589,7 +1589,7 @@ STATIC VOID OsMemPoolHeadCheck(const struct OsMemPoolHead *pool)
 
     if (flag) {
         PRINTK("mem pool info: poolAddr: %p, poolSize: 0x%x\n", pool, pool->info.totalSize);
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
         PRINTK("mem pool info: poolWaterLine: 0x%x, poolCurUsedSize: 0x%x\n", pool->info.waterLine,
                pool->info.curUsedSize);
 #endif
@@ -1857,7 +1857,7 @@ UINT32 OsMemInfoGet(const VOID *pool, LOS_MEM_POOL_STATUS *poolStatus)
     OsAllMemNodeDoHandle(pool, OsMemNodeInfoGetHandle, (VOID *)poolStatus);
 
     MEM_LOCK(poolInfo, intSave);
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
     poolStatus->usageWaterLine = poolInfo->info.waterLine;
 #endif
     MEM_UNLOCK(poolInfo, intSave);
@@ -1880,7 +1880,7 @@ VOID OsMemInfoPrint(const VOID *pool)
         return;
     }
 
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
     PRINTK("pool addr          pool size    used size     free size    "
            "max free node size   used node num     free node num      UsageWaterLine\n");
     PRINTK("---------------    --------     -------       --------     "
@@ -2055,7 +2055,7 @@ STATIC INLINE VOID OsMemMulRegionsLink(struct OsMemPoolHead *poolHead, VOID *las
     OS_MEM_SET_MAGIC(curEndNode);
     OS_MEM_NODE_SET_USED_FLAG(curEndNode->sizeAndFlag);
 
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
     poolHead->info.curUsedSize += OS_MEM_NODE_HEAD_SIZE;
     poolHead->info.waterLine = poolHead->info.curUsedSize;
 #endif

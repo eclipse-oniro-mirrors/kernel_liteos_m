@@ -94,7 +94,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsShellCmdMemCheck(INT32 argc, const CHAR *argv[])
     return LOS_NOK;
 }
 
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
 LITE_OS_SEC_TEXT_MINOR UINT32 OsShellCmdWaterLine(INT32 argc, const CHAR *argv[])
 {
     LOS_MEM_POOL_STATUS poolStatus;

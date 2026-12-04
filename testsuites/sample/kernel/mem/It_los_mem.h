@@ -133,7 +133,7 @@ struct TestMemPoolInfo {
     VOID *pool;
     UINT32 totalSize;
     UINT32 attr;
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
     UINT32 waterLine;   /* Maximum usage size in a memory pool */
     UINT32 curUsedSize; /* Current usage size in a memory pool */
 #endif

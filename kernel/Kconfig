@@ -446,7 +446,7 @@ config HWI_PRE_POST_PROCESS
 config HWI_WITH_ARG
     bool "Enable Interrupt Create With Args"
     depends on KERNEL_MEM_ALLOC
-    default y
+    default n
 
 config HWI_ENABLE_ON_CREATE
     bool "Enable Interrupt On Creation"
@@ -505,6 +505,7 @@ config PLATFORM_HWI_LIMIT
     default 24 if KERNEL_RAM_PRESET_TINY
     default 48 if KERNEL_RAM_PRESET_SMALL
     default 72 if KERNEL_RAM_PRESET_STANDARD
+    default 32
     help
       Maximum number of hardware interrupts the system can register.
       On Cortex-M the hardware vector table size is fixed by the chip;
@@ -943,7 +944,7 @@ config BASE_CORE_SWTMR
 
 config OBSOLETE_API
     bool "Enable Obsolete API"
-    default n
+    default y
     depends on !KERNEL_SMP
     help
       Enable obsolete API forms kept for legacy sources.

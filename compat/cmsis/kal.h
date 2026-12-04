@@ -42,7 +42,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 typedef enum  {
     osTimerRousesIgnore       =     0,
     osTimerRousesAllow        =     1

@@ -126,7 +126,7 @@ extern VOID LOS_MemUsedNodeShow(VOID *pool);
  */
 extern UINT32 LOS_MemDeInit(VOID *pool);
 
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
 /**
  * @ingroup los_memory
  * @brief Print information about all pools.
@@ -146,7 +146,7 @@ extern UINT32 LOS_MemDeInit(VOID *pool);
 extern UINT32 LOS_MemPoolList(VOID);
 #endif
 
-#if (LOSCFG_MEM_FREE_BY_TASKID == 1)
+#ifdef LOSCFG_MEM_FREE_BY_TASKID
 /**
  * @ingroup los_memory
  * @brief Free memory nodes allocated by the specified task.

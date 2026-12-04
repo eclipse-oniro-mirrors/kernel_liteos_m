@@ -31,7 +31,7 @@
 #include "osTest.h"
 #include "It_los_swtmr.h"
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 /* 用例简要描述: 对齐扫描跳过非对齐节点。先启动一个"不对齐"周期定时器
  * （SENSITIVE，alignEnable=FALSE，运行中 isAligned=0），再启动一个"需对齐"
  * 周期定时器（INSENSITIVE，alignEnable=TRUE）→ OsSwtmrStart 触发

@@ -32,7 +32,7 @@
 #include "los_config.h"
 #include "los_context.h"
 
-#if (LOSCFG_MPU_ENABLE == 1)
+#ifdef LOSCFG_MPU_ENABLE
 
 #define SIZE_4G_BYTE        0x100000000
 #define MPU_MAX_REGION_NUM  8

@@ -54,7 +54,7 @@ typedef struct {
     Memstat     stat;
 #endif
 
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     VOID        *nextPool;
 #endif
 
@@ -74,7 +74,7 @@ typedef struct LosHeapManager {
     Memstat stat;
 #endif
 
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     VOID *nextPool;
 #endif
 
@@ -120,7 +120,7 @@ struct OsMemPoolHead {
     struct OsMemPoolInfo info;
     UINT32 freeListBitmap[OS_MEM_BITMAP_WORDS];
     struct OsMemFreeNodeHead *freeList[OS_MEM_FREE_LIST_COUNT];
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     VOID *nextPool;
 #endif
 };
@@ -170,7 +170,7 @@ extern UINT32 OsMemFree(VOID *pool, const VOID *ptr);
 #define MAX_POOL_NUM 8
 #endif
 
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
 extern UINT32 OsMemMulPoolInit(VOID *pool, UINT32 size);
 extern UINT32 OsMemMulPoolDeinit(const VOID *pool);
 extern VOID *OsMemMulPoolHeadGet(VOID);
@@ -216,7 +216,7 @@ extern VOID OsMemInfoPrint(const VOID *pool);
 extern UINT32 OsShellCmdMemCheck(INT32 argc, const CHAR *argv[]);
 extern VOID OsMemIntegrityMultiCheck(VOID);
 
-#if (LOSCFG_TASK_MEM_USED == 1)
+#ifdef LOSCFG_TASK_MEM_USED
 extern VOID OsTaskMemUsed(VOID *pool, UINT32 *tskMemInfoBuf, UINT32 tskMemInfoCnt);
 #endif
 

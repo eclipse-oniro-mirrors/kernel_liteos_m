@@ -94,7 +94,7 @@ STATIC UINT32 SysTickStart(HWI_PROC_FUNC handler)
     VIC_REG->IWER[0] = 0x1 << TIM_INT_NUM;
 
 #if (LOSCFG_USE_SYSTEM_DEFINED_INTERRUPT == 1)
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
     OsSetVector(tick->irqNum, handler, NULL);
 #else
     OsSetVector(tick->irqNum, handler);

@@ -48,7 +48,7 @@ VOID HalSecondaryCpuStart(VOID)
 
     HalIrqInitPercpu();
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     (VOID)OsSwtmrInit();
 #endif
 

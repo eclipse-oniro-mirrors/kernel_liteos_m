@@ -98,7 +98,7 @@ extern UINT8 g_memTcPoolB[TEST_POOL_SIZE];
 #define OS_MEM_BITMAP_WORDS ((OS_MEM_FREE_LIST_COUNT >> 5) + 1)
 
 struct TestMemNodeHead {
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
     UINT32 magic;
 #endif
 #if (LOSCFG_MEM_LEAKCHECK == 1)
@@ -108,10 +108,10 @@ struct TestMemNodeHead {
         struct TestMemNodeHead *prev; /* The prev is used for current node points to the previous node */
         struct TestMemNodeHead *next; /* The next is used for sentinel node points to the expand node */
     } ptr;
-#if (LOSCFG_TASK_MEM_USED == 1)
+#ifdef LOSCFG_TASK_MEM_USED
     UINT32 taskId;
     UINT32 sizeAndFlag;
-#elif (LOSCFG_MEM_FREE_BY_TASKID == 1)
+#elif defined(LOSCFG_MEM_FREE_BY_TASKID)
     UINT32 taskId : 6;
     UINT32 sizeAndFlag : 26;
 #else
@@ -143,7 +143,7 @@ struct TestMemPoolHead {
     struct TestMemPoolInfo info;
     UINT32 freeListBitmap[OS_MEM_BITMAP_WORDS];
     struct TestMemFreeNodeHead *freeList[OS_MEM_FREE_LIST_COUNT];
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     VOID *nextPool;
 #endif
 };
@@ -172,7 +172,7 @@ typedef struct {
 #ifdef LOSCFG_MEM_TASK_STAT
     Memstat stat;
 #endif
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     VOID *nextPool;
 #endif
 #ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION

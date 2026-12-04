@@ -57,11 +57,11 @@ static UINT32 TestCase(VOID)
     task1.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskF01;
     task1.uwStackSize = LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE + 0x100;
 
-    if (LOSCFG_BASE_CORE_SWTMR == 1) {
-        pro = 1;
-    } else {
-        pro = 0;
-    }
+#ifdef LOSCFG_BASE_CORE_SWTMR
+    pro = 1;
+#else
+    pro = 0;
+#endif
     startIndex = TaskUsedCountGet() + 1;
 
     g_testCount = 0;

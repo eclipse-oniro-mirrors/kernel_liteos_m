@@ -104,7 +104,7 @@ EXIT:
         largeBlk = NULL;
     }
     if (poolInit == TRUE) {
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
         (VOID)LOS_MemDeInit(g_memTcPoolA);
 #endif
     }

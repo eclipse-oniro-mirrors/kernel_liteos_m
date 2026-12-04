@@ -33,7 +33,7 @@
 #include "osTest.h"
 #include "It_los_mem.h"
 #include "los_memory.h"
-#if defined(LOSCFG_KERNEL_SMP) && (LOSCFG_MEM_FREE_BY_TASKID == 1)
+#if defined(LOSCFG_KERNEL_SMP) && defined(LOSCFG_MEM_FREE_BY_TASKID)
 
 #define SMP_MEM_ROUNDS 300
 /* FreeByTaskID 跨核回收 */

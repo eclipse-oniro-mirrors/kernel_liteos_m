@@ -58,11 +58,11 @@ static VOID HwiF01(VOID)
 
     TestHwiClear(HWI_NUM_TEST);
 
-    if (LOSCFG_BASE_CORE_SWTMR == 1) {
-        pro = 1;
-    } else {
-        pro = 0;
-    }
+#ifdef LOSCFG_BASE_CORE_SWTMR
+    pro = 1;
+#else
+    pro = 0;
+#endif
     startIndex = TaskUsedCountGet() + 1;
 
     g_testCount = 0;

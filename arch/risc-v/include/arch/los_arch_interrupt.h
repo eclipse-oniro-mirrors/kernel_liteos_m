@@ -39,7 +39,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-#if (LOSCFG_HWI_WITH_ARG == 0)
+#ifndef LOSCFG_HWI_WITH_ARG
 #error "LOSCFG_HWI_WITH_ARG must be set to 1 !!!"
 #endif
 

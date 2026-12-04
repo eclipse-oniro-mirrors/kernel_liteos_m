@@ -329,7 +329,7 @@ typedef UINTPTR HWI_ARG_T;
  * <ul><li>los_interrupt.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_HwiCreate
  */
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
 typedef VOID (*HWI_PROC_FUNC)(VOID *parm);
 #else
 typedef VOID (*HWI_PROC_FUNC)(void);

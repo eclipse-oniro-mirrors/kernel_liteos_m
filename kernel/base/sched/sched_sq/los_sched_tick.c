@@ -37,10 +37,10 @@
 #include "los_swtmr_pri.h"
 #include "los_debug.h"
 #include "los_hook.h"
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
 #include "los_pm.h"
 #endif
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 #include "los_signal.h"
 #endif
 
@@ -231,7 +231,7 @@ VOID OsSchedUpdateExpireTime(VOID)
         return;
     }
 
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
     isPmMode = OsIsPmMode();
 #endif
     if ((runTask->taskId != OsPercpuGet()->idleTaskId) && !isPmMode) {
@@ -313,7 +313,7 @@ LITE_OS_SEC_TEXT UINT32 LOS_SleepTicksGet(VOID)
     tskSortLinkTicks = OsTickRollSumToTicks(OsSortLinkGetNextExpireTime(&OsPercpuGet()->taskSortLink));
     LOS_SpinUnlock(&g_taskSpin);
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     UINT32 swtmrSortLinkTicks;
     LOS_SpinLock(&g_swtmrSpin);
     swtmrSortLinkTicks = OsTickRollSumToTicks(OsSortLinkGetNextExpireTime(&OsPercpuGet()->swtmrSortLink));

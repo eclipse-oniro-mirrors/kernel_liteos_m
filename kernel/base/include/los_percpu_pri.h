@@ -81,7 +81,7 @@ typedef struct {
     UINT32 idleTaskId;
     UINT32 taskLockCnt;
     UINT32 swtmrHandlerQueue;
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     UINT32 swtmrTaskId;
 #endif
 #ifndef LOSCFG_SCHED_LATENCY

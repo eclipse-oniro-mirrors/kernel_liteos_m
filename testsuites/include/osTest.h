@@ -115,7 +115,7 @@ extern "C" {
 #define LOS_KERNEL_DYNLOAD_TEST 0
 #endif
 #define LOS_KERNEL_TICKLESS_TEST 0
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
 #define LOS_KERNEL_PM_TEST 1
 #else
 #define LOS_KERNEL_PM_TEST 0
@@ -142,7 +142,7 @@ extern "C" {
  * --gc-sections 裁剪掩盖），故 signal 测试套件默认仅 ARM 板注册执行；
  * 且内核 signal 组件关闭（LOSCFG_KERNEL_SIGNAL=n）时测试库不参与链接，注册必须同步关闭；
  * 板级可预定义 LOS_KERNEL_SIGNAL_TEST 覆盖默认值 */
-#if defined(LOSCFG_ARCH_ARM) && (LOSCFG_KERNEL_SIGNAL == 1)
+#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_KERNEL_SIGNAL)
 #define LOS_KERNEL_SIGNAL_TEST 1
 #else
 #define LOS_KERNEL_SIGNAL_TEST 0

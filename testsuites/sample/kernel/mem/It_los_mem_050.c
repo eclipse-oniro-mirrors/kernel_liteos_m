@@ -33,7 +33,7 @@
 #include "It_los_mem.h"
 
 
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
 
 
 static UINT32 TestCase(VOID)
@@ -80,11 +80,11 @@ EXIT:
     return LOS_OK;
 }
 
-#endif /* LOSCFG_MEM_MUL_POOL == 1 */
+#endif /* LOSCFG_MEM_MUL_POOL */
 
 VOID ItLosMem050(void)
 {
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     TEST_ADD_CASE("ItLosMem050", TestCase, TEST_LOS, TEST_FN_KERNEL_DYNMEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

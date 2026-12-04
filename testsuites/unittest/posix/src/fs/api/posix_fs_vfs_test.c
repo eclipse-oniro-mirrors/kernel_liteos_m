@@ -42,6 +42,7 @@
 #include "los_fs.h"
 #include "vfs_operations.h"
 #include "vfs_maps.h"   /* VfsFsMapGet / struct FsMap.fsRefs: 引用计数回归观测口 */
+#include "vfs_config.h" /* NR_OPEN_DEFAULT: fd slot count, for the force unmount check */
 #include <sys/statfs.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
@@ -318,9 +319,12 @@ static struct FileOps g_vfsNullUmountFops = {
     .close = VfsTsClose,
 };
 
-/* ---- "forcefs": umount2 + close 均实现(驱动 umount2(MNT_FORCE) 的
- *      CloseFdsInMp 关闭挂载点上打开文件) ---- */
-static volatile int g_vfsForceCloseCnt = 0; /* MNT_FORCE 关闭的文件计数 */
+/*
+ * "forcefs": implements both umount2 and close, so umount2(MNT_FORCE) can be
+ * checked for releasing the VFS resources of open files, and the close count
+ * shows whether a failed unmount leaves the fds untouched.
+ */
+static volatile int g_vfsForceCloseCnt = 0; /* fs close callback counter */
 
 static int VfsForceMount(struct MountPoint *mp, unsigned long mountflags, const void *data)
 {
@@ -451,6 +455,11 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsMountUmount, Function | MediumTest
     ret = mount(NULL, "/vfsA", "testfs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+
+    /* Target inside an existing mount point is not stackable: EINVAL */
+    ret = mount(NULL, "/vfsA/sub", "testfs", 0, NULL);
+    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
     ret = mount(NULL, "/vfsB", "testfs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
@@ -754,7 +763,8 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFileOps, Function | MediumTest | L
     ret = closedir(dir);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* closedir 操作失败分支: 使用独立挂载点(该分支不归还引用计数, 挂载保留至测试结束) */
+    /* closedir failure branch: the DIR, the mount reference and the quota are
+     * released even though the call fails */
     g_vfsTsClosedirFail = 1;
     /* 循环重入(2026-11-25): 旧 VFS 失败 closedir 不归还引用, 挂载点
      * 跨轮残留致 EBUSY; vfs_fs.c loop-fix 后本用例尾已正常卸载, 此处
@@ -768,6 +778,11 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFileOps, Function | MediumTest | L
     ret = closedir(dir);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     g_vfsTsClosedirFail = 0;
+    /* Quota returned: opendir right after the failed closedir still works */
+    dir = opendir("/vfsC2/d0");
+    ICUNIT_ASSERT_NOT_EQUAL(dir, NULL, -1);
+    ret = closedir(dir);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     /* unlink/rename/rmdir 转发 */
     ret = unlink("/vfsC/f0");
@@ -877,6 +892,8 @@ EXIT:
  * 【修复方向】close 无论 fs 层成败都归还 mRefs
  * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
  * 【关联】    BUG_29 / 问题 20261126_220609_4(#181); r2+ 幂等关联 220609_5(#182)
+ * 【预期残留】套件内一次性 ResLeak(+312B): /vfsK 的 umount 操作为 NULL 卸不掉, 挂载点与
+ *             fs 注册项均无注销 API, 属既有夹具形态, 非缺陷(不随轮次累积)
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | Level1)
 {
@@ -1096,7 +1113,10 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsPreadErr, Function | MediumTest | 
     return POSIX_FS_NO_ERROR;
 }
 
-/* 用例简要描述: umount空操作自定义fs卸载返回失败 */
+/* 用例简要描述: umount空操作自定义fs卸载返回失败
+ * 【预期残留】套件内一次性 ResLeak(+120B): /vfsN 因 umount 操作为 NULL 无法卸载, 挂载点
+ *             无注销 API, 属既有夹具形态(先例 /vfsK), 非缺陷
+ */
 /* *
  * @tc.number   SUB_KERNEL_FS_VFS_UMOUNT_NULL_OP
  * @tc.name     VfsUmountNullOp
@@ -1134,11 +1154,11 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmountNullOp, Function | MediumTes
     return POSIX_FS_NO_ERROR;
 }
 
-/* 用例简要描述: MNT_FORCE强卸载关闭挂载点打开文件 */
+/* MNT_FORCE returns the VFS resources of open files; a failed unmount keeps them usable */
 /* *
  * @tc.number   SUB_KERNEL_FS_VFS_UMOUNT2_FORCE
  * @tc.name     VfsUmount2Force
- * @tc.desc     MNT_FORCE强卸载关闭挂载点打开文件
+ * @tc.desc     MNT_FORCE returns fd slots over repeated rounds; a failed unmount keeps fds open
  */
 /* 用例简要描述: 【BUG_31 缺陷回归看护用例(默认隔离)】umount2(MNT_FORCE) 强制卸载
  * 【现象】    每轮恒泄 1 个 fd 槽: 探针实测轮末 fd 表 used 逐轮爬升(约 250 轮 EMFILE,
@@ -1148,11 +1168,17 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmountNullOp, Function | MediumTes
  * 【修复方向】fs 级 close 后补齐 VfsClose 同款三件套(mRefs/fullPath/VfsFilePut, 持锁内联)
  * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_31_UMOUNT2_FD_ZOMBIE 置 1 恢复注册执行
  * 【关联】    BUG_31 / 问题 20261126_220609_6(#183); 幂等关联 220609_5(#182)
+ * 【可达性】本用例能走到 CloseFdsInMp, 是因为自定义 fs 的 VfsForceMount 在 MS_REMOUNT 时把
+ *           mRefs 减到 0(真实文件系统不会如此), 否则 umount2 在 mRefs != 0 处直接 EBUSY。
+ *           被回收的只有 VFS 侧资源(fd 槽/fullPath/mRefs); fs 自己的打开句柄由 fs 的
+ *           umount2 负责(fatfs 不释放 FIL, 详见 vfs_mount.c 中 CloseFdsInMp 的注释)
+ * 【预期残留】套件内一次性 ResLeak(+76B): forcefs 注册项(注册表无注销 API), 非缺陷
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmount2Force, Function | MediumTest | Level0)
 {
     int ret;
     int fd;
+    int i;
 
     /* 注册 umount2+close 均实现的自定义 fs; 循环重入(2026-11-25): 注册
      * 表无注销 API, r2+ EEXIST 幂等放行; 挂载残留(EBUSY)同款容错 */
@@ -1160,33 +1186,73 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmount2Force, Function | MediumTes
     if (ret != 0) {
         ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
     }
-    ret = mount(NULL, "/vfsForce", "forcefs", 0, NULL);
-    if (ret != 0) {
-        ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+
+    /*
+     * Every MNT_FORCE unmount must return the fd slots it invalidated. Running
+     * NR_OPEN_DEFAULT + 1 rounds turns a leak of one slot per round into an
+     * immediate failure instead of a delayed ENFILE.
+     */
+    for (i = 0; i < NR_OPEN_DEFAULT + 1; i++) {
+        ret = mount(NULL, "/vfsForce", "forcefs", 0, NULL);
+        if (ret != 0) {
+            ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno); /* left over by a previous round */
+        }
+
+        g_vfsForceCloseCnt = 0;
+        fd = open("/vfsForce/f0", O_CREAT | O_RDWR, 0666);
+        ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd); /* -1 (ENFILE) when slots leak */
+
+        /* Open file holds a reference: plain umount2 fails */
+        ret = umount2("/vfsForce", 0);
+        ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+
+        /* MS_REMOUNT releases the reference */
+        ret = mount(NULL, "/vfsForce", "forcefs", MS_REMOUNT, NULL);
+        ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+        /*
+         * MNT_FORCE returns the fd slots; the fs handle is gone with the
+         * volume, so fs close must not be called again.
+         */
+        ret = umount2("/vfsForce", MNT_FORCE);
+        ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+        ICUNIT_ASSERT_EQUAL(g_vfsForceCloseCnt, 0, g_vfsForceCloseCnt);
+
+        /* fd is invalid after a force unmount */
+        ret = close(fd);
+        ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+
+        /* Mount point is gone: umount fails */
+        ret = umount("/vfsForce");
+        ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     }
 
-    /* 打开文件后引用非零: umount2 失败 */
+    /* A failed unmount must leave open files untouched */
+    g_vfsTsUmount2Fail = 1;
+
+    ret = mount(NULL, "/vfsForce", "forcefs", 0, NULL);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     g_vfsForceCloseCnt = 0;
     fd = open("/vfsForce/f0", O_CREAT | O_RDWR, 0666);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
-    ret = umount2("/vfsForce", 0);
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
-
-    /* MS_REMOUNT 经 mount 操作归还引用, 使 mRefs 归零 */
     ret = mount(NULL, "/vfsForce", "forcefs", MS_REMOUNT, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* MNT_FORCE: 遍历关闭挂载点上打开的文件后强卸载成功 */
+    /* fs umount2 fails: the file must stay open */
     ret = umount2("/vfsForce", MNT_FORCE);
+    g_vfsTsUmount2Fail = 0; /* reset the shared flag right away */
+    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(g_vfsForceCloseCnt, 0, g_vfsForceCloseCnt);
+
+    /* fd still usable: close runs the full path and calls fs close */
+    ret = close(fd);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ICUNIT_ASSERT_EQUAL(g_vfsForceCloseCnt, 1, g_vfsForceCloseCnt);
 
-    /* 强制关闭后 fd 不可用 */
-    ret = close(fd);
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
-    /* 挂载点已删除: umount 返回失败 */
+    /* File closed, the mount point can be unmounted */
     ret = umount("/vfsForce");
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
     return POSIX_FS_NO_ERROR;
 }
 

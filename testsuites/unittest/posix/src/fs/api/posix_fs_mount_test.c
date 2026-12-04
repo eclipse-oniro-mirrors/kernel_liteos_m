@@ -85,6 +85,11 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountAlreadyMounted, Function | Mediu
     ICUNIT_ASSERT_EQUAL(errno, EBUSY, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
+    /* Target inside an existing mount point is not stackable: EINVAL */
+    ret = mount(NULL, TEST_ROOT "/sub", "littlefs", 0, NULL);
+    ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
+    ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
+
     return POSIX_FS_NO_ERROR;
 }
 

@@ -364,7 +364,10 @@ static int VfsClose(int fd)
         VFS_ERRNO_SET(ENOTSUP);
     }
 
-    if ((ret == 0) && (file->fMp != NULL)) {
+    /* The fd is released below whatever the fs result is, so the mount
+     * reference has to be returned here as well; otherwise a failed close
+     * keeps the mount point busy forever. */
+    if ((file->fMp != NULL) && (file->fMp->mRefs > 0)) {  /* mRefs is UINT32 */
         file->fMp->mRefs--;
     }
 
@@ -1032,14 +1035,26 @@ int closedir(DIR *dir)
         VFS_ERRNO_SET(ENOTSUP);
     }
 
-    if (ret == 0) {
+    /* The DIR is released below whatever the fs result is, so the mount
+     * reference and the DIR quota have to be returned here as well; otherwise
+     * the mount point stays busy and opendir runs out of quota. */
+    if (mp->mRefs > 0) {  /* guard against underflow: mRefs is UINT32 */
         mp->mRefs--;
+    }
+    if (g_dirNum > 0) {
         g_dirNum--;
-    } else {
+    }
+    if (ret != 0) {
         VFS_ERRNO_SET(EBADF);
     }
 
     LOS_FsUnlock();
+    /* Clear dMp first so a repeated closedir normally meets the dMp == NULL
+     * check at the entry and reports EBADF instead of releasing the mount
+     * reference and the quota a second time. That second call still reads freed
+     * memory, so it stays undefined behaviour - this only removes the
+     * double-accounting, not the UB. */
+    d->dMp = NULL;
     LOSCFG_FS_FREE_HOOK(d);
     d = NULL;
     return MapToPosixRet(ret);

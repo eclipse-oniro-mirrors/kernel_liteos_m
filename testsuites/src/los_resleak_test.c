@@ -68,7 +68,7 @@ STATIC UINT32 OsResLeakMemUsedGet(VOID)
     /* 注意: info.curUsedSize 是 TLSF/bestfit_little 的 OsMemPoolInfo 布局; bestfit 的
      * LosMemPoolInfo 无此字段, 同偏移落在 stat.taskMemstats 指针上(读出指针值当用量,
      * 令泄漏检测恒假)。bestfit 一律走公共 API 实时走池统计。 */
-#if defined(LOSCFG_KERNEL_MEM_TLSF) && (LOSCFG_MEM_WATERLINE == 1)
+#if defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_WATERLINE)
     return ((struct OsMemPoolHead *)m_aucSysMem0)->info.curUsedSize;
 #else
     return LOS_MemTotalUsedGet(m_aucSysMem0);
@@ -84,7 +84,7 @@ STATIC UINT32 OsResLeakMemUsedGet(VOID)
  *               水位重置法失效 -> 改用公共导出的 g_MALLOC_HOOK: 每笔分配入口触发
  *               钩子走池快照 used 记录 max(armed 门控, 仅用例窗口内工作)。
  * 探针与 [ResLeak] 泄漏计数互不影响。 */
-#if defined(LOSCFG_KERNEL_MEM_TLSF) && (LOSCFG_MEM_WATERLINE == 1)
+#if defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_WATERLINE)
 #define RESLEAK_PEAK_PROBE 1
 #elif defined(LOSCFG_KERNEL_MEM_BESTFIT) || defined(LOSCFG_KERNEL_MEM_BESTFIT_LITTLE)
 #define RESLEAK_PEAK_PROBE 2

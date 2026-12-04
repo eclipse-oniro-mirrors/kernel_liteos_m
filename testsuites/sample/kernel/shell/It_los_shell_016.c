@@ -64,7 +64,7 @@ static UINT32 Testcase(VOID)
     ret = OsShellCmdFree(2, argv2);
     ICUNIT_ASSERT_EQUAL(ret, (UINT32)OS_ERROR, ret);
 
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
     /* F-Pos: memusage 无参(水位字节输出) */
     ret = OsShellCmdWaterLine(0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);

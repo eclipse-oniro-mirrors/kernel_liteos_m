@@ -93,7 +93,7 @@ SHELLCMD_ENTRY(schedstatstart_shellcmd, CMD_TYPE_EX, "schedstatstart", 0, (CmdCa
 SHELLCMD_ENTRY(schedstatstop_shellcmd, CMD_TYPE_EX, "schedstatstop", 0, (CmdCallBackFunc)OsShellCmdSchedStatStop);
 SHELLCMD_ENTRY(schedstatinfo_shellcmd, CMD_TYPE_EX, "schedstatinfo", 0, (CmdCallBackFunc)OsShellCmdSchedStatInfo);
 #endif
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
 SHELLCMD_ENTRY(memusage_shellcmd, CMD_TYPE_EX, "memusage", XARGS, (CmdCallBackFunc)OsShellCmdWaterLine);
 #endif
 #ifdef LWIP_SHELLCMD_ENABLE

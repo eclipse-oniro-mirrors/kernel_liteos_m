@@ -177,6 +177,14 @@ extern "C" {
 #define LOSCFG_PLATFORM_HWI                                 1
 #endif
 
+/* *
+ * @ingroup los_interrupt
+ * Legacy macro for interrupt with argument
+ */
+#ifdef LOSCFG_HWI_WITH_ARG
+#define LOSCFG_PLATFORM_HWI_WITH_ARG                        1
+#endif
+
 /**
  * @ingroup los_config
  * Configuration item for using system defined vector base address and interrupt handlers.
@@ -198,13 +206,6 @@ extern "C" {
 /* =============================================================================
                                        Task module configuration
 ============================================================================= */
-/**
- * @ingroup los_config
- * Longest execution time of tasks with the same priorities
- */
-#ifndef LOSCFG_BASE_CORE_TIMESLICE_TIMEOUT
-#define LOSCFG_BASE_CORE_TIMESLICE_TIMEOUT                  20000 /* 20ms */
-#endif
 
 /**
  * @ingroup los_config
@@ -352,14 +353,6 @@ extern UINTPTR g_sys_mem_addr_end;
  */
 #ifndef LOSCFG_MEM_LEAKCHECK_RECORD_MAX_NUM
 #define LOSCFG_MEM_LEAKCHECK_RECORD_MAX_NUM                 1024
-#endif
-
-/**
- * @ingroup los_config
- * Configuration of memory pool record memory consumption waterline
- */
-#ifndef LOSCFG_MEM_WATERLINE
-#define LOSCFG_MEM_WATERLINE                                1
 #endif
 
 /**

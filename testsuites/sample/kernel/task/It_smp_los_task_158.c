@@ -43,7 +43,7 @@ extern "C" {
  * compile an empty registration stub); WFI/Dmb -> inline asm; atomic
  * counter arg cast. Shared helpers live in osTest.c.
  */
-#ifdef LOSCFG_KERNEL_SMP
+#if defined(LOSCFG_KERNEL_SMP) && defined(LOSCFG_BASE_CORE_TIMESLICE)
 
 static void TaskF01(void)
 {

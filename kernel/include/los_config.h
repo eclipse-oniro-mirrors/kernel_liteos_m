@@ -169,20 +169,23 @@ extern "C" {
 /* =============================================================================
                                         Hardware interrupt module configuration
 ============================================================================= */
-/**
- * @ingroup los_config
- * Configuration item for hardware interrupt tailoring
- */
-#ifndef LOSCFG_PLATFORM_HWI
-#define LOSCFG_PLATFORM_HWI                                 1
-#endif
-
 /* *
  * @ingroup los_interrupt
  * Legacy macro for interrupt with argument
  */
 #ifdef LOSCFG_HWI_WITH_ARG
 #define LOSCFG_PLATFORM_HWI_WITH_ARG                        1
+#endif
+
+/**
+ * @ingroup los_config
+ * Configuration item for hardware interrupt tailoring
+ *
+ * Note: no source file in the kernel uses this macro. It is kept only so that
+ * board and vendor configurations that still define it keep building.
+ */
+#ifndef LOSCFG_PLATFORM_HWI
+#define LOSCFG_PLATFORM_HWI                                 1
 #endif
 
 /**
@@ -195,12 +198,6 @@ extern "C" {
  */
 #ifndef LOSCFG_USE_SYSTEM_DEFINED_INTERRUPT
 #define LOSCFG_USE_SYSTEM_DEFINED_INTERRUPT                 1
-#endif
-
-#if (LOSCFG_USE_SYSTEM_DEFINED_INTERRUPT == 1)
-    #if (LOSCFG_PLATFORM_HWI == 0)
-        #error "if LOSCFG_USE_SYSTEM_DEFINED_INTERRUPT is set to 1, then LOSCFG_PLATFORM_HWI must also be set to 1"
-    #endif
 #endif
 
 /* =============================================================================

@@ -432,29 +432,31 @@ config ARCH_INTERRUPT_TAKEOVER
     bool "Interrupt Takeover"
     default y
     help
-      Platform interrupt takeover.
+      Platform interrupt takeover. When disabled, los_hwi.c is not compiled:
+      the platform supplies the interrupt entry and the interfaces the rest
+      of the kernel calls (IntActive, LOS_HwiCreate, ...).
 
-if ARCH_INTERRUPT_TAKEOVER
+config PLATFORM_HWI_LIMIT
+    int "Max hardware interrupt number"
+    default 24 if KERNEL_RAM_PRESET_TINY
+    default 48 if KERNEL_RAM_PRESET_SMALL
+    default 72 if KERNEL_RAM_PRESET_STANDARD
+    default 32
+    help
+      Maximum number of hardware interrupts the system can register.
+      On Cortex-M the hardware vector table size is fixed by the chip;
+      this limits the software registration table only.
 
-config ARCH_INTERRUPT_PREEMPTION
-    bool "Enable Interrupt Preemption"
-    default n
-
-config HWI_PRE_POST_PROCESS
-    bool "Enable Interrupt pre/post-processing"
+config HWI_PRIO_LIMIT
+    int "Interrupt priority range"
+    default 32
+    help
+      This parameter indicates the total number of interrupt priorities.
 
 config HWI_WITH_ARG
     bool "Enable Interrupt Create With Args"
     depends on KERNEL_MEM_ALLOC
     default n
-
-config HWI_ENABLE_ON_CREATE
-    bool "Enable Interrupt On Creation"
-    default n
-    help
-      LOS_HwiCreate also enables the interrupt. When disabled, the interrupt stays masked until
-      LOS_HwiEnable is called. Keep this disabled if a driver creates its interrupt before its
-      device is ready.
 
 config HWI_ARG_TWO
     bool "Deliver handler args as (swIrq, pDevId)"
@@ -475,6 +477,23 @@ config IRQ_RESP_COUNT
       Count interrupt dispatches per IRQ line (read via LOS_HwiRespCntGet).
       Turn off to save 4 bytes per IRQ form entry and one increment per dispatch.
 
+if ARCH_INTERRUPT_TAKEOVER
+
+config ARCH_INTERRUPT_PREEMPTION
+    bool "Enable Interrupt Preemption"
+    default n
+
+config HWI_PRE_POST_PROCESS
+    bool "Enable Interrupt pre/post-processing"
+
+config HWI_ENABLE_ON_CREATE
+    bool "Enable Interrupt On Creation"
+    default n
+    help
+      LOS_HwiCreate also enables the interrupt. When disabled, the interrupt stays masked until
+      LOS_HwiEnable is called. Keep this disabled if a driver creates its interrupt before its
+      device is ready.
+
 menuconfig HWI_BOTTOM_HALF
     bool "Enable Interrupt Bottom Half"
     default n
@@ -492,25 +511,6 @@ config HWI_BOTTOM_HALF_WORK_LIMIT
 
 endif # HWI_BOTTOM_HALF
 
-config HWI_PRIO_LIMIT
-    int "Interrupt priority range"
-    default 32
-    help
-      This parameter indicates the total number of interrupt priorities.
-
-endif # ARCH_INTERRUPT_TAKEOVER
-
-config PLATFORM_HWI_LIMIT
-    int "Max hardware interrupt number"
-    default 24 if KERNEL_RAM_PRESET_TINY
-    default 48 if KERNEL_RAM_PRESET_SMALL
-    default 72 if KERNEL_RAM_PRESET_STANDARD
-    default 32
-    help
-      Maximum number of hardware interrupts the system can register.
-      On Cortex-M the hardware vector table size is fixed by the chip;
-      this limits the software registration table only.
-
 config HWI_STACK_SIZE
     int "Interrupt stack size (bytes)"
     default 512 if KERNEL_RAM_PRESET_TINY
@@ -521,6 +521,8 @@ config HWI_STACK_SIZE
       Stack size for the interrupt context. Boards with a fixed-size
       interrupt stack in the linker script ignore this value unless
       the script honors __HWI_STACK_SIZE via -defsym.
+
+endif # ARCH_INTERRUPT_TAKEOVER
 
 endmenu
 

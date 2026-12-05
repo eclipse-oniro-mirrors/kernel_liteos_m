@@ -73,9 +73,6 @@ extern UINTPTR g_intheap_size;
 /*=============================================================================
                     Exception module configuration
 =============================================================================*/
-#ifndef LOSCFG_KERNEL_PRINTF
-#define LOSCFG_KERNEL_PRINTF                                3
-#endif
 
 /*=============================================================================
                     Shell module configuration

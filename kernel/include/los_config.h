@@ -415,17 +415,6 @@ extern UINTPTR g_sys_mem_addr_end;
  */
 
 /* =============================================================================
-                                       printf configuration
-============================================================================= */
-/**
- * @ingroup los_config
- * Configuration liteos printf
- */
-#ifndef LOSCFG_KERNEL_PRINTF
-#define LOSCFG_KERNEL_PRINTF                                1
-#endif
-
-/* =============================================================================
                                        misc configuration
 ============================================================================= */
 #if (LOSCFG_EXC_HARDWARE_STACK_PROTECTION == 1) && !defined(LOSCFG_MPU_ENABLE)

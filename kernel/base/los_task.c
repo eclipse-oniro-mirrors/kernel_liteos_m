@@ -1968,6 +1968,7 @@ LITE_OS_SEC_TEXT_MINOR VOID LOS_TaskUnlockNoSched(VOID)
     LOS_IntRestore(intSave);
 }
 
+#ifdef LOSCFG_BASE_IPC_SEM
 STATIC INLINE UINT32 OsGetSemID(const LosTaskCB *taskCB)
 {
     UINT32 semId = LOSCFG_BASE_IPC_SEM_LIMIT;
@@ -1978,7 +1979,9 @@ STATIC INLINE UINT32 OsGetSemID(const LosTaskCB *taskCB)
 
     return semId;
 }
+#endif
 
+#ifdef LOSCFG_BASE_IPC_MUX
 STATIC INLINE UINT32 OsGetMuxID(const LosTaskCB *taskCB)
 {
     UINT32 muxId = LOSCFG_BASE_IPC_MUX_LIMIT;
@@ -1989,6 +1992,7 @@ STATIC INLINE UINT32 OsGetMuxID(const LosTaskCB *taskCB)
 
     return muxId;
 }
+#endif
 
 LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInfo)
 {
@@ -2020,8 +2024,12 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInf
     taskInfo->uwEvent = taskCB->event;
     taskInfo->uwEventMask = taskCB->eventMask;
 #endif
+#ifdef LOSCFG_BASE_IPC_SEM
     taskInfo->uwSemID = OsGetSemID(taskCB);
+#endif
+#ifdef LOSCFG_BASE_IPC_MUX
     taskInfo->uwMuxID = OsGetMuxID(taskCB);
+#endif
     taskInfo->pTaskSem = taskCB->taskSem;
     taskInfo->pTaskMux = taskCB->taskMux;
     taskInfo->uwTaskID = taskId;

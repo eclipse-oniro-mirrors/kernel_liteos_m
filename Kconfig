@@ -305,6 +305,18 @@ config DEBUG_VERSION
       If you select this option that means you enable a debug version for LiteOS.
       That means you want a opposite behaviour compared to release version.
 
+config KERNEL_PRINTF
+    int "Enable Kernel Printf Frame"
+    default 2 if KERNEL_RAM_PRESET_TINY
+    default 1
+
+config KERNEL_PRINTF_SIZE_EXTEND
+    bool "Enable Kernel Printf Size Extend"
+    default y
+    depends on KERNEL_MEM_ALLOC
+    help
+      If you need enable printf size extend.
+
 config DEBUG_KERNEL
     bool "Enable Debug LiteOS Kernel Resource"
     default n

@@ -438,7 +438,7 @@ config ARCH_INTERRUPT_TAKEOVER
 
 config PLATFORM_HWI_LIMIT
     int "Max hardware interrupt number"
-    default 24 if KERNEL_RAM_PRESET_TINY
+    default 28 if KERNEL_RAM_PRESET_TINY
     default 48 if KERNEL_RAM_PRESET_SMALL
     default 72 if KERNEL_RAM_PRESET_STANDARD
     default 32
@@ -485,6 +485,7 @@ config ARCH_INTERRUPT_PREEMPTION
 
 config HWI_PRE_POST_PROCESS
     bool "Enable Interrupt pre/post-processing"
+    default n if KERNEL_RAM_PRESET_TINY
 
 config HWI_ENABLE_ON_CREATE
     bool "Enable Interrupt On Creation"
@@ -513,8 +514,8 @@ endif # HWI_BOTTOM_HALF
 
 config HWI_STACK_SIZE
     int "Interrupt stack size (bytes)"
-    default 512 if KERNEL_RAM_PRESET_TINY
-    default 512 if KERNEL_RAM_PRESET_SMALL
+    default 320 if KERNEL_RAM_PRESET_TINY
+    default 768 if KERNEL_RAM_PRESET_SMALL
     default 1024 if KERNEL_RAM_PRESET_STANDARD
     default 1024
     help
@@ -605,9 +606,9 @@ config BASE_CORE_TSK_MIN_STACK_SIZE
 
 config BASE_CORE_TSK_IDLE_STACK_SIZE
     int "Idle Task Stack Size"
-    default 128   if KERNEL_RAM_PRESET_TINY
+    default 384   if KERNEL_RAM_PRESET_TINY
     default 512   if KERNEL_RAM_PRESET_SMALL
-    default 512   if KERNEL_RAM_PRESET_STANDARD
+    default 768   if KERNEL_RAM_PRESET_STANDARD
     default 384
     help
       This represents the idle task stack size.

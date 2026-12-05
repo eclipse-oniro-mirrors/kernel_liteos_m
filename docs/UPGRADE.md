@@ -112,17 +112,20 @@ grep -n "stdint" arch/risc-v/include/arch/cache.h
 
 ---
 
-## 阶段 5 —— mem 子树守卫（3 点，人工）
+## 阶段 5 —— mem 子树与 los_hwi 守卫（4 点，人工）
 
-`kernel/base/BUILD.gn` 在目标内部按 `if(defined(LOSCFG_*))` 守护这 3 个源，`gn desc` 导出时被基线求值掉（3322 开 → 平铺进快照）。`build/cmake/sources_extra.cmake` 把它们从快照摘出、按原守卫放回；`target_config.h` 沉默的板（含 3322）经 gate sync 自动剔除——`EVOLVE_EXCLUDE_SOURCES` 默认已退役为空，仅作硬排除锤子保留。
+`kernel/base/BUILD.gn` 在目标内部按 `if(defined(LOSCFG_*))` 守护 mem 子树的 3 个源，`gn desc` 导出时被基线求值掉（3322 开 → 平铺进快照）。`build/cmake/sources_extra.cmake` 把它们从快照摘出、按原守卫放回；`target_config.h` 沉默的板（含 3322）经 gate sync 自动剔除——`EVOLVE_EXCLUDE_SOURCES` 默认已退役为空，仅作硬排除锤子保留。
+
+同一机制守卫中断接管框架 `kernel/base/los_hwi.c`（守卫 `LOSCFG_ARCH_INTERRUPT_TAKEOVER`）。方向相反的一点：保留内核中断管理的板必须显式 `#define LOSCFG_ARCH_INTERRUPT_TAKEOVER 1`（3322 参考头已定义，`board_template` 已带），头文件沉默即不编译 `los_hwi.c`。
 
 | 摘出重守卫的源 | 守卫 |
 |---|---|
 | `kernel/base/mem/common/memstat/los_memstat.c` | `LOSCFG_MEM_TASK_STAT` |
 | `kernel/base/mem/slab/los_slab.c` | `LOSCFG_KERNEL_MEM_SLAB_EXTENTION` |
 | `kernel/base/mem/slab/los_slabmem.c` | `LOSCFG_KERNEL_MEM_SLAB_EXTENTION`（同上） |
+| `kernel/base/los_hwi.c` | `LOSCFG_ARCH_INTERRUPT_TAKEOVER` |
 
-**重新生成后操作**：确认 `sources_extra.cmake` 里这 3 个路径仍匹配真实文件（上游可能移动了文件）。路径失配时 `REMOVE_ITEM` 静默无效：守卫 OFF 的板会让旧路径文件平铺回编译列表（静默漂移，靠阶段 6 大小基线兜底）；守卫 ON 的板在 `add_library` 处配置期报错（当场可见）。上游移动了文件就同步更新守卫路径。
+**重新生成后操作**：确认 `sources_extra.cmake` 里这 4 个路径仍匹配真实文件（上游可能移动了文件）。路径失配时 `REMOVE_ITEM` 静默无效：守卫 OFF 的板会让旧路径文件平铺回编译列表（静默漂移，靠阶段 6 大小基线兜底）；守卫 ON 的板在 `add_library` 处配置期报错（当场可见）。上游移动了文件就同步更新守卫路径。
 
 ---
 
@@ -176,8 +179,8 @@ cd src && python3 build.py diting-community-kernel-lm
 | 9 | 3 | gap-fill 3 源不在 sources.cmake | 人工 |
 | 10 | 3 | fork cache.h 的 stdint 本地补丁仍在 | 人工 |
 | 11 | 4 | gate sync 覆盖全部门禁且取值符合预期 | **sync** + 人工 |
-| 12 | 5 | mem 守卫路径（sources_extra.cmake）仍匹配 | 人工 |
-| 13 | 5 | mem 守卫在 target_config.h 的取值符合预期 | 人工 |
+| 12 | 5 | 守卫路径（mem 子树 + los_hwi，sources_extra.cmake）仍匹配 | 人工 |
+| 13 | 5 | mem / los_hwi 守卫在 target_config.h 的取值符合预期 | 人工 |
 | 14 | 6 | application.bin 字节级 sanity | 人工 |
 
 点 4–8 现已配置期强制；点 11 由 gate sync 自动执行、取值需人工确认；其余仍为人工。

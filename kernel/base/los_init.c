@@ -46,10 +46,6 @@
 #include "los_sched.h"
 #include "securec.h"
 
-#if (LOSCFG_PLATFORM_HWI == 1)
-#include "los_interrupt.h"
-#endif
-
 #ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
 #endif

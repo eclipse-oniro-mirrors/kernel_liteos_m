@@ -52,7 +52,6 @@
 /*=============================================================================
                                         Hardware interrupt module configuration
 =============================================================================*/
-#define LOSCFG_PLATFORM_HWI 1
 #define LOSCFG_USE_SYSTEM_DEFINED_INTERRUPT 1
 /*=============================================================================
                                        Task module configuration

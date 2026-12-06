@@ -193,7 +193,6 @@ if(LOSCFG_POSIX_API)
     ${EVOLVE_TOP_DIR}/lib/posix/src/map_error.c
     ${EVOLVE_TOP_DIR}/lib/posix/src/mqueue.c
     ${EVOLVE_TOP_DIR}/lib/posix/src/pipe.c
-    ${EVOLVE_TOP_DIR}/lib/posix/src/poll.c
     ${EVOLVE_TOP_DIR}/lib/posix/src/pthread.c
     ${EVOLVE_TOP_DIR}/lib/posix/src/pthread_attr.c
     ${EVOLVE_TOP_DIR}/lib/posix/src/pthread_cond.c
@@ -205,6 +204,13 @@ if(LOSCFG_POSIX_API)
     ${EVOLVE_TOP_DIR}/lib/posix/src/time.c
     ${EVOLVE_TOP_DIR}/lib/posix/src/time64.c
     ${EVOLVE_TOP_DIR}/lib/posix/src/tzdst.c
+  )
+endif()
+
+if(LOSCFG_FS_VFS)
+  list(APPEND EVOLVE_KERNEL_SOURCES
+    ${EVOLVE_TOP_DIR}/lib/posix/src/poll.c
+    ${EVOLVE_TOP_DIR}/lib/posix/src/select.c
   )
 endif()
 

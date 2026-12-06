@@ -52,4 +52,16 @@ config FS_SUPPORT_MOUNT_TARGET_RECURSIVE
 
     help
       Answer Y to enable LiteOS support VFS mount recursively. For example, "/system/bin".
+
+config FS_VFS_POLL
+    bool "Enable poll() support for file descriptors"
+    default n
+    depends on FS_VFS
+    help
+      Answer Y to allow poll()/select() to query file descriptors through
+      the VFS file table. A file descriptor whose driver does not
+      implement poll returns ENODEV. When disabled, the file descriptor
+      range is not looked up in the file table and returns ENODEV as
+      well, so enabling this option only adds support for drivers that
+      do implement poll.
 endif

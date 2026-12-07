@@ -127,7 +127,7 @@ UINT32 OsSwtmrHandlerItemGet(SwtmrHandlerItem *item)
         return LOS_NOK;
     }
 
-    if (OsCheckValidDataAddr((UINTPTR)item, sizeof(SwtmrHandlerItem)) != LOS_OK) {
+    if (OS_CHECK_USER_OUTPUT(item) != LOS_OK) {
         return LOS_NOK;
     }
 
@@ -156,7 +156,7 @@ UINT32 OsSwtmrCreateCheckUsr(SWTMR_PROC_FUNC handler, UINT32 *swtmrId)
         return LOS_OK;
     }
     if ((OsCheckValidTextAddr((UINTPTR)handler, sizeof(UINTPTR)) != LOS_OK) ||
-        (OsCheckValidDataAddr((UINTPTR)swtmrId, sizeof(UINT32)) != LOS_OK)) {
+        (OS_CHECK_USER_OUTPUT(swtmrId) != LOS_OK)) {
         return LOS_NOK;
     }
     return LOS_OK;
@@ -240,7 +240,18 @@ UINT32 OsSwtmrUsrTaskInitEx(UINT16 boxId, VOID *taskStack, UINT32 stackSize)
     if (g_swtmrBoxCtx[boxId].swtmrTaskId != (UINT32)-1) {
         return LOS_ERRNO_SWTMR_INIT;
     }
+    if (!OsBoxUserStackSizeValid(stackSize) || (stackSize < LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE) ||
+        ((stackSize & (LOSCFG_STACK_POINT_ALIGN_SIZE - 1U)) != 0U)) {
+        return LOS_ERRNO_SWTMR_TASK_CREATE_FAILED;
+    }
     boxCB = &g_userBoxCBArr[boxId];
+    if ((taskStack != NULL) &&
+        ((((UINTPTR)taskStack & (LOSCFG_STACK_POINT_ALIGN_SIZE - 1U)) != 0U) ||
+         ((UINTPTR)taskStack < boxCB->layout[0].boxDataStartAddr) ||
+         ((UINTPTR)taskStack >= boxCB->layout[0].boxDataEndAddr) ||
+         (stackSize > boxCB->layout[0].boxDataEndAddr - (UINTPTR)taskStack))) {
+        return LOS_ERRNO_SWTMR_TASK_CREATE_FAILED;
+    }
 
     if (taskStack == NULL) {
         usrStack = LOS_MemAlloc(boxCB->layout[0].boxMemPoolAddr, stackSize);

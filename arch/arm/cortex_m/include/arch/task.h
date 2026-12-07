@@ -37,6 +37,9 @@
 #include "los_typedef.h"
 #include "arch/cpu.h"
 #include "arch/regs.h"
+#ifdef LOSCFG_BOX
+#include "los_arch_box.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -104,7 +107,6 @@ extern VOID OsUserspaceEnter(UINTPTR arg0, UINTPTR arg1, UINTPTR arg2, UINTPTR a
 extern VOID OsUserspaceEnter(VOID *args);
 #endif
 
-extern BOOL IsParamAddrInUserspace(VOID);
 extern VOID OsSetQueuePerm(VOID);
 extern VOID OsResetQueuePerm(VOID);
 #ifdef __cplusplus

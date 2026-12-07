@@ -249,6 +249,11 @@ LITE_OS_SEC_TEXT UINT32 LOS_MuxDelete(UINT32 muxHandle)
         SCHEDULER_UNLOCK(intSave);
         return LOS_ERRNO_MUX_INVALID;
     }
+    /* nor may a box destroy a resource another box owns */
+    if (OsEntityOwnerCheckbySId(muxHandle) != LOS_OK) {
+        SCHEDULER_UNLOCK(intSave);
+        return LOS_ERRNO_MUX_INVALID;
+    }
 
     LOS_TRACE(MUX_DELETE, muxHandle, muxDeleted->muxStat, muxDeleted->muxCount,
         ((muxDeleted->owner == NULL) ? 0xFFFFFFFF : muxDeleted->owner->taskId));

@@ -30,6 +30,9 @@
  */
 
 #include "los_task_pri.h"
+#ifdef LOSCFG_BOX
+#include "los_box_param.h"
+#endif
 #include "los_arch_context.h"
 #include "los_init.h"
 #include "los_task_base.h"
@@ -1708,6 +1711,9 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskDelete(UINT32 taskId)
 LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskResume(UINT32 taskId)
 {
     UINT32 intSave;
+#ifdef LOSCFG_BOX
+    UINT32 ret;
+#endif
     LosTaskCB *taskCB = NULL;
     UINT16 tempStatus;
     UINT32 errRet;
@@ -1715,6 +1721,13 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskResume(UINT32 taskId)
     if (OS_TASK_ID_CHECK_INVALID(taskId)) {
         return LOS_ERRNO_TSK_ID_INVALID;
     }
+
+#ifdef LOSCFG_BOX
+    ret = OsTaskIdPermCheck(taskId);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+#endif
 
     taskCB = OS_TCB_FROM_TID(taskId);
     SCHEDULER_LOCK(intSave);
@@ -1768,11 +1781,21 @@ LOS_ERREND:
  *****************************************************************************/
 LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskSuspend(UINT32 taskId)
 {
+#ifdef LOSCFG_BOX
+    UINT32 ret;
+#endif
     LosTaskCB *taskCB = NULL;
 
     if (OS_TASK_ID_CHECK_INVALID(taskId)) {
         return LOS_ERRNO_TSK_ID_INVALID;
     }
+
+#ifdef LOSCFG_BOX
+    ret = OsTaskIdPermCheck(taskId);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+#endif
 
     taskCB = OS_TCB_FROM_TID(taskId);
     if (taskCB->taskFlags & OS_TASK_FLAG_SYSTEM) {
@@ -1837,6 +1860,12 @@ LITE_OS_SEC_TEXT_MINOR UINT16 LOS_TaskPriGet(UINT32 taskId)
         return (UINT16)OS_INVALID;
     }
 
+#ifdef LOSCFG_BOX
+    if (OsTaskIdPermCheck(taskId) != LOS_OK) {
+        return (UINT16)OS_INVALID;
+    }
+#endif
+
     taskCB = OS_TCB_FROM_TID(taskId);
 
     SCHEDULER_LOCK(intSave);
@@ -1854,6 +1883,9 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskPriSet(UINT32 taskId, UINT16 taskPrio)
 {
     BOOL isReady = FALSE;
     UINT32 intSave;
+#ifdef LOSCFG_BOX
+    UINT32 ret;
+#endif
     LosTaskCB *taskCB = NULL;
     UINT16 tempStatus;
 
@@ -1864,6 +1896,13 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskPriSet(UINT32 taskId, UINT16 taskPrio)
     if (OS_TASK_ID_CHECK_INVALID(taskId)) {
         return LOS_ERRNO_TSK_ID_INVALID;
     }
+
+#ifdef LOSCFG_BOX
+    ret = OsTaskIdPermCheck(taskId);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+#endif
 
     taskCB = OS_TCB_FROM_TID(taskId);
     SCHEDULER_LOCK(intSave);
@@ -2100,9 +2139,21 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInf
         return LOS_ERRNO_TSK_PTR_NULL;
     }
 
+#ifdef LOSCFG_BOX
+    if (OS_CHECK_USER_OUTPUT(taskInfo) != LOS_OK) {
+        return LOS_ERRNO_TSK_PTR_NULL;
+    }
+#endif
+
     if (OS_TASK_ID_CHECK_INVALID(taskId)) {
         return LOS_ERRNO_TSK_ID_INVALID;
     }
+
+#ifdef LOSCFG_BOX
+    if (OsTaskIdPermCheck(taskId) != LOS_OK) {
+        return LOS_ERRNO_TSK_ID_PERM_ERR;
+    }
+#endif
 
     taskCB = OS_TCB_FROM_TID(taskId);
     SCHEDULER_LOCK(intSave);
@@ -2149,9 +2200,21 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskStatusGet(UINT32 taskId, UINT32 *taskStatu
         return LOS_ERRNO_TSK_PTR_NULL;
     }
 
+#ifdef LOSCFG_BOX
+    if (OS_CHECK_USER_OUTPUT(taskStatus) != LOS_OK) {
+        return LOS_ERRNO_TSK_PTR_NULL;
+    }
+#endif
+
     if (OS_TASK_ID_CHECK_INVALID(taskId)) {
         return LOS_ERRNO_TSK_ID_INVALID;
     }
+
+#ifdef LOSCFG_BOX
+    if (OsTaskIdPermCheck(taskId) != LOS_OK) {
+        return LOS_ERRNO_TSK_ID_PERM_ERR;
+    }
+#endif
 
     taskCB = OS_TCB_FROM_TID(taskId);
     SCHEDULER_LOCK(intSave);
@@ -2339,6 +2402,13 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskJoin(UINT32 taskId, UINTPTR *retval)
         return LOS_ERRNO_TSK_ID_INVALID;
     }
 
+#ifdef LOSCFG_BOX
+    ret = OsTaskIdPermCheck(taskId);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+#endif
+
     if (OS_INT_ACTIVE) {
         return LOS_ERRNO_TSK_NOT_ALLOW_IN_INT;
     }
@@ -2388,6 +2458,13 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskDetach(UINT32 taskId)
     if (OS_TASK_ID_CHECK_INVALID(taskId)) {
         return LOS_ERRNO_TSK_ID_INVALID;
     }
+
+#ifdef LOSCFG_BOX
+    ret = OsTaskIdPermCheck(taskId);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+#endif
 
     if (OS_INT_ACTIVE) {
         return LOS_ERRNO_TSK_NOT_ALLOW_IN_INT;

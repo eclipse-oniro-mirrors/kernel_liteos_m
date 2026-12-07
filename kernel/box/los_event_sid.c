@@ -273,6 +273,11 @@ STATIC UINT32 OsEventGetCB(UINT32 sId, PEVENT_CB_S *eventCB, UINT32 eventType)
         if (ret != LOS_OK) {
             return ret;
         }
+        /* user code may only signal tasks of its own box; the kernel
+         * reaches this from any task to wake a box timer task */
+        if (OsBoxHasUserParams() && (OsTaskIdPermCheck(sId) != LOS_OK)) {
+            return LOS_ERRNO_EVENT_SEC_TSK_INVALID;
+        }
         if (sId < (UINT32)LOSCFG_BASE_CORE_TSK_LIMIT) {
             *eventCB = &OS_TCB_FROM_TID(sId)->event;
         } else {
@@ -299,7 +304,7 @@ LITE_OS_SEC_TEXT UINT32 LOS_EventCreate(UINT32 *sId)
     LosEventCB *eventNode = NULL;
     PEVENT_CB_S eventCreated = NULL;
 
-    if (sId == NULL) {
+    if (OS_CHECK_USER_OUTPUT(sId) != LOS_OK) {
         return LOS_ERRNO_EVENT_PTR_NULL;
     }
 
@@ -362,6 +367,13 @@ LITE_OS_SEC_TEXT UINT32 LOS_EventDelete(UINT32 sId)
     if (ret != LOS_OK) {
         SCHEDULER_UNLOCK(intSave);
         return ret;
+    }
+
+    /* a box may delete only the events its own box owns: neither kernel
+     * events nor those of another box */
+    if ((OsSIdKernelResClaimCheck(sId) != LOS_OK) || (OsEntityOwnerCheckbySId(sId) != LOS_OK)) {
+        SCHEDULER_UNLOCK(intSave);
+        return LOS_ERRNO_SEC_PERM_DENIED;
     }
 
     if (!LOS_ListEmpty(&eventCB->stEventList)) {

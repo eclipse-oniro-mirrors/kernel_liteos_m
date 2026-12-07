@@ -35,6 +35,7 @@
 #include "securec.h"
 #include "los_debug.h"
 #include "los_box_pri.h"
+#include "los_box_param.h"
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
 #include "los_swtmr.h"
 #include "los_swtmr_usr_pri.h"
@@ -441,24 +442,22 @@ UINT32 OsCopyToUser(VOID *to, const VOID *from, UINT32 size)
 
 UINT32 OsStrlenFromUser(const CHAR *src, UINT32 count)
 {
-    CHAR character = '\0';
-    UINT32 i = 0;
-    UINT32 offset = 0;
-    if ((src == NULL) || (count == 0)) {
+    UINTPTR address = (UINTPTR)src;
+    UINT32 i;
+
+    if ((src == NULL) || (count == 0U)) {
         return 0;
     }
-    for (i = 0; i < count; ++i) {
-        if ((OsCheckValidDataAddr((UINTPTR)(src + offset), 1) != LOS_OK) &&
-            (OsCheckValidRodataAddr((UINTPTR)(src + offset), 1) != LOS_OK)) {
+    for (i = 0; i < count; ++i, ++address) {
+        if ((OsCheckValidDataAddr(address, 1U) != LOS_OK) &&
+            (OsCheckValidRodataAddr(address, 1U) != LOS_OK)) {
             return 0;
         }
-        character = *(CHAR *)(src + offset);
-        if (character == '\0') {
-            return offset;
+        if (*(const CHAR *)address == '\0') {
+            return i;
         }
-        ++offset;
     }
-    return count + 1;
+    return count + 1U;
 }
 
 #ifdef LOSCFG_BASE_IPC_EVENT

@@ -199,6 +199,7 @@ VOID OsTaskResRelease(LosTaskCB *taskCB, UINT32 taskId)
     if (OS_TASK_ID_IS_KER(taskId)) {
         return;
     }
+    OsBoxTaskNameRelease(taskId);
     LOS_ListDelete(&taskCB->boxTaskList);
     OsBoxKernelStackFree(taskCB);
     if (taskCB->staticStack == 0) {
@@ -256,6 +257,9 @@ UINT32 OsUsrTaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *us
     LosTaskCB *taskCB = NULL;
     VOID *usrStackSP = NULL;
 
+    if (!OsBoxUserStackSizeValid(userStackSize)) {
+        return LOS_ERRNO_TSK_STKSZ_TOO_SMALL;
+    }
     kernelStack = OsBoxKernelStackAlloc(boxCB, LOSCFG_USR_THREAD_KERNEL_STACK_SIZE);
     if (kernelStack == NULL) {
         return LOS_ERRNO_TSK_NO_MEMORY;
@@ -308,9 +312,13 @@ UINT32 OsFirstBoxTaskCreate(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *t
 }
 
 STATIC UINT32 OsUsrTaskCreateParamCheck(const TSK_INIT_PARAM_S *initParam, const VOID *usrTopStack,
-                                        const LosBoxCB *boxCB, BOOL checkStack)
+                                        const LosBoxCB *boxCB)
 {
-    if (initParam->pfnTaskEntry == NULL || initParam->pcName == NULL) {
+    const BoxMemLayout *layout = &boxCB->layout[0];
+    UINTPTR entry = (UINTPTR)initParam->pfnTaskEntry;
+    UINTPTR base = (UINTPTR)usrTopStack;
+
+    if ((entry == 0) || (initParam->pcName == NULL) || (usrTopStack == NULL)) {
         return LOS_ERRNO_TSK_PTR_NULL;
     }
     if (initParam->usTaskPrio > OS_TASK_PRIORITY_LOWEST) {
@@ -319,78 +327,73 @@ STATIC UINT32 OsUsrTaskCreateParamCheck(const TSK_INIT_PARAM_S *initParam, const
     if (initParam->uwStackSize < LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE) {
         return LOS_ERRNO_TSK_STKSZ_TOO_SMALL;
     }
-    {
-        const BoxMemLayout *layout = &boxCB->layout[0];
-        UINTPTR entry = (UINTPTR)initParam->pfnTaskEntry;
-        if ((entry < layout->boxTextStartAddr) || (entry >= layout->boxTextEndAddr)) {
-            return LOS_ERRNO_TSK_ID_INVALID;
-        }
+    if ((entry < layout->boxTextStartAddr) || (entry >= layout->boxTextEndAddr)) {
+        return LOS_ERRNO_TSK_ID_INVALID;
     }
-    if (checkStack && (usrTopStack != NULL)) {
-        if (((UINTPTR)usrTopStack & (LOSCFG_STACK_POINT_ALIGN_SIZE - 1U)) != 0U) {
-            return LOS_ERRNO_TSK_STKSZ_NOT_ALIGN;
-        }
-        const BoxMemLayout *layout = &boxCB->layout[0];
-        UINTPTR top = (UINTPTR)usrTopStack;
-        UINTPTR end = top + initParam->uwStackSize;
-        if ((top < layout->boxDataStartAddr) || (end > layout->boxDataEndAddr)) {
-            return LOS_ERRNO_TSK_ID_INVALID;
-        }
+    if (((base | initParam->uwStackSize) & (LOSCFG_STACK_POINT_ALIGN_SIZE - 1U)) != 0U) {
+        return LOS_ERRNO_TSK_STKSZ_NOT_ALIGN;
+    }
+    if ((base < layout->boxDataStartAddr) || (base >= layout->boxDataEndAddr) ||
+        (initParam->uwStackSize > layout->boxDataEndAddr - base)) {
+        return LOS_ERRNO_TSK_ID_INVALID;
     }
     return LOS_OK;
 }
 
-STATIC UINT32 OsTaskCreateOnlyDynamicDo(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *usrTopStack)
+STATIC UINT32 OsTaskCreateRuntime(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *usrTopStack,
+                                  BOOL stackType, BOOL resume, BOOL fromUser)
 {
-    UINT32 ret;
     LosBoxCB *boxCB = OsGetCurBoxCB();
+    TSK_INIT_PARAM_S localParam;
+    UINT32 newTaskId;
+    UINT32 ret;
 
-    if (boxCB == NULL) {
+    if ((boxCB == NULL) || (taskId == NULL) || (initParam == NULL) || (usrTopStack == NULL)) {
         return LOS_ERRNO_TSK_PTR_NULL;
     }
-    ret = OsUsrTaskCreateParamCheck(initParam, usrTopStack, boxCB, TRUE);
+    if (fromUser) {
+        ret = OsBoxTaskCreateParamCheck(taskId, &initParam, &localParam);
+        if (ret != LOS_OK) {
+            return ret;
+        }
+    }
+    ret = OsUsrTaskCreateParamCheck(initParam, usrTopStack, boxCB);
     if (ret != LOS_OK) {
         return ret;
     }
-    return OsUsrTaskCreateOnly(taskId, initParam, usrTopStack, boxCB, STACK_TYPE_DYNAMIC);
+    if (fromUser && (stackType == STACK_TYPE_DYNAMIC) &&
+        (OsCheckValidPoolAddr((UINTPTR)usrTopStack, initParam->uwStackSize) != LOS_OK)) {
+        return LOS_ERRNO_TSK_ID_INVALID;
+    }
+    ret = OsUsrTaskCreateOnly(&newTaskId, initParam, usrTopStack, boxCB, stackType);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+    /* The output slot was checked before allocating the task. Always resume
+     * the ID returned by the kernel, even if user storage subsequently changes. */
+    if (fromUser) {
+        OsBoxTaskNameKeep(newTaskId, OS_TCB_FROM_TID(newTaskId), initParam->pcName);
+    }
+    *taskId = newTaskId;
+    return resume ? LOS_TaskResume(newTaskId) : LOS_OK;
 }
 
 UINT32 OsTaskCreateStaticDo(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *usrTopStack)
 {
-    UINT32 ret;
-    LosBoxCB *boxCB = OsGetCurBoxCB();
-
-    if (boxCB == NULL) {
-        return LOS_ERRNO_TSK_PTR_NULL;
-    }
-    ret = OsUsrTaskCreateParamCheck(initParam, usrTopStack, boxCB, TRUE);
-    if (ret != LOS_OK) {
-        return ret;
-    }
-    return OsUsrTaskCreateOnly(taskId, initParam, usrTopStack, boxCB, STACK_TYPE_STATIC);
+    /* Called by LOS_TaskCreateOnlyStatic: the user-parameter checks run here,
+     * and LOS_TaskCreateStatic resumes the task once this returns LOS_OK. */
+    return OsTaskCreateRuntime(taskId, initParam, usrTopStack, STACK_TYPE_STATIC, FALSE,
+                               OsBoxHasUserParams());
 }
 
 UINT32 OsTaskKernelCreateDynamicDo(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *topStack)
 {
-    return OsTaskCreateOnlyDynamicDo(taskId, initParam, topStack);
+    return OsTaskCreateRuntime(taskId, initParam, topStack, STACK_TYPE_DYNAMIC, FALSE, FALSE);
 }
 
 UINT32 OsTaskCreateOnlyDynamic(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *usrTopStack)
 {
-    UINT32 ret;
-    UINT32 newTaskId;
-    TSK_INIT_PARAM_S localParam;
-
-    if ((taskId == NULL) || (initParam == NULL) || (usrTopStack == NULL)) {
-        return LOS_ERRNO_TSK_PTR_NULL;
-    }
-    localParam = *initParam;
-    ret = OsTaskCreateOnlyDynamicDo(&newTaskId, &localParam, usrTopStack);
-    if (ret != LOS_OK) {
-        return ret;
-    }
-    *taskId = newTaskId;
-    return LOS_OK;
+    return OsTaskCreateRuntime(taskId, initParam, usrTopStack, STACK_TYPE_DYNAMIC, FALSE, OsBoxHasUserParams());
 }
 
 VOID *OsTaskGetRecycleStack(VOID)

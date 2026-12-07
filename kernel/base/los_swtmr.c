@@ -30,6 +30,9 @@
  */
 
 #include "los_swtmr_pri.h"
+#ifdef LOSCFG_BOX
+#include "los_box_param.h"
+#endif
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
 #include "los_swtmr_usr_pri.h"
 #include "los_box_pri.h"        /* OS_BOX_SET_ID, OsSwtmrFromIdUsr wiring */
@@ -805,6 +808,12 @@ LITE_OS_SEC_TEXT UINT32 LOS_SwtmrTimeGet(UINT32 swtmrId, UINT32 *tick)
     if (swtmrId >= OS_SWTMR_MAX_TIMERID) {
         return LOS_ERRNO_SWTMR_ID_INVALID;
     }
+
+#ifdef LOSCFG_BOX
+    if (OS_CHECK_USER_OUTPUT(tick) != LOS_OK) {
+        return LOS_ERRNO_SWTMR_TICK_PTR_NULL;
+    }
+#endif
 
     if (tick == NULL) {
         return LOS_ERRNO_SWTMR_TICK_PTR_NULL;

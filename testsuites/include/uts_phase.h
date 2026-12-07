@@ -125,6 +125,26 @@ extern volatile UINT32 g_utsBoxCount;
  * Unused when UTS_CONCURRENT_MODE == 1. */
 extern volatile UINT32 g_utsTurnB;
 
+/* Kernel-created IPC resources, published for the delete-permission
+ * cases: a box must not be able to delete any of them (0 = not created). */
+extern volatile UINT32 g_utsKernelMuxSid;
+extern volatile UINT32 g_utsKernelSemSid;
+extern volatile UINT32 g_utsKernelQueSid;
+extern volatile UINT32 g_utsKernelEvtSid;
+
+/* boxA-created IPC resources for the cross-box delete case (0 = none),
+ * and the flag boxB sets when it has finished with them. */
+extern volatile UINT32 g_utsBoxAMuxSid;
+extern volatile UINT32 g_utsBoxASemSid;
+extern volatile UINT32 g_utsBoxAQueSid;
+extern volatile UINT32 g_utsBoxAEvtSid;
+extern volatile UINT32 g_utsBoxAResDone;
+extern volatile UINT32 g_utsBoxAResLost;
+#ifdef LOSCFG_BOX
+VOID UtsKernelIpcCreate(VOID);
+VOID UtsKernelIpcDestroy(VOID);
+#endif
+
 /*
  * Completion flags, ONE SLOT PER WORLD - deliberately NOT a shared counter.
  *

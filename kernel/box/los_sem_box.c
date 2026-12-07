@@ -115,7 +115,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsSemCreateInternal(UINT16 count, UINT32 *semHandle
     if (semHandle == NULL) {
         return LOS_ERRNO_SEM_PTR_NULL;
     }
-    if (OsCheckValidDataAddr((UINTPTR)semHandle, sizeof(UINT32)) != LOS_OK) {
+    if (OS_CHECK_USER_OUTPUT(semHandle) != LOS_OK) {
         return LOS_ERRNO_SEM_PTR_NULL;
     }
     if (count > ((isBinary == OS_SEM_BINARY) ? OS_SEM_BINARY_COUNT_MAX : LOS_SEM_COUNT_MAX)) {

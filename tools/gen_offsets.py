@@ -46,6 +46,7 @@ KERNEL_REL_INCS = [
     "kernel/extended/include",
     "arch/arm/common",
     "arch/arm/cortex_m",
+    "arch/arm/cortex_m/box",
     "arch/arm/include",
     "arch/include",
     "compat/cmsis",

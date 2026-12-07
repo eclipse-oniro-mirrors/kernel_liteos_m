@@ -31,7 +31,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-#if (LOSCFG_HWI_BOTTOM_HALF == 1)
+#ifdef LOSCFG_HWI_BOTTOM_HALF
 
 #define TEST_BH_DELAY_TICKS 10 // 10, wait ticks for the bottom half task to drain.
 

@@ -148,7 +148,7 @@ STATIC INLINE UINTPTR ArchGetTaskFp(const VOID *stackPointer)
  */
 extern VOID ArchStartToRun(LosTaskCB *newTask);
 
-#if (LOSCFG_SECURE == 1)
+#ifdef LOSCFG_SECURE
 /**
  * @ingroup  los_config
  * @brief: User Task Stack Initialize.

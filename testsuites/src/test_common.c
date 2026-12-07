@@ -130,7 +130,7 @@ VOID OsTestCalibrateBusyDelay(VOID)
  * qemu 例外: 板级无强符号且循环下真实卸载, 弱默认"说谎"致 r2+ 大族全灭,
  * 故 qemu+littlefs 分支直接给出回挂实现(见下 #if)。
  */
-#if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4) && (LOSCFG_SUPPORT_LITTLEFS == 1)
+#if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4) && defined(LOSCFG_SUPPORT_LITTLEFS)
 /* qemu 专用回挂后端(#190 板级缺陷的测试侧补全, 仅 testsuites, 不改商用板级代码):
  * 循环耐久下 LfsRamUmountRoot 用例直接 umount("/littlefs")(不经板级后端),
  * 轮末依赖 TestFsVolumeEnsure 回挂。stat 探测真实挂载态, 已挂载直接返回;

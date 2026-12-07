@@ -116,7 +116,7 @@ LITE_TEST_CASE(PosixStdlibAtolTest, testStdlibAtol003, Function | MediumTest | L
     return 0;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number    : TEST_STDLIB_ATOL_004
  * @tc.name      : convert string to long integer
@@ -228,7 +228,7 @@ void PosixStdlibAtolFuncTest()
     RUN_ONE_TESTCASE_M(testStdlibAtol001, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtol002, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtol003, TEST_FN_LIB_MISC);
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     RUN_ONE_TESTCASE_M(testStdlibAtol004, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtol005, TEST_FN_LIB_MISC);
 #endif

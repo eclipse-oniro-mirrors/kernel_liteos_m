@@ -109,7 +109,7 @@ extern "C" {
 #endif
 #define LOS_KERNEL_DYNLINK_TEST 0
 /* DSO test images are generated at build time; suite runs on AARCH32/RISC-V only. */
-#if (LOSCFG_KERNEL_DYNLOAD == 1) && (defined(LOSCFG_ARCH_ARM_AARCH32) || defined(LOSCFG_ARCH_RISCV))
+#if defined(LOSCFG_KERNEL_DYNLOAD) && (defined(LOSCFG_ARCH_ARM_AARCH32) || defined(LOSCFG_ARCH_RISCV))
 #define LOS_KERNEL_DYNLOAD_TEST 1
 #else
 #define LOS_KERNEL_DYNLOAD_TEST 0
@@ -157,7 +157,7 @@ extern "C" {
 #define LOS_KERNEL_CACHE_TEST 0
 #endif
 
-#if (LOSCFG_KERNEL_TRACE == 1)
+#ifdef LOSCFG_KERNEL_TRACE
 #define LOS_KERNEL_TRACE_TEST 1
 #else
 #define LOS_KERNEL_TRACE_TEST 0
@@ -172,19 +172,19 @@ extern "C" {
 #define LOS_KERNEL_EXC_TEST 0
 #endif
 
-#if (LOSCFG_SHELL == 1)
+#ifdef LOSCFG_SHELL
 #define LOS_KERNEL_SHELL_TEST 1
 #else
 #define LOS_KERNEL_SHELL_TEST 0
 #endif
 
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
 #define LOS_KERNEL_FATFS_TEST 1
 #else
 #define LOS_KERNEL_FATFS_TEST 0
 #endif
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
 #define LOS_KERNEL_IPC_RWSEM_TEST 1
 #else
 #define LOS_KERNEL_IPC_RWSEM_TEST 0
@@ -623,7 +623,7 @@ extern VOID ItSuiteLosCpupObsolete(void);
 extern VOID ItSuiteLosDynlink(void);
 extern VOID ItSuiteLosHpl(void);
 extern VOID ItSuiteLosCppsupport(void);
-#if (LOSCFG_KERNEL_DYNLOAD == 1)
+#ifdef LOSCFG_KERNEL_DYNLOAD
 extern VOID ItSuiteLosDynload(void);
 #endif
 extern VOID ItSuite_Los_FatFs(void);

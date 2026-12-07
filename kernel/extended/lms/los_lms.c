@@ -32,7 +32,7 @@
 #include "los_lms_pri.h"
 #include "los_config.h"
 #include "los_debug.h"
-#if (LOSCFG_KERNEL_SMP == 1)
+#ifdef LOSCFG_KERNEL_SMP
 #include "los_spinlock.h"
 #else
 #include "los_interrupt.h"
@@ -50,7 +50,7 @@ STATIC Atomic g_checkDepth = 0;
 LmsHook *g_lms = NULL;
 STATIC OsLmsErrorHookFn g_lmsErrHook = NULL;
 
-#if (LOSCFG_KERNEL_SMP == 1)
+#ifdef LOSCFG_KERNEL_SMP
 LITE_OS_SEC_BSS SPIN_LOCK_INIT(g_lmsSpin);
 #define LMS_LOCK(state)                 LOS_SpinLockSave(&g_lmsSpin, &(state))
 #define LMS_UNLOCK(state)               LOS_SpinUnlockRestore(&g_lmsSpin, (state))
@@ -479,7 +479,7 @@ STATIC UINT32 OsLmsCheckAddr(UINTPTR addr)
     return shadowValue;
 }
 
-#if (LOSCFG_LMS_CHECK_STRICT == 1)
+#ifdef LOSCFG_LMS_CHECK_STRICT
 STATIC INLINE UINT32 OsLmsCheckAddrRegion(UINTPTR addr, UINT32 size)
 {
     UINT32 i;
@@ -668,7 +668,7 @@ VOID OsLmsReportError(UINTPTR p, UINT32 size, UINT32 errMod)
     }
 }
 
-#if (LOSCFG_LMS_STORE_CHECK == 1)
+#ifdef LOSCFG_LMS_STORE_CHECK
 VOID __asan_store1_noabort(UINTPTR p)
 {
     if (OsLmsCheckAddr(p) != LMS_SHADOW_ACCESSIBLE_U8) {
@@ -744,7 +744,7 @@ VOID __asan_storeN_noabort(UINTPTR p, UINT32 size)
 
 #endif
 
-#if (LOSCFG_LMS_LOAD_CHECK == 1)
+#ifdef LOSCFG_LMS_LOAD_CHECK
 VOID __asan_load1_noabort(UINTPTR p)
 {
     if (OsLmsCheckAddr(p) != LMS_SHADOW_ACCESSIBLE_U8) {

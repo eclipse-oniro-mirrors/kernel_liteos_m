@@ -33,7 +33,7 @@
 #include "It_los_mem.h"
 
 
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
 
 static UINT32 TestCase(VOID)
 {
@@ -69,11 +69,11 @@ EXIT:
     return LOS_OK;
 }
 
-#endif /* LOSCFG_MEM_LEAKCHECK == 1 */
+#endif /* defined(LOSCFG_MEM_LEAKCHECK) */
 
 VOID ItLosMem052(void)
 {
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     TEST_ADD_CASE("ItLosMem052", TestCase, TEST_LOS, TEST_FN_KERNEL_DYNMEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

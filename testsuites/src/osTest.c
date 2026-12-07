@@ -421,7 +421,7 @@ VOID TestTaskEntry(VOID)
     dprintf("[drv-suite] drivers batch done\n");
 #endif
 
-#if (LOSCFG_FS_YAFFS == 1) && (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_UNI_POSIX)
+#if defined(LOSCFG_FS_YAFFS) && (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_UNI_POSIX)
     /* yaffs 套件放最后：其专用池（124KB，TestYaffsVolumeEnsure 时 malloc）
      * 自 Ensure 起常驻到复位（卷保持挂载），若在 ItSuitePosix 内执行会饿死
      * 其后的 CMSIS/XTS 线程栈分配（实测 pthread/CMSIS 大面积 ENOMEM）。

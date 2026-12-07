@@ -128,7 +128,7 @@ static UINT32 Testcase(VOID)
     TestShell030RunCmd(shellCB, "task");
     TestShell030RunCmd(shellCB, "free");
     TestShell030RunCmd(shellCB, "systeminfo");
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
     TestShell030RunCmd(shellCB, "watch --over");
 #endif
 

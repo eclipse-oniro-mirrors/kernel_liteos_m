@@ -29,7 +29,7 @@
 #include "it_los_hwi.h"
 
 /* 仅在 LOSCFG_HWI_ENABLE_ON_CREATE 打开时编入; qemu(cortex-m NVIC): create 后不做显式使能直接软触发即派发 */
-#if (LOSCFG_HWI_ENABLE_ON_CREATE == 1) && defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
+#if defined(LOSCFG_HWI_ENABLE_ON_CREATE) && defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
 
 static VOID HwiF059(VOID)
 {
@@ -115,7 +115,7 @@ EXIT:
  */
 VOID ItLosHwi059(VOID) // IT_Layer_ModuleORFeature_No
 {
-#if (LOSCFG_HWI_ENABLE_ON_CREATE == 1) && defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
+#if defined(LOSCFG_HWI_ENABLE_ON_CREATE) && defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
     TEST_ADD_CASE("ItLosHwi059", Testcase, TEST_LOS, TEST_FN_KERNEL_IRQ, TEST_LEVEL0, TEST_FUNCTION);
 #endif
 }

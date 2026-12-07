@@ -47,7 +47,7 @@
 #ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"
 #endif
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
 #include "los_debugtools.h"
 #endif
 #ifdef LOSCFG_KERNEL_SIGNAL
@@ -114,7 +114,7 @@ VOID OsSchedResched(VOID)
         OsHookCall(LOS_HOOK_TYPE_TASK_SWITCHEDIN);
         LOS_TRACE(TASK_SWITCH, newTask->taskId, runTask->priority, runTask->taskStatus,
             newTask->priority, newTask->taskStatus);
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
         OsSchedTraceRecord(newTask, runTask);
 #endif
 #ifdef LOSCFG_DEBUG_SCHED_STATISTICS

@@ -776,7 +776,7 @@ static UINT32 TestCmsisThreadFlags004(VOID)
 }
 
 /* ==== Memory Pool ==== */
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
 static UINT32 TestCmsisMemPool001(VOID)
 {
     osMemoryPoolId_t mp;
@@ -1468,17 +1468,17 @@ static UINT32 TestCmsisKernel008(VOID)
 static osEventFlagsId_t g_isrEfId;
 static osSemaphoreId_t g_isrSemId;
 static osMessageQueueId_t g_isrQId;
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
 static osMemoryPoolId_t g_isrMpId;
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
 static osThreadId_t g_isrThrId;
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
 static VOID *g_isrMpBlk = NULL;
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
 static volatile uint32_t g_isrEfSetRet = 0xDEAD;
 static volatile uint32_t g_isrSemRelRet = 0xDEAD;
 static volatile uint32_t g_isrQPutRet = 0xDEAD;
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
 static volatile uint32_t g_isrMpFreeRet = 0xDEAD;
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
 static volatile uint32_t g_isrTfSetRet = 0xDEAD;
@@ -1489,7 +1489,7 @@ static VOID HwiFIsr001(VOID)
     g_isrEfSetRet = osEventFlagsSet(g_isrEfId, 0x1);
     g_isrSemRelRet = osSemaphoreRelease(g_isrSemId);
     g_isrQPutRet = osMessageQueuePut(g_isrQId, "ISROUT", 0U, 0U); /* timeout=0 ISR 合法 */
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
     g_isrMpFreeRet = osMemoryPoolFree(g_isrMpId, (void *)g_isrMpBlk);
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
     g_isrTfSetRet = osThreadFlagsSet(g_isrThrId, 0x1);
@@ -1513,7 +1513,7 @@ static UINT32 TestCmsisIsr001(VOID)
     ICUNIT_ASSERT_EQUAL((g_isrSemId != NULL), 1, (uint32_t)(UINTPTR)g_isrSemId);
     g_isrQId = osMessageQueueNew(2U, 8U, NULL); /* 2: msg count, 8: msg size */
     ICUNIT_ASSERT_EQUAL((g_isrQId != NULL), 1, (uint32_t)(UINTPTR)g_isrQId);
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
     g_isrMpId = osMemoryPoolNew(2U, 16U, NULL); /* 2: block count, 16: block size */
     ICUNIT_ASSERT_EQUAL((g_isrMpId != NULL), 1, (uint32_t)(UINTPTR)g_isrMpId);
     g_isrMpBlk = osMemoryPoolAlloc(g_isrMpId, 0U);
@@ -1544,7 +1544,7 @@ static UINT32 TestCmsisIsr001(VOID)
     ICUNIT_GOTO_EQUAL(rbuf[0], 'I', rbuf[0], EXIT);
 
     /* 断言 4(设计§5.9.1 行005): ISR 内 Free 返回 osOK */
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
     ICUNIT_GOTO_EQUAL(g_isrMpFreeRet, osOK, g_isrMpFreeRet, EXIT);
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
 
@@ -1558,7 +1558,7 @@ EXIT:
     if (g_isrEfId != NULL) { (VOID)osEventFlagsDelete(g_isrEfId); g_isrEfId = NULL; }
     if (g_isrSemId != NULL) { (VOID)osSemaphoreDelete(g_isrSemId); g_isrSemId = NULL; }
     if (g_isrQId != NULL) { (VOID)osMessageQueueDelete(g_isrQId); g_isrQId = NULL; }
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
     if (g_isrMpId != NULL) { (VOID)osMemoryPoolDelete(g_isrMpId); g_isrMpId = NULL; }
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
     dprintf("--- TestCmsisIsr001 end ---\n");
@@ -2357,7 +2357,7 @@ EXIT:
 
 /* ---- MemoryPool ---- */
 /* 用例简要描述: GetCount+Space */
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
 static UINT32 TestCmsisMemPool007(VOID)
 {
     osMemoryPoolId_t mp;
@@ -2831,7 +2831,7 @@ static UINT32 TestCmsisIsr002(VOID)
     ICUNIT_ASSERT_EQUAL((g_isr2SemId != NULL), 1, (uint32_t)(UINTPTR)g_isr2SemId);
     g_isr2TmrId = osTimerNew(CmsisTimerCallback, osTimerOnce, NULL, NULL);
     ICUNIT_ASSERT_EQUAL((g_isr2TmrId != NULL), 1, (uint32_t)(UINTPTR)g_isr2TmrId);
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1)
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
     g_isr2MpId = osMemoryPoolNew(2, 16, NULL);
     ICUNIT_ASSERT_EQUAL((g_isr2MpId != NULL), 1, (uint32_t)(UINTPTR)g_isr2MpId);
 #endif
@@ -2891,7 +2891,7 @@ EXIT:
     if (g_isr2MuxId != NULL) { (VOID)osMutexDelete(g_isr2MuxId); g_isr2MuxId = NULL; }
     if (g_isr2SemId != NULL) { (VOID)osSemaphoreDelete(g_isr2SemId); g_isr2SemId = NULL; }
     if (g_isr2TmrId != NULL) { (VOID)osTimerDelete(g_isr2TmrId); g_isr2TmrId = NULL; }
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1)
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
     if (g_isr2MpId != NULL) { (VOID)osMemoryPoolDelete(g_isr2MpId); g_isr2MpId = NULL; }
 #endif
     if (g_isr2MqId != NULL) { (VOID)osMessageQueueDelete(g_isr2MqId); g_isr2MqId = NULL; }
@@ -3237,7 +3237,7 @@ void CmsisFuncTestSuite(void)
     TEST_ADD_CASE("ItLosTestCmsisThreadFlags002", TestCmsisThreadFlags002, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisThreadFlags003", TestCmsisThreadFlags003, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisThreadFlags004", TestCmsisThreadFlags004, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
     TEST_ADD_CASE("ItLosTestCmsisMemPool001", TestCmsisMemPool001, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisMemPool002", TestCmsisMemPool002, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisMemPool003", TestCmsisMemPool003, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
@@ -3310,7 +3310,7 @@ void CmsisFuncTestSuite(void)
     TEST_ADD_CASE("ItLosTestCmsisQueue003", TestCmsisQueue003, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisQueue004", TestCmsisQueue004, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisQueue005", TestCmsisQueue005, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1) /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
     TEST_ADD_CASE("ItLosTestCmsisMemPool007", TestCmsisMemPool007, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisMemPool008", TestCmsisMemPool008, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
@@ -3328,7 +3328,7 @@ void CmsisFuncTestSuite(void)
     TEST_ADD_CASE("ItLosTestCmsisSem006", TestCmsisSem006, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisQueue006", TestCmsisQueue006, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisTimer007", TestCmsisTimer007, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
-#if (LOSCFG_KERNEL_MEMBOX_STATIC == 1)
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
     TEST_ADD_CASE("ItLosTestCmsisMemPool009", TestCmsisMemPool009, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
 #endif
 }

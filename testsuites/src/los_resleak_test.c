@@ -47,12 +47,12 @@
 #endif
 #include <time.h>
 #include <stdio.h>
-#if (LOSCFG_POSIX_MQUEUE_API == 1)
+#ifdef LOSCFG_POSIX_MQUEUE_API
 #include <mqueue.h>
 #include <fcntl.h>
 #endif
 
-#if (LOSCFG_SHELL == 1)
+#ifdef LOSCFG_SHELL
 extern UINT32 OsShellInit(VOID);
 #endif
 
@@ -166,7 +166,7 @@ STATIC VOID OsResLeakForceReclaim(VOID)
      * reclamation is left to the idle task and LOS_TaskCreate as designed. */
 }
 
-#if (LOSCFG_POSIX_MQUEUE_API == 1)
+#ifdef LOSCFG_POSIX_MQUEUE_API
 STATIC VOID OsResLeakMqueuePreInit(VOID)
 {
     STATIC UINT32 s_preInitialized = 0;
@@ -207,7 +207,7 @@ STATIC VOID OsResLeakLazyLockPreInit(VOID)
     tzset();
 #endif
     (VOID)now;
-#if (LOSCFG_POSIX_FS_API == 1)
+#ifdef LOSCFG_POSIX_FS_API
     (VOID)fflush(NULL);
 #endif
 
@@ -218,14 +218,14 @@ STATIC VOID OsResLeakLazyLockPreInit(VOID)
     (VOID)LOS_SignalSet(SIGHUP, SIG_DFL);
 #endif
 
-#if (LOSCFG_SHELL == 1)
+#ifdef LOSCFG_SHELL
     (VOID)OsShellInit();
 #endif
 }
 
 VOID OsResLeakInit(VOID)
 {
-#if (LOSCFG_POSIX_MQUEUE_API == 1)
+#ifdef LOSCFG_POSIX_MQUEUE_API
     OsResLeakMqueuePreInit();
 #endif
     OsResLeakLazyLockPreInit();

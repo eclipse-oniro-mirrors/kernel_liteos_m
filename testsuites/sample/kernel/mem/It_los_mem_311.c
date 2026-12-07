@@ -32,7 +32,7 @@
 #include "It_los_mem.h"
 #include "los_membox.h"
 
-#if (LOSCFG_KERNEL_MEMBOX == 1)
+#ifdef LOSCFG_KERNEL_MEMBOX
 /* 用例简要描述: LOS_MemboxClr 将已分配块内容清零(逐字节断言) + 块间清零独立性 + NULL 入参防御不崩溃, 兼容 static/dynamic 双实现 */
 #define MEMBOX_TC311_BLK_SIZE   0x20
 #define MEMBOX_TC311_FILL_BYTE  0xAA
@@ -99,7 +99,7 @@ EXIT:
 
 VOID ItLosMem311(VOID)
 {
-#if (LOSCFG_KERNEL_MEMBOX == 1)
+#ifdef LOSCFG_KERNEL_MEMBOX
     TEST_ADD_CASE("ItLosMem311", TestCase, TEST_LOS, TEST_FN_KERNEL_MEMBOX, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

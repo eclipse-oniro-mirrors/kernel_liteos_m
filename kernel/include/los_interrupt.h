@@ -401,7 +401,7 @@ extern UINT32 ArchIntClear(HWI_HANDLE_T hwiNum);
 extern UINT32 ArchIntSetPriority(HWI_HANDLE_T hwiNum, HWI_PRIOR_T priority);
 extern UINT32 ArchIntCurIrqNum(VOID);
 
-#if (LOSCFG_HWI_PRE_POST_PROCESS == 1)
+#ifdef LOSCFG_HWI_PRE_POST_PROCESS
 typedef enum {
     HWI_PRE_PROC_HOOK,
     HWI_POST_PROC_HOOK,
@@ -446,7 +446,7 @@ extern VOID LOS_HwiPostHookReg(HWI_PROC_HOOK intPostHook);
 /* stack protector */
 extern UINT32 __stack_chk_guard;
 extern VOID __stack_chk_fail(VOID);
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
 extern UINT32 OsGetHwiFormCnt(UINT32 index);
 extern CHAR *OsGetHwiFormName(UINT32 index);
 extern BOOL OsHwiIsCreated(UINT32 index);
@@ -618,7 +618,7 @@ extern UINT32 LOS_HwiSendIpi(HWI_HANDLE_T hwiNum, UINT32 cpuMask);
 extern UINT32 LOS_HwiSetAffinity(HWI_HANDLE_T hwiNum, UINT32 cpuMask);
 #endif
 
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
 /**
  * @ingroup los_interrupt
  * @brief Get the number of interrupt responses.

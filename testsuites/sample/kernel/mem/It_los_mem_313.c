@@ -31,7 +31,7 @@
 
 #include "It_los_mem.h"
 
-#if (LOSCFG_KERNEL_MEM_BESTFIT_LITTLE == 1)
+#ifdef LOSCFG_KERNEL_MEM_BESTFIT_LITTLE
 /* 用例简要描述: bestfit_little 防御与退化行为(AllocAlign size=0/非法对齐/NULL池返NULL, PoolSizeGet/TotalUsedGet/IntegrityCheck NULL 防御返 OS_NULL_INT, UsedBlksGet/TaskIdGet 明确不支持恒返 OS_INVALID) */
 static UINT32 TestCase(VOID)
 {
@@ -97,7 +97,7 @@ EXIT:
 
 VOID ItLosMem313(VOID)
 {
-#if (LOSCFG_KERNEL_MEM_BESTFIT_LITTLE == 1)
+#ifdef LOSCFG_KERNEL_MEM_BESTFIT_LITTLE
     TEST_ADD_CASE("ItLosMem313", TestCase, TEST_LOS, TEST_FN_KERNEL_DYNMEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

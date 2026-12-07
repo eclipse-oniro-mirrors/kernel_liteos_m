@@ -114,7 +114,7 @@ LITE_OS_SEC_TEXT VOID HalInterrupt(VOID)
 {
     UINT32 hwiIndex;
 
-#if (LOSCFG_KERNEL_RUNSTOP == 1)
+#ifdef LOSCFG_KERNEL_RUNSTOP
     SCB_REG->scr &= (UINT32)~SCB_SCR_SLEEPDEEP;
 #endif
 

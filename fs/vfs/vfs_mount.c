@@ -63,7 +63,7 @@ static void MpDeleteFromList(struct MountPoint *mp)
     }
 }
 
-#if (LOSCFG_FS_SUPPORT_MOUNT_TARGET_RECURSIVE == 1)
+#ifdef LOSCFG_FS_SUPPORT_MOUNT_TARGET_RECURSIVE
 struct MountPoint *VfsMpFind(const char *path, const char **pathInMp)
 {
     struct MountPoint *mp = g_mountPoints;

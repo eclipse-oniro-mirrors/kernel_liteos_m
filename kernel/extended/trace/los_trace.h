@@ -45,7 +45,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-#if (LOSCFG_TRACE_CONTROL_AGENT == 1)
+#ifdef LOSCFG_TRACE_CONTROL_AGENT
 
 /**
  * @ingroup los_trace
@@ -248,7 +248,7 @@ typedef struct {
     UINT32  curTask;                                 /**< current running task */
     UINT64  curTime;                                 /**< current timestamp */
     UINTPTR identity;                                /**< subject of the event description */
-#if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
+#ifdef LOSCFG_TRACE_FRAME_CORE_MSG
     struct CoreStatus {
         UINT32 cpuId      : 8,                       /**< cpuid */
                hwiActive  : 4,                       /**< whether is in hwi response */
@@ -258,7 +258,7 @@ typedef struct {
     } core;
 #endif
 
-#if (LOSCFG_TRACE_FRAME_EVENT_COUNT == 1)
+#ifdef LOSCFG_TRACE_FRAME_EVENT_COUNT
     UINT32  eventCount;                               /**< the sequence of happened events */
 #endif
 #ifdef LOSCFG_TRACE_FRAME_MAX_PARAMS
@@ -398,7 +398,7 @@ extern TRACE_EVENT_HOOK g_traceEventHook;
 
 #define SYS_ERROR_PARAMS(errno)                         errno
 
-#if (LOSCFG_KERNEL_TRACE == 1)
+#ifdef LOSCFG_KERNEL_TRACE
 
 /**
  * @ingroup los_trace
@@ -429,7 +429,7 @@ extern TRACE_EVENT_HOOK g_traceEventHook;
 #define LOS_TRACE(TYPE, ...)
 #endif
 
-#if (LOSCFG_KERNEL_TRACE == 1)
+#ifdef LOSCFG_KERNEL_TRACE
 
 /**
  * @ingroup los_trace

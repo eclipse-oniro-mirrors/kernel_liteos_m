@@ -33,7 +33,7 @@
 void IoFuncTest(void)
 {
     XtsIoOtherTest();
-#if (LOSCFG_POSIX_FS_API == 1)
+#ifdef LOSCFG_POSIX_FS_API
     XtsIoStdioFuncTest();
 #endif
     XtsIoStdlibFuncTest();

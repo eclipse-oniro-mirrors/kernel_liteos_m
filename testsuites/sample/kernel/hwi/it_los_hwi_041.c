@@ -31,7 +31,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
 
 static UINT32 g_hwiRespCntBefore;
 static UINT32 g_hwiRespCntAfter;

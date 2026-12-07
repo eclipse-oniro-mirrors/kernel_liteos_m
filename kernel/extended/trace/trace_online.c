@@ -33,7 +33,7 @@
 #include "los_task_pri.h"
 #include "trace_pipeline.h"
 
-#if (LOSCFG_RECORDER_MODE_ONLINE == 1)
+#ifdef LOSCFG_RECORDER_MODE_ONLINE
 UINT32 OsTraceGetMaskTid(UINT32 taskId)
 {
     return taskId;
@@ -99,4 +99,4 @@ OfflineHead *OsTraceRecordGet(VOID)
     return NULL;
 }
 
-#endif /* LOSCFG_RECORDER_MODE_ONLINE == 1 */
+#endif /* defined(LOSCFG_RECORDER_MODE_ONLINE) */

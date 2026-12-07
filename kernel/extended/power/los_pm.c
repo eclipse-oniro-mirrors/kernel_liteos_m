@@ -275,7 +275,7 @@ STATIC UINT32 OsPmSuspendCheck(LosPmCB *pm, Suspend *sysSuspendEarly, Suspend *d
 
     intSave = LOS_IntLock();
     pm->sysMode = pm->pmMode;
-#if (LOSCFG_KERNEL_PM_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_PM_DEBUG
     if (!g_lowpowerEnable) {
         pm->sysMode = LOS_SYS_NORMAL_SLEEP;
     }
@@ -333,7 +333,7 @@ STATIC UINT32 OsPmSuspendSleep(LosPmCB *pm)
         OsSchedUpdateExpireTime();
     }
 
-#if (LOSCFG_KERNEL_PM_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_PM_DEBUG
     OsPmDebugSleepStart((UINT8)pm->sysMode);
 #endif
 
@@ -343,7 +343,7 @@ STATIC UINT32 OsPmSuspendSleep(LosPmCB *pm)
 
     OsPmTickTimerStart(pm);
 
-#if (LOSCFG_KERNEL_PM_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_PM_DEBUG
     OsPmDebugSleepEnd(LOS_HwiCurIrqNum());
 #endif
 
@@ -652,7 +652,7 @@ UINT32 LOS_PmModeSet(LOS_SysSleepEnum mode)
     return LOS_OK;
 }
 
-#if (LOSCFG_KERNEL_PM_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_PM_DEBUG
 VOID LOS_PmLockInfoShow(VOID)
 {
     UINT32 intSave;
@@ -879,7 +879,7 @@ UINT32 OsPmInit(VOID)
 
     OsPmSysctrlInit();
     pm->sysctrl = &g_sysctrl;
-#if (LOSCFG_KERNEL_PM_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_PM_DEBUG
     OsPmDebugInit();
 #endif
     return ret;

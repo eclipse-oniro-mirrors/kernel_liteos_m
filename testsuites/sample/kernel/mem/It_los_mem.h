@@ -101,7 +101,7 @@ struct TestMemNodeHead {
 #ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
     UINT32 magic;
 #endif
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     UINTPTR linkReg[LOSCFG_MEM_RECORD_LR_CNT];
 #endif
     union {

@@ -42,7 +42,7 @@
 #include "los_sched.h"
 #include "los_bitmap.h"
 #include "los_sched_pri.h"
-#if (LOSCFG_MUTEX_CREATE_TRACE == 1)
+#ifdef LOSCFG_MUTEX_CREATE_TRACE
 #include "los_arch.h"
 #endif
 #include "map_error.h"
@@ -252,7 +252,7 @@ int pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *mutexA
     UINT32 muxHandle;
     UINT32 ret;
 
-#if (LOSCFG_MUTEX_CREATE_TRACE == 1)
+#ifdef LOSCFG_MUTEX_CREATE_TRACE
     UINTPTR regLR = ArchGetLr();
 #endif
 
@@ -274,7 +274,7 @@ int pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *mutexA
     mutex->stAttr = useAttr;
     mutex->magic = _MUX_MAGIC;
     mutex->handle = muxHandle;
-#if (LOSCFG_MUTEX_CREATE_TRACE == 1)
+#ifdef LOSCFG_MUTEX_CREATE_TRACE
     OsSetMutexCreateInfo(GET_MUX(mutex->handle), regLR);
 #endif
 
@@ -541,7 +541,7 @@ int pthread_mutex_timedlock(pthread_mutex_t *mutex, const struct timespec *absTi
     struct timespec curTime = {0};
     LosMuxCB *muxPended = NULL;
 
-#if (LOSCFG_MUTEX_CREATE_TRACE == 1)
+#ifdef LOSCFG_MUTEX_CREATE_TRACE
     UINTPTR regLR = ArchGetLr();
 #endif
 
@@ -585,7 +585,7 @@ int pthread_mutex_lock(pthread_mutex_t *mutex)
     UINT32 ret;
     LosMuxCB *muxPended = NULL;
 
-#if (LOSCFG_MUTEX_CREATE_TRACE == 1)
+#ifdef LOSCFG_MUTEX_CREATE_TRACE
     UINTPTR regLR = ArchGetLr();
 #endif
 
@@ -618,7 +618,7 @@ int pthread_mutex_trylock(pthread_mutex_t *mutex)
     UINT32 ret;
     LosMuxCB *muxPended = NULL;
 
-#if (LOSCFG_MUTEX_CREATE_TRACE == 1)
+#ifdef LOSCFG_MUTEX_CREATE_TRACE
     UINTPTR regLR = ArchGetLr();
 #endif
 

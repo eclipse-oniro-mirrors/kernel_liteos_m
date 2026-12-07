@@ -32,7 +32,7 @@
 
 #include "It_los_rwsem.h"
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
 
 /* 用例简要描述: LOS_RwsemDelete 已删/越界句柄 INVALID+重建闭环 */
 static UINT32 Testcase(VOID)
@@ -70,7 +70,7 @@ EXIT:
 
 VOID ItLosRwsem002(VOID)
 {
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
     TEST_ADD_CASE("ItLosRwsem002", Testcase, TEST_LOS, TEST_FN_KERNEL_RWSEM, TEST_LEVEL0, TEST_FUNCTION);
 #endif
 }

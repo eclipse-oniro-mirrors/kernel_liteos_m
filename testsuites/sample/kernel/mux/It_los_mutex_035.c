@@ -71,7 +71,7 @@ static UINT32 Testcase(VOID)
         (VOID)LOS_TaskDelay(1);
     }
     ICUNIT_GOTO_EQUAL(g_swtmrRan, 1, g_swtmrRan, EXIT);
-#if defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && (LOSCFG_BASE_CORE_SWTMR_IN_ISR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_IN_ISR
     /* 板级 target_config.h 定义 SWTMR_IN_ISR（如 qemu mps2-an386）：swtmr 回调
      * 直接运行于 tick 中断上下文 → 命中 OsMuxParaCheck 的中断检查。
      * 注: liteos_m 的错误码为 MUX_PEND_INTERR（liteos_m 称 MUX_IN_INTERR）。 */

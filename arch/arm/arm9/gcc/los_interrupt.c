@@ -177,7 +177,7 @@ STATIC VOID OsExcRegInfo(const ExcInfo *excInfo)
     PRINTK("xPSR      = 0x%x\n", excInfo->context->spsr);
 }
 
-#if (LOSCFG_KERNEL_BACKTRACE == 1)
+#ifdef LOSCFG_KERNEL_BACKTRACE
 STATIC VOID OsExcBackTraceInfo(const ExcInfo *excInfo)
 {
     UINTPTR LR[LOSCFG_BACKTRACE_DEPTH] = {0};
@@ -244,7 +244,7 @@ STATIC VOID OsExcInfoDisplay(const ExcInfo *excInfo)
     OsExcTypeInfo(excInfo);
     OsExcCurTaskInfo(excInfo);
     OsExcRegInfo(excInfo);
-#if (LOSCFG_KERNEL_BACKTRACE == 1)
+#ifdef LOSCFG_KERNEL_BACKTRACE
     OsExcBackTraceInfo(excInfo);
 #endif
     OsGetAllTskInfo();

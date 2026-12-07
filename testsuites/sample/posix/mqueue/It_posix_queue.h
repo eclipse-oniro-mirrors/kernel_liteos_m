@@ -67,7 +67,7 @@
 #undef  HWI_NUM_TEST1
 #define HWI_NUM_TEST1 2
 
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 #define MQ_PRIO_MAX 1
 #endif
 

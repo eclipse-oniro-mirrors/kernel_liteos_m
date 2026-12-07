@@ -86,14 +86,14 @@ VOID ItSuiteLosHwi()
     ItLosHwi039();
     ItLosHwi040();
 #endif
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
     ItLosHwi041();
 #endif
-#if (LOSCFG_HWI_BOTTOM_HALF == 1)
+#ifdef LOSCFG_HWI_BOTTOM_HALF
     ItLosHwi042();
     ItLosHwi048();
 #endif
-#if (LOSCFG_HWI_PRE_POST_PROCESS == 1)
+#ifdef LOSCFG_HWI_PRE_POST_PROCESS
     ItLosHwi044();
 #endif
 #ifdef LOSCFG_HWI_WITH_ARG

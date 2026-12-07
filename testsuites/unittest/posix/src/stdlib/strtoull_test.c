@@ -147,7 +147,7 @@ LITE_TEST_CASE(PosixStdlibStrtoullTest, testStdlibStrtoull004, Function | Medium
     return 0;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number    : TEST_STDLIB_STRTOULL_005
  * @tc.name      : convert string by Strtoull
@@ -312,7 +312,7 @@ void PosixStdlibStrtoullFuncTest()
     RUN_ONE_TESTCASE_M(testStdlibStrtoull002, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibStrtoull003, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibStrtoull004, TEST_FN_LIB_MISC);
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     RUN_ONE_TESTCASE_M(testStdlibStrtoull005, TEST_FN_LIB_MISC);
 #endif
     RUN_ONE_TESTCASE_M(testStdlibStrtoull006, TEST_FN_LIB_MISC);

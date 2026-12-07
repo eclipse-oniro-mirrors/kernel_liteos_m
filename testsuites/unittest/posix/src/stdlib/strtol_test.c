@@ -267,7 +267,7 @@ LITE_TEST_CASE(PosixStdlibStrtolTest, testStdlibStrtol010, Function | MediumTest
     return 0;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number    : TEST_STDLIB_STRTOL_011
  * @tc.name      : convert string to long integer
@@ -596,7 +596,7 @@ void PosixStdlibStrtolFuncTest()
     RUN_ONE_TESTCASE_M(testStdlibStrtol008, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibStrtol009, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibStrtol010, TEST_FN_LIB_MISC);
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     RUN_ONE_TESTCASE_M(testStdlibStrtol011, TEST_FN_LIB_MISC);
 #endif
     RUN_ONE_TESTCASE_M(testStdlibStrtol012, TEST_FN_LIB_MISC);

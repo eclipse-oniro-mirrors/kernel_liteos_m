@@ -46,7 +46,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsAccessOK, Function | MediumTest | Lev
     ret = access(tmpFileName, F_OK);
     ICUNIT_GOTO_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
     ret = access(tmpFileName, R_OK);
     ICUNIT_GOTO_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 

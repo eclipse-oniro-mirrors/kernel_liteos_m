@@ -42,7 +42,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-#if (LOSCFG_DEBUG_HOOK == 1)
+#ifdef LOSCFG_DEBUG_HOOK
 /**
  * @ingroup los_hook
  * Hook error code: The hook pool is insufficient.

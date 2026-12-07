@@ -32,7 +32,7 @@
 #include "It_los_mem.h"
 #include "los_membox.h"
 
-#if (LOSCFG_KERNEL_MEMBOX == 1)
+#ifdef LOSCFG_KERNEL_MEMBOX
 /* 用例简要描述: membox Alloc/Free 生命周期 P0(满池第4次Alloc失败/释放后再分配/重复Free拒绝/池外指针Free拒绝) + StatisticsGet 与 Init 参数交叉断言 + ShowBox 冒烟, 兼容 static/dynamic 双实现 */
 #define MEMBOX_TC310_BLK_SIZE   0x20
 #define MEMBOX_TC310_MAX_BLKS   3
@@ -131,7 +131,7 @@ EXIT:
 
 VOID ItLosMem310(VOID)
 {
-#if (LOSCFG_KERNEL_MEMBOX == 1)
+#ifdef LOSCFG_KERNEL_MEMBOX
     TEST_ADD_CASE("ItLosMem310", TestCase, TEST_LOS, TEST_FN_KERNEL_MEMBOX, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

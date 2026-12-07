@@ -46,7 +46,7 @@
 #include "log.h"
 #include "los_tick.h"
 #include <unistd.h>
-#if (LOSCFG_LIBC_MUSL == 1) && !defined(__LP64__)
+#if defined(LOSCFG_LIBC_MUSL) && !defined(__LP64__)
 #include "time64.h"
 #endif
 
@@ -230,7 +230,7 @@ LITE_TEST_CASE(PosixTimeFuncTestSuite, testTimeGmtime001, Function | MediumTest 
     return 0;
 };
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number     SUB_KERNEL_TIME_LOCALTIME_001
  * @tc.name       test localtime api
@@ -473,17 +473,17 @@ LITE_TEST_CASE(PosixTimeFuncTestSuite, testTimeMktime002, Function | MediumTest 
     INIT_TM(testTM, 1969, 7, 9, 10, 10, 0, 7);
     time_t timeRet = mktime(&testTM);
     LOG("\n 1800-8-9 10:10:00, mktime Ret lld = %lld", timeRet);
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     /* since the fbb sync, mktime normalizes pre-epoch years (POSIX behavior) */
     ICUNIT_ASSERT_EQUAL(timeRet, -12520200, timeRet);
 #endif
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
     ICUNIT_ASSERT_WITHIN_EQUAL(timeRet, timeRet, -1, 0);
 #endif
     return 0;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number     SUB_KERNEL_TIME_STRFTIME_001
  * @tc.name       test strftime api
@@ -624,7 +624,7 @@ LITE_TEST_CASE(PosixTimeFuncTestSuite, testTimes, Function | MediumTest | Level1
     return 0;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1) && !defined(__LP64__)
+#if defined(LOSCFG_LIBC_MUSL) && !defined(__LP64__)
 /* *
  * @tc.number     SUB_KERNEL_TIME_LOCALTIME64_001
  * @tc.name       localtime64 api base test
@@ -788,7 +788,7 @@ LITE_TEST_CASE(PosixTimeFuncTestSuite, testTimeCtime64001, Function | MediumTest
 };
 #endif
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* 保存当前系统时区并临时切换为 UTC（等价于 musl 测试 putenv("TZ=GMT")+tzset()：
  * morpheus 内核态无环境变量，用 settimeofday 仅改时区不改时间），返回 0 表示成功 */
 static int TimeTzSwitchToUtc(struct timezone *tzOrig)
@@ -1448,7 +1448,7 @@ void PosixTimeFuncTest(void)
 #endif
     RUN_ONE_TESTCASE_M(testTimeUSleep002, TEST_FN_COMPAT_POSIX);
     RUN_ONE_TESTCASE_M(testTimeGmtime001, TEST_FN_COMPAT_POSIX);
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     RUN_ONE_TESTCASE_M(testTimeLocaltime001, TEST_FN_COMPAT_POSIX);
     RUN_ONE_TESTCASE_M(testTimeLocaltime002, TEST_FN_LIB_TIME);
     RUN_ONE_TESTCASE_M(testTimeLocaltime003, TEST_FN_COMPAT_POSIX);
@@ -1457,7 +1457,7 @@ void PosixTimeFuncTest(void)
 #endif
     RUN_ONE_TESTCASE_M(testTimeMktime001, TEST_FN_COMPAT_POSIX);
     RUN_ONE_TESTCASE_M(testTimeMktime002, TEST_FN_COMPAT_POSIX);
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     RUN_ONE_TESTCASE_M(testTimeStrftime001, TEST_FN_LIB_TIME);
     RUN_ONE_TESTCASE_M(testTimeStrftime002, TEST_FN_LIB_TIME);
     RUN_ONE_TESTCASE_M(testTimeStrftime003, TEST_FN_LIB_TIME);
@@ -1465,13 +1465,13 @@ void PosixTimeFuncTest(void)
 #if !defined(LOSCFG_ARCH_FPU_DISABLE)
     RUN_ONE_TESTCASE_M(testTimes, TEST_FN_COMPAT_POSIX);
 #endif
-#if (LOSCFG_LIBC_MUSL == 1) && !defined(__LP64__)
+#if defined(LOSCFG_LIBC_MUSL) && !defined(__LP64__)
     RUN_ONE_TESTCASE_M(testTimeLocaltime64001, TEST_FN_COMPAT_POSIX);
     RUN_ONE_TESTCASE_M(testTimeGmtime64001, TEST_FN_COMPAT_POSIX);
     RUN_ONE_TESTCASE_M(testTimeAsctime64001, TEST_FN_COMPAT_POSIX);
     RUN_ONE_TESTCASE_M(testTimeCtime64001, TEST_FN_COMPAT_POSIX);
 #endif
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     RUN_ONE_TESTCASE_M(testTimeGmtimeMktimeLoop001, TEST_FN_COMPAT_POSIX);
     RUN_ONE_TESTCASE_M(testTimeMktimeGmtimeRev001, TEST_FN_COMPAT_POSIX);
     RUN_ONE_TESTCASE_M(testTimeMktime2038001, TEST_FN_COMPAT_POSIX);

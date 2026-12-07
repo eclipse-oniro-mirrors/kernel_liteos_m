@@ -48,7 +48,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-#if (LOSCFG_DEBUG_HOOK == 1)
+#ifdef LOSCFG_DEBUG_HOOK
 typedef VOID *VOID_PTR;
 #define LOS_HOOK_ALL_TYPES_DEF                                                                              \
     /* Hook types supported by memory modules */                                                            \

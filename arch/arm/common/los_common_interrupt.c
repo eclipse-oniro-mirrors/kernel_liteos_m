@@ -84,7 +84,7 @@ LITE_OS_SEC_TEXT_MINOR VOID HalHwiDefaultHandler(VOID)
     while (1) {}
 }
 
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
 STATIC UINT32 g_hwiFormCnt[OS_HWI_MAX_NUM] = {0};
 STATIC CHAR *g_hwiFormName[OS_HWI_MAX_NUM] = {0};
 

@@ -33,7 +33,7 @@
 #include "It_los_mem.h"
 
 
-#if (LOSCFG_KERNEL_MEM_TLSF == 1) && defined(LOSCFG_MEM_FREE_BY_TASKID)
+#if defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_FREE_BY_TASKID)
 
 /*
  * testcasename: TLSF 按任务 ID 批量释放内存（LOS_MemFreeByTaskID）功能与边界验证
@@ -43,7 +43,7 @@
  *
  * precond（预置条件）
  *   1. g_testCount = 0
- *   2. LOSCFG_KERNEL_MEM_TLSF == 1 && LOSCFG_MEM_FREE_BY_TASKID == 1（仅 TLSF+按任务释放下编译/注册）
+ *   2. defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_FREE_BY_TASKID)（仅 TLSF+按任务释放下编译/注册）
  *   3. MemStart() 已从系统堆申请 g_memPool，MemInit() 完成初始化
  *   4. g_memPool 为全新池，无当前任务的既有分配
  *
@@ -121,7 +121,7 @@ EXIT:
 
 VOID ItLosMem058(void)
 {
-#if (LOSCFG_KERNEL_MEM_TLSF == 1) && defined(LOSCFG_MEM_FREE_BY_TASKID)
+#if defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_FREE_BY_TASKID)
     TEST_ADD_CASE("ItLosMem058", TestCase, TEST_LOS, TEST_FN_KERNEL_DYNMEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

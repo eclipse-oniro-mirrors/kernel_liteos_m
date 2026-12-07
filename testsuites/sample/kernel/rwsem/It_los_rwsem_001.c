@@ -33,7 +33,7 @@
 #include "It_los_rwsem.h"
 #include "los_rwsem_pri.h" /* GET_RWSEM_INDEX: 句柄代次高位解码(SYS_RES_CHECK) */
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
 
 /* 用例简要描述: LOS_RwsemCreate 正负路径(NULL/句柄上限/删除重建) */
 static UINT32 Testcase(VOID)
@@ -73,7 +73,7 @@ EXIT:
 
 VOID ItLosRwsem001(VOID)
 {
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
     TEST_ADD_CASE("ItLosRwsem001", Testcase, TEST_LOS, TEST_FN_KERNEL_RWSEM, TEST_LEVEL0, TEST_FUNCTION);
 #endif
 }

@@ -215,7 +215,7 @@ UINT32 LOS_LmkTasksRestore(VOID);
  */
 UINT32 LOS_LmkTasksKill(VOID);
 
-#if (LOSCFG_KERNEL_LMK_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_LMK_DEBUG
 /**
  * @ingroup los_lmk
  * @brief Output the low memory killer node priorities.

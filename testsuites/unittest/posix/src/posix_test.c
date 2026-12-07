@@ -33,7 +33,7 @@ extern void PosixPthreadRwlockTrySharedFuncTest(void);
 #ifdef LOSCFG_POSIX_PIPE_API
 extern void PosixIoPollFuncTest(void);
 #endif
-#if (LOSCFG_FS_YAFFS == 1)
+#ifdef LOSCFG_FS_YAFFS
 extern VOID PosixFsYaffsTest(VOID);
 #endif
 extern void PosixStdlibStrtodFuncTest(void);
@@ -69,7 +69,7 @@ void ItSuitePosixUnittest(void)
     PosixStdlibStrtoullFuncTest();
     PosixStdlibMultibyteFuncTest();
     PosixStdlibRandomStateFuncTest();
-#if (LOSCFG_POSIX_FS_API == 1)
+#ifdef LOSCFG_POSIX_FS_API
     PosixStdioFuncTest();
 #endif
     PosixStreamCtrlFuncTest();
@@ -90,7 +90,7 @@ void ItSuitePosixUnittest(void)
     PosixSemaphoreFuncTest();
     PosixTimeFuncTest();
 #endif
-#if (LOSCFG_SUPPORT_LITTLEFS == 1 || LOSCFG_SUPPORT_FATFS == 1)
+#if (defined(LOSCFG_SUPPORT_LITTLEFS) || defined(LOSCFG_SUPPORT_FATFS))
     PosixFsFuncTest();
 #endif
     /* PosixFsYaffsTest 已移至 osTest.c 全套件末尾执行：其专用池自 Ensure 起

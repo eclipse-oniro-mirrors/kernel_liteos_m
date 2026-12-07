@@ -32,7 +32,7 @@
 
 #include "It_los_rwsem.h"
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
 
 /* 用例简要描述: 多读互斥写闭环(计数 2 下写不可得→释放→可得→删除) */
 static UINT32 Testcase(VOID)
@@ -79,7 +79,7 @@ EXIT:
 
 VOID ItLosRwsem007(VOID)
 {
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
     TEST_ADD_CASE("ItLosRwsem007", Testcase, TEST_LOS, TEST_FN_KERNEL_RWSEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

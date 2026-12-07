@@ -60,7 +60,7 @@
 #include "posix_fs_test.h"
 #include "los_fs.h" /* LOS_MemAlloc/LOS_MemFree: 设备存储按需分配 */
 #include <sys/statfs.h>
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 #include "lfs.h"
 #endif
 
@@ -240,7 +240,7 @@ static void LfsRamCorruptBlock(int block, int blockSize)
     g_lfsRamDev[addr + 9] ^= 0xFF; /* 9: 相邻字节 */
 }
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 /*
  * littlefs 直调实例(参照 posix_fs_lfsdirect_test.c 的 LITE_COMPLIANT 先例):
  * 复用本文件 RAM 盘与注入开关, 为 VFS 适配层未接线的 mkconsistent/gc/fs_stat/
@@ -1360,7 +1360,7 @@ EXIT:
     return POSIX_FS_NO_ERROR;
 }
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 /* 用例简要描述: mkconsistent与gc后重挂载数据完整 */
 /* *
  * @tc.number   SUB_KERNEL_FS_LFSRAM_MKCONSISTENT_GC
@@ -1611,7 +1611,7 @@ EXIT:
     return POSIX_FS_NO_ERROR;
 }
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 /* 用例简要描述: 读失败注入下readdir/stat返回EIO可恢复 */
 /* *
  * @tc.number   SUB_KERNEL_FS_LFSRAM_READ_FAIL_SCAN
@@ -2159,14 +2159,14 @@ void PosixFsLfsRamTest(void)
     RUN_ONE_TESTCASE_M(TestFsLfsRamMkdirInSplitDir, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamAppendRewrite, TEST_FN_FS_VFS);
 #endif
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
     RUN_ONE_TESTCASE_M(TestFsLfsRamMkconsistentGc, TEST_FN_FS_VFS);
 #endif
 #if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
     /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamVerifyFail, TEST_FN_FS_VFS);
 #endif
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 #if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
     /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamReadFailScan, TEST_FN_FS_VFS);
@@ -2188,7 +2188,7 @@ void PosixFsLfsRamTest(void)
      * device resolution; every other littlefs case mounts with a NULL source */
     RUN_ONE_TESTCASE_M(TestFsLfsRamExplicitDevMount, TEST_FN_FS_VFS);
 #endif
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
     /* Failure mode of an explicit source, independent of the BUG_33 fix */
     RUN_ONE_TESTCASE_M(TestFsLfsRamBadDevName, TEST_FN_FS_VFS);
 #endif

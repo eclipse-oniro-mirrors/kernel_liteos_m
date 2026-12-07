@@ -91,7 +91,7 @@ LITE_OS_SEC_TEXT_MINOR VOID HalHwiDefaultHandler(VOID)
     while (1) {}
 }
 
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
 STATIC UINT32 g_hwiFormCnt[OS_HWI_MAX_NUM] = {0};
 STATIC CHAR *g_hwiFormName[OS_HWI_MAX_NUM] = {0};
 
@@ -279,12 +279,12 @@ LITE_OS_SEC_TEXT_INIT UINT32 ArchHwiCreate(HWI_HANDLE_T hwiNum, HWI_PRIOR_T hwiP
 #endif
 
     /* OsSetVector owns .hook/.registerInfo; init only the rest here. */
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
     g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT].respCount = 0;
 #endif
     g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT].next = NULL;
 
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
     if ((irqParam != NULL) && (irqParam->pName != NULL)) {
         g_hwiFormName[hwiNum + OS_SYS_VECTOR_CNT] = (CHAR *)irqParam->pName;
     }
@@ -336,7 +336,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 ArchHwiDelete(HWI_HANDLE_T hwiNum, HwiIrqParam *irq
 
     g_hwiForm[hwiNum + OS_SYS_VECTOR_CNT] = (HWI_PROC_FUNC)HalHwiDefaultHandler;
     g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT].hook = NULL;
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
     g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT].respCount = 0;
 #endif
     g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT].shareMode = 0;

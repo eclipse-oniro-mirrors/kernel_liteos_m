@@ -77,7 +77,7 @@
 #include "los_dynlink.h"
 #endif
 
-#if (LOSCFG_KERNEL_DYNLOAD == 1)
+#ifdef LOSCFG_KERNEL_DYNLOAD
 extern UINT32 OsDynloadInit(VOID);
 #endif
 
@@ -85,11 +85,11 @@ extern UINT32 OsDynloadInit(VOID);
 #include "los_lms_pri.h"
 #endif
 
-#if (LOSCFG_KERNEL_LMK == 1)
+#ifdef LOSCFG_KERNEL_LMK
 #include "los_lmk.h"
 #endif
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
 #include "pipe_impl.h"
 #endif
 
@@ -97,12 +97,12 @@ extern UINT32 OsDynloadInit(VOID);
 #include "los_signal.h"
 #endif
 
-#if (LOSCFG_SECURE == 1)
+#ifdef LOSCFG_SECURE
 #include "los_syscall.h"
 #include "los_box.h"
 #endif
 
-#if (LOSCFG_FS_VFS == 1)
+#ifdef LOSCFG_FS_VFS
 #include "vfs_operations.h"
 #endif
 
@@ -274,7 +274,7 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsIpcInit(VOID)
     }
 #endif
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
     ret = OsRwsemInit();
     if (ret != LOS_OK) {
         PRINT_ERR("OsRwsemInit error\n");
@@ -422,7 +422,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_KernelInit(VOID)
     }
 
     /* Non-kernel-base modules not migrated to initcall yet */
-#if (LOSCFG_FS_VFS == 1)
+#ifdef LOSCFG_FS_VFS
     ret = OsVfsInit();
     if (ret != LOS_OK) {
         PRINT_ERR("OsVfsInit error\n");
@@ -438,7 +438,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_KernelInit(VOID)
     }
 #endif
 
-#if (LOSCFG_KERNEL_LMK == 1)
+#ifdef LOSCFG_KERNEL_LMK
     OsLmkInit();
 #endif
 
@@ -453,7 +453,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_KernelInit(VOID)
     }
 #endif
 
-#if (LOSCFG_KERNEL_DYNLOAD == 1)
+#ifdef LOSCFG_KERNEL_DYNLOAD
     ret = OsDynloadInit();
     if (ret != LOS_OK) {
         PRINT_ERR("Dynload init failed!\n");
@@ -461,7 +461,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_KernelInit(VOID)
     }
 #endif
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
     ret = OsPipeInit();
     if (ret != LOS_OK) {
         PRINT_ERR("Pipe init failed!\n");
@@ -477,7 +477,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_KernelInit(VOID)
     }
 #endif
 
-#if (LOSCFG_SECURE == 1)
+#ifdef LOSCFG_SECURE
     OsSyscallHandleInit();
     LOS_BoxStart();
 #endif

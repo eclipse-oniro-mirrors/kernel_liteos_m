@@ -101,7 +101,7 @@ static UINT32 TestCase(VOID)
     }
 
     LOS_MemFreeNodeShow(g_memTcPoolA);
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     /* LOS_MemUsedNodeShow 仅 LEAKCHECK=1 编译 */
     LOS_MemUsedNodeShow(g_memTcPoolA);
     LOS_MemUsedNodeShow(NULL);

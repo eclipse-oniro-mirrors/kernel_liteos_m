@@ -149,7 +149,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountRemountEINVAL, Function | Medium
     return POSIX_FS_NO_ERROR;
 }
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 /* *
  * @tc.number   SUB_KERNEL_FS_MOUNT_EFAULT
  * @tc.name     mount
@@ -265,7 +265,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsUmount2ENOENT, Function | MediumTest 
     return POSIX_FS_NO_ERROR;
 }
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 /* *
  * @tc.number   SUB_KERNEL_FS_UMOUNT2_NOT_SUPPORT
  * @tc.name     umount2
@@ -301,7 +301,7 @@ void PosixFsMountTest(void)
     RUN_ONE_TESTCASE_M(TestFsMountENODEV, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsMountENAMETOOLONG, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsMountRemountEINVAL, TEST_FN_FS_VFS);
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
     RUN_ONE_TESTCASE_M(TestFsMountEFAULT, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsMountRemountEFAULT, TEST_FN_FS_VFS);
 #endif
@@ -309,7 +309,7 @@ void PosixFsMountTest(void)
     RUN_ONE_TESTCASE_M(TestFsUmountENOENT, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsUmount2EINVAL, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsUmount2ENOENT, TEST_FN_FS_VFS);
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
     RUN_ONE_TESTCASE_M(TestFsUmount2NotSupport, TEST_FN_FS_VFS);
 #endif
 }

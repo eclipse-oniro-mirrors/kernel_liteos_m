@@ -36,7 +36,7 @@
 #include "los_interrupt.h"
 #include "los_arch_interrupt.h"
 
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
 
 #if defined(LOSCFG_CPUP_INCLUDE_IRQ) && defined(LOSCFG_BASE_CORE_SWTMR) && defined(LOSCFG_OBSOLETE_API)
 #include "los_cpup_pri.h"

@@ -34,7 +34,7 @@
 #include "los_slab.h"
 #include "los_slab_pri.h"
 
-#if (LOSCFG_KERNEL_MEM_SLAB_EXTENTION == 1)
+#ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
 /* 用例简要描述: LOS_SlabSizeCfg NULL/cnt 错误早返+钳制配置+堆健康+恢复默认 */
 static UINT32 TestCase(VOID)
 {
@@ -77,7 +77,7 @@ EXIT:
 
 VOID ItLosMem301(VOID)
 {
-#if (LOSCFG_KERNEL_MEM_SLAB_EXTENTION == 1)
+#ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
     TEST_ADD_CASE("ItLosMem301", TestCase, TEST_LOS, TEST_FN_KERNEL_DYNMEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

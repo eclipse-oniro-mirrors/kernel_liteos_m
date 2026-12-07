@@ -1,0 +1,85 @@
+/*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#include "los_typedef.h"
+#include "los_task_pri.h"
+#include "los_arch_context.h"
+#include "los_arch_interrupt.h"
+#include "los_offsets.h"
+#include "securec.h"
+#include "los_box_pri.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+
+extern VOID OsUsrTaskExit(VOID);
+
+#define BOX_USRCTX_FP_GAP   LOS_OFF_SET_OF(EXC_CONTEXT_S, uwR4)
+#define BOX_USRCTX_FP_TAIL  (sizeof(EXC_CONTEXT_S) - LOS_OFF_SET_OF(EXC_CONTEXT_S, S0))
+
+_Static_assert(sizeof(TaskContext) == 68,
+               "the crafting below reserves both FP areas by hand around a SHORT "
+               "TaskContext; a wide one would double-reserve the tail");
+_Static_assert((BOX_USRCTX_FP_GAP == 64) && (BOX_USRCTX_FP_TAIL == 72),
+               "frame geometry drifted - the crafted context below and the "
+               "first-dispatch asm both assume the 204-byte unified layout");
+_Static_assert(BOX_USRCTX_FP_GAP == EXC_CTX_FP_GAP,
+               "los_offsets.h disagrees with EXC_CONTEXT_S in this TU");
+_Static_assert(BOX_USRCTX_FP_TAIL == EXC_CTX_FP_TAIL,
+               "los_offsets.h disagrees with EXC_CONTEXT_S in this TU");
+
+VOID *OsBoxTskUserStackInit(LosTaskCB *taskCB, VOID *userStackBase, UINT32 userStackSize)
+{
+    TaskContext *userCtx = NULL;
+    UINT8 *userStack = (UINT8 *)userStackBase;
+
+    if ((userStack == NULL) ||
+        (userStackSize < sizeof(TaskContext) + BOX_USRCTX_FP_TAIL + sizeof(UINTPTR))) {
+        return NULL;
+    }
+
+    userCtx = (TaskContext *)(userStack + userStackSize - BOX_USRCTX_FP_TAIL - sizeof(TaskContext));
+    (VOID)memset_s((UINT8 *)userCtx - BOX_USRCTX_FP_GAP,
+                   BOX_USRCTX_FP_GAP + sizeof(TaskContext) + BOX_USRCTX_FP_TAIL, 0,
+                   BOX_USRCTX_FP_GAP + sizeof(TaskContext) + BOX_USRCTX_FP_TAIL);
+
+    userCtx->uwPriMask = 0;
+    userCtx->uwR0 = taskCB->taskId;
+    userCtx->uwLR = (UINT32)(UINTPTR)OsUsrTaskExit | 1;
+    userCtx->uwPC = (UINT32)(UINTPTR)taskCB->taskEntry;
+    userCtx->uwxPSR = 0x01000000U;
+
+    return (VOID *)((UINT8 *)userCtx - BOX_USRCTX_FP_GAP);
+}
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */

@@ -32,31 +32,31 @@
 #include "los_swtmr_pri.h"
 #include "los_event_sid.h"
 #include "los_base.h"
+#include "los_box_pri.h"
 
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
 
 const CHAR g_usrSwtmrTaskName[] = "BOX_Swt_Task";
 
-extern volatile UINT32 g_usrTickCount;
 
 #define SWTMR_MAX_RUNNING_TICKS 10U
 
 VOID BoxSwtmrTask(VOID)
 {
     SwtmrHandlerItem item;
-    UINT32 tick;
+    UINT64 tick;
 
     for (;;) {
         (VOID)LOS_TaskEventRead(LOS_SWTMR_EVENT_MASK, LOS_WAIT_FOREVER);
         while (OsSwtmrHandlerItemGet(&item) == LOS_OK) {
-            tick = g_usrTickCount;
+            tick = OsUsrTickCountGet();
             if (item.handler != NULL) {
                 item.handler(item.arg);
             }
-            tick = g_usrTickCount - tick;
+            tick = OsUsrTickCountGet() - tick;
             if (tick > SWTMR_MAX_RUNNING_TICKS) {
                 PRINT_ERR("BoxSwtmrTask: handler 0x%x cost too many ticks %u\n",
-                          (UINT32)(UINTPTR)item.handler, tick);
+                          (UINT32)(UINTPTR)item.handler, (UINT32)tick);
             }
         }
     }

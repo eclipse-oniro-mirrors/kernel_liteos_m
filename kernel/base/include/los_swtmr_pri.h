@@ -68,6 +68,16 @@ enum SwtmrState {
  * returns them for cross-domain pointers / uninit pools.
  * The owner constants, SwtmrHandlerItem and LOS_SWTMR_EVENT_MASK live in
  * the public header's BOX section (usr def-expansion visibility). */
+/**
+ * @ingroup los_swtmr
+ * Software timer error code: A user-mode caller passed a handler pointer or
+ * a timer ID output outside its own address space.
+ *
+ * Value: 0x02000311
+ *
+ * Solution: Pass caller-owned storage (box data or box heap) and a handler
+ * located in executable memory of the calling domain.
+ */
 #define LOS_ERRNO_SWTMR_PTR_ILLEGAL_ADDR  LOS_ERRNO_OS_ERROR(LOS_MOD_SWTMR, 0x11)
 #define LOS_ERRNO_SWTMR_UNINIT            LOS_ERRNO_OS_ERROR(LOS_MOD_SWTMR, 0x12)
 #endif /* LOSCFG_BOX && LOSCFG_BASE_CORE_SWTMR */

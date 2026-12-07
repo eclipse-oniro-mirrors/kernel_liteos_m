@@ -30,6 +30,7 @@
  */
 
 #include "It_los_boxA_usr_mux_util.h"
+#include "los_sec_pri.h"
 
 #if (LOSCFG_TEST_KERNEL_MUX == 1)
 

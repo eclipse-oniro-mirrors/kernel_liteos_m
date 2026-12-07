@@ -232,13 +232,21 @@ BOOL OsTaskBoxDelRunDefer(LosTaskCB *taskCB)
 
 STATIC UINT32 OsBoxEntryTaskCheck(const LosBoxCB *boxCB, const TSK_INIT_PARAM_S *initParam)
 {
-    const BoxMemLayout *layout = &boxCB->layout[0];
     UINTPTR entry = (UINTPTR)initParam->pfnTaskEntry;
+    UINT32 idx;
 
     if ((initParam->pfnTaskEntry == NULL) || (initParam->pcName == NULL)) {
         return LOS_ERRNO_TSK_PTR_NULL;
     }
-    if ((entry < layout->boxTextStartAddr) || (entry >= layout->boxTextEndAddr)) {
+    for (idx = 0; idx < OS_BOX_MEM_LAYOUT_NUM; idx++) {
+        const BoxMemLayout *boxMem = &boxCB->layout[idx];
+        const SysMemLayout *sysMem = &g_sysMemLayout[idx];
+        if (((entry >= boxMem->boxTextStartAddr) && (entry < boxMem->boxTextEndAddr)) ||
+            ((entry >= sysMem->sysUsrTextStartAddr) && (entry < sysMem->sysUsrTextEndAddr))) {
+            break;
+        }
+    }
+    if (idx == OS_BOX_MEM_LAYOUT_NUM) {
         return LOS_ERRNO_TSK_ID_INVALID;
     }
     if (initParam->usTaskPrio > OS_TASK_PRIORITY_LOWEST) {
@@ -317,6 +325,7 @@ STATIC UINT32 OsUsrTaskCreateParamCheck(const TSK_INIT_PARAM_S *initParam, const
     const BoxMemLayout *layout = &boxCB->layout[0];
     UINTPTR entry = (UINTPTR)initParam->pfnTaskEntry;
     UINTPTR base = (UINTPTR)usrTopStack;
+    UINT32 idx;
 
     if ((entry == 0) || (initParam->pcName == NULL) || (usrTopStack == NULL)) {
         return LOS_ERRNO_TSK_PTR_NULL;
@@ -327,7 +336,15 @@ STATIC UINT32 OsUsrTaskCreateParamCheck(const TSK_INIT_PARAM_S *initParam, const
     if (initParam->uwStackSize < LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE) {
         return LOS_ERRNO_TSK_STKSZ_TOO_SMALL;
     }
-    if ((entry < layout->boxTextStartAddr) || (entry >= layout->boxTextEndAddr)) {
+    for (idx = 0; idx < OS_BOX_MEM_LAYOUT_NUM; idx++) {
+        const BoxMemLayout *boxMem = &boxCB->layout[idx];
+        const SysMemLayout *sysMem = &g_sysMemLayout[idx];
+        if (((entry >= boxMem->boxTextStartAddr) && (entry < boxMem->boxTextEndAddr)) ||
+            ((entry >= sysMem->sysUsrTextStartAddr) && (entry < sysMem->sysUsrTextEndAddr))) {
+            break;
+        }
+    }
+    if (idx == OS_BOX_MEM_LAYOUT_NUM) {
         return LOS_ERRNO_TSK_ID_INVALID;
     }
     if (((base | initParam->uwStackSize) & (LOSCFG_STACK_POINT_ALIGN_SIZE - 1U)) != 0U) {

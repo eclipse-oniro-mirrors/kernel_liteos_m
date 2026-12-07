@@ -5,6 +5,19 @@
 #ifndef LOS_QUEUE_PRI_H
 #define LOS_QUEUE_PRI_H
 #include "los_queue.h"
+
+/**
+ * @ingroup los_queue
+ * Queue error code: A user-mode caller passed an SId output pointer or a
+ * queue memory block outside its writable address space.
+ *
+ * Value: 0x02000630
+ *
+ * Solution: Pass caller-owned storage (box data or box heap) for both the
+ * SId output and the queue memory.
+ */
+#define LOS_ERRNO_QUEUE_INVALID_ADDR       LOS_ERRNO_OS_ERROR(LOS_MOD_QUE, 0x30)
+
 #ifdef LOSCFG_BOX
 /* BOX queue infrastructure contracts (los_queue_box.c / los_queue.c):
  * per-box queue free lists over the box resource arrays - same shape as
@@ -29,7 +42,6 @@ extern VOID OsGetQueueFreeList(UINTPTR boxCB, LOS_DL_LIST **freeList);
  * kernel syscall surface). */
 
 /* refs los_queue.h, only the four this port consumes. */
-#define LOS_ERRNO_QUEUE_INVALID_ADDR       LOS_ERRNO_OS_ERROR(LOS_MOD_QUE, 0x30)
 #define LOS_ERRNO_QUEUE_GEN_SID_OBJ         LOS_ERRNO_OS_ERROR(LOS_MOD_QUE, 0x32)
 #define LOS_ERRNO_QUEUE_CALLED_INTERR       LOS_ERRNO_OS_ERROR(LOS_MOD_QUE, 0x36)
 #define LOS_ERRNO_QUEUE_INFO_SIZE_TOO_SMALL LOS_ERRNO_OS_ERROR(LOS_MOD_QUE, 0x37)

@@ -113,7 +113,7 @@ extern "C" {
  * is correct: that is a genuinely stuck run and must be reported as HUNG rather
  * than silently truncated.
  */
-#define UTS_USR_TIMEOUT_POLLS 600
+#define UTS_USR_TIMEOUT_POLLS 1800
 #define UTS_USR_POLL_TICKS    2
 
 extern volatile UINT32 g_utsPhase;

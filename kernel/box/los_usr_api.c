@@ -39,7 +39,6 @@
 /* [0] is the current box's pool */
 extern UINTPTR g_boxLocalPool[];
 
-extern volatile UINT32 g_usrTickCount;
 
 #define OS_MUX_PROT_PRIO_INHERIT   0x1U
 #define OS_MUX_TYPE_RECURSIVE      0x2U
@@ -74,7 +73,7 @@ UINT32 LOS_Tick2MS(UINT32 tick)
 LITE_OS_SEC_TEXT_USRSPACE __attribute__((noinline, used))
 UINT64 LOS_TickCountGet(VOID)
 {
-    return (UINT64)g_usrTickCount;
+    return OsUsrTickCountGet();
 }
 
 LITE_OS_SEC_TEXT_USRSPACE __attribute__((noinline, used))

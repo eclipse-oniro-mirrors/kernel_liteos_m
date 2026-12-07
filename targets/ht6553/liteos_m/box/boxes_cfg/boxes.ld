@@ -29,15 +29,18 @@
  */
 
 /*
- * Box sections for the two demo boxes, delivered as a SECOND -T script
- * (INCLUDE cannot be used: this binutils resolves it via the cwd).
+ * Box sections for the two demo boxes, linked as a second -T script from
+ * board/BUILD.gn.
+ *
  * Slot geometry (matches liteos.ld MEMORY and asm/memmap_config.h):
- *   box A: code 0x08020000/64K (64K-aligned) -> MPU R3; data 16K -> R4
- *   box B: code 0x08030000/64K; data 16K
- * The RAM slot holds DATA+BSS+HEAP ending at the boundary, so one 16K MPU region
- * covers it; the heap claims what is left. Selectors match every object whose
- * file name contains "boxA"/"boxB"; box objects must be individual .o files (not
- * archive members). __boxA_/__boxB_ symbols are the boxes_conf.h contract.
+ *   box A: code 0x08020000 / 64K, data 0x20018000 / 16K (MPU R3/R4)
+ *   box B: code 0x08030000 / 64K, data 0x2001C000 / 16K
+ * Each RAM slot (.BOX_x_DATA + .BOX_x_BSS + .BOX_x_HEAP) fits one 16K MPU
+ * region; the heap claims what data+bss leave.
+ *
+ * Selectors match every object whose file name contains "boxA"/"boxB"; box
+ * objects must reach the link as individual .o files (GN source_set).
+ * __boxA_/__boxB_ names are the contract of boxes_cfg/boxes_conf.h.
  */
 
 SECTIONS
@@ -59,6 +62,7 @@ ASSERT((__boxA_text_end - __boxA_text_start) <= LENGTH(BOX_A_FLASH),
     __boxA_data_start = .;
     KEEP(*boxA*.o(.data* .data.*))
     KEEP(*boxA*.o(.boxA.data* .boxA.res*))
+    KEEP(*test_box_usr.It_los_boxusr*.o(.data* .data.*))
     . = ALIGN(0x4);
 } > BOX_A_RAM AT> KERNEL_FLASH
 __boxA_data_load_start = LOADADDR(.BOX_A_DATA);
@@ -67,9 +71,10 @@ __boxA_data_load_end = __boxA_data_load_start + __boxA_data_load_size;
 
 .BOX_A_BSS (NOLOAD) : {
     __boxA_bss_start = .;
-    /* Only .boxA.bss* here: a widened .boxA.* would silently drop
-     * initialized .boxA.data content into this NOLOAD section. */
+    /* Only .boxA.bss*: a widened .boxA.* would drop initialized .boxA.data
+     * content into this NOLOAD section. */
     KEEP(*boxA*.o(.bss* .bss.* COMMON .boxA.bss*))
+    KEEP(*test_box_usr.It_los_boxusr*.o(.bss* .bss.* COMMON .boxA.bss*))
     . = ALIGN(0x4);
     __boxA_bss_end = .;
 } > BOX_A_RAM

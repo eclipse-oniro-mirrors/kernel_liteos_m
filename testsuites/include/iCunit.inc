@@ -102,12 +102,16 @@ extern "C" {
  * that this 16K window cannot spare.
  */
 #ifdef LOSCFG_BOX
-/* Per-world state only makes sense with more than one world. */
 #define ICUNIT_WORLD_NUM   3
 
 /* world index for the CURRENT context; safe in both worlds */
 #define ICUNIT_WORLD_IDX()                                                   \
     ((g_curBoxId == OS_KERNEL_BOX) ? 0U : (((UINT32)g_curBoxId + 1U) % ICUNIT_WORLD_NUM))
+#else  /* !LOSCFG_BOX */
+/* Single world: ICUNIT_WORLD_NUM 1, index always 0. */
+#define ICUNIT_WORLD_NUM   1
+#define ICUNIT_WORLD_IDX() 0U
+#endif /* LOSCFG_BOX */
 
 ICUNIT_CASE_S iCunit_CaseArrayByWorld[ICUNIT_WORLD_NUM][1];
 ICUNIT_SUIT_S iCunit_SuitArray[ICUNIT_SUIT_SIZE];
@@ -148,11 +152,6 @@ iUINT32 g_caseTimeTopCntByWorld[ICUNIT_WORLD_NUM];
 #if (ICUNIT_CASE_TIME_STAT == 1)
 #define g_caseTimeTopCnt       (g_caseTimeTopCntByWorld[ICUNIT_WORLD_IDX()])
 #endif
-#else  /* !LOSCFG_BOX */
-/* Single world: ICUNIT_WORLD_NUM 1, index always 0. */
-#define ICUNIT_WORLD_NUM   1
-#define ICUNIT_WORLD_IDX() 0U
-#endif /* LOSCFG_BOX */
 
 #ifdef __cplusplus
 #if __cplusplus

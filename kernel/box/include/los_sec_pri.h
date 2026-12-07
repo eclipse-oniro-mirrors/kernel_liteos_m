@@ -43,11 +43,65 @@ extern "C" {
 #define LOSCFG_SID_NAME_MAX_LEN 16
 
 #define LOS_MOD_SEC                      0x2B
+/**
+ * @ingroup los_sec
+ * SID error code: The box ID encoded in the SId is out of range.
+ *
+ * Value: 0x02002B00
+ *
+ * Solution: Pass an SId issued by the SID module.
+ */
 #define LOS_ERRNO_SEC_INVALID_BOXID      LOS_ERRNO_OS_ERROR(LOS_MOD_SEC, 0x00)
+
+/**
+ * @ingroup los_sec
+ * SID error code: The SId fails validation (never issued, or already
+ * released).
+ *
+ * Value: 0x02002B01
+ *
+ * Solution: Use an SId returned by the create family of the same module.
+ */
 #define LOS_ERRNO_SEC_INVALID_SID        LOS_ERRNO_OS_ERROR(LOS_MOD_SEC, 0x01)
+
+/**
+ * @ingroup los_sec
+ * SID error code: The caller's domain is not the owner of the resource.
+ *
+ * Value: 0x02002B02
+ *
+ * Solution: Operate only on resources the current box (or the kernel) owns.
+ */
 #define LOS_ERRNO_SEC_PERM_DENIED        LOS_ERRNO_OS_ERROR(LOS_MOD_SEC, 0x02)
+
+/**
+ * @ingroup los_sec
+ * SID error code: The entity's user SId list has no free slot left.
+ *
+ * Value: 0x02002B03
+ *
+ * Solution: Release unused SIds or raise the pool limits.
+ */
 #define LOS_ERRNO_SEC_SIDLIST_FULL       LOS_ERRNO_OS_ERROR(LOS_MOD_SEC, 0x03)
+
+/**
+ * @ingroup los_sec
+ * SID error code: The SId's module type does not match the requested module.
+ *
+ * Value: 0x02002B04
+ *
+ * Solution: Pass the SId to the API of the module that created it.
+ */
 #define LOS_ERRNO_SEC_INVALID_SIDMODULE  LOS_ERRNO_OS_ERROR(LOS_MOD_SEC, 0x04)
+
+/**
+ * @ingroup los_sec
+ * SID error code: No entity is bound to the SId (resource not found).
+ *
+ * Value: 0x02002B09
+ *
+ * Solution: Create the resource first, or re-check the SId.
+ */
 #define LOS_ERRNO_SEC_RESOURCE_NONE      LOS_ERRNO_OS_ERROR(LOS_MOD_SEC, 0x09)
 
 enum {

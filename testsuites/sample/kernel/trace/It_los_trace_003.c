@@ -34,19 +34,27 @@
 
 /*
  * @tc.name      ItLosTrace003
- * @tc.desc      LOS_TraceInit idempotency: already initialized returns LOS_ERRNO_TRACE_ERROR_STATUS,
- *               regardless of buf/size (the early guard short-circuits).
- * @tc.coverage exception branch: g_traceState != TRACE_UNINIT -> error; interface: LOS_TraceInit
+ * @tc.desc      exercise the 5 newly added events via LOS_TRACE: TASK_DELAY/WAKE/INSCHED,
+ *               EVENT_COND_READ/COND_WRITE; verify the hook path executes without fault.
+ * @tc.coverage interface: new event types + PARAMS macros; branch: OsTraceHook TASK_FLAG / EVENT_FLAG
  */
 static UINT32 Testcase(VOID)
 {
-    UINT32 ret = LOS_TraceInit(NULL, LOSCFG_TRACE_BUFFER_SIZE);
-    ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_TRACE_ERROR_STATUS, ret);
+    UINT32 tid = LOS_CurTaskIDGet();
+    UINTPTR ev = (UINTPTR)0x1234;
 
-    /* a user-provided buffer must also be rejected because trace is already inited */
-    UINT8 userBuf[64];  /* size is irrelevant: the early guard rejects before buf/size are used */
-    ret = LOS_TraceInit(userBuf, sizeof(userBuf));
-    ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_TRACE_ERROR_STATUS, ret);
+    /* enable all module masks so the new events are recorded */
+    LOS_TraceEventMaskSet(TRACE_USER_DEFAULT_FLAG);
+
+    LOS_TRACE(TASK_DELAY, tid, 1);
+    LOS_TRACE(TASK_WAKE, tid);
+    LOS_TRACE(TASK_INSCHED, tid, tid);
+    LOS_TRACE(EVENT_COND_READ, ev, 0x1);
+    LOS_TRACE(EVENT_COND_WRITE, ev, 0x2);
+
+    /* hook still installed, buffer still valid after emitting new events */
+    ICUNIT_ASSERT_NOT_EQUAL(g_traceEventHook, NULL, 0);
+    ICUNIT_ASSERT_NOT_EQUAL(LOS_TraceRecordGet(), NULL, 0);
     return LOS_OK;
 }
 

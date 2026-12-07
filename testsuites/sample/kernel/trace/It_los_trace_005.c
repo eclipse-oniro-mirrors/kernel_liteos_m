@@ -32,31 +32,28 @@
 #include "osTest.h"
 #include "It_los_trace.h"
 
-STATIC BOOL TraceHwiFilterHook(UINT32 hwiNum)
-{
-    /* filter out the dummy hw num 0xfe so it is not recorded */
-    return (hwiNum == 0xfe) ? TRUE : FALSE;
-}
-
 /*
  * @tc.name      ItLosTrace005
- * @tc.desc      register a hwi filter hook, emit HWI events (filtered and non-filtered),
- *               verify the hook is consulted and the trace path does not fault.
- * @tc.coverage interface: LOS_TraceHwiFilterHookReg; branch: OsTraceHwiFilter (hook != NULL, return TRUE/FALSE)
+ * @tc.desc      cover OsTraceIsEnable + OsShellCmdTraceSetMask/Dump (all argc branches).
+ * @tc.coverage interface: OsTraceIsEnable / OsShellCmdTraceSetMask / OsShellCmdTraceDump; branch: argc==0/1/>=2
  */
 static UINT32 Testcase(VOID)
 {
-    LOS_TraceEventMaskSet(TRACE_USER_DEFAULT_FLAG);
+    ICUNIT_ASSERT_EQUAL(OsTraceIsEnable(), TRUE, 0);
 
-    LOS_TraceHwiFilterHookReg(TraceHwiFilterHook);
-    /* non-filtered hw num: should be recorded */
-    LOS_TRACE(HWI_TRIGGER, 0x100);
-    /* filtered hw num: OsTraceHwiFilter returns TRUE, hook returns early */
-    LOS_TRACE(HWI_TRIGGER, 0xfe);
-    /* clear the hook */
-    LOS_TraceHwiFilterHookReg(NULL);
+    const CHAR *argv1[] = { "0xff0" };
+    const CHAR *argv2[] = { "trace_mask", "extra" };
+    (VOID)OsShellCmdTraceSetMask(0, NULL);
+    (VOID)OsShellCmdTraceSetMask(1, argv1);
+    (VOID)OsShellCmdTraceSetMask(2, argv2);
 
-    ICUNIT_ASSERT_NOT_EQUAL(LOS_TraceRecordGet(), NULL, 0);
+    const CHAR *dargv1[] = { "1" };
+    const CHAR *dargv2[] = { "trace_dump", "extra" };
+    (VOID)OsShellCmdTraceDump(0, NULL);
+    (VOID)OsShellCmdTraceDump(1, dargv1);
+    (VOID)OsShellCmdTraceDump(2, dargv2);
+
+    (VOID)OsShellCmdTraceSetMask(0, NULL);
     return LOS_OK;
 }
 

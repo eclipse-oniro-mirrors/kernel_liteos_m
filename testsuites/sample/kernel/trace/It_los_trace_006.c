@@ -6,15 +6,15 @@
  * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
- *    conditions and the following disclaimer.
+ * conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
- *    provided with the distribution.
+ * of conditions and the following disclaimer in the documentation and/or other materials
+ * provided with the distribution.
  *
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
- *    to endorse or promote products derived from this software without specific prior written
- *    permission.
+ * to endorse or promote products derived from this software without specific prior written
+ * permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
@@ -34,22 +34,54 @@
 
 /*
  * @tc.name      ItLosTrace006
- * @tc.desc      stop trace, dump (only valid after stop), then restart to restore state.
- * @tc.coverage interface: LOS_TraceStop / LOS_TraceRecordDump; branch: state STOPED -> dump ok, then STARTED
+ * @tc.desc      LOS_TraceStart branch coverage: repeated start (TRACE_STARTED),
+ *               stop -> restart normal path, restart repeatability.
+ * @tc.coverage interface: LOS_TraceStart / LOS_TraceStop / OsTraceIsEnable;
+ *              branch: TRACE_STARTED -> start no-op (los_trace.c:407),
+ *              TRACE_STOPED -> start normal path (los_trace.c:417-424).
+ *              The TRACE_UNINIT branch (los_trace.c:411-415) is NOT reachable
+ *              here: the boot SYS_INIT has already run LOS_TraceInit, and no
+ *              public API can move the state back to TRACE_UNINIT.
+ *              Placement note: runs before ItLosTrace004, which intentionally
+ *              leaves trace STOPPED at the tail of the suite; this case ends
+ *              in the STARTED state, same as the boot-time default (OFFLINE).
+ * 20261130 场景包含归并: 原 ItLosTrace002（旧编号）(已启动态重复 start 幂等)经包含分析确认
+ *              其全部内容(TRACE_STARTED 分支 no-op → LOS_OK)即本例 F-Pos 第 1 段,
+ *              该用例裁撤归档于批次目录 去重合并归档/。
  */
 static UINT32 Testcase(VOID)
 {
-    /* dump while running is rejected (not stopped) -> must not fault */
-    LOS_TraceRecordDump(FALSE);
+    UINT32 ret;
 
+    /* Normalize the precondition: stop first (no-op if already stopped), then
+     * start, so the case does not depend on the state left by previous cases. */
     LOS_TraceStop();
-    /* now state == STOPED: dump is permitted and prints the recorded frames */
-    LOS_TraceRecordDump(FALSE);
-    /* second stop: not-STARTED branch (no-op) */
-    LOS_TraceStop();
+    ret = LOS_TraceStart();
+    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    ICUNIT_ASSERT_EQUAL(OsTraceIsEnable(), TRUE, OsTraceIsEnable());
 
-    /* leave trace stopped so the heavy per-switch hook is disabled for the rest of the suite */
-    ICUNIT_ASSERT_NOT_EQUAL(LOS_TraceRecordGet(), NULL, 0);
+    /* F-Pos: repeated start while running (TRACE_STARTED branch) -> LOS_OK,
+     * idempotent, still enabled. */
+    ret = LOS_TraceStart();
+    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    ICUNIT_ASSERT_EQUAL(OsTraceIsEnable(), TRUE, OsTraceIsEnable());
+
+    /* F-Pos: stop -> restart: the normal start path (OsTraceNotifyStart +
+     * enable + LOS_TRACE(MEM_INFO_REQ)) is covered. */
+    LOS_TraceStop();
+    ICUNIT_ASSERT_EQUAL(OsTraceIsEnable(), FALSE, OsTraceIsEnable());
+    ret = LOS_TraceStart();
+    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    ICUNIT_ASSERT_EQUAL(OsTraceIsEnable(), TRUE, OsTraceIsEnable());
+
+    /* F-Pos: the restart path is repeatable. Ends in STARTED, restoring the
+     * boot-time default state (OFFLINE mode boots as STARTED). */
+    LOS_TraceStop();
+    ICUNIT_ASSERT_EQUAL(OsTraceIsEnable(), FALSE, OsTraceIsEnable());
+    ret = LOS_TraceStart();
+    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    ICUNIT_ASSERT_EQUAL(OsTraceIsEnable(), TRUE, OsTraceIsEnable());
+
     return LOS_OK;
 }
 

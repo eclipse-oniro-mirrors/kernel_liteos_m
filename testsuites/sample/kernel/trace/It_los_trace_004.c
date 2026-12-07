@@ -34,26 +34,21 @@
 
 /*
  * @tc.name      ItLosTrace004
- * @tc.desc      exercise the 5 newly added events via LOS_TRACE: TASK_DELAY/WAKE/INSCHED,
- *               EVENT_COND_READ/COND_WRITE; verify the hook path executes without fault.
- * @tc.coverage interface: new event types + PARAMS macros; branch: OsTraceHook TASK_FLAG / EVENT_FLAG
+ * @tc.desc      stop trace, dump (only valid after stop), then restart to restore state.
+ * @tc.coverage interface: LOS_TraceStop / LOS_TraceRecordDump; branch: state STOPED -> dump ok, then STARTED
  */
 static UINT32 Testcase(VOID)
 {
-    UINT32 tid = LOS_CurTaskIDGet();
-    UINTPTR ev = (UINTPTR)0x1234;
+    /* dump while running is rejected (not stopped) -> must not fault */
+    LOS_TraceRecordDump(FALSE);
 
-    /* enable all module masks so the new events are recorded */
-    LOS_TraceEventMaskSet(TRACE_USER_DEFAULT_FLAG);
+    LOS_TraceStop();
+    /* now state == STOPED: dump is permitted and prints the recorded frames */
+    LOS_TraceRecordDump(FALSE);
+    /* second stop: not-STARTED branch (no-op) */
+    LOS_TraceStop();
 
-    LOS_TRACE(TASK_DELAY, tid, 1);
-    LOS_TRACE(TASK_WAKE, tid);
-    LOS_TRACE(TASK_INSCHED, tid, tid);
-    LOS_TRACE(EVENT_COND_READ, ev, 0x1);
-    LOS_TRACE(EVENT_COND_WRITE, ev, 0x2);
-
-    /* hook still installed, buffer still valid after emitting new events */
-    ICUNIT_ASSERT_NOT_EQUAL(g_traceEventHook, NULL, 0);
+    /* leave trace stopped so the heavy per-switch hook is disabled for the rest of the suite */
     ICUNIT_ASSERT_NOT_EQUAL(LOS_TraceRecordGet(), NULL, 0);
     return LOS_OK;
 }

@@ -3,7 +3,7 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided that the following conditions are met:
+ * are permitted provided the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
@@ -12,14 +12,14 @@
  *    of the conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ * 3. Neither the name of the copyright holder nor that of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
- * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+ * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -31,17 +31,193 @@
 
 #include "osTest.h"
 #include "It_los_trace.h"
+#include "It_los_trace_scn.h"
 
 /*
  * @tc.name      ItLosTrace007
- * @tc.desc      LOS_TraceReset clears the recorded frames when trace is initialized (state != UNINIT).
- * @tc.coverage interface: LOS_TraceReset; branch: state != UNINIT -> OsTraceReset
+ * @tc.desc      高优先级抢占全旅程叙事（完整分析会话样板）。
+ * @tc.coverage interface: LOS_TraceStart/Stop/RecordDump/RecordGet; branch: OsSchedResched TASK_SWITCH
  */
+
+/* 用例简要描述: 高优先级抢占全旅程叙事（完整分析会话样板）：start→负载→stop→dump→帧遍历，TASK_SWITCH 帧被抢占者/抢占者 old-new 字段与抢占叙事一致
+ * 1) 归一化会话: Stop→Reset→MaskSet(TASK)→Start(断言 OK 且使能);
+ * 2) 创建 H(优先级=TASK_PRIO_TEST-2): 入口 delay(5)→置 g_hRan→delay(100) 停车;
+ * 3) 创建 L(优先级=TASK_PRIO_TEST-1): 有界自旋等 g_hRan(超限置 g_lTimeout)→delay(100) 停车,
+ *    L 自旋期间 H 到期唤醒并抢占 L(帧链核心);
+ * 4) 负载结束立即 Stop 封窗 + dump + 机读帧遍历, 按 eventCount 序重建叙事链逐条断言
+ *    (CREATE/RESUME/SW/DELAY 链, 抢占 SW 帧 oldPrio(24)≠newPrio(23) 且 oldStatus=READY 无 RUNNING 位);
+ * 5) 用户侧对账: g_hRan==1 且 g_lTimeout==0;
+ * 6) 通用清理: 删停车任务→Reset→MaskSet(默认)→Start 恢复。 */
+
+static volatile UINT32 g_scn007HRan;
+static volatile UINT32 g_scn007LTimeout;
+
+static UINT32 Scn007TaskH(UINT32 arg)
+{
+    (VOID)arg;
+    LOS_TaskDelay(5); /* 5: H 先停车 5 tick, 等 L 起跑后到期唤醒抢占 L */
+    g_scn007HRan = 1;
+    LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
+    return 0;
+}
+
+static UINT32 Scn007TaskL(UINT32 arg)
+{
+    UINT64 startTick;
+    (VOID)arg;
+    /* 有界自旋等 H 置标志: 以 tick 差值为上界(H delay(5) 到期必然置标志, 8 tick 窗口
+     * 自保护, 硬约束 C2)——迭代次数上界在 qemu 上不可移植(虚拟时钟下 10 万次自旋
+     * 不足 1 tick, 实测 140 首版即因 L 过早跑完自旋而 H 未唤醒失败);
+     * H 到期后在 tick ISR 中唤醒并抢占本任务 */
+    startTick = LOS_TickCountGet();
+    while ((g_scn007HRan == 0) && ((LOS_TickCountGet() - startTick) < 8)) { /* 8: tick 上界 */
+    }
+    if (g_scn007HRan == 0) {
+        g_scn007LTimeout = 1; /* 超时自保护, 判定段断言为 0 */
+    }
+    LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
+    return 0;
+}
+
 static UINT32 Testcase(VOID)
 {
-    /* reset is only effective when initialized; trace is inited at boot */
+    UINT32 ret;
+    UINT32 testTid;
+    UINT32 hTid = (UINT32)-1;
+    UINT32 lTid = (UINT32)-1;
+    TSK_INIT_PARAM_S taskParam = {0};
+    OfflineHead *head = NULL;
+    TraceEventFrame *frames = NULL;
+    UINT32 frameCnt = 0;
+    INT32 iCreateH, iCreateL, iSwPreempt;
+    const TraceEventFrame *anchor = NULL;
+
+    testTid = LOS_CurTaskIDGet();
+    g_scn007HRan = 0;
+    g_scn007LTimeout = 0;
+
+    /* 步骤1: 归一化会话 */
+    LOS_TraceStop();
     LOS_TraceReset();
-    ICUNIT_ASSERT_NOT_EQUAL(LOS_TraceRecordGet(), NULL, 0);
+    LOS_TraceEventMaskSet(TRACE_TASK_FLAG);
+    ret = LOS_TraceStart();
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ICUNIT_GOTO_EQUAL(OsTraceIsEnable(), TRUE, 0, EXIT);
+
+    /* 步骤2: 创建 H(23)——创建即就绪抢占本测试任务 */
+    taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn007TaskH;
+    taskParam.usTaskPrio = TASK_PRIO_TEST - 2; /* 23 */
+    taskParam.pcName = "scn007H";
+    taskParam.uwStackSize = LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE;
+    taskParam.uwResved = LOS_TASK_STATUS_DETACHED;
+    ret = LOS_TaskCreate(&hTid, &taskParam);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+
+    /* 步骤3: 创建 L(24)——L 抢占本任务自旋, 期间 H 到期抢占 L */
+    taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn007TaskL;
+    taskParam.usTaskPrio = TASK_PRIO_TEST - 1; /* 24 */
+    taskParam.pcName = "scn007L";
+    ret = LOS_TaskCreate(&lTid, &taskParam);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    /* L 停车后本任务从创建点恢复 */
+
+    /* 步骤4: 负载结束立即 Stop 封窗(防 TracePacker 空转噪声推出叙事帧), dump+机读遍历 */
+    LOS_TraceStop();
+    LOS_TraceRecordDump(FALSE);
+    head = LOS_TraceRecordGet();
+    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
+    frames = TraceScnFrames(head, &frameCnt);
+    ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
+
+    /* 步骤5: 按 eventCount 序重建叙事链并断言 */
+    /* 5-1 H 创建即抢占链: CREATE(H) < RESUME(H) < SW(T→H) < DELAY(H,5) */
+    iCreateH = TraceScnIndex(frames, frameCnt, TASK_CREATE, hTid, 0);
+    ICUNIT_GOTO_NOT_EQUAL(iCreateH, -1, iCreateH, EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iCreateH].params[0], OS_TASK_STATUS_SUSPEND, frames[iCreateH].params[0], EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iCreateH].params[1], TASK_PRIO_TEST - 2, frames[iCreateH].params[1], EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[iCreateH].curTask), testTid, TRACE_SCN_TID_OF(frames[iCreateH].curTask), EXIT);
+
+    anchor = &frames[iCreateH];
+    iCreateH = TraceScnAfter(frames, frameCnt, anchor, TASK_RESUME, hTid);
+    ICUNIT_GOTO_NOT_EQUAL(iCreateH, -1, iCreateH, EXIT);
+    iSwPreempt = TraceScnAfter(frames, frameCnt, anchor, TASK_SWITCH, hTid);
+    ICUNIT_GOTO_NOT_EQUAL(iSwPreempt, -1, iSwPreempt, EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[iSwPreempt].curTask), testTid, TRACE_SCN_TID_OF(frames[iSwPreempt].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[0], TASK_PRIO_TEST, frames[iSwPreempt].params[0], EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[1], OS_TASK_STATUS_READY, frames[iSwPreempt].params[1], EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[2], TASK_PRIO_TEST - 2, frames[iSwPreempt].params[2], EXIT);
+
+    anchor = &frames[iSwPreempt];
+    iCreateH = TraceScnAfter(frames, frameCnt, anchor, TASK_DELAY, hTid);
+    ICUNIT_GOTO_NOT_EQUAL(iCreateH, -1, iCreateH, EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iCreateH].params[0], 5, frames[iCreateH].params[0], EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[iCreateH].curTask), hTid, TRACE_SCN_TID_OF(frames[iCreateH].curTask), EXIT);
+
+    /* 5-2 L 创建即抢占链: CREATE(L, prio 24) < RESUME(L) < SW(T→L) */
+    iCreateL = TraceScnIndex(frames, frameCnt, TASK_CREATE, lTid, 0);
+    ICUNIT_GOTO_NOT_EQUAL(iCreateL, -1, iCreateL, EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iCreateL].params[0], OS_TASK_STATUS_SUSPEND, frames[iCreateL].params[0], EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iCreateL].params[1], TASK_PRIO_TEST - 1, frames[iCreateL].params[1], EXIT);
+
+    anchor = &frames[iCreateL];
+    ICUNIT_GOTO_NOT_EQUAL((INT32)TraceScnAfter(frames, frameCnt, anchor, TASK_RESUME, lTid), -1, 0, EXIT);
+    iSwPreempt = TraceScnAfter(frames, frameCnt, anchor, TASK_SWITCH, lTid);
+    ICUNIT_GOTO_NOT_EQUAL(iSwPreempt, -1, iSwPreempt, EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[iSwPreempt].curTask), testTid, TRACE_SCN_TID_OF(frames[iSwPreempt].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[0], TASK_PRIO_TEST, frames[iSwPreempt].params[0], EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[2], TASK_PRIO_TEST - 1, frames[iSwPreempt].params[2], EXIT);
+
+    /* 5-3 抢占核心帧链: RESUME(H, curTask=L, hwiActive=1) < SW(L→H, oldPrio=24≠newPrio=23,
+     * oldStatus=READY 且不含 RUNNING 位)——PR1290 修复直接证据(旧版恒等) */
+    iCreateH = TraceScnIndex(frames, frameCnt, TASK_RESUME, hTid, 1); /* 第 2 个 RESUME(H)=tick 到期唤醒 */
+    ICUNIT_GOTO_NOT_EQUAL(iCreateH, -1, iCreateH, EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[iCreateH].curTask), lTid, TRACE_SCN_TID_OF(frames[iCreateH].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[iCreateH], 1), TRUE, 0, EXIT);
+
+    anchor = &frames[iCreateH];
+    iSwPreempt = TraceScnAfter(frames, frameCnt, anchor, TASK_SWITCH, hTid);
+    ICUNIT_GOTO_NOT_EQUAL(iSwPreempt, -1, iSwPreempt, EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[iSwPreempt].curTask), lTid, TRACE_SCN_TID_OF(frames[iSwPreempt].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[0], TASK_PRIO_TEST - 1, frames[iSwPreempt].params[0], EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[1], OS_TASK_STATUS_READY, frames[iSwPreempt].params[1], EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[2], TASK_PRIO_TEST - 2, frames[iSwPreempt].params[2], EXIT);
+    ICUNIT_GOTO_NOT_EQUAL(frames[iSwPreempt].params[0], frames[iSwPreempt].params[2],
+                          frames[iSwPreempt].params[0], EXIT);
+
+    /* 5-4 停车链尾: DELAY(H,100) < SW(H→L, oldStatus=DELAY) < DELAY(L,100) < SW(L→T, oldStatus=DELAY) */
+    anchor = &frames[iSwPreempt];
+    iCreateH = TraceScnAfter(frames, frameCnt, anchor, TASK_DELAY, hTid);
+    ICUNIT_GOTO_NOT_EQUAL(iCreateH, -1, iCreateH, EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iCreateH].params[0], 100, frames[iCreateH].params[0], EXIT);
+
+    anchor = &frames[iCreateH];
+    iSwPreempt = TraceScnAfter(frames, frameCnt, anchor, TASK_SWITCH, lTid);
+    ICUNIT_GOTO_NOT_EQUAL(iSwPreempt, -1, iSwPreempt, EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[iSwPreempt].curTask), hTid, TRACE_SCN_TID_OF(frames[iSwPreempt].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[1], OS_TASK_STATUS_DELAY, frames[iSwPreempt].params[1], EXIT);
+
+    anchor = &frames[iSwPreempt];
+    iCreateL = TraceScnAfter(frames, frameCnt, anchor, TASK_DELAY, lTid);
+    ICUNIT_GOTO_NOT_EQUAL(iCreateL, -1, iCreateL, EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iCreateL].params[0], 100, frames[iCreateL].params[0], EXIT);
+
+    anchor = &frames[iCreateL];
+    iSwPreempt = TraceScnAfter(frames, frameCnt, anchor, TASK_SWITCH, testTid);
+    ICUNIT_GOTO_NOT_EQUAL(iSwPreempt, -1, iSwPreempt, EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[iSwPreempt].curTask), lTid, TRACE_SCN_TID_OF(frames[iSwPreempt].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[1], OS_TASK_STATUS_DELAY, frames[iSwPreempt].params[1], EXIT);
+
+    /* 步骤6: 用户侧对账 */
+    ICUNIT_GOTO_EQUAL(g_scn007HRan, 1, g_scn007HRan, EXIT);
+    ICUNIT_GOTO_EQUAL(g_scn007LTimeout, 0, g_scn007LTimeout, EXIT);
+
+EXIT:
+    /* 步骤7: 通用清理恢复(删停车任务→清窗→恢复默认掩码→恢复 STARTED) */
+    (VOID)LOS_TaskDelete(hTid);
+    (VOID)LOS_TaskDelete(lTid);
+    LOS_TraceReset();
+    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
+    (VOID)LOS_TraceStart();
     return LOS_OK;
 }
 

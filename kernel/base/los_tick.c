@@ -41,6 +41,7 @@
 #include "los_sched.h"
 #include "los_sched_pri.h"
 #include "los_debug.h"
+#include "los_box_pri.h"
 #include "stdint.h"
 
 LITE_OS_SEC_BSS STATIC ArchTickTimer *g_sysTickTimer = NULL;
@@ -85,7 +86,6 @@ LITE_OS_SEC_TEXT VOID OsTickHandler(VOID)
     /* Publish the tick to the user world. Requires KERNEL_TICK_PERIODIC:
      * with TICKLESS_GLOBAL this handler runs once per batch of ticks, so a
      * plain ++ undercounts - debug.config pins the periodic mode. */
-    extern volatile UINT32 g_usrTickCount;
     g_usrTickCount++;
 #endif
 

@@ -120,14 +120,17 @@ OsExcSvcCall:
     subs    r0, r12, #4
     str     lr, [r0]
 
-    /* TCB bookkeeping: user sp, clear INUSER, nest = 1. */
+    /* TCB bookkeeping: user sp, clear INUSER, nest++ (increment:
+     * 0->1 first syscall, 1->2 nested - IsParamAddrInUserspace
+     * checks >1 so first-level user params stay validated). */
     ldr     r1, =g_runTask
     ldr     r1, [r1]
     str     r0, [r1, #TASK_CB_USER_SP]
     ldrh    r2, [r1, #TASK_CB_STATUS]
     bic     r2, r2, #OS_TASK_STATUS_INUSER
     strh    r2, [r1, #TASK_CB_STATUS]
-    movs    r2, #1
+    ldr     r2, [r1, #TASK_CB_SYSCALL_NEST_CNT]
+    adds    r2, r2, #1
     str     r2, [r1, #TASK_CB_SYSCALL_NEST_CNT]
 
     /* Privilege up, mark kernel mode. */
@@ -351,11 +354,12 @@ OsSyscallEpilogue:
     str     r0, [r3]
     str     r1, [r3, #4]
 
-    /* Restore INUSER, nest = 0, g_sysMode = 1. */
+    /* Restore INUSER, nest--, g_sysMode = 1. */
     ldrh    r3, [r2, #TASK_CB_STATUS]
     orr     r3, r3, #OS_TASK_STATUS_INUSER
     strh    r3, [r2, #TASK_CB_STATUS]
-    movs    r3, #0
+    ldr     r3, [r2, #TASK_CB_SYSCALL_NEST_CNT]
+    subs    r3, r3, #1
     str     r3, [r2, #TASK_CB_SYSCALL_NEST_CNT]
     ldr     r3, =g_sysMode
     movs    r0, #1

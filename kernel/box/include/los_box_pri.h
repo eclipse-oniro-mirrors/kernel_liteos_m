@@ -31,12 +31,15 @@
 #ifndef LOS_BOX_PRI_H
 #define LOS_BOX_PRI_H
 
+#ifdef LOSCFG_BOX
+
 #include "los_typedef.h"
 #include "los_list.h"
 #include "los_task.h"
 #include "los_task_base.h"
 #include "los_error.h"
 #include "los_sec_pri.h"
+#include "arch_generic/barrier.h"
 #include "los_box_param.h"   /* user-parameter hooks shared with kernel/base */
 #ifdef LOSCFG_BOX
 #include "los_arch_box.h"
@@ -253,6 +256,21 @@ extern LOS_DL_LIST g_boxFreeTask[LOSCFG_BASE_BOX_MAX_LIMIT];
 extern UINT32 g_sysMode;
 extern volatile UINT32 g_curBoxId;
 extern UINTPTR g_boxLocalPool[OS_BOX_MEM_LAYOUT_NUM];
+extern volatile UINT64 g_usrTickCount;
+
+STATIC INLINE UINT64 OsUsrTickCountGet(VOID)
+{
+    UINT64 tickA;
+    UINT64 tickB;
+
+    do {
+        tickA = g_usrTickCount;
+        DMB();
+        tickB = g_usrTickCount;
+        DMB();
+    } while (tickA != tickB);
+    return tickA;
+}
 
 extern UINT32 OsBoxInit(LosBoxCB * const userBoxArr, SysMemLayout * const sysMemLayoutArr);
 extern LosBoxCB *OsGetCurBoxCB(VOID);
@@ -306,5 +324,16 @@ extern UINT32 OsStrlenFromUser(const CHAR *src, UINT32 count);
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
+
+#else /* !LOSCFG_BOX */
+#include "los_typedef.h"
+
+/* The one fold macro with a consumer outside kernel/box/: los_queue.c's
+ * LOS_QueueCreate argument check compiles without a BOX gate, so a
+ * BOX=off build resolves the name to a pass-through. The other six
+ * OsCheckValid* folds had consumers only inside kernel/box/ (never
+ * compiled with BOX off) and were removed as dead folds. */
+#define OsCheckValidDataAddr(address, len)                ((UINT32)LOS_OK)
+#endif /* LOSCFG_BOX */
 
 #endif /* LOS_BOX_PRI_H */

@@ -158,5 +158,13 @@ VOID ItSuiteLosBoxUsr(VOID)
     ItLosBoxUsrEvent001();
     ItLosBoxUsrMisc001();
     ItLosBoxUsrMisc002();
+    /* Migrated from the boxA demo smoke family (cases live in
+     * testsuites, not in the target demo): soft-double reachability,
+     * FPU register survival, the 8-arg syscall probe. The family's
+     * other members already had twins above (mux/sem/queue/event/
+     * swtmr/condvar/task/tick cases are their evolved forms). */
+    ItLosBoxUsrMisc003();
+    ItLosBoxUsrMisc004();
+    ItLosBoxUsrMisc005();
 
 }

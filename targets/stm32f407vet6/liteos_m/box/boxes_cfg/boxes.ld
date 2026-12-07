@@ -62,6 +62,7 @@ ASSERT((__boxA_text_end - __boxA_text_start) <= LENGTH(BOX_A_FLASH),
     __boxA_data_start = .;
     KEEP(*boxA*.o(.data* .data.*))
     KEEP(*boxA*.o(.boxA.data* .boxA.res*))
+    KEEP(*test_box_usr.It_los_boxusr*.o(.data* .data.*))
     . = ALIGN(0x4);
 } > BOX_A_RAM AT> KERNEL_FLASH
 __boxA_data_load_start = LOADADDR(.BOX_A_DATA);
@@ -73,6 +74,7 @@ __boxA_data_load_end = __boxA_data_load_start + __boxA_data_load_size;
     /* Only .boxA.bss*: a widened .boxA.* would drop initialized .boxA.data
      * content into this NOLOAD section. */
     KEEP(*boxA*.o(.bss* .bss.* COMMON .boxA.bss*))
+    KEEP(*test_box_usr.It_los_boxusr*.o(.bss* .bss.* COMMON .boxA.bss*))
     . = ALIGN(0x4);
     __boxA_bss_end = .;
 } > BOX_A_RAM

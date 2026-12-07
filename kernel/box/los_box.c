@@ -61,8 +61,7 @@
 extern "C" {
 #endif /* __cplusplus */
 
-/* shared tick: kernel writes in ISR, box world reads; UINT32 keeps the read atomic */
-LITE_OS_SEC_USER_RO_DATA volatile UINT32 g_usrTickCount = 0;
+LITE_OS_SEC_USER_RO_DATA volatile UINT64 g_usrTickCount = 0;
 
 LosBoxCB *g_boxCBArr = NULL;
 SysMemLayout *g_sysMemLayout = NULL;

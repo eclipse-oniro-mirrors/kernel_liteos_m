@@ -489,6 +489,18 @@ extern "C" {
 
 /**
  * @ingroup los_task
+ * Task error code: A parameter pointer is outside the caller's writable
+ * address space.
+ *
+ * Value: 0x02000252
+ *
+ * Solution: Pass caller-owned addresses (box data or box heap) so the
+ * kernel can safely read or write the parameters.
+ */
+#define LOS_ERRNO_TSK_INVALID_ADDR                  LOS_ERRNO_OS_ERROR(LOS_MOD_TSK, 0x52)
+
+/**
+ * @ingroup los_task
  * Task error code: An "zombie" task cannot be operated.
  *
  * Value: 0x02000230.

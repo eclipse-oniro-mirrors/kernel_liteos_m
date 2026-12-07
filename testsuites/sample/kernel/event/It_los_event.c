@@ -62,6 +62,7 @@ VOID ItSuiteLosEvent()
     ItLosEvent042();
     ItLosEvent043();
     ItLosEvent044();
+#ifdef LOSCFG_BOX
     ItLosEvent045();
     ItLosEvent046();
     ItLosEvent047();
@@ -71,6 +72,7 @@ VOID ItSuiteLosEvent()
     ItLosEvent051();
     ItLosEvent052();
     ItLosEvent053();
+#endif
 #if (LOS_KERNEL_TEST_FULL == 1)
     ItLosEvent002();
     ItLosEvent011();

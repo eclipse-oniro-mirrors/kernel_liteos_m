@@ -28,19 +28,37 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* boxA_main.c - boxA demo entry + resource tables.
+ *
+ * The demo is init + heartbeat only: the former smoke family now
+ * lives in the UTS usr suite by category
+ * (testsuites/sample/usr/box/). The resource tables below are
+ * referenced by boxes_auto.cfg. */
+
+#include "stdio.h"
+#include <math.h>            /* frexp - routed into COMMON_TEXT, see liteos.ld */
 #if defined(LOSCFG_BOX) && (LOSCFG_BASE_IPC_EVENT == 1)
-#include "los_event_sid.h"   /* LosEventCB: must precede boxes_res_conf.h */
+#include "los_event_sid.h"       /* LosEventCB (pool entity + cfg externs below) */
 #endif
 #include "boxes_conf.h"
 #include "boxes_res_conf.h"
-#include "los_memory.h"
-#include "los_debug.h"
-#include "syscalls.h"
-#if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
-#include "los_swtmr_usr_pri.h"   /* BoxSwtmrInit */
+#ifdef LOSCFG_BASE_IPC_CONDVAR
+#include "los_condvar_pri.h"     /* LosCondVarCB / OsCondVarXxx */
 #endif
-
-/* Per-box resource tables, referenced by boxes_auto.cfg. */
+#include "los_memory.h"
+#include "los_mux.h"
+#include "los_sem.h"
+#include "los_queue.h"
+#include "los_task.h"
+#include "los_debug.h"
+#include "los_box_pri.h"
+#include "syscalls.h"
+#if defined(LOSCFG_BOX) && (LOSCFG_BASE_IPC_EVENT == 1)
+#include "los_event_sid.h"       /* LosEventCB (event pool entity) */
+#endif
+#ifdef LOSCFG_SHELL
+#include "los_shell.h"
+#endif
 
 LOS_TASK_STACK_ALIGN UINT8 g_boxaStack[LOS_BOXA_STACK_SIZE]
     __attribute__((section(".boxA.bss"), used));
@@ -55,42 +73,36 @@ LITE_OS_SEC_BOX_RESSPACE EntityObj     g_boxaQueEntity[LOSCFG_BOXA_QUEUE_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE LosSemCB      g_boxaSemCB[LOSCFG_BOXA_SEM_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE EntityObj     g_boxaSemEntity[LOSCFG_BOXA_SEM_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE SIdObj        g_boxaSIdPool[LOSCFG_BOXA_SID_LIMIT];
-/* Timer pool + deferred-callback ring (holds SwtmrHandlerItem, 2 words each). */
+/* This box's timer pool + deferred-callback ring (2 words per item). */
 LITE_OS_SEC_BOX_RESSPACE LosSwtmrCB  g_boxaSwtCB[LOSCFG_BOXA_SWT_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE UINTPTR     g_boxaSwtQueue[LOSCFG_BOXA_SWT_QUEUE_LEN * 2U];
 LITE_OS_SEC_BOX_RESSPACE LosEventCB  g_boxaEvtCB[LOSCFG_BOXA_EVENT_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE EntityObj   g_boxaEvtEntity[LOSCFG_BOXA_EVENT_LIMIT];
 #ifdef LOSCFG_BASE_IPC_CONDVAR
 LITE_OS_SEC_BOX_RESSPACE LosCondVarCB g_boxaCondCB[LOSCFG_BOXA_COND_LIMIT];
-LITE_OS_SEC_BOX_RESSPACE EntityObj   g_boxaCondEntity[LOSCFG_BOXA_COND_LIMIT];
+LITE_OS_SEC_BOX_RESSPACE EntityObj    g_boxaCondEntity[LOSCFG_BOXA_COND_LIMIT];
 #endif
 
-#ifdef LOSCFG_SHELL
-/* "shell" demo case. */
-STATIC __attribute__((unused)) UINT32 OsShellCmdTest(UINT32 argc, const CHAR **argv)
-{
-    PRINTK("OsShellCmdTest: boxA\n");
-    return 0;
-}
-#endif
 
 VOID boxAEntry(VOID)
 {
-    /* Box heap is brought up BY the entry task (user mode); a restart re-registers it. */
+    /* The box heap is brought up BY the entry task (user mode). */
     UINT32 ret = LOS_MemInit((VOID *)OS_BOXA_POOL_ADDR, (UINT32)BOXA_HEAP_SIZE);
     if (ret != LOS_OK) {
         LOS_PrintStr("LOS_MemInit init Failed!\n");
         return;
     }
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
-    /* Bring up this box's swtmr task in box context (routes into this box's pools). */
+    /* Bring up this box's swtmr task (runs in box context). */
     ret = BoxSwtmrInit(LOS_BOXA_ID, 1024);
     if (ret != LOS_OK) {
         LOS_PrintStr("BoxSwtmrInit Failed!\n");
     }
 #endif
-    /* Demo entry: init + heartbeat, one line every 60s at the low priority
-     * set in boxes_auto.cfg. */
+    /* Demo entry: init + heartbeat, one line every 60s at the low
+     * priority set in boxes_auto.cfg. The former smoke family moved to
+     * the UTS usr suite by category (testsuites/sample/usr/box/); most
+     * of it already had evolved twins there. */
     UINT32 ticks = 0;
     while (1) {
         if (++ticks >= 60) {            /* 60 x 1s poll = 60s */

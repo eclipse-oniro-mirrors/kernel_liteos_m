@@ -74,16 +74,23 @@ static_library("test_event") {
     "It_los_event_042.c",
     "It_los_event_043.c",
     "It_los_event_044.c",
-    "It_los_event_045.c",
-    "It_los_event_046.c",
-    "It_los_event_047.c",
-    "It_los_event_048.c",
-    "It_los_event_049.c",
-    "It_los_event_050.c",
-    "It_los_event_051.c",
-    "It_los_event_052.c",
-    "It_los_event_053.c",
   ]
+
+  # Upstream BOX-native cases (dev1110): they call the SID API surface
+  # (LOS_EventCreateWithSId et al.), which only exists under LOSCFG_BOX.
+  if (defined(LOSCFG_BOX)) {
+    sources += [
+      "It_los_event_045.c",
+      "It_los_event_046.c",
+      "It_los_event_047.c",
+      "It_los_event_048.c",
+      "It_los_event_049.c",
+      "It_los_event_050.c",
+      "It_los_event_051.c",
+      "It_los_event_052.c",
+      "It_los_event_053.c",
+    ]
+  }
 
   configs += [ "$LITEOSTOPDIR/testsuites:include" ]
 }

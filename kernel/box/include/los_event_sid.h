@@ -41,9 +41,46 @@
 extern "C" {
 #endif /* __cplusplus */
 
+/**
+ * @ingroup los_event
+ * Event error code: The event SId pool is exhausted.
+ *
+ * Value: 0x02001C20
+ *
+ * Solution: Delete unused events or raise the event SId limits.
+ */
 #define LOS_ERRNO_EVENT_SEC_MAX_NUM_LIMIT   LOS_ERRNO_OS_ERROR(LOS_MOD_EVENT, 0x20)
+
+/**
+ * @ingroup los_event
+ * Event error code: The delete path cannot resolve a pool for the SId's box
+ * ID, or the pool is empty.
+ *
+ * Value: 0x02001C22
+ *
+ * Solution: Delete through the SId returned by LOS_EventCreate.
+ */
 #define LOS_ERRNO_EVENT_SEC_DEL_SID_OBJ     LOS_ERRNO_OS_ERROR(LOS_MOD_EVENT, 0x22)
+
+/**
+ * @ingroup los_event
+ * Event error code: The task ID does not resolve to a live pool TCB (out of
+ * range, pool mismatch, or unused).
+ *
+ * Value: 0x02001C23
+ *
+ * Solution: Pass a task ID returned by the create family.
+ */
 #define LOS_ERRNO_EVENT_SEC_TSK_INVALID     LOS_ERRNO_OS_ERROR(LOS_MOD_EVENT, 0x23)
+
+/**
+ * @ingroup los_event
+ * Event error code: The SId's type field is not an event.
+ *
+ * Value: 0x02001C24
+ *
+ * Solution: Pass an event SId.
+ */
 #define LOS_ERRNO_EVENT_SEC_ID_TYPE_INVALID LOS_ERRNO_OS_ERROR(LOS_MOD_EVENT, 0x24)
 
     /* EVENT_CB_S MUST stay first: &node->eventNode == node (sId pool arithmetic) */

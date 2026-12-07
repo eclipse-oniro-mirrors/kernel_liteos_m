@@ -32,8 +32,9 @@
 #define BOXES_CONF_H
 
 #include "los_typedef.h"
-/* LOS_BOX_BASE_ID / LOSCFG_BASE_BOX_MAX_LIMIT / OS_BOX_MEM_LAYOUT_NUM are
- * declared in los_box_pri.h; include it here so this header is self-sufficient. */
+/* LOS_BOX_BASE_ID / LOSCFG_BASE_BOX_MAX_LIMIT / OS_BOX_MEM_LAYOUT_NUM live in
+ * los_box_pri.h; include it so this header is self-sufficient for LOS_BOXA_ID
+ * below. */
 #include "los_box_pri.h"
 
 #ifdef __cplusplus
@@ -77,6 +78,7 @@ extern char __boxA_heap_end;
 #define LOS_BOXB_STACK_SIZE     0x1000
 extern UINT8 g_boxbStack[LOS_BOXB_STACK_SIZE];
 extern void boxBEntry(void);
+extern void boxBChurnEntry(void);
 extern char __boxB_text_start;
 extern char __boxB_text_end;
 extern char __boxB_rodata_start;

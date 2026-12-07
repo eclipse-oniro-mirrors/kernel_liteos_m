@@ -49,14 +49,8 @@
 
 LITE_OS_SEC_BSS LosSemCB *g_osAllSem = NULL;
 #ifdef LOSCFG_BOX
-/* BOX (same placement as the mux lists in los_mux.c): the kernel unused list
- * goes non-STATIC so OsGetSemFreeList (los_sem_box.c) can route to it; the
- * per-box free lists live over the box resource arrays. */
 LITE_OS_SEC_BSS LOS_DL_LIST g_unusedSemList;
 LITE_OS_SEC_BSS LOS_DL_LIST g_boxFreeSemList[LOSCFG_BASE_BOX_MAX_LIMIT];
-/* Kernel sem entity array, registered with the SID module under
- * LOS_KERNEL_SID_HEAD (same shape as g_kernelMuxEntityArr in los_mux.c):
- * one EntityObj per kernel-table sem CB, parallel to g_osAllSem. */
 LITE_OS_SEC_BSS STATIC EntityObj g_kernelSemEntityArr[LOSCFG_BASE_IPC_SEM_LIMIT];
 #else
 LITE_OS_SEC_BSS STATIC LOS_DL_LIST g_unusedSemList;
@@ -88,9 +82,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsSemInit(VOID)
     LOS_ListInit(&g_unusedSemList);
 
 #ifdef LOSCFG_BOX
-    /* Register the kernel sem entity array with the SID module under the
-     * kernel SID head, so a kernel-table sem CB binds against the kernel
-     * entity array (OsSIdModuleInit shape from OsMuxInit). */
     if (OsSIdModuleInit(LOS_SID_TYPE_SEM, 0, g_kernelSemEntityArr, LOSCFG_BASE_IPC_SEM_LIMIT,
                         LOS_KERNEL_SID_HEAD) != LOS_OK) {
         return LOS_ERRNO_SEM_NO_MEMORY;
@@ -110,9 +101,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsSemInit(VOID)
 }
 
 #ifndef LOSCFG_BOX
-/* Baseline create core, upstream verbatim. Under BOX this function does not
- * exist at all: OsSemCreateInternal (los_sem_box.c) is the single refs-shaped
- * core for EVERY context and selects the pool inside itself. */
 LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsSemCreate(UINT16 count, UINT8 type, UINT32 *semHandle)
 {
     UINT32 intSave;
@@ -186,11 +174,6 @@ STATIC INLINE UINT32 OsSemStateVerify(UINT32 semId, const LosSemCB *semNode)
 STATIC INLINE VOID OsSemIdUpdate(LosSemCB *semDeleted)
 {
 #ifdef LOSCFG_BOX
-    /* With sId handles semId carries the sId, and SET_SEM_ID would rebuild
-     * garbage out of it (GET_SEM_COUNT of an sId is meaningless). Stale-handle
-     * detection belongs to the SID module instead: OsSIdObjDel unbinds on
-     * delete, so a recycled handle fails the later resolve. Same shape as
-     * OsMuxIdUpdate. */
     (VOID)semDeleted;
 #else
     semDeleted->semId = SET_SEM_ID(GET_SEM_COUNT(semDeleted->semId) + 1, GET_SEM_INDEX(semDeleted->semId));
@@ -212,22 +195,6 @@ STATIC INLINE VOID OsSemIdUpdate(LosSemCB *semDeleted)
     (VOID)semDeleted;
 }
 #endif
-
-/* BOX entry shape (refs safe_ipc): the sId -> CB resolver is a plain,
- * lock-free OsSemGetCB (los_sem_box.c) and the scheduler lock belongs to the
- * CALLING entry - each entry takes the lock itself, resolves inside it, and a
- * failed resolve releases it right there. Sem keeps two CB pools (kernel plus
- * per-box), so a handle cannot be reduced to a kernel index the way a
- * single-pool module could; resolution goes through the SID module instead.
- *
- * The #ifdef pair lives per entry, not in a shared helper, because the two
- * worlds differ in lock POSITION and not only in the resolver: the baseline
- * keeps the upstream prologue verbatim (bound check and GET_SEM outside the
- * lock, LOS_TRACE ahead of the lock), whereas a box context must already hold
- * the lock before it can resolve. Folding both into one helper forces the
- * baseline arm through the helper's return-value contract - which grows the
- * BOX=off image - and handing the lock to the helper makes the pairing
- * asymmetric (locked inside, unlocked outside). */
 
 LITE_OS_SEC_TEXT_INIT UINT32 LOS_SemDelete(UINT32 semHandle)
 {
@@ -281,11 +248,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_SemDelete(UINT32 semHandle)
     }
 
 #ifdef LOSCFG_BOX
-    /* refs LOS_SemDelete tail. The pool the CB returns to is chosen by the
-     * ENTITY's owner, not by re-reading the sId's box field: the entity is the
-     * authoritative record of which pool the CB was drawn from, and recycling
-     * to the wrong one corrupts both pools. Must run BEFORE OsSIdObjDel, which
-     * clears the entity. */
     ownerBoxId = OsEntityOwnerGetBySid(semHandle);
     if (ownerBoxId == (UINT32)LOS_KERNEL_SID_HEAD) {
         freeList = &g_unusedSemList;
@@ -302,11 +264,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_SemDelete(UINT32 semHandle)
 
     OsSemDbgUpdateHook(semDeleted->semId, NULL, 0);
 
-    /* Restore semId to the POOL INDEX (refs does the equivalent with
-     * OS_BOX_GET_ID): OsSemCreateInternal reads it as the dataCBIdx for
-     * OsSIdBind, so a CB left carrying a stale sId would bind at a bogus
-     * index. Safe to do after the recycle - nothing reads semId until the
-     * next create takes this CB off the free list. */
     semDeleted->semId = (UINT32)(semDeleted - semBase);
 #else
     OsSemIdUpdate(semDeleted);

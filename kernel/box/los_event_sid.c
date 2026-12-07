@@ -308,6 +308,10 @@ LITE_OS_SEC_TEXT UINT32 LOS_EventCreate(UINT32 *sId)
         return LOS_ERRNO_EVENT_PTR_NULL;
     }
 
+    if (OsCheckValidDataAddr((UINTPTR)sId, sizeof(UINT32)) != LOS_OK) {
+        return LOS_ERRNO_EVENT_INVAL_ADDR;
+    }
+
     SCHEDULER_LOCK(intSave);
 
     boxCB = OsGetCurBoxCB();

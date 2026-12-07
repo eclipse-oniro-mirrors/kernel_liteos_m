@@ -166,6 +166,17 @@ extern "C" {
 
 /**
  * @ingroup los_event
+ * Event creating error code: The SId output pointer is outside the caller's
+ * writable address space.
+ * Value: 0x02001c11
+ *
+ * Solution: Pass a caller-owned address (box data or box heap) so the
+ * kernel can write the generated SId back.
+ */
+#define LOS_ERRNO_EVENT_INVAL_ADDR LOS_ERRNO_OS_ERROR(LOS_MOD_EVENT, 0x11)
+
+/**
+ * @ingroup los_event
  * Event control structure
  */
 typedef struct tagEvent {

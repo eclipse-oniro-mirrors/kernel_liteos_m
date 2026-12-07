@@ -2224,7 +2224,15 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskStatusGet(UINT32 taskId, UINT32 *taskStatu
         return LOS_ERRNO_TSK_NOT_CREATED;
     }
 
+#ifdef LOSCFG_BOX
+    UINT32 tmpTskStatus = taskCB->taskStatus;
+    if (OsCopyToUser(taskStatus, &tmpTskStatus, sizeof(UINT32)) != LOS_OK) {
+        SCHEDULER_UNLOCK(intSave);
+        return LOS_ERRNO_TSK_INVALID_ADDR;
+    }
+#else
     *taskStatus = taskCB->taskStatus;
+#endif
 
     SCHEDULER_UNLOCK(intSave);
 

@@ -51,7 +51,9 @@
     .section .usr.text, "ax"
     .thumb
 
+#include "los_offsets.h"
     .extern g_sysMode
+    .extern g_runTask
 
 .macro SYSCALL name, num
     .global \name

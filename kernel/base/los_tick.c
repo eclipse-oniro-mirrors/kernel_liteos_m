@@ -30,6 +30,9 @@
  */
 
 #include "los_tick.h"
+#ifdef LOSCFG_BOX
+#include "los_box_param.h"
+#endif
 #include "los_init.h"
 #include "securec.h"
 #include "los_config.h"
@@ -129,6 +132,11 @@ LITE_OS_SEC_TEXT_MINOR VOID LOS_GetCpuCycle(UINT32 *highCnt, UINT32 *lowCnt)
         return;
     }
 
+#ifdef LOSCFG_BOX
+    if ((OS_CHECK_USER_OUTPUT(highCnt) != LOS_OK) || (OS_CHECK_USER_OUTPUT(lowCnt) != LOS_OK)) {
+        return;
+    }
+#endif
     cycle = LOS_SysCycleGet();
 
     /* get the high 32 bits */

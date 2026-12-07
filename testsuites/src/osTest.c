@@ -41,6 +41,10 @@
 /* UTS: shared iCunit phase handshake (COMMON_RAM) + box bring-up */
 #include "uts_phase.h"
 #include "los_box_pri.h"
+#include "los_mux.h"
+#include "los_sem.h"
+#include "los_queue.h"
+#include "los_event_sid.h"
 #ifdef LOSCFG_TEST_BOX_FAULT
 #include <string.h>
 #include "los_arch_interrupt.h"
@@ -462,6 +466,59 @@ static UINT32 UtsCheckIsolation(UINT32 count)
 }
 #endif
 
+#ifdef LOSCFG_BOX
+/* Kernel-created IPC resources for the usr delete-permission cases. Created
+ * by the kernel task (so the kernel owns them), published through COMMON_RAM,
+ * and removed again by the kernel once the box suites are done. A handle that
+ * could not be created stays 0 and the matching usr case reports it. */
+VOID UtsKernelIpcCreate(VOID)
+{
+    UINT32 sid = 0;
+
+    if (LOS_MuxCreate(&sid) == LOS_OK) {
+        g_utsKernelMuxSid = sid;
+    }
+    sid = 0;
+    if (LOS_SemCreate(1U, &sid) == LOS_OK) {
+        g_utsKernelSemSid = sid;
+    }
+    sid = 0;
+    if (LOS_QueueCreate("utsKq", 2U, &sid, 0U, sizeof(UINT32)) == LOS_OK) {
+        g_utsKernelQueSid = sid;
+    }
+    sid = 0;
+    if (LOS_EventCreate(&sid) == LOS_OK) {
+        g_utsKernelEvtSid = sid;
+    }
+}
+
+VOID UtsKernelIpcDestroy(VOID)
+{
+    UINT32 sid;
+
+    sid = g_utsKernelMuxSid;
+    if (sid != 0U) {
+        (VOID)LOS_MuxDelete(sid);
+        g_utsKernelMuxSid = 0U;
+    }
+    sid = g_utsKernelSemSid;
+    if (sid != 0U) {
+        (VOID)LOS_SemDelete(sid);
+        g_utsKernelSemSid = 0U;
+    }
+    sid = g_utsKernelQueSid;
+    if (sid != 0U) {
+        (VOID)LOS_QueueDelete(sid);
+        g_utsKernelQueSid = 0U;
+    }
+    sid = g_utsKernelEvtSid;
+    if (sid != 0U) {
+        (VOID)LOS_EventDelete(sid);
+        g_utsKernelEvtSid = 0U;
+    }
+}
+#endif /* LOSCFG_BOX */
+
 VOID TestTaskEntry(VOID)
 {
 #ifdef LOSCFG_TEST_BOX_FAULT
@@ -587,6 +644,9 @@ VOID TestTaskEntry(VOID)
             g_utsHasBoxB = (boxCount > 1U) ? 1U : 0U;
         }
         g_utsBoxCount = boxCount;
+#ifdef LOSCFG_BOX
+        UtsKernelIpcCreate();
+#endif
 #ifdef LOSCFG_TEST_BOX_FAULT
         isolationPassed = UtsCheckIsolation(boxCount);
         if (isolationPassed != 0U) {
@@ -630,6 +690,9 @@ VOID TestTaskEntry(VOID)
         } else {
             g_utsPhase = UTS_PHASE_DONE;
         }
+#endif
+#ifdef LOSCFG_BOX
+        UtsKernelIpcDestroy();
 #endif
     }
 #endif

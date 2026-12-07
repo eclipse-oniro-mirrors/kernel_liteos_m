@@ -117,7 +117,7 @@ LITE_OS_SEC_TEXT UINT32 OsMuxCreate(UINT32 *sId, UINT32 attr)
     if (sId == NULL) {
         return LOS_ERRNO_MUX_PTR_NULL;
     }
-    if (OsCheckValidDataAddr((UINTPTR)sId, sizeof(UINT32)) != LOS_OK) {
+    if (OS_CHECK_USER_OUTPUT(sId) != LOS_OK) {
         return LOS_ERRNO_MUX_PTR_NULL;
     }
     if (OS_INT_ACTIVE) {

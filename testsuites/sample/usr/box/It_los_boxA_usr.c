@@ -104,6 +104,18 @@ VOID ItSuiteLosBoxUsr(VOID)
     ItLosBoxUsr016();
     ItLosBoxUsr017();
 
+    /* Security checks (sec/): user-address validation, task-id and IPC
+     * delete permission. One case per API; each creates and removes its
+     * own resources and leaves the box state as it found it. */
+    ItLosBoxUsrSecQueue001();
+    ItLosBoxUsrSecTask001();
+    ItLosBoxUsrSecTask002();
+    ItLosBoxUsrSecTask003();
+    ItLosBoxUsrSecTask004();
+    ItLosBoxUsrSecIpc001();
+    ItLosBoxUsrSecTick001();
+    ItLosBoxUsrSecPrint001();
+
 #if (LOSCFG_TEST_KERNEL_MUX == 1)
     /* Mux cases (mux/): lifecycle, cross-task contention/timeout, ownership
      * and box-pool quota through the SID veneers. Gated by the kernel mux

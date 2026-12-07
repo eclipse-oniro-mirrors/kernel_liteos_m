@@ -70,6 +70,10 @@ kernel_module(module_name) {
     # user-executable __stack_chk_fail (COMMON_TEXT: a box-side canary trip
     # prints + spins instead of faulting into the kernel copy).
     "los_usr_init.c",
+
+    # User-parameter checks behind the hooks in los_box_param.h: the kernel
+    # base modules call these instead of carrying BOX knowledge themselves.
+    "los_box_param.c",
   ]
 
   # Per-box software timers: timer pool plus a deferred-callback ring,

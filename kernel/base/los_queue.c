@@ -29,6 +29,9 @@
  */
 
 #include "los_queue.h"
+#ifdef LOSCFG_BOX
+#include "los_box_param.h"
+#endif
 #include "los_queue_debug_pri.h"
 #ifdef LOSCFG_BOX
 #include "los_queue_pri.h"   /* OsGetQueueFreeList / g_boxFreeQueueList */
@@ -512,6 +515,10 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreate(const CHAR *queueName,
     if (queueID == NULL) {
         return LOS_ERRNO_QUEUE_CREAT_PTR_NULL;
     }
+    ret = OsBoxQueueCreateCheck(queueID);
+    if (ret != LOS_OK) {
+        return ret;
+    }
     if (maxMsgSize > (OS_NULL_SHORT - sizeof(UINT32))) {
         return LOS_ERRNO_QUEUE_SIZE_TOO_BIG;
     }
@@ -526,14 +533,22 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueCreate(const CHAR *queueName,
         return LOS_ERRNO_QUEUE_CREATE_NO_MEMORY;
     }
 
+    /* a name from a box user task is copied into kernel memory first */
+    ret = OsBoxQueueNameCopy(&queueName);
+    if (ret != LOS_OK) {
+        return ret;
+    }
     queueMem = (UINT8 *)LOS_MemAlloc(m_aucSysMem0, (UINT32)len * msgSize);
     if (queueMem == NULL) {
+        OsBoxQueueNameRelease(&queueName);
         return LOS_ERRNO_QUEUE_CREATE_NO_MEMORY;
     }
     ret = OsQueueCreateStatic(queueName, len, queueID, flags, maxMsgSize, queueMem, (UINT16)(len * msgSize),
                               OS_QUEUE_ALLOC_DYNAMIC);
     if (ret != LOS_OK) {
         (VOID)LOS_MemFree(m_aucSysMem0, queueMem);
+        /* the queue is gone; its name copy (if any) goes with it */
+        OsBoxQueueNameRelease(&queueName);
     }
     return ret;
 }
@@ -740,11 +755,22 @@ LITE_OS_SEC_TEXT UINT32 LOS_QueueReadCopy(UINT32 queueID,
     UINT32 ret;
     UINT32 operateType;
     LosQueueCB *queueCB = NULL;
+#ifdef LOSCFG_BOX
+    UINT32 kernelSize = 0U;
+    UINT32 *userSize = NULL;
+#endif
 
     ret = OsQueueResolve(queueID, &queueCB);
     if (ret != LOS_OK) {
         return LOS_ERRNO_QUEUE_INVALID;
     }
+
+#ifdef LOSCFG_BOX
+    ret = OsBoxQueueReadParamCheck(bufferAddr, &bufferSize, &kernelSize, &userSize);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+#endif
 
     ret = OsQueueReadParameterCheck(queueCB, bufferAddr, bufferSize, timeOut);
     if (ret != LOS_OK) {
@@ -755,7 +781,11 @@ LITE_OS_SEC_TEXT UINT32 LOS_QueueReadCopy(UINT32 queueID,
 
     OsHookCall(LOS_HOOK_TYPE_QUEUE_READ_COPY, queueCB, operateType, *bufferSize, timeOut);
 
-    return OsQueueOperate(queueCB, operateType, bufferAddr, bufferSize, timeOut);
+    ret = OsQueueOperate(queueCB, operateType, bufferAddr, bufferSize, timeOut);
+#ifdef LOSCFG_BOX
+    OsBoxQueueReadSizeWriteBack(ret, userSize, kernelSize);
+#endif
+    return ret;
 }
 
 LITE_OS_SEC_TEXT UINT32 LOS_QueueWriteHeadCopy(UINT32 queueID,
@@ -794,6 +824,13 @@ LITE_OS_SEC_TEXT UINT32 LOS_QueueWriteCopy(UINT32 queueID,
     if (ret != LOS_OK) {
         return LOS_ERRNO_QUEUE_INVALID;
     }
+
+#ifdef LOSCFG_BOX
+    ret = OsBoxQueueWriteParamCheck(bufferAddr, bufferSize);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+#endif
 
     ret = OsQueueWriteParameterCheck(queueCB, bufferAddr, &bufferSize, timeOut);
     if (ret != LOS_OK) {
@@ -1008,6 +1045,15 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueDelete(UINT32 queueID)
         return LOS_ERRNO_QUEUE_NOT_FOUND;
     }
 
+#ifdef LOSCFG_BOX
+    /* a box may delete only the queues its own box owns: neither kernel
+     * queues nor those of another box */
+    if ((OsSIdKernelResClaimCheck(queueID) != LOS_OK) ||
+        (OsEntityOwnerCheckbySId(queueID) != LOS_OK)) {
+        return LOS_ERRNO_QUEUE_NOT_FOUND;
+    }
+#endif
+
     SCHEDULER_LOCK(intSave);
     if (queueCB->queueState == OS_QUEUE_UNUSED) {
         ret = LOS_ERRNO_QUEUE_NOT_CREATE;
@@ -1037,6 +1083,9 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueDelete(UINT32 queueID)
 
     queue = queueCB->queue;
     queueCB->queue = (UINT8 *)NULL;
+#ifdef LOSCFG_BOX
+    OsBoxQueueNameFree(queueCB);    /* a user-supplied name was copied: release it */
+#endif
     queueCB->queueName = (UINT8 *)NULL;
     queueCB->queueState = OS_QUEUE_UNUSED;
 

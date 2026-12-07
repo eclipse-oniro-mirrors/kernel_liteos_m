@@ -115,6 +115,16 @@ source_set("test_box_usr") {
     "event/It_los_boxA_usr_event_001.c",
     "misc/It_los_boxA_usr_misc_001.c",
     "misc/It_los_boxA_usr_misc_002.c",
+    # Security checks (sec/): user-address validation, task-id and IPC
+    # delete permission. One case per API; see the file headers.
+    "sec/It_los_boxA_usr_sec_queue_001.c",
+    "sec/It_los_boxA_usr_sec_task_001.c",
+    "sec/It_los_boxA_usr_sec_task_002.c",
+    "sec/It_los_boxA_usr_sec_task_003.c",
+    "sec/It_los_boxA_usr_sec_task_004.c",
+    "sec/It_los_boxA_usr_sec_ipc_001.c",
+    "sec/It_los_boxA_usr_sec_tick_001.c",
+    "sec/It_los_boxA_usr_sec_print_001.c",
   ]
 
   # Mux cases (mux/): the usr-world successor of the kernel mux suite. The

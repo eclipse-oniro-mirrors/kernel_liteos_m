@@ -33,6 +33,7 @@
 #include "los_task_pri.h"
 #include "los_error.h"
 #include "los_box_pri.h"
+#include "los_box_param.h"
 #include "los_mux.h"
 #include "los_mux_pri.h"
 #include "los_memory.h"
@@ -47,6 +48,7 @@
 #endif
 #include "syscalls_num.h"
 
+/* Kernel UART driver used by the checked syscall entry. */
 extern VOID UartPuts(const CHAR *s, UINT32 len, BOOL isLock);
 extern INT32 UartPutc(INT32 c, VOID *file);
 
@@ -69,6 +71,18 @@ UINT32 LOS_TaskUsrExit(UINT32 ret);
 UINT32 LOS_OffsetTest(UINT32 a1, UINT32 a2, UINT32 a3, UINT32 a4,
                       UINT32 a5, UINT32 a6, UINT32 a7, UINT32 a8);
 
+STATIC VOID OsUsrUartPuts(const CHAR *s, UINT32 len, BOOL isLock)
+{
+    if (OsCheckValidReadAddr((UINTPTR)s, len) == LOS_OK) {
+        UartPuts(s, len, isLock);
+    }
+}
+
+/* Only the syscall table selects the checked user entry. Kernel print paths
+ * continue to pass their internal buffers directly to the UART driver. */
+#undef UartPuts
+#define UartPuts OsUsrUartPuts
+
 #define LITEOS_SYSCALL_DEF(num, ret, name, args...) \
     [num] = { (SYSCALL_FUNC)name, SYSCALL_PERM_ALL },
 
@@ -78,15 +92,17 @@ const SyscallEntry g_syscallTable[LOSCFG_SYSCALL_NUM] = {
 
 UINT32 LOS_PrintStr(const CHAR *str)
 {
-    UINT32 n;
+    CHAR text[128];
+    UINT32 len = OsCopyStringFromUser(text, str, sizeof(text));
+    UINT32 i;
 
-    if (str == NULL) {
+    if (len == LOS_NOK) {
         return LOS_NOK;
     }
-    for (n = 0; (n < 128U) && (str[n] != '\0'); n++) {
-        (VOID)UartPutc((INT32)(UINT8)str[n], NULL);
+    for (i = 0; i < len; i++) {
+        (VOID)UartPutc((INT32)(UINT8)text[i], NULL);
     }
-    return n;
+    return len;
 }
 
 UINT32 LOS_OffsetTest(UINT32 a1, UINT32 a2, UINT32 a3, UINT32 a4,

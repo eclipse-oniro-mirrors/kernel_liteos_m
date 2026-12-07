@@ -70,6 +70,16 @@ VOID ItLosBoxUsr015(VOID);
 VOID ItLosBoxUsr016(VOID);
 VOID ItLosBoxUsr017(VOID);
 
+/* Security checks (sec/): user-address validation, task-id and IPC delete permission. */
+VOID ItLosBoxUsrSecQueue001(VOID);
+VOID ItLosBoxUsrSecTask001(VOID);
+VOID ItLosBoxUsrSecTask002(VOID);
+VOID ItLosBoxUsrSecTask003(VOID);
+VOID ItLosBoxUsrSecTask004(VOID);
+VOID ItLosBoxUsrSecIpc001(VOID);
+VOID ItLosBoxUsrSecTick001(VOID);
+VOID ItLosBoxUsrSecPrint001(VOID);
+
 VOID ItLosBoxUsrMem001(VOID);
 VOID ItLosBoxUsrMem002(VOID);
 VOID ItLosBoxUsrMem003(VOID);

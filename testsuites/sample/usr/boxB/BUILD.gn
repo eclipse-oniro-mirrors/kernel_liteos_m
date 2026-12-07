@@ -41,6 +41,8 @@ source_set("test_boxB_usr") {
   sources = [
     "It_los_boxB_usr.c",
     "It_los_boxB_usr_001.c",
+    # Security check: boxB must not be able to delete boxA's IPC resources.
+    "It_los_boxB_usr_sec_001.c",
     "It_los_boxB_usr_002.c",
     "It_los_boxB_usr_003.c",
     "It_los_boxB_usr_004.c",

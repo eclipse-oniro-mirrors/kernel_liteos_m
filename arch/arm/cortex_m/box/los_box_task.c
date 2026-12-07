@@ -57,13 +57,41 @@ _Static_assert(BOX_USRCTX_FP_GAP == EXC_CTX_FP_GAP,
 _Static_assert(BOX_USRCTX_FP_TAIL == EXC_CTX_FP_TAIL,
                "los_offsets.h disagrees with EXC_CONTEXT_S in this TU");
 
+/* Is the current task inside a syscall that user code started?
+ *
+ * A box task traps into the kernel through SVC. The entry (los_svc_entry.S)
+ * records the nesting depth on the calling task before the kernel body runs,
+ * and the epilogue clears it when the task returns to user mode. So the depth
+ * tells whether the pointers a kernel API receives came from user code, even
+ * though the kernel body itself already executes privileged. The depth is
+ * kept across blocking and rescheduling, so a kernel API that resumes later
+ * still validates the pointers it was handed.
+ * Declared in los_arch_box.h; the kernel/box code reaches it through
+ * IS_USER_ADDR(). */
+BOOL IsParamAddrInUserspace(VOID)
+{
+    const LosTaskCB *task = OsCurrTaskGet();
+
+    return (task != NULL) && (task->syscallNestCnt != 0U);
+}
+
+BOOL OsBoxUserStackSizeValid(UINT32 size)
+{
+    return size >= BOX_USRCTX_FP_GAP + sizeof(TaskContext) + BOX_USRCTX_FP_TAIL;
+}
+
+/*
+ * Craft the initial user context on the box stack: PC = the real entry,
+ * LR = the exit trampoline, INUSER set by the caller. Returns the user
+ * stack pointer.
+ */
 VOID *OsBoxTskUserStackInit(LosTaskCB *taskCB, VOID *userStackBase, UINT32 userStackSize)
 {
     TaskContext *userCtx = NULL;
     UINT8 *userStack = (UINT8 *)userStackBase;
 
     if ((userStack == NULL) ||
-        (userStackSize < sizeof(TaskContext) + BOX_USRCTX_FP_TAIL + sizeof(UINTPTR))) {
+        !OsBoxUserStackSizeValid(userStackSize)) {
         return NULL;
     }
 

@@ -60,6 +60,10 @@
 
 VOID ItSuiteLosBoxBUsr(VOID)
 {
+    /* First: it must run while boxA is still holding the resources it made
+    * for this case (boxA releases them once boxB says it is done). */
+    ItLosBoxBUsrSec001();
+
     ItLosBoxBUsr001();
     ItLosBoxBUsr002();
     ItLosBoxBUsr004();

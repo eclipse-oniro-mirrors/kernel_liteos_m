@@ -50,6 +50,27 @@ volatile UINT32 g_utsDoneByWorld[UTS_DONE_WORLD_NUM] = {0};
 /* Sequential-mode baton (see UTS_CONCURRENT_MODE in uts_phase.h).
  * Only boxA writes it; only boxB reads it. */
 volatile UINT32 g_utsTurnB = 0;
+
+/* Handles of IPC resources the KERNEL created (one per module), written
+ * once by the kernel before the box suites run. A box reads them to
+ * prove it cannot delete a resource it does not own. 0 = not created. */
+volatile UINT32 g_utsKernelMuxSid = 0;
+volatile UINT32 g_utsKernelSemSid = 0;
+volatile UINT32 g_utsKernelQueSid = 0;
+volatile UINT32 g_utsKernelEvtSid = 0;
+
+/* Handles of IPC resources boxA created for the cross-box delete case.
+ * boxA writes them before it parks; boxB reads them and must not be able
+ * to delete them. boxB then sets g_utsBoxAResDone, and boxA releases the
+ * resources before its own suite runs (its pools are tiny and its cases
+ * assert on the exact counts). */
+volatile UINT32 g_utsBoxAMuxSid = 0;
+volatile UINT32 g_utsBoxASemSid = 0;
+volatile UINT32 g_utsBoxAQueSid = 0;
+volatile UINT32 g_utsBoxAEvtSid = 0;
+volatile UINT32 g_utsBoxAResDone = 0;
+/* How many of them boxA could not release - i.e. destroyed from boxB. */
+volatile UINT32 g_utsBoxAResLost = 0;
 #ifdef LOSCFG_TEST_BOX_FAULT
 volatile UINT32 g_utsProbeState;
 volatile UINT32 g_utsProbeDestroyed;

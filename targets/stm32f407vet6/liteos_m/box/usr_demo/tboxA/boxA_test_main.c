@@ -37,6 +37,10 @@
 #include "los_task.h"
 #include "syscalls.h"
 #include "uts_phase.h"
+#include "los_mux.h"
+#include "los_sem.h"
+#include "los_queue.h"
+#include "los_event_sid.h"
 #include "uts_box_fault.h"
 #include "osTest.h"
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
@@ -54,6 +58,30 @@ VOID boxTestEntry(VOID)
     if (memRet != LOS_OK) {
         LOS_PrintStr("UTS: boxA heap LOS_MemInit failed!\n");
         return;
+    }
+
+    /* Resources of THIS box for the cross-box delete case: boxB must not be
+     * able to delete them. They are made here, in boxA's own context, because
+     * a resource belongs to the box whose task created it. Released again
+     * below, before our own cases start. */
+    {
+        UINT32 sid = 0;
+
+        if (LOS_MuxCreate(&sid) == LOS_OK) {
+            g_utsBoxAMuxSid = sid;
+        }
+        sid = 0;
+        if (LOS_SemCreate(1U, &sid) == LOS_OK) {
+            g_utsBoxASemSid = sid;
+        }
+        sid = 0;
+        if (LOS_QueueCreate("utsAq", 2U, &sid, 0U, sizeof(UINT32)) == LOS_OK) {
+            g_utsBoxAQueSid = sid;
+        }
+        sid = 0;
+        if (LOS_EventCreate(&sid) == LOS_OK) {
+            g_utsBoxAEvtSid = sid;
+        }
     }
 
     /* Wait for our turn (delay granularity is one tick). The baton keeps boxA
@@ -84,6 +112,48 @@ VOID boxTestEntry(VOID)
     dprintf("[BOXA] scheduled after boxB destruction\n");
 #endif
 #endif
+    /* boxB has finished with our resources (it says so through the flag;
+     * the wait is bounded so a boxB that never ran cannot hang boxA): give
+     * the IPC pools back before our own cases run. A handle that is still 0
+     * was never created and has nothing to release. */
+    {
+        UINT32 sid;
+        UINT32 poll;
+
+        for (poll = 0U; (poll < 1000U) && (g_utsBoxAResDone == 0U); poll++) {
+            LOS_TaskDelay(1);
+        }
+
+        /* a delete that fails means the resource was destroyed from boxB */
+        sid = g_utsBoxAMuxSid;
+        if (sid != 0U) {
+            if (LOS_MuxDelete(sid) != LOS_OK) {
+                g_utsBoxAResLost++;
+            }
+            g_utsBoxAMuxSid = 0U;
+        }
+        sid = g_utsBoxASemSid;
+        if (sid != 0U) {
+            if (LOS_SemDelete(sid) != LOS_OK) {
+                g_utsBoxAResLost++;
+            }
+            g_utsBoxASemSid = 0U;
+        }
+        sid = g_utsBoxAQueSid;
+        if (sid != 0U) {
+            if (LOS_QueueDelete(sid) != LOS_OK) {
+                g_utsBoxAResLost++;
+            }
+            g_utsBoxAQueSid = 0U;
+        }
+        sid = g_utsBoxAEvtSid;
+        if (sid != 0U) {
+            if (LOS_EventDelete(sid) != LOS_OK) {
+                g_utsBoxAResLost++;
+            }
+            g_utsBoxAEvtSid = 0U;
+        }
+    }
     ItSuiteLosBoxUsr();
     PRINTK("--- UTS usr phase done ---\n");
 #ifdef LOSCFG_TEST_BOX_FAULT

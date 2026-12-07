@@ -255,6 +255,11 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_SemDelete(UINT32 semHandle)
         SCHEDULER_UNLOCK(intSave);
         return LOS_ERRNO_SEM_INVALID;
     }
+    /* nor may a box destroy a resource another box owns */
+    if (OsEntityOwnerCheckbySId(semHandle) != LOS_OK) {
+        SCHEDULER_UNLOCK(intSave);
+        return LOS_ERRNO_SEM_INVALID;
+    }
 #else
     if (GET_SEM_INDEX(semHandle) >= (UINT32)LOSCFG_BASE_IPC_SEM_LIMIT) {
         return LOS_ERRNO_SEM_INVALID;
@@ -484,7 +489,7 @@ LITE_OS_SEC_TEXT UINT32 LOS_SemGetValue(UINT32 semHandle, INT32 *currVal)
     /* currVal is written back to the caller: validate it against the
      * current context before the CB walk (same shape as the sId check in
      * OsSemCreateInternal, los_sem_box.c). */
-    if (OsCheckValidDataAddr((UINTPTR)currVal, sizeof(INT32)) != LOS_OK) {
+    if (OS_CHECK_USER_OUTPUT(currVal) != LOS_OK) {
         return LOS_ERRNO_SEM_PTR_NULL;
     }
 

@@ -37,6 +37,10 @@
 #include "los_task_base.h"
 #include "los_error.h"
 #include "los_sec_pri.h"
+#include "los_box_param.h"   /* user-parameter hooks shared with kernel/base */
+#ifdef LOSCFG_BOX
+#include "los_arch_box.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -110,7 +114,7 @@ extern "C" {
 #define KERNEL_BOX_LIMIT                LOSCFG_BASE_BOX_MAX_LIMIT
 #endif
 #define LOS_IN_KERNEL                   (g_sysMode == 0)
-#define IS_USER_ADDR()                  0
+#define IS_USER_ADDR()                  IsParamAddrInUserspace()   /* arch: los_arch_box.h */
 #define IS_DRV_BOX(boxid)               0
 #define IS_TRUST_CONTEXT(boxCB)         (((boxCB) == NULL) || (IS_DRV_BOX((boxCB)->boxId)) || !IS_USER_ADDR())
 #define OS_SID_BOX_INIT(box)            OsSIdBoxInit(NULL, NULL, (box)->boxSIdPool, (box)->boxSIdPoolSize)

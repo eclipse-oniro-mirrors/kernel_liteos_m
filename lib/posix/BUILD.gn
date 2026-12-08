@@ -40,6 +40,14 @@ kernel_module(module_name) {
   ]
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 
+  # poll()/select() depend on PollQueryFd provided by fs/vfs.
+  if (defined(LOSCFG_FS_VFS)) {
+    sources += [
+      "src/poll.c",
+      "src/select.c",
+    ]
+  }
+
   if (defined(LOSCFG_POSIX_THREAD_API)) {
     sources += [
       "src/pthread.c",
@@ -75,7 +83,6 @@ kernel_module(module_name) {
 
   if (defined(LOSCFG_POSIX_PIPE_API)) {
     sources += [ "src/pipe.c" ]
-    sources += [ "src/poll.c" ]
   }
 
   if (defined(LOSCFG_POSIX_SIGNAL_API)) {

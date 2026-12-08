@@ -51,6 +51,7 @@
 #include "vfs_maps.h"
 #include "vfs_mount.h"
 #include "vfs_operations.h"
+#include "poll_impl.h"
 
 #ifdef LOSCFG_NET_LWIP_SACK
 #include "lwipopts.h"
@@ -73,16 +74,41 @@
 #else
 #define PIPE_DEV_FD (CONFIG_NFILE_DESCRIPTORS + CONFIG_NSOCKET_DESCRIPTORS)
 #endif
+#endif
+
+static struct File *VfsAttachFileReady(int fd);
+static void VfsDetachFile(const struct File *file);
 
 int PollQueryFd(int fd, struct PollTable *table)
 {
+#ifdef LOSCFG_FS_VFS_POLL
+    if ((fd >= MIN_START_FD) && (fd < CONFIG_NFILE_DESCRIPTORS)) {
+        struct File *file = VfsAttachFileReady(fd);
+        int ret = -ENODEV;
+        if (file != NULL) {
+            if ((file->fFops != NULL) && (file->fFops->poll != NULL)) {
+                ret = file->fFops->poll(file, table);
+            }
+            VfsDetachFile(file);
+        }
+        return ret;
+    }
+#endif
+
+#if (LOSCFG_POSIX_PIPE_API == 1)
     if (fd >= PIPE_DEV_FD) {
         return PipePoll(fd, table);
+    }
+#endif
+
+    (VOID)table;
+    if (fd >= CONFIG_NFILE_DESCRIPTORS) {
+        PRINT_ERR("This interface (poll) does not support socket handles\n");
+        return -EBADF;
     }
 
     return -ENODEV;
 }
-#endif
 
 #define FREE_AND_SET_NULL(ptr) do { \
     LOSCFG_FS_FREE_HOOK(ptr);       \

@@ -77,7 +77,7 @@ extern UINT32 OsMemTaskUsage(UINT32 taskId);
 #define OS_MEM_ADD_USED(stat, usedSize, taskId)
 #define OS_MEM_REDUCE_USED(stat, usedSize, taskId)
 #define OS_MEM_CLEAR(taskId)
-#define OS_MEM_USAGE(taskId) 0
+#define OS_MEM_USAGE(taskId)
 #endif
 
 #ifdef __cplusplus

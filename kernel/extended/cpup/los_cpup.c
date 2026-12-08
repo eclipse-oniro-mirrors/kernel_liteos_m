@@ -36,18 +36,18 @@
 #include "los_tick.h"
 #include "los_percpu_pri.h"
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
 #endif
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 #include "los_arch_interrupt.h"
 #endif
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
 
 #define OS_CPUP_TASK_CB_NUM  (LOSCFG_BASE_CORE_TSK_LIMIT + 1)
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 #define OS_CPUP_CB_MAX_NUM   (OS_CPUP_TASK_CB_NUM + LOSCFG_CPUP_IRQ_CB_NUM)
 #else
 #define OS_CPUP_CB_MAX_NUM   OS_CPUP_TASK_CB_NUM
@@ -84,7 +84,7 @@ LITE_OS_SEC_BSS SPIN_LOCK_INIT(g_cpupTaskSpin);
 STATIC struct {
     UINT64 taskSwitchTime;
     UINT32 curTaskId;
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 #ifdef LOSCFG_KERNEL_SMP
     UINT32 curHwiNum;
 #endif
@@ -103,7 +103,7 @@ STATIC UINT16 g_cpupIrqCBIdx[LOSCFG_PLATFORM_HWI_LIMIT];
 #define CPUP_PRE_POS(pos)                 (((pos) == 0) ? (OS_CPUP_HISTORY_RECORD_NUM - 1) : ((pos) - 1))
 #define CPUP_POST_POS(pos)                (((pos) == (OS_CPUP_HISTORY_RECORD_NUM - 1)) ? 0 : ((pos) + 1))
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 #ifdef LOSCFG_CPUP_CB_NUM_CONFIGURABLE
 LITE_OS_SEC_TEXT_INIT UINT32 OsCpupCBIrqCreate(HWI_HANDLE_T hwiNum)
 {
@@ -164,7 +164,7 @@ LITE_OS_SEC_TEXT_INIT OsCpupCB *OsCpupCBGet(UINT32 index)
     return &g_cpup[index];
 }
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 LITE_OS_SEC_TEXT_INIT VOID OsCpupGuard(VOID)
 {
     UINT16 prevPos = g_hisPos;
@@ -190,7 +190,7 @@ LITE_OS_SEC_TEXT_INIT VOID OsCpupGuard(VOID)
         /* reacquire the cycle to prevent flip */
         curCycle = OsCpupGetCycle();
         g_cpup[runTaskId].curTime += curCycle - g_coreCpup[loop].taskSwitchTime;
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
         g_cpup[runTaskId].curTime -= g_coreCpup[loop].irqTimePerTaskSwitch;
 #endif
         g_cpup[runTaskId].historyTime[prevPos] = (UINT32)g_cpup[runTaskId].curTime;
@@ -211,7 +211,7 @@ LITE_OS_SEC_TEXT_INIT VOID OsCpupGuard(VOID)
 
 LITE_OS_SEC_TEXT_INIT VOID OsCpupGuardCreator(VOID)
 {
-    (VOID)LOS_SwtmrCreate(LOSCFG_CPUP_SAMPLE_PERIOD, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG,
+    (VOID)LOS_SWTMR_CREATE(LOSCFG_CPUP_SAMPLE_PERIOD, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG,
                           (SWTMR_PROC_FUNC)OsCpupGuard, &g_cpupSwtmrId, 0);
 
     (VOID)LOS_SwtmrStart(g_cpupSwtmrId);
@@ -248,7 +248,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsCpupInit(VOID)
         return LOS_ERRNO_CPUP_NO_MEMORY;
     }
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     OsCpupGuardInit();
 #endif
 
@@ -298,7 +298,7 @@ STATIC LITE_OS_SEC_TEXT_INIT VOID OsCpupCbReset(VOID)
 
     for (loop = 0; loop < LOSCFG_KERNEL_CORE_NUM; loop++) {
         g_coreCpup[loop].taskSwitchTime = 0;
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
         g_coreCpup[loop].irqTimePerTaskSwitch = 0;
 #endif
     }
@@ -431,7 +431,7 @@ LITE_OS_SEC_TEXT_MINOR VOID OsTaskCycleEndStart(const LosTaskCB *newTask)
 
         cpup = &g_cpup[runTask->taskId];
         cpup->allTime += cpuCycle - g_coreCpup[cpuId].taskSwitchTime;
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
         cpup->allTime -= g_coreCpup[cpuId].irqTimePerTaskSwitch;
         g_coreCpup[cpuId].irqTimePerTaskSwitch = 0;
 #endif
@@ -728,7 +728,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_AllCpuUsage(UINT16 maxNum, CPUP_INFO_S *cpupIn
         return LOS_ERRNO_CPUP_MAXNUM_INVALID;
     }
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     if (flag == 0) {
         if (numTmpMax > OS_NULL_SHORT - OS_CPUP_TASK_CB_NUM) {
             return LOS_ERRNO_CPUP_MAXNUM_INVALID;
@@ -765,7 +765,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_AllCpuUsage(UINT16 maxNum, CPUP_INFO_S *cpupIn
     return LOS_OK;
 }
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 LITE_OS_SEC_TEXT_MINOR STATIC INLINE VOID OsCpupAddIrqCycles(UINT32 cpuId, UINT32 hwiNum, UINT64 cycles)
 {
     UINT32 idx = OsCpupIrqCBIdGet(hwiNum, FALSE);

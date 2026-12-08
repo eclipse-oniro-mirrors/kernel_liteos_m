@@ -32,7 +32,7 @@
 #include "osTest.h"
 #include "It_los_swtmr.h"
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 static VOID SwtmrApi003Func(UINTPTR arg)
 {
     ICUNIT_ASSERT_EQUAL_VOID(arg, 0xffff, arg);
@@ -47,7 +47,7 @@ static UINT32 Testcase(VOID)
     g_testCount = 0;
 
     /* Create with OS_SWTMR_ROUSES_ALLOW + OS_SWTMR_ALIGN_INSENSITIVE */
-    ret = LOS_SwtmrCreate(4, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_ALIGN_FLAG, SwtmrApi003Func, &swTmrID, 0xffff);
+    ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_ALIGN_FLAG, SwtmrApi003Func, &swTmrID, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     ret = LOS_SwtmrStart(swTmrID);

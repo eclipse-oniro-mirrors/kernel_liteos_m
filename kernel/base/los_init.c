@@ -37,6 +37,7 @@
 #include "los_mux.h"
 #include "los_mux_pri.h"
 #include "los_queue.h"
+#include "los_queue_pri.h"
 #include "los_sem.h"
 #include "los_sem_pri.h"
 #include "los_rwsem_pri.h"
@@ -45,15 +46,11 @@
 #include "los_sched.h"
 #include "securec.h"
 
-#if (LOSCFG_PLATFORM_HWI == 1)
-#include "los_interrupt.h"
-#endif
-
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
 #endif
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"
 #endif
 #include "los_sched_pri.h"
@@ -70,7 +67,7 @@
 #include "los_backtrace.h"
 #endif
 
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
 #include "los_pm.h"
 #endif
 
@@ -94,7 +91,7 @@ extern UINT32 OsDynloadInit(VOID);
 #include "pipe_impl.h"
 #endif
 
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 #include "los_signal.h"
 #endif
 
@@ -111,11 +108,8 @@ extern UINT32 OsDynloadInit(VOID);
 #include "los_trace_pri.h"
 #endif
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1) && !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR)
-LITE_OS_SEC_BSS STATIC UINTPTR g_swtmrExpiryBuf[LOSCFG_KERNEL_CORE_NUM][LOSCFG_BASE_CORE_SWTMR_LIMIT];
-#endif
-
 __attribute__((section(".data.init"))) UINTPTR g_sys_mem_addr_end;
+
 /* temp task blocks for booting procedure */
 LITE_OS_SEC_BSS LosTaskCB                g_mainTask[LOSCFG_KERNEL_CORE_NUM];
 
@@ -207,21 +201,21 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsIpcInit(VOID)
 {
     UINT32 ret = LOS_OK;
 
-#if (LOSCFG_BASE_IPC_SEM == 1)
+#ifdef LOSCFG_BASE_IPC_SEM
     ret = OsSemInit();
     if (ret != LOS_OK) {
         return ret;
     }
 #endif
 
-#if (LOSCFG_BASE_IPC_MUX == 1)
+#ifdef LOSCFG_BASE_IPC_MUX
     ret = OsMuxInit();
     if (ret != LOS_OK) {
         return ret;
     }
 #endif
 
-#if (LOSCFG_BASE_IPC_QUEUE == 1)
+#ifdef LOSCFG_BASE_IPC_QUEUE
     ret = OsQueueInit();
     if (ret != LOS_OK) {
         PRINT_ERR("OsQueueInit error\n");
@@ -315,14 +309,14 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsMain(VOID)
         return ret;
     }
 
-#if (LOSCFG_BASE_CORE_TSK_MONITOR == 1)
+#ifdef LOSCFG_BASE_CORE_TSK_MONITOR
     ret = OsTaskMonInit();
     if (ret != LOS_OK) {
         return ret;
     }
 #endif
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     ret = OsCpupInit();
     if (ret != LOS_OK) {
         PRINT_ERR("OsCpupInit error\n");
@@ -335,12 +329,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsMain(VOID)
         return ret;
     }
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
-#if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR)
-    for (UINT32 i = 0; i < LOSCFG_KERNEL_CORE_NUM; i++) {
-        g_percpu[i].expiryList.buf = g_swtmrExpiryBuf[i];
-    }
-#endif
+#ifdef LOSCFG_BASE_CORE_SWTMR
     ret = OsSwtmrInit();
     if (ret != LOS_OK) {
         PRINT_ERR("OsSwtmrInit error\n");
@@ -390,7 +379,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_KernelInit(VOID)
     }
 #endif
 
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
     ret = OsPmInit();
     if (ret != LOS_OK) {
         PRINT_ERR("Pm init failed!\n");
@@ -429,7 +418,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_KernelInit(VOID)
     }
 #endif
 
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
     ret = OsSignalInit();
     if (ret != LOS_OK) {
         PRINT_ERR("Signal init failed!\n");

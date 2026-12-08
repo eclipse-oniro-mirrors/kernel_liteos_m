@@ -29,6 +29,18 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* 用例简要描述: 【BUG_32 缺陷回归看护用例(RISC_V 板默认隔离)】ls/cd/pwd 成功路径
+ * 【现象】    hi3322 r1: Shell011 cd fail 后本用例 ls 打印乱 size(f1.txt 写 5B 显示
+ *             1375776768)+ NO_WORKING_DIR, 随后 strncpy_s 写野指针(0x144)Store fault
+ *             崩板(task IT_TST_INI, mtval=0x144); qemu(ARM)全绿
+ * 【根因】    vfs_shellcmd.c OsShellCmdDoChdir 根目录 opendir 缺陷(BUG_32①)致 cwd 异常,
+ *             ls/stat 在坏 cwd 上读出乱元数据, cwd 缓冲被后续路径操作踩坏
+ * 【修复方向】同 ItLosShell011(根目录豁免); stat 乱 size 的 lfs 元数据读取路径待商用侧
+ *             一并核查(hi3322 ram_lfs 后端形态)
+ * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_32_SHELL_CDROOT_CWD 置 1 恢复注册执行
+ *             (qemu/ARM 板不受宏影响恒注册)
+ * 【关联】    BUG_32 / 问题 20261128_195300(#185); 前置触发 ItLosShell011
+ */
 #include "It_los_shell.h"
 #include "shcmd.h"
 #include <fcntl.h>
@@ -54,6 +66,7 @@ static UINT32 Testcase(VOID)
     const CHAR *argvUp[1] = {".."};
     const CHAR *argvDot[1] = {TC12_DIR "/."};
     const CHAR *argvDotDot[1] = {TC12_DIR "/.."};
+    const CHAR *argvRoot[1] = {"/"};
 
     /* 前置: 创建被枚举/切换的目录与文件(POSIX 对外接口搭台) */
     ret = mkdir(TC12_DIR, 0777);
@@ -110,6 +123,16 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/littlefs", 0, EXIT);
 
+    /* cd back to root "/" must succeed even though root is not a mount point */
+    ret = OsShellCmdCd(1, argvRoot);
+    ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/", 0, EXIT);
+
+    /* From root, an absolute path must still resolve */
+    ret = OsShellCmdCd(1, argvDir);
+    ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), TC12_DIR, 0, EXIT);
+
 EXIT:
     /* 异常路径同样清理: 关闭残留 fd, 恢复工作目录, 删除夹具(尽力而为) */
     if (fd >= 0) {
@@ -123,10 +146,11 @@ EXIT:
 
 /*
  * @tc.name     ItLosShell012
- * @tc.desc     验证 ls/cd/pwd 成功路径: 子目录枚举与 stat 目录文件判定分支,
- *              无参 ls 枚举工作目录, cd 切换/回溯("/." "/.." "..")后
- *              OsShellGetWorkingDirtectory 结果校验, cd 普通文件失败保持 cwd,
- *              pwd 无参打印。依赖 qemu /littlefs 挂载, 用例自包含无全局副作用
+ * @tc.desc     ls/cd/pwd success paths: sub-directory enumeration, stat on a
+ *              directory, plain ls, cd forward and backward ("/." "/.." ".."),
+ *              cd to a regular file keeping the cwd, cd back to root "/" and
+ *              then an absolute path, and pwd without arguments.
+ *              Requires the /littlefs mount; the case is self-contained.
  */
 VOID ItLosShell012(VOID)
 {

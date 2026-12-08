@@ -16,7 +16,6 @@
  */
 /* 用例简要描述: ItSmpLosHwiBound01 PPI/SGI 绑核被拒与 SPI 有效域验证（!1298 da35e51e） */
 #include "It_smp_hwi.h"
-#include "bug_isolate.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 static UINT32 Testcase(void)
@@ -44,9 +43,7 @@ static UINT32 Testcase(void)
 
 VOID ItSmpLosHwiBound01(void)
 {
-#if KERNEL_BUG_20_DEPEND_1298
     TEST_ADD_CASE("ItSmpLosHwiBound01", Testcase, TEST_LOS, TEST_FN_KERNEL_IRQ, TEST_LEVEL1, TEST_FUNCTION);
-#endif
 }
 #endif
 

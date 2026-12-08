@@ -126,7 +126,7 @@ extern VOID LOS_MemUsedNodeShow(VOID *pool);
  */
 extern UINT32 LOS_MemDeInit(VOID *pool);
 
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
 /**
  * @ingroup los_memory
  * @brief Print information about all pools.
@@ -146,7 +146,7 @@ extern UINT32 LOS_MemDeInit(VOID *pool);
 extern UINT32 LOS_MemPoolList(VOID);
 #endif
 
-#if (LOSCFG_MEM_FREE_BY_TASKID == 1)
+#ifdef LOSCFG_MEM_FREE_BY_TASKID
 /**
  * @ingroup los_memory
  * @brief Free memory nodes allocated by the specified task.
@@ -223,7 +223,7 @@ typedef struct {
     union { UINT32 maxFreeNodeSize; UINT32 uwMaxFreeNodeSize; };
     union { UINT32 usedNodeNum; UINT32 uwUsedNodeNum; };
     union { UINT32 freeNodeNum; UINT32 uwFreeNodeNum; };
-#if (LOSCFG_MEM_WATERLINE == 1) || defined(LOSCFG_MEM_TASK_STAT)
+#if defined(LOSCFG_MEM_WATERLINE) || defined(LOSCFG_MEM_TASK_STAT)
     union { UINT32 usageWaterLine; UINT32 uwUsageWaterLine; };
 #endif
 } LOS_MEM_POOL_STATUS;

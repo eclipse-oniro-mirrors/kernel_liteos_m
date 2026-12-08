@@ -150,7 +150,9 @@ typedef volatile INT64      Atomic64;
 #define OS_64BIT_MAX        (0xFFFFFFFFFFFFFFFFULL)
 
 #ifndef LOSCFG_COMPILER_ICCARM
+#ifndef asm
 #define asm                 __asm
+#endif
 #endif
 #ifdef typeof
 #undef typeof

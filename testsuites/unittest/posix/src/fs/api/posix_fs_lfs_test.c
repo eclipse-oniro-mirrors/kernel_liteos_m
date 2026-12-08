@@ -997,7 +997,7 @@ EXIT:
 /* *
  * @tc.number   SUB_KERNEL_FS_LFS_FTRUNCATE
  * @tc.name     LfsFtruncate
- * @tc.desc     ftruncate 参数与只读分支(littlefs 未实现 truncate 返回 ENOTSUP)
+ * @tc.desc     ftruncate 截零/合法长度/只读分支(littlefs 未实现 truncate 返回 ENOTSUP)
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsFtruncate, Function | MediumTest | Level1)
 {
@@ -1007,10 +1007,11 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsFtruncate, Function | MediumTest |
     fd = open(TEST_ROOT "/trf", O_CREAT | O_WRONLY, 0666);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
 
-    /* 非法长度 */
+    /* 截零(length=0)为 POSIX 合法参数, 经 VFS 校验后到达适配层;
+     * littlefs 适配层 truncate 未实现: ENOTSUP */
     ret = ftruncate(fd, 0);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
-    ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+    ICUNIT_ASSERT_EQUAL(errno, ENOTSUP, errno);
 
     /* littlefs 适配层 truncate 未实现: ENOTSUP */
     ret = ftruncate(fd, 100); /* 100: 合法长度 */

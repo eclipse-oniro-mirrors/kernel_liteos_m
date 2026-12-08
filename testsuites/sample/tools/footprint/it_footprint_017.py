@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this list of
+# conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list
+# of conditions and the following disclaimer in the documentation and/or other materials
+# provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its contributors may be used
+# to endorse or promote products derived from this software without specific prior written
+# permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+# THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+# PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+# OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+"""ItFootprint017: D14/D17 真实 map 实证测试."""
+import re
+
+from os_test import (QOUT, TEST_FN_TESTTOOL_FOOTPRINT, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, mk,
+                     record, test_add_case)
+
+
+def test_case():
+    d = mk("ItFootprint017")
+    mp = f"{QOUT}/OHOS_Image.map"
+    txt = open(mp, errors="replace").read()
+    has_output_marker = "OUTPUT(" in txt
+    pairs = re.findall(r"^\s*(0x[0-9a-f]+)\s+0x[0-9a-f]+\s+(0x[0-9a-f]+)\s+(\.\S+)$", txt, re.M)
+    dup = len(pairs) - len(set(pairs))
+    checks = [("OUTPUT( 终界标记存在(D17)", "在位", "在位" if has_output_marker else "缺失", has_output_marker),
+              ("本构建无同(地址,段)重复记录(D14)", "0 组", f"{dup} 组", dup == 0)]
+    open(f"{d}/scan.txt", "w").write(f"OUTPUT marker={has_output_marker}\nplaced records={len(pairs)}\ndup groups={dup}\n")
+    record("ItFootprint017", checks)
+
+
+def it_footprint_017():
+    test_add_case("ItFootprint017", test_case, TEST_LOS, TEST_FN_TESTTOOL_FOOTPRINT, TEST_LEVEL0, TEST_FUNCTION)

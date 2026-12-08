@@ -58,12 +58,7 @@ VOID HalHwiDefaultHandler(VOID)
     while (1) {}
 }
 
-STATIC UINT32 HwiNumValid(UINT32 num)
-{
-    return (num >= OS_SYS_VECTOR_CNT) && (num <= OS_VECTOR_CNT);
-}
-
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
 
 /* *
  * @ingroup los_hwi

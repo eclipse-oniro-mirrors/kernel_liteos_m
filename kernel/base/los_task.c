@@ -30,6 +30,7 @@
  */
 
 #include "los_task_pri.h"
+#include "los_stackinfo_pri.h"
 #include "los_arch_context.h"
 #include "los_init.h"
 #include "los_task_base.h"
@@ -49,13 +50,13 @@
 #include "los_sem.h"
 #include "los_sem_pri.h"
 #include "los_timer.h"
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 #include "los_signal.h"
 #endif
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"
 #endif
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
 #include "los_pm.h"
 #endif
 #ifdef LOSCFG_KERNEL_HPL_TASK_LOCK_FREE
@@ -66,7 +67,7 @@
  * @ingroup los_task
  * @brief the offset of task stack's top for skipping the magic word
  */
-#define OS_TASK_STACK_TOP_OFFSET                4
+#define OS_TASK_STACK_TOP_OFFSET                OS_STACK_MAGIC_SIZE
 
 #if (LOSCFG_EXC_HARDWARE_STACK_PROTECTION == 1)
 /**
@@ -186,11 +187,15 @@ LITE_OS_SEC_TEXT WEAK VOID OsIdleTask(VOID)
 #ifdef LOSCFG_KERNEL_PM
         LOWPOWERIDLEHOOK lowPowerHook = OsLowpowerHookGet();
         if (lowPowerHook != NULL) {
-            lowPowerHook();
-            continue;                       /* the hook performs its own sleep */
+            LOS_TRACE(TASK_IDLE_SLEEP, OsPercpuGet()->idleTaskId);
+            lowPowerHook();                  /* the hook performs its own sleep */
+            LOS_TRACE(TASK_IDLE_WAKE, OsPercpuGet()->idleTaskId);
+            continue;
         }
 #endif
+        LOS_TRACE(TASK_IDLE_SLEEP, OsPercpuGet()->idleTaskId);
         (VOID)ArchEnterSleep();
+        LOS_TRACE(TASK_IDLE_WAKE, OsPercpuGet()->idleTaskId);
     }
 }
 
@@ -323,7 +328,7 @@ UINT32 OsGetTaskWaterLine(UINT32 taskId)
     UINT32 *stackPtr = NULL;
     UINT32 peakUsed;
 
-    if (*(UINT32 *)(UINTPTR)OS_TCB_FROM_TID(taskId)->topOfStack == OS_TASK_MAGIC_WORD) {
+    if (OS_STACK_MAGIC_CHECK(OS_TCB_FROM_TID(taskId)->topOfStack)) {
         stackPtr = (UINT32 *)(UINTPTR)(OS_TCB_FROM_TID(taskId)->topOfStack + OS_TASK_STACK_TOP_OFFSET);
         while ((stackPtr < (UINT32 *)(OS_TCB_FROM_TID(taskId)->stackPointer)) && (*stackPtr == OS_TASK_STACK_INIT)) {
             stackPtr += 1;
@@ -337,7 +342,7 @@ UINT32 OsGetTaskWaterLine(UINT32 taskId)
     return peakUsed;
 }
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
 STATIC UINT32 GetAllTskCpupInfo(CPUP_INFO_S **cpuLessOneSec,
                                 CPUP_INFO_S **cpuTenSec,
                                 CPUP_INFO_S **cpuOneSec)
@@ -377,7 +382,11 @@ STATIC UINT32 GetAllTskCpupInfo(CPUP_INFO_S **cpuLessOneSec,
                    (INT32)0, sizeof(CPUP_INFO_S) * g_taskMaxNum);
 
     LOS_TaskLock();
+#ifdef LOSCFG_OBSOLETE_API
+    (VOID)LOS_AllTaskCpuUsage(*cpuLessOneSec, CPUP_LESS_THAN_1S);
+#else
     (VOID)LOS_AllTaskCpuUsage(*cpuLessOneSec, CPUP_ALL_TIME);
+#endif
     (VOID)LOS_AllTaskCpuUsage(*cpuTenSec, CPUP_IN_10S);
     (VOID)LOS_AllTaskCpuUsage(*cpuOneSec, CPUP_IN_1S);
     LOS_TaskUnlock();
@@ -414,25 +423,29 @@ STATIC VOID PrintTskInfo(const LosTaskCB *taskCB)
 STATIC VOID PrintTskInfoHeader(VOID)
 {
     PRINTK("\r\n TID  Priority   Status StackSize WaterLine StackPoint TopOfStack EventMask  SemID");
-#if (LOSCFG_TASK_MEM_USED == 1)
+#ifdef LOSCFG_TASK_MEM_USED
     PRINTK(" AllocSize");
 #endif
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
+#ifdef LOSCFG_OBSOLETE_API
+    PRINTK("  CPU<1s CPUUSE10s CPUUSE1s ");
+#else
     PRINTK("  CPUUSE CPUUSE10s CPUUSE1s ");
+#endif
 #endif /* LOSCFG_BASE_CORE_CPUP */
     PRINTK("  TaskEntry name\n");
     PRINTK(" ---  -------- -------- ");
     PRINTK("--------- --------- ---------- ---------- --------- ------ ");
-#if (LOSCFG_TASK_MEM_USED == 1)
+#ifdef LOSCFG_TASK_MEM_USED
     PRINTK("--------- ");
 #endif
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     PRINTK("------- --------- --------  ");
 #endif /* LOSCFG_BASE_CORE_CPUP */
     PRINTK("---------- ----\n");
 }
 
-#if (LOSCFG_TASK_MEM_USED == 1)
+#ifdef LOSCFG_TASK_MEM_USED
 STATIC UINT32                              g_taskMemUsed[LOSCFG_BASE_CORE_TSK_LIMIT + 1];
 #endif
 
@@ -448,18 +461,18 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsGetAllTskInfo(VOID)
 #if (LOSCFG_KERNEL_PRINTF != 0)
     LosTaskCB    *taskCB = (LosTaskCB *)NULL;
     UINT32       loopNum;
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     CPUP_INFO_S *cpuLessOneSec = (CPUP_INFO_S *)NULL;
     CPUP_INFO_S *cpuTenSec = (CPUP_INFO_S *)NULL;
     CPUP_INFO_S *cpuOneSec = (CPUP_INFO_S *)NULL;
 #endif
 
-#if (LOSCFG_TASK_MEM_USED == 1)
+#ifdef LOSCFG_TASK_MEM_USED
     (VOID)memset_s(g_taskMemUsed, sizeof(UINT32) * g_taskMaxNum, 0, sizeof(UINT32) * g_taskMaxNum);
     OsTaskMemUsed((VOID *)OS_SYS_MEM_ADDR, g_taskMemUsed, g_taskMaxNum);
 #endif
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     if (GetAllTskCpupInfo(&cpuLessOneSec, &cpuTenSec, &cpuOneSec) != LOS_OK) {
         return OS_ERROR;
     }
@@ -474,11 +487,11 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsGetAllTskInfo(VOID)
         }
 
         PrintTskInfo(taskCB);
-#if (LOSCFG_TASK_MEM_USED == 1)
+#ifdef LOSCFG_TASK_MEM_USED
         PRINTK("%#10x", g_taskMemUsed[loopNum]);
 #endif
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
         PRINTK("%6u.%-2u%7u.%-2u%6u.%-2u ",
                cpuLessOneSec[taskCB->taskId].uwUsage / LOS_CPUP_PRECISION_MULT,
                cpuLessOneSec[taskCB->taskId].uwUsage % LOS_CPUP_PRECISION_MULT,
@@ -490,7 +503,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsGetAllTskInfo(VOID)
         PRINTK("%#10x %-32s\n", (UINT32)(UINTPTR)taskCB->taskEntry, taskCB->taskName);
     }
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     (VOID)LOS_MemFree((VOID *)OS_SYS_MEM_ADDR, cpuLessOneSec);
     (VOID)LOS_MemFree((VOID *)OS_SYS_MEM_ADDR, cpuTenSec);
     (VOID)LOS_MemFree((VOID *)OS_SYS_MEM_ADDR, cpuOneSec);
@@ -655,7 +668,7 @@ LITE_OS_SEC_TEXT CHAR *LOS_CurTaskNameGet(VOID)
     return NULL;
 }
 
-#if (LOSCFG_BASE_CORE_TSK_MONITOR == 1)
+#ifdef LOSCFG_BASE_CORE_TSK_MONITOR
 #if (LOSCFG_EXC_HARDWARE_STACK_PROTECTION == 0)
 /*****************************************************************************
  Function    : OsHandleRunTaskStackOverflow
@@ -721,7 +734,7 @@ LITE_OS_SEC_TEXT STATIC VOID OsTaskStackProtect(const LosTaskCB *newTask)
 #endif
 #endif
 
-#if (LOSCFG_BASE_CORE_TSK_MONITOR == 1)
+#ifdef LOSCFG_BASE_CORE_TSK_MONITOR
 LITE_OS_SEC_TEXT_MINOR UINT32 OsTaskMonInit(VOID)
 {
     g_pfnUsrTskSwitchHook = NULL;
@@ -752,7 +765,7 @@ LITE_OS_SEC_TEXT_MINOR VOID LOS_TaskSwitchHookReg(TSKSWITCHHOOK hook)
     g_pfnUsrTskSwitchHook = hook;
 }
 
-#if (LOSCFG_BASE_CORE_TSK_MONITOR == 1)
+#ifdef LOSCFG_BASE_CORE_TSK_MONITOR
 /*****************************************************************************
  Function    : OsTaskSwitchCheck
  Description : Check task switch
@@ -765,7 +778,7 @@ LITE_OS_SEC_TEXT_MINOR VOID OsTaskSwitchCheck(const LosTaskCB *oldTask, const Lo
 #if (LOSCFG_EXC_HARDWARE_STACK_PROTECTION == 0)
     UINT32 endOfStack = newTask->topOfStack + newTask->stackSize;
 
-    if ((*(UINT32 *)(UINTPTR)(oldTask->topOfStack)) != OS_TASK_MAGIC_WORD) {
+    if (!OS_STACK_MAGIC_CHECK(oldTask->topOfStack)) {
         OsHandleRunTaskStackOverflow(oldTask);
     }
     if (((UINT32)(UINTPTR)(newTask->stackPointer) <= (newTask->topOfStack)) ||
@@ -794,7 +807,7 @@ LITE_OS_SEC_TEXT_MINOR VOID OsTaskSwitchCheck(const LosTaskCB *oldTask, const Lo
 
     LOSCFG_BASE_CORE_TSK_SWITCH_HOOK();
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     OsTaskCycleEndStart(newTask);
 #endif
 }
@@ -884,7 +897,7 @@ STATIC UINT32 OsTaskInitParamCheck(const TSK_INIT_PARAM_S *initParam)
 
 #ifdef LOSCFG_KERNEL_SMP
     if ((initParam->usCpuAffiMask != 0) &&
-        (!(initParam->usCpuAffiMask & LOSCFG_KERNEL_CPU_MASK))) {
+        ((initParam->usCpuAffiMask & LOSCFG_KERNEL_CPU_MASK) == 0)) {
         return LOS_ERRNO_TSK_CPU_AFFINITY_MASK_ERR;
     }
 #endif
@@ -1270,7 +1283,7 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
 #endif
     taskCB->taskName        = initParam->pcName;
     taskCB->msg             = NULL;
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
     taskCB->sig             = NULL;
 #endif
 
@@ -1296,7 +1309,8 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
 #ifdef LOSCFG_KERNEL_SMP
     taskCB->currCpu      = OS_TASK_INVALID_CPUID;
     taskCB->lastCpu      = OS_TASK_INVALID_CPUID;
-    taskCB->cpuAffiMask  = (initParam->usCpuAffiMask) ? initParam->usCpuAffiMask : LOSCFG_KERNEL_CPU_MASK;
+    taskCB->cpuAffiMask  = (initParam->usCpuAffiMask) ?
+                           (initParam->usCpuAffiMask & LOSCFG_KERNEL_CPU_MASK) : LOSCFG_KERNEL_CPU_MASK;
 #endif
     taskCB->timeSlice       = 0;
     taskCB->waitTimes       = 0;
@@ -1314,11 +1328,7 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
         taskCB->stackSize = TRUNCATE(taskCB->stackSize, OS_TASK_STACK_ADDR_ALIGN);
     }
 
-    /* initialize the task stack, write magic num to stack top */
-    (VOID)memset_s((VOID *)taskCB->topOfStack, taskCB->stackSize,
-                   (INT32)(OS_TASK_STACK_INIT & 0xFF), taskCB->stackSize);
-
-    *((UINT32 *)taskCB->topOfStack) = OS_TASK_MAGIC_WORD;
+    OsStackInit((VOID *)taskCB->topOfStack, taskCB->stackSize);
     taskCB->stackPointer = ArchTaskStackInit(taskCB->taskId, taskCB->stackSize, (VOID *)taskCB->topOfStack);
 }
 
@@ -1395,7 +1405,7 @@ STATIC UINT32 OsTaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID
 
     LOSCFG_TASK_CREATE_EXTENSION_HOOK(taskCB);
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     SCHEDULER_LOCK(intSave);
     OsCpupCBTaskCreate(taskCB->taskId, taskCB->taskStatus);
     SCHEDULER_UNLOCK(intSave);
@@ -1436,12 +1446,11 @@ UINT32 LOS_TaskCreateStatic(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *t
 
 LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam)
 {
-    /* Static stacks must go through LOS_TaskCreateStatic. To re-enable
-     * stackAddr passing: re-add the TSK_INIT_PARAM_S::stackAddr field and
-     * insert before the return below:
-     *   if (initParam->stackAddr != (UINTPTR)NULL)
-     *       return OsTaskCreateOnly(taskId, initParam,
-     *                               (VOID *)(UINTPTR)initParam->stackAddr, TRUE); */
+#if defined(LOSCFG_OBSOLETE_API) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
+    if ((initParam != NULL) && (initParam->stackAddr != (UINTPTR)NULL)) {
+        return OsTaskCreateOnly(taskId, initParam, (VOID *)(UINTPTR)initParam->stackAddr, TRUE);
+    }
+#endif
     return OsTaskCreateOnly(taskId, initParam, NULL, FALSE);
 }
 
@@ -1465,10 +1474,10 @@ LITE_OS_SEC_TEXT_INIT STATIC INLINE VOID OsTaskResourceReclaim(LosTaskCB *taskCB
     taskCB->event.uwEventID = OS_NULL_INT;
     taskCB->eventMask = 0;
 #endif
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     OsCpupCBTaskDelete(taskCB->taskId);
 #endif
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
     OsSignalTaskDelete(taskCB);
 #endif
     LOSCFG_TASK_DELETE_EXTENSION_HOOK(taskCB);
@@ -1624,7 +1633,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskResume(UINT32 taskId)
         OS_GOTO_ERREND();
     }
 
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
     if (taskCB->taskStatus & OS_TASK_FLAG_FREEZE) {
         OsSchedUnfreezeTask(taskCB);
     }
@@ -1959,6 +1968,7 @@ LITE_OS_SEC_TEXT_MINOR VOID LOS_TaskUnlockNoSched(VOID)
     LOS_IntRestore(intSave);
 }
 
+#ifdef LOSCFG_BASE_IPC_SEM
 STATIC INLINE UINT32 OsGetSemID(const LosTaskCB *taskCB)
 {
     UINT32 semId = LOSCFG_BASE_IPC_SEM_LIMIT;
@@ -1969,7 +1979,9 @@ STATIC INLINE UINT32 OsGetSemID(const LosTaskCB *taskCB)
 
     return semId;
 }
+#endif
 
+#ifdef LOSCFG_BASE_IPC_MUX
 STATIC INLINE UINT32 OsGetMuxID(const LosTaskCB *taskCB)
 {
     UINT32 muxId = LOSCFG_BASE_IPC_MUX_LIMIT;
@@ -1980,6 +1992,7 @@ STATIC INLINE UINT32 OsGetMuxID(const LosTaskCB *taskCB)
 
     return muxId;
 }
+#endif
 
 LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInfo)
 {
@@ -2011,8 +2024,12 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInf
     taskInfo->uwEvent = taskCB->event;
     taskInfo->uwEventMask = taskCB->eventMask;
 #endif
+#ifdef LOSCFG_BASE_IPC_SEM
     taskInfo->uwSemID = OsGetSemID(taskCB);
+#endif
+#ifdef LOSCFG_BASE_IPC_MUX
     taskInfo->uwMuxID = OsGetMuxID(taskCB);
+#endif
     taskInfo->pTaskSem = taskCB->taskSem;
     taskInfo->pTaskMux = taskCB->taskMux;
     taskInfo->uwTaskID = taskId;
@@ -2114,7 +2131,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskCpuAffiSet(UINT32 taskId, UINT16 cpuAffiMa
         return LOS_ERRNO_TSK_ID_INVALID;
     }
 
-    if (!(cpuAffiMask & LOSCFG_KERNEL_CPU_MASK)) {
+    if ((cpuAffiMask & LOSCFG_KERNEL_CPU_MASK) == 0) {
         return LOS_ERRNO_TSK_CPU_AFFINITY_MASK_ERR;
     }
 
@@ -2135,9 +2152,9 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskCpuAffiSet(UINT32 taskId, UINT16 cpuAffiMa
         return LOS_ERRNO_TSK_IS_ZOMBIE;
     }
 
-    taskCB->cpuAffiMask = cpuAffiMask;
+    taskCB->cpuAffiMask = cpuAffiMask & LOSCFG_KERNEL_CPU_MASK;
     currCpuMask = CPUID_TO_AFFI_MASK(taskCB->currCpu);
-    if (!(currCpuMask & cpuAffiMask)) {
+    if (!(currCpuMask & taskCB->cpuAffiMask)) {
         needSched = TRUE;
         OsSchedAffiChange(taskCB);
         OsTaskSignalSet(taskCB, SIGNAL_AFFI);

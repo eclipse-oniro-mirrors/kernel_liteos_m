@@ -40,7 +40,7 @@
 
 #include "It_los_cpup.h"
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#if defined(LOSCFG_BASE_CORE_CPUP) && !defined(LOSCFG_OBSOLETE_API)
 
 static VOID ItCpupLifeTaskEntry(VOID)
 {

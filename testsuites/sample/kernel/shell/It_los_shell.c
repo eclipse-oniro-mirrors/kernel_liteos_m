@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
- * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2020-2026 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -9,7 +9,7 @@
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
@@ -76,7 +76,10 @@ VOID ItSuiteLosShell(VOID)
     ItLosShell004();
     ItLosShell005();
     ItLosShell006(); /* osCmdReg 运行时注册+OsCmdExec 触发回调+help 直调 */
+#if defined(KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE) && KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItLosShell007(); /* ExecCmdline 解析分发链: 带参/空行容错/command not found */
+#endif
     ItLosShell009();
 #endif
 #if defined(LOSCFG_SHELL_LK) && defined(LOSCFG_SHELL_DMESG)
@@ -87,10 +90,24 @@ VOID ItSuiteLosShell(VOID)
     ItLosShell016(); /* free/memusage 全参数分支 */
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_FS_VFS)
-    ItLosShell011(); /* vfs 命令参数错误/规范化失败路径(双板确定性) */
+#if defined(LOSCFG_FS_LITTLEFS) && defined(KERNEL_BUG_32_SHELL_CDROOT_CWD) && (KERNEL_BUG_32_SHELL_CDROOT_CWD == 0)
+    /* BUG 宏见 bug_isolate.h(KERNEL_BUG_32): 修复前不注册不执行(Shell012 EXIT 的
+     * cd 无参回根失败残留坏 cwd, 本用例次轮 rmdir 断言连坐; hi3322 另有 Store
+     * fault 崩板), 修复后置 1 恢复。隔离条件: 会注册执行 Shell012 的 littlefs 板
+     * (qemu r2 实证同款 fail; 2026-11-28 由 CHIP_HI3322 扩围) */
+#else
+    ItLosShell011(); /* WS63: 无 littlefs 不注册 Shell012, 结构性免疫照常执行; 修复后置 1 恢复回归 */
+#endif
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_FS_LITTLEFS)
-    ItLosShell012(); /* ls/cd/pwd 成功路径(自包含,无挂载副作用) */
+#if defined(KERNEL_BUG_32_SHELL_CDROOT_CWD) && (KERNEL_BUG_32_SHELL_CDROOT_CWD == 0)
+    /* BUG 宏见 bug_isolate.h(KERNEL_BUG_32): 修复前不注册不执行(cd 无参回根
+     * opendir("/") 无挂载点匹配恒 ENOENT + 坏 cwd 上 ls 崩板(hi3322 Store
+     * fault)/断言挂(qemu Errline 60)), 修复后置 1 恢复。外层 LOSCFG_FS_LITTLEFS
+     * 已限定 littlefs 板, WS63 不进本段不受影响 */
+#else
+    ItLosShell012(); /* 修复后置 1 恢复回归 */
+#endif
     (VOID)TestFsVolumeRelease(); /* 新鲜重挂: 清上一用例孤儿块(ws63 小盘几何) */
     (VOID)TestFsVolumeEnsure();
     ItLosShell013(); /* touch/cat/mkdir 成功与失败路径 */
@@ -110,15 +127,38 @@ VOID ItSuiteLosShell(VOID)
     ItLosShell015(); /* rm/rmdir 全分支(含通配符矩阵/句柄耗尽/极限路径) */
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_SHELL_LK)
+#if defined(KERNEL_BUG_27_SHELL_LOGFD_LEAK) && KERNEL_BUG_27_SHELL_LOGFD_LEAK == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItLosShell017(); /* log 命令(CmdLog)全分支+根挂载 ls+LK/dmesg 联动(自包含) */
+#endif
     ItLosShell018(); /* ExecCmdline 引号路径(命令名/含空格参数/单引号过滤) */
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_SHELL_DMESG)
     ItLosShell019(); /* dmesg 命令全选项 + 环形缓冲块写路径 */
 #endif
 #ifdef LOSCFG_SHELL
+#if defined(KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE) && KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItLosShell020(); /* 框架辅助接口(OsCmdKeyShift/OsCmdParse/OsShellKey*) */
+#endif
     ItLosShell021(); /* task 命令单参任务号分支(合法回溯/非数字/越界/掩码/双参) */
+    ItLosShell022(); /* systeminfo 命令(无参打印资源用量/带参返回-1) */
+    ItLosShell023(); /* md/mw 命令(内存读写往返一致性/无参防御) */
+    ItLosShell024(); /* memcheck 命令(LOS_MemIntegrityCheck返回LOS_OK/带参防御) */
+    ItLosShell025(); /* date 增强(+FORMAT格式化/-s设时/--help/无效时间防御) */
+    ItLosShell026(); /* SHELLCMD_ENTRY 链接段表注册验证(命令在注册表中可找到) */
+#if (LOSCFG_USE_SHELL == 1)
+    ItLosShell027(); /* watch 命令(无参防御/--over无任务防御) */
+#endif
+    ItLosShell028(); /* Tab 命令补全(tas->task/fre->free/hel->help/zzz无匹配/NULL防御) */
+    ItLosShell029(); /* 命令历史链表(OsShellCmdPush写入/ShellGetInputBuf FIFO读取/空链表返回NULL) */
+    ItLosShell030(); /* shell 任务栈水位线测量(压载命令经真实管道执行,峰值余量断言) */
+#ifdef LOSCFG_CMD_UNLOAD
+    ItLosShell031(); /* 命令卸载(osCmdReg 注册/OsShellCmdDelete 删除/重注册净零) */
+#endif
+#ifdef LOSCFG_ENABLE_MAGICKEY
+    ItLosShell032(); /* magic key(ctrl+r 开关/ctrl+z 帮助/ctrl+t 任务/ctrl+e 内存校验) */
+#endif
 #endif
 #if defined(LOSCFG_FS_LITTLEFS)
     (VOID)TestFsVolumeRelease();

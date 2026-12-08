@@ -57,7 +57,7 @@ static UINT32 Testcase(void)
     ret = LOS_TaskSuspend(gTestIdleTaskID);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_TSK_OPERATE_SYSTEM_TASK, ret);
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     gTestSwtmrTaskID = g_percpu[cpuid].swtmrTaskId;
 
     ret = LOS_TaskSuspend(gTestSwtmrTaskID);

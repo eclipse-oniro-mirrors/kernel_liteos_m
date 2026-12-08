@@ -40,66 +40,190 @@
 #include "securec.h"
 #include "los_fs.h"
 
-static struct PartitionCfg g_partitionCfg;
-static struct DeviceDesc *g_lfsDevice = NULL;
+/*
+ * Per-mount block backend: device, block callbacks and partition number.
+ * Keeping them out of file-level globals lets several littlefs mounts
+ * coexist without their block I/O crossing over.
+ */
+struct LfsBlockCtx {
+    int (*readFunc)(int partition, UINT32 *offset, void *buf, UINT32 size);
+    int (*writeFunc)(int partition, UINT32 *offset, const void *buf, UINT32 size);
+    int (*eraseFunc)(int partition, UINT32 offset, UINT32 size);
+    struct DeviceDesc *device;   /* device giving the partition base address */
+    int partNo;
+};
 
-static uint32_t LfsGetStartAddr(int partition)
+/*
+ * Device bound to a mount point, decided when that mount point is mounted for
+ * the first time. The device table is head-inserted, so a mount(NULL, ...)
+ * carries no source device and the newest registered device wins; without this
+ * memory a volume registered later (a test fixture registering its own device)
+ * would take over the partition base of every existing mount point on its next
+ * remount. Device entries live for the whole boot, so cached pointers stay
+ * valid.
+ */
+#define LFS_DEV_BIND_MAX    16
+#define LFS_DEV_PATH_MAX    32
+
+static struct {
+    char path[LFS_DEV_PATH_MAX];
+    struct DeviceDesc *device;
+} g_lfsDevBind[LFS_DEV_BIND_MAX];
+static UINT32 g_lfsDevBindNum = 0;
+
+static struct DeviceDesc *LfsDevBindFind(const char *mpPath)
 {
-    if (g_lfsDevice == NULL) {
-        struct DeviceDesc *device = NULL;
-        for (device = getDeviceList(); device != NULL; device = device->dNext) {
-            if (strcmp(device->dFsType, "littlefs") == 0) {
-                g_lfsDevice = device;
-                break;
-            }
+    UINT32 i;
+
+    if (mpPath == NULL) {
+        return NULL;
+    }
+    for (i = 0; i < g_lfsDevBindNum; i++) {
+        if (strcmp(g_lfsDevBind[i].path, mpPath) == 0) {
+            return g_lfsDevBind[i].device;
         }
     }
+    return NULL;
+}
 
-    if ((g_lfsDevice == NULL) || (partition >= g_lfsDevice->dPartNum)) {
-        return INVALID_DEVICE_ADDR;
+static void LfsDevBindSet(const char *mpPath, struct DeviceDesc *device)
+{
+    size_t len;
+    UINT32 i;
+
+    if ((mpPath == NULL) || (device == NULL)) {
+        return;
+    }
+    for (i = 0; i < g_lfsDevBindNum; i++) {
+        if (strcmp(g_lfsDevBind[i].path, mpPath) == 0) {
+            g_lfsDevBind[i].device = device;
+            return;
+        }
+    }
+    if (g_lfsDevBindNum >= LFS_DEV_BIND_MAX) {
+        return;
+    }
+    len = strlen(mpPath);
+    if (len >= LFS_DEV_PATH_MAX) {
+        return;
+    }
+    if (memcpy_s(g_lfsDevBind[g_lfsDevBindNum].path, LFS_DEV_PATH_MAX, mpPath, len + 1) != EOK) {
+        return;
+    }
+    g_lfsDevBind[g_lfsDevBindNum].device = device;
+    g_lfsDevBindNum++;
+}
+
+static struct DeviceDesc *LfsFindDeviceByName(const char *devName)
+{
+    struct DeviceDesc *device = NULL;
+
+    if (devName == NULL) {
+        return NULL;
+    }
+    for (device = getDeviceList(); device != NULL; device = device->dNext) {
+        if ((device->dFsType != NULL) && (strcmp(device->dFsType, "littlefs") == 0) &&
+            (device->dDev != NULL) && (strcmp(device->dDev, devName) == 0)) {
+            return device;
+        }
+    }
+    return NULL;
+}
+
+/*
+ * Resolve the device of this mount, in this order:
+ * 1. an explicit mount source that names a registered device;
+ * 2. the device this mount point was bound to before;
+ * 3. the newest registered littlefs device (the device table is head-inserted,
+ *    so the caller that just registered its own device wins).
+ * The resolved device is written back to the binding table, so a mount with an
+ * explicit source also redirects later mount(NULL, ...) remounts of the same
+ * path.
+ * An explicit source that names no registered littlefs device resolves to NULL:
+ * falling back to the binding table or to the newest device would mount another
+ * disk without telling the caller (a typo would land on a different partition,
+ * and the format-on-failure path in LfsMount would then wipe it). Only a NULL
+ * source keeps the fallback chain.
+ */
+static struct DeviceDesc *LfsResolveDevice(const char *mpPath, const char *devName)
+{
+    struct DeviceDesc *device = NULL;
+
+    if (devName != NULL) {
+        device = LfsFindDeviceByName(devName);
+        if (device == NULL) {
+            return NULL;
+        }
+        LfsDevBindSet(mpPath, device);
+        return device;
     }
 
-    return (uint32_t)g_lfsDevice->dAddrArray[partition];
+    device = LfsDevBindFind(mpPath);
+    if (device != NULL) {
+        return device;
+    }
+
+    for (device = getDeviceList(); device != NULL; device = device->dNext) {
+        if ((device->dFsType != NULL) && (strcmp(device->dFsType, "littlefs") == 0)) {
+            break;
+        }
+    }
+    LfsDevBindSet(mpPath, device);
+    return device;
+}
+
+/* Address = partition base + block * blockSize + off. */
+static int LfsBlockAddr(const struct LfsBlockCtx *ctx, const struct lfs_config *c,
+                        lfs_block_t block, lfs_off_t off, UINT32 *addr)
+{
+    if ((ctx == NULL) || (ctx->device == NULL) || (ctx->device->dAddrArray == NULL)) {
+        return -1;
+    }
+    if ((ctx->partNo < 0) || (ctx->partNo >= ctx->device->dPartNum)) {
+        return -1;
+    }
+
+    *addr = (UINT32)((c->block_size * block) + off) +
+            (UINT32)ctx->device->dAddrArray[ctx->partNo];
+    return 0;
 }
 
 WEAK int littlefs_block_read(const struct lfs_config *c, lfs_block_t block,
                              lfs_off_t off, void *dst, lfs_size_t size)
 {
-    UINT32 addr = c->block_size * block + off;
-    UINT32 startaddr = LfsGetStartAddr((int)c->context);
-    if (startaddr == INVALID_DEVICE_ADDR) {
+    struct LfsBlockCtx *ctx = (struct LfsBlockCtx *)c->context;
+    UINT32 addr = 0;
+
+    if ((ctx == NULL) || (ctx->readFunc == NULL) || (LfsBlockAddr(ctx, c, block, off, &addr) != 0)) {
         return -1;
     }
-    addr += startaddr;
 
-    return (g_partitionCfg.readFunc)((int)c->context, &addr, dst, size);
+    return ctx->readFunc(ctx->partNo, &addr, dst, size);
 }
 
 WEAK int littlefs_block_write(const struct lfs_config *c, lfs_block_t block,
                               lfs_off_t off, const void *dst, lfs_size_t size)
 {
-    UINT32 addr = c->block_size * block + off;
-    UINT32 startaddr = LfsGetStartAddr((int)c->context);
-    if (startaddr == INVALID_DEVICE_ADDR) {
+    struct LfsBlockCtx *ctx = (struct LfsBlockCtx *)c->context;
+    UINT32 addr = 0;
+
+    if ((ctx == NULL) || (ctx->writeFunc == NULL) || (LfsBlockAddr(ctx, c, block, off, &addr) != 0)) {
         return -1;
     }
 
-    addr += startaddr;
-
-    return (g_partitionCfg.writeFunc)((int)c->context, &addr, dst, size);
+    return ctx->writeFunc(ctx->partNo, &addr, dst, size);
 }
 
 WEAK int littlefs_block_erase(const struct lfs_config *c, lfs_block_t block)
 {
-    UINT32 addr = c->block_size * block;
-    UINT32 startaddr = LfsGetStartAddr((int)c->context);
-    if (startaddr == INVALID_DEVICE_ADDR) {
+    struct LfsBlockCtx *ctx = (struct LfsBlockCtx *)c->context;
+    UINT32 addr = 0;
+
+    if ((ctx == NULL) || (ctx->eraseFunc == NULL) || (LfsBlockAddr(ctx, c, block, 0, &addr) != 0)) {
         return -1;
     }
 
-    addr += startaddr;
-
-    return (g_partitionCfg.eraseFunc)((int)c->context, addr, c->block_size);
+    return ctx->eraseFunc(ctx->partNo, addr, c->block_size);
 }
 
 WEAK int littlefs_block_sync(const struct lfs_config *c)
@@ -180,16 +304,24 @@ static const char *LfsStripMpPath(struct MountPoint *mp, const char *path)
     return (*rel == '\0') ? "/" : rel;
 }
 
-void LfsConfigAdapter(struct PartitionCfg *pCfg, struct lfs_config *lfsCfg)
+void LfsConfigAdapter(struct PartitionCfg *pCfg, const char *mpPath, const char *devName,
+                      struct LfsBlockCtx *ctx, struct lfs_config *lfsCfg)
 {
+    if ((pCfg == NULL) || (ctx == NULL) || (lfsCfg == NULL)) {
+        return;
+    }
+
     /*
-     * 每次挂载/格式化重置设备缓存: 设备表为头插(最新优先), 原实现把首次解析
-     * 永久冻结在开机设备上(qemu flash0 的起始地址是 8MB malloc 基址), 后注册
-     * 的 addr=0 设备(如测试用例的 flash9/ram0)永远选不中, 块回调收到越界
-     * 偏移导致 mount 全量失败。单设备平台重解析结果不变。
+     * Bind device and block callbacks to this mount point; lfs_config.context
+     * carries them so each mount keeps its own backend.
      */
-    g_lfsDevice = NULL;
-    lfsCfg->context = (void *)pCfg->partNo;
+    ctx->readFunc = pCfg->readFunc;
+    ctx->writeFunc = pCfg->writeFunc;
+    ctx->eraseFunc = pCfg->eraseFunc;
+    ctx->partNo = pCfg->partNo;
+    ctx->device = LfsResolveDevice(mpPath, devName);
+
+    lfsCfg->context = (void *)ctx;
 
     lfsCfg->read_size = pCfg->readSize;
     lfsCfg->prog_size = pCfg->writeSize;
@@ -203,10 +335,6 @@ void LfsConfigAdapter(struct PartitionCfg *pCfg, struct lfs_config *lfsCfg)
     lfsCfg->prog = littlefs_block_write;
     lfsCfg->erase = littlefs_block_erase;
     lfsCfg->sync = littlefs_block_sync;
-
-    g_partitionCfg.readFunc = pCfg->readFunc;
-    g_partitionCfg.writeFunc = pCfg->writeFunc;
-    g_partitionCfg.eraseFunc = pCfg->eraseFunc;
 }
 
 int LfsMount(struct MountPoint *mp, unsigned long mountflags, const void *data)
@@ -214,6 +342,8 @@ int LfsMount(struct MountPoint *mp, unsigned long mountflags, const void *data)
     int ret;
     lfs_t *mountHdl = NULL;
     struct lfs_config *cfg = NULL;
+    struct LfsBlockCtx *blockCtx = NULL;
+    size_t allocSize = sizeof(lfs_t) + sizeof(struct lfs_config) + sizeof(struct LfsBlockCtx);
 
     if ((mp == NULL) || (mp->mPath == NULL) || (data == NULL)) {
         errno = EFAULT;
@@ -227,17 +357,28 @@ int LfsMount(struct MountPoint *mp, unsigned long mountflags, const void *data)
         goto errout;
     }
 
-    mountHdl = (lfs_t *)LOSCFG_FS_MALLOC_HOOK(sizeof(lfs_t) + sizeof(struct lfs_config));
+    /* Block context shares the lfs_t allocation and lives with the mount */
+    mountHdl = (lfs_t *)LOSCFG_FS_MALLOC_HOOK(allocSize);
     if (mountHdl == NULL) {
         errno = ENODEV;
         ret = (int)LOS_NOK;
         goto errout;
     }
-    (void)memset_s(mountHdl, sizeof(lfs_t) + sizeof(struct lfs_config), 0, sizeof(lfs_t) + sizeof(struct lfs_config));
+    (void)memset_s(mountHdl, allocSize, 0, allocSize);
     mp->mData = (void *)mountHdl;
     cfg = (void *)((UINTPTR)mountHdl + sizeof(lfs_t));
+    blockCtx = (struct LfsBlockCtx *)((UINTPTR)cfg + sizeof(struct lfs_config));
 
-    LfsConfigAdapter((struct PartitionCfg *)data, cfg);
+    LfsConfigAdapter((struct PartitionCfg *)data, mp->mPath, mp->mDev, blockCtx, cfg);
+
+    if ((mp->mDev != NULL) && (blockCtx->device == NULL)) {
+        /* Explicit source names no registered device: report it instead of
+         * mounting (and possibly formatting) a different disk */
+        LOSCFG_FS_FREE_HOOK(mountHdl);
+        mp->mData = NULL;
+        errno = ENODEV;
+        return (int)LOS_NOK;
+    }
 
     ret = lfs_mount((lfs_t *)mp->mData, cfg);
     if (ret != 0) {
@@ -699,12 +840,29 @@ int LfsSync(struct File *file)
 int LfsFormat(const char *partName, void *privData)
 {
     int ret;
+    const char *devName = NULL;
     lfs_t lfs = {0};
     struct lfs_config cfg = {0};
+    struct LfsBlockCtx blockCtx = {0};
 
-    (void)partName;
+    /*
+     * partName is not a device name by contract: LOS_PartitionFormat() is also
+     * called with a mount path (the VFS EBUSY check compares it with the mount
+     * points). Use it only when it names a registered device, so formatting a
+     * named device no longer silently targets the newest one; otherwise keep
+     * the legacy "newest registered device" behaviour.
+     */
+    if (LfsFindDeviceByName(partName) != NULL) {
+        devName = partName;
+    }
 
-    LfsConfigAdapter((struct PartitionCfg *)privData, &cfg);
+    /* Format session uses a stack-local block context, no global state */
+    LfsConfigAdapter((struct PartitionCfg *)privData, NULL, devName, &blockCtx, &cfg);
+
+    if (blockCtx.device == NULL) {
+        errno = ENODEV;
+        return (int)LOS_NOK;
+    }
 
     ret = lfs_format(&lfs, &cfg);
     if (ret != 0) {

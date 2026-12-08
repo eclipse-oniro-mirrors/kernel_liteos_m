@@ -1,0 +1,76 @@
+/*
+ * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
+ * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ * conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ * of conditions and the following disclaimer in the documentation and/or other materials
+ * provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ * to endorse or promote products derived from this software without specific prior written
+ * permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+
+#ifndef ICUNIT_PRI_H
+#define ICUNIT_PRI_H
+
+#include "iCunit_config.h"
+
+#ifdef __cplusplus
+#if __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+#endif /* __cplusplus */
+
+
+ICUNIT_CASE_S iCunit_CaseArray[ICUNIT_CASE_SIZE];
+ICUNIT_SUIT_S iCunit_SuitArray[ICUNIT_SUIT_SIZE];
+
+iUINT32 iCunit_Init_Success = 0x0000FFFF;
+iUINT32 iCunit_Case_Cnt = 0xFFFF;
+iUINT32 iCunit_Suit_Cnt = 0xFFFF;
+iUINT32 iCunit_Case_Idx = 0xFFFF;
+iUINT32 iCunit_Suit_Idx = 0xFFFF;
+iUINT32 iCunit_Case_FailedCnt = 0;
+iUINT32 iCunit_Suit_FailedCnt = 0;
+iUINT32 iCunit_ErrLog_AddSuit = 0;
+iUINT32 iCunit_ErrLog_AddCase = 0;
+
+iUINT16 iCunit_errLineNo;
+iiUINT32 iCunit_errCode;
+
+ICUNIT_FAIL_LOG_S g_failLogArray[ICUNIT_FAIL_LOG_MAX];
+iUINT32 g_failLogCount = 0;
+
+#if (ICUNIT_CASE_TIME_STAT == 1)
+ICUNIT_TIME_STAT_S g_caseTimeTop[ICUNIT_CASE_TIME_TOP_N];
+iUINT32 g_caseTimeTopCnt = 0;
+#endif
+
+#ifdef __cplusplus
+#if __cplusplus
+}
+#endif /* __cplusplus */
+#endif /* __cplusplus */
+
+
+#endif /* ICUNIT_PRI_H */

@@ -46,6 +46,15 @@ static UINT32 TestCase(VOID)
 {
     static CHAR poolBuf[2 * PAGE_SIZE];
 
+    /* 循环重入(2026-11-24 v2): 上轮尾部 LOS_MemInit 已把 poolBuf 注册进内核
+     * multipool 链且从未摘链——轮 2 首个 LOS_MemInit 报重复初始化(0xffffffff),
+     * 陈旧池滞留链上还会污染 LOS_MulPool* 的链遍历与 LOS_MemMusedGet 全局统计
+     * (实测 MulPool001~005/Mem057 轮 2 连锁失败)。入口先 DeInit 摘链;
+     * 注: 不能用 memset 清零代替——链节点内嵌池头, 清零=断链。 */
+#ifdef LOSCFG_MEM_MUL_POOL
+    (VOID)LOS_MemDeInit(poolBuf);
+#endif
+
     /* NULL pool: AddCheckPool returns 0 (early-exit branch). */
     UINT32 ret0 = LOS_LmsAddCheckPool(NULL, 2 * PAGE_SIZE);
     ICUNIT_ASSERT_EQUAL(ret0, 0, ret0);
@@ -70,6 +79,15 @@ static UINT32 TestCase(VOID)
     CHAR *p = (CHAR *)LOS_MemAlloc(poolBuf, 32);
     ICUNIT_ASSERT_NOT_EQUAL(p, NULL, p);
     (VOID)LOS_MemFree(poolBuf, p);
+
+    /* 循环重入收尾卫生(2026-11-24): 上面这组收尾把 poolBuf 重新注册进了内核
+     * multipool 链, 本用例后无人再动它——陈旧池滞留链上, 轮 2 起 LOS_MulPool*
+     * 链遍历会把分配服务到本池(MulPool001 WITHIN 断言爆, 002~005 级联沦陷)。
+     * 出口摘链, 保证每轮零残留。 */
+    LOS_LmsDelCheckPool(poolBuf);
+#ifdef LOSCFG_MEM_MUL_POOL
+    (VOID)LOS_MemDeInit(poolBuf);
+#endif
 
     return LOS_OK;
 }

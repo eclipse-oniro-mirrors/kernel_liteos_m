@@ -16,7 +16,6 @@
  */
 /* 用例简要描述: ItSmpLosSpin005 LOS_SpinUnlockNoSched 中断上下文安全解锁 */
 #include "It_los_task.h"
-#include "bug_isolate.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 static SPIN_LOCK_S g_spinLock;
@@ -38,7 +37,7 @@ static UINT32 Testcase(void)
     LOS_SpinLock(&g_spinLock);         /* 主任务持锁 */
 
     TestHwiClear(HWI_NUM_TEST);
-    ret = LOS_HwiCreate(HWI_NUM_TEST, 1, 0, (HWI_PROC_FUNC)HwiF05, 0);
+    ret = LOS_HwiCreate(HWI_NUM_TEST, 1, 0, (HWI_PROC_FUNC)HwiF05, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 #ifdef LOSCFG_KERNEL_SMP
     ret = LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
@@ -55,9 +54,7 @@ static UINT32 Testcase(void)
 
 VOID ItSmpLosSpin005(void)
 {
-#if KERNEL_BUG_17_SMP_SPIN_LAYOUT_CRASH
     TEST_ADD_CASE("ItSmpLosSpin005", Testcase, TEST_LOS, TEST_FN_KERNEL_TASKMGMT, TEST_LEVEL2, TEST_FUNCTION);
-#endif
 }
 #endif
 

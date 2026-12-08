@@ -32,7 +32,7 @@
 #include "osTest.h"
 #include "It_los_swtmr.h"
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 static VOID Case1(UINTPTR arg)
 {
     ICUNIT_ASSERT_EQUAL_VOID(arg, 0xffff, arg);
@@ -48,7 +48,7 @@ static UINT32 Testcase(VOID)
 
     g_testCount = 0;
     // 4, Timeout interval of a periodic software timer.
-    ret = LOS_SwtmrCreate(4, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, Case1, &swTmrID, 0xffff);
+    ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, Case1, &swTmrID, 0xffff);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     ret = LOS_SwtmrStart(swTmrID);

@@ -32,17 +32,23 @@
 #ifndef IT_LOS_MEM_H
 #define IT_LOS_MEM_H
 
-#ifdef __cplusplus
-#if __cplusplus
-extern "C" {
-#endif /* __cplusplus */
-#endif /* __cplusplus */
-
 #include "osTest.h"
 #include "los_memory.h"
 #include "los_config.h"
 #include "iCunit.h"
 #include "math.h"
+#ifdef LOSCFG_KERNEL_MEM_BESTFIT
+#include "los_memstat_pri.h"
+#include "los_slab_pri.h"
+#include "los_multipledlinkhead_pri.h"
+#endif /* LOSCFG_KERNEL_MEM_BESTFIT */
+
+
+#ifdef __cplusplus
+#if __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 #define OS_MEM_WATERLINE 1
 
@@ -92,7 +98,7 @@ extern UINT8 g_memTcPoolB[TEST_POOL_SIZE];
 #define OS_MEM_BITMAP_WORDS ((OS_MEM_FREE_LIST_COUNT >> 5) + 1)
 
 struct TestMemNodeHead {
-#if (LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK == 1)
+#ifdef LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK
     UINT32 magic;
 #endif
 #if (LOSCFG_MEM_LEAKCHECK == 1)
@@ -102,10 +108,10 @@ struct TestMemNodeHead {
         struct TestMemNodeHead *prev; /* The prev is used for current node points to the previous node */
         struct TestMemNodeHead *next; /* The next is used for sentinel node points to the expand node */
     } ptr;
-#if (LOSCFG_TASK_MEM_USED == 1)
+#ifdef LOSCFG_TASK_MEM_USED
     UINT32 taskId;
     UINT32 sizeAndFlag;
-#elif (LOSCFG_MEM_FREE_BY_TASKID == 1)
+#elif defined(LOSCFG_MEM_FREE_BY_TASKID)
     UINT32 taskId : 6;
     UINT32 sizeAndFlag : 26;
 #else
@@ -127,7 +133,7 @@ struct TestMemPoolInfo {
     VOID *pool;
     UINT32 totalSize;
     UINT32 attr;
-#if (LOSCFG_MEM_WATERLINE == 1)
+#ifdef LOSCFG_MEM_WATERLINE
     UINT32 waterLine;   /* Maximum usage size in a memory pool */
     UINT32 curUsedSize; /* Current usage size in a memory pool */
 #endif
@@ -137,7 +143,7 @@ struct TestMemPoolHead {
     struct TestMemPoolInfo info;
     UINT32 freeListBitmap[OS_MEM_BITMAP_WORDS];
     struct TestMemFreeNodeHead *freeList[OS_MEM_FREE_LIST_COUNT];
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     VOID *nextPool;
 #endif
 };
@@ -159,10 +165,6 @@ struct TestMemPoolHead {
  * above on qemu builds.
  */
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
-#include "los_memstat_pri.h"
-#include "los_slab_pri.h"
-#include "los_multipledlinkhead_pri.h"
-
 /* copy of bestfit LosMemPoolInfo (los_memory_pri.h:49-64) */
 typedef struct {
     VOID *pool;
@@ -170,7 +172,7 @@ typedef struct {
 #ifdef LOSCFG_MEM_TASK_STAT
     Memstat stat;
 #endif
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     VOID *nextPool;
 #endif
 #ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
@@ -340,6 +342,12 @@ extern UINT32 g_poolNum;
 VOID TestGetAddrSize(UINTPTR *poolAddr, UINT32 *poolSize);
 VOID TestReleaseAddrSize(VOID *pool);
 VOID TEST_MulPoolUnRegister(VOID);
+/* mulpool 外源池隔离 helper(循环重入加固, 实现见 it_los_mem.c): 用例外壳入口
+ * 摘链暂存外源池(链上非主池且非本套件 g_poolMem[] 槽位记录的池), 用例结束
+ * 原样挂回, 防跨轮常驻池(如 yaffs 测试盘)承接本套件分配致断言失真/泄漏。 */
+#define MULPOOL_FOREIGN_POOL_MAX 8
+UINT32 MulPoolForeignPoolsQuarantine(VOID **saved, UINT32 max);
+VOID MulPoolForeignPoolsRestore(VOID **saved, UINT32 cnt);
 VOID ItLosMulPool001(void);
 VOID ItLosMulPool002(void);
 VOID ItLosMulPool003(void);

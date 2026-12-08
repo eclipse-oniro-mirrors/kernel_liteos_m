@@ -47,7 +47,7 @@ extern "C" {
  * per osTest.h A7 note); atomic counter arg cast. Shared helpers live in
  * osTest.c.
  */
-#ifdef LOSCFG_KERNEL_SMP
+#if defined(LOSCFG_KERNEL_SMP) && defined(LOSCFG_BASE_CORE_TIMESLICE)
 
 static volatile UINT32 g_itTestResult = LOS_NOK;
 static volatile int g_flag = 0;

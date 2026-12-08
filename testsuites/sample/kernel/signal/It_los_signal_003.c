@@ -77,6 +77,15 @@ STATIC UINT32 Testcase(VOID)
     UINT32 taskID1, taskID2;
     UINT32 ret;
 
+    /* 循环重入(2026-11-25): 静态哨兵跨轮残留(g_sigValue1/2==SIGxxx、
+     * g_task*End==1)使 r2+ 的任务等待循环立即通过, 任务在收到信号前退出,
+     * 主流程向已退出任务发信号(qemu 实测每轮 +304B 泄漏);
+     * 入口统一复位哨兵, 恢复轮 1 语义(等待信号→handler 置位→自然退出)。 */
+    g_sigValue1 = -1;
+    g_sigValue2 = -1;
+    g_task1End = 0;
+    g_task2End = 0;
+
     task.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskF01;
     task.pcName = "Signal1";
     task.uwStackSize = TASK_STACK_SIZE_TEST;

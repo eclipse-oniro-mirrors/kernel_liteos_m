@@ -638,6 +638,9 @@ typedef struct tagTskInitParam {
 #else
     UINT32               uwArg;                     /**< Task parameters                        */
 #endif
+#if defined(LOSCFG_OBSOLETE_API) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
+    UINTPTR              stackAddr;                 /**< Obsolete API: user stack top. 0 = dynamic allocation. */
+#endif
     UINT32               uwStackSize;               /**< Task stack size                        */
     CHAR                 *pcName;                   /**< Task name                              */
     UINT32               uwResved;                  /**< Reserved                               */
@@ -655,6 +658,13 @@ typedef struct tagTskInitParam {
 #else
 #define LOS_TASK_ATTR_JOINABLE                      0
 #endif
+
+/**
+ * @ingroup los_task
+ * Value of TSK_INIT_PARAM_S.uwResved for a detached (non-joinable) task.
+ * Any value without LOS_TASK_ATTR_JOINABLE set yields a detached task.
+ */
+#define LOS_TASK_STATUS_DETACHED                    0U
 
 /**
  * @ingroup los_task
@@ -757,6 +767,9 @@ extern UINT32 LOS_KernelInit(VOID);
  * abnormal.</li>
  * <li>If user mode is enabled, user should input user stack pointer and size, the size must fit the stack pointer,
  * uwStackSize remain as the kernel stack size.</li>
+ * <li>If LOSCFG_OBSOLETE_API and LOSCFG_TASK_STACK_STATIC_ALLOCATION are both enabled, a non-zero stackAddr
+ * selects a user-provided stack that passes the same checks as LOS_TaskCreateOnlyStatic; taskInitParam must
+ * therefore be zero-initialized unless a user stack is intended.</li>
  * </ul>
  *
  * @param  taskId        [OUT] Type  #UINT32 * Task ID.
@@ -800,8 +813,8 @@ extern UINT32 LOS_TaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *taskInitParam
  * </ul>
  *
  * @param  taskId        [OUT] Type  #UINT32 * Task ID.
- * @param  taskInitParam [IN]  Type  #TSK_INIT_PARAM_S * Task init parameters. The stackAddr field is
- *                             overwritten by topStack inside this API.
+ * @param  taskInitParam [IN]  Type #TSK_INIT_PARAM_S * Task init parameters. The obsolete stackAddr field
+ *                             (if present) is ignored; topStack is used instead.
  * @param  topStack      [IN]  Type  #VOID * Top of stack address (user-provided).
  *
  * @retval #LOS_ERRNO_TSK_PTR_NULL          taskInitParam is NULL.
@@ -843,6 +856,9 @@ extern UINT32 LOS_TaskCreateOnlyStatic(UINT32 *taskId, TSK_INIT_PARAM_S *taskIni
  * abnormal.</li>
  * <li>If user mode is enabled, user should input user stack pointer and size, the size must fit the stack pointer,
  * uwStackSize remain as the kernel stack size.</li>
+ * <li>If LOSCFG_OBSOLETE_API and LOSCFG_TASK_STACK_STATIC_ALLOCATION are both enabled, a non-zero stackAddr
+ * selects a user-provided stack that passes the same checks as LOS_TaskCreateOnlyStatic; taskInitParam must
+ * therefore be zero-initialized unless a user stack is intended.</li>
  * </ul>
  *
  * @param  taskId        [OUT] Type  #UINT32 * Task ID.
@@ -1486,21 +1502,23 @@ extern UINT32 LOS_TaskDetach(UINT32 taskId);
  * Boundary on which the stack address is aligned.
  *
  */
-#define OS_TASK_STACK_ADDR_ALIGN                    8
+#define OS_TASK_STACK_ADDR_ALIGN                    LOSCFG_STACK_POINT_ALIGN_SIZE
 
 /**
  * @ingroup los_task
  * Task stack top magic number.
  *
  */
-#define OS_TASK_MAGIC_WORD                          0xCCCCCCCC
+#define OS_STACK_MAGIC_WORD                         0xCCCCCCCC
+#define OS_STACK_INIT                               0xCACACACA
+#define OS_STACK_MAGIC_SIZE                         16
+#define OS_STACK_MAGIC_WORD_BLOCK_0                 0
+#define OS_STACK_MAGIC_WORD_BLOCK_1                 1
+#define OS_STACK_MAGIC_WORD_BLOCK_2                 2
+#define OS_STACK_MAGIC_WORD_BLOCK_3                 3
 
-/**
- * @ingroup los_task
- * Initial task stack value.
- *
- */
-#define OS_TASK_STACK_INIT                          0xCACACACA
+#define OS_TASK_MAGIC_WORD                          OS_STACK_MAGIC_WORD
+#define OS_TASK_STACK_INIT                          OS_STACK_INIT
 
 /**
  * @ingroup los_task

@@ -42,7 +42,7 @@
 
 UINTPTR OsSignalTaskContextRestore(VOID)
 {
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
     LosTaskCB *task = OsCurrTaskGet();
     OsSigCB *sigCB;
     UINTPTR sp;
@@ -72,7 +72,7 @@ UINTPTR OsSignalTaskContextRestore(VOID)
  */
 BOOL OsSignalRestorePending(VOID)
 {
-#if (LOSCFG_KERNEL_SIGNAL == 1) && defined(LOSCFG_SCHED_LATENCY)
+#if defined(LOSCFG_KERNEL_SIGNAL) && defined(LOSCFG_SCHED_LATENCY)
     LosTaskCB *task = g_oldTask;
     if (task->sig != NULL) {
         OsSigCB *sigCB = (OsSigCB *)task->sig;
@@ -82,7 +82,7 @@ BOOL OsSignalRestorePending(VOID)
     return FALSE;
 }
 
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 STATIC LOS_DL_LIST g_waitSignalList;
 
 STATIC VOID SignalDefaultHandler(INT32 signo)

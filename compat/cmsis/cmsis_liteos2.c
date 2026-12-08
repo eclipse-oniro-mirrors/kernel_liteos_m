@@ -38,6 +38,7 @@
 #include "los_mux.h"
 #include "los_mux_pri.h"
 #include "los_queue.h"
+#include "los_queue_pri.h"
 #include "los_sem.h"
 #include "los_sem_pri.h"
 #include "los_swtmr_pri.h"
@@ -426,8 +427,8 @@ uint32_t osTaskStackWaterMarkGet(UINT32 taskId)
         return 0;
     }
 
-    // first 4 bytes is OS_TASK_MAGIC_WORD, skip
-    ptopOfStack = (UINT32 *)(UINTPTR)pstTaskCB->topOfStack + 1;
+    /* skip the magic words stamped by OsStackInit */
+    ptopOfStack = (UINT32 *)(UINTPTR)pstTaskCB->topOfStack + OS_STACK_MAGIC_SIZE / sizeof(UINT32);
 
     while (*ptopOfStack == (UINT32)OS_TASK_STACK_INIT) {
         ++ptopOfStack;
@@ -743,7 +744,7 @@ osStatus_t osDelayUntil(uint32_t ticks)
 }
 
 //  ==== Timer Management Functions ====
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
 osTimerId_t osTimerNew(osTimerFunc_t func, osTimerType_t type, void *argument, const osTimerAttr_t *attr)
 {
     UNUSED(attr);
@@ -762,13 +763,13 @@ osTimerId_t osTimerNew(osTimerFunc_t func, osTimerType_t type, void *argument, c
         return NULL;
     }
 
-    if (LOS_SwtmrCreate(1, mode, (SWTMR_PROC_FUNC)func, &swtmrId, (UINTPTR)argument) != LOS_OK) {
+    if (LOS_SWTMR_CREATE(1, mode, (SWTMR_PROC_FUNC)func, &swtmrId, (UINTPTR)argument) != LOS_OK) {
         return (osTimerId_t)NULL;
     }
     return (osTimerId_t)OS_SWT_FROM_SWTID(swtmrId);
 }
 
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 osTimerId_t osTimerExtNew(osTimerFunc_t func, osTimerType_t type, void *argument, const osTimerAttr_t *attr,
     osTimerRouses_t rouses, osTimerAlign_t sensitive)
 {
@@ -789,7 +790,7 @@ osTimerId_t osTimerExtNew(osTimerFunc_t func, osTimerType_t type, void *argument
     if (sensitive == osTimerAlignAllow) {
         mode |= LOS_SWTMR_ALIGN_FLAG;
     }
-    if (LOS_OK != LOS_SwtmrCreate(1, mode, (SWTMR_PROC_FUNC)func, &usSwTmrID, (UINTPTR)argument)) {
+    if (LOS_OK != LOS_SWTMR_CREATE(1, mode, (SWTMR_PROC_FUNC)func, &usSwTmrID, (UINTPTR)argument)) {
         return (osTimerId_t)NULL;
     }
 
@@ -1047,7 +1048,7 @@ osStatus_t osEventFlagsDelete(osEventFlagsId_t ef_id)
 }
 
 //  ==== Mutex Management Functions ====
-#if (LOSCFG_BASE_IPC_MUX == 1)
+#ifdef LOSCFG_BASE_IPC_MUX
 osMutexId_t osMutexNew(const osMutexAttr_t *attr)
 {
     UINT32 ret;
@@ -1170,7 +1171,7 @@ osStatus_t osMutexDelete(osMutexId_t mutex_id)
 #endif
 
 //  ==== Semaphore Management Functions ====
-#if (LOSCFG_BASE_IPC_SEM == 1)
+#ifdef LOSCFG_BASE_IPC_SEM
 osSemaphoreId_t osSemaphoreNew(uint32_t max_count, uint32_t initial_count, const osSemaphoreAttr_t *attr)
 {
     UINT32 ret;
@@ -1286,7 +1287,7 @@ osStatus_t osSemaphoreDelete(osSemaphoreId_t semaphore_id)
 #endif
 
 //  ==== Message Queue Management Functions ====
-#if (LOSCFG_BASE_IPC_QUEUE == 1)
+#ifdef LOSCFG_BASE_IPC_QUEUE
 typedef enum {
     ATTR_CAPACITY = 0,
     ATTR_MSGSIZE = 1,
@@ -1301,7 +1302,7 @@ osMessageQueueId_t osMessageQueueNew(uint32_t msg_count, uint32_t msg_size, cons
     osMessageQueueId_t handle;
     const char *queueName = NULL;
 
-#if (LOSCFG_QUEUE_STATIC_ALLOCATION == 1)
+#ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
     UINT32 queueSize = 0;
     UINT8 *staticMem = NULL;
 #endif
@@ -1313,7 +1314,7 @@ osMessageQueueId_t osMessageQueueNew(uint32_t msg_count, uint32_t msg_size, cons
 
     if (attr != NULL) {
         queueName = attr->name;
-#if (LOSCFG_QUEUE_STATIC_ALLOCATION == 1)
+#ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
         queueSize = attr->mq_size;
         staticMem = attr->mq_mem;
         if (((queueSize == 0) && (staticMem != NULL)) || ((queueSize != 0) && (staticMem == NULL))) {
@@ -1322,10 +1323,15 @@ osMessageQueueId_t osMessageQueueNew(uint32_t msg_count, uint32_t msg_size, cons
 #endif
     }
 
-#if (LOSCFG_QUEUE_STATIC_ALLOCATION == 1)
+#ifdef LOSCFG_QUEUE_STATIC_ALLOCATION
     if (staticMem != NULL) {
+#ifdef LOSCFG_OBSOLETE_API
+        ret = LOS_QueueCreateStatic((const CHAR *)queueName, (UINT16)msg_count, &queueId, \
+                                    (UINT8 *)staticMem, 0, (UINT16)queueSize / msg_count);
+#else
         ret = LOS_QueueCreateStatic((const CHAR *)queueName, (UINT16)msg_count, &queueId, \
                                     0, (UINT16)msg_size, (VOID *)staticMem, (UINT16)queueSize);
+#endif
     } else {
         ret = LOS_QueueCreate((const CHAR *)queueName, (UINT16)msg_count, &queueId, 0, (UINT16)msg_size);
     }
@@ -1352,11 +1358,11 @@ STATIC osStatus_t osMessageQueueOp(osMessageQueueId_t mq_id, VOID *msg_ptr, UINT
         return osErrorParameter;
     }
 
-    bufferSize = (UINT32)(queueCB->queueSize - sizeof(UINT32));
+    bufferSize = (UINT32)(queueCB->queueSize);
     if (rw == OS_QUEUE_WRITE) {
-        ret = LOS_QueueWriteCopy(queueCB->queueID, msg_ptr, bufferSize, timeout);
+        ret = LOS_QueueWriteCopy(queueCB->queueId, msg_ptr, bufferSize, timeout);
     } else {
-        ret = LOS_QueueReadCopy(queueCB->queueID, msg_ptr, &bufferSize, timeout);
+        ret = LOS_QueueReadCopy(queueCB->queueId, msg_ptr, &bufferSize, timeout);
     }
 
     if (ret == LOS_OK) {
@@ -1391,7 +1397,7 @@ STATIC UINT16 osMessageQueueGetAttr(osMessageQueueId_t mq_id, QueueAttribute att
         return 0;
     }
 
-    if (queueCB->queueState == OS_QUEUE_UNUSED) {
+    if (queueCB->queueState == LOS_UNUSED) {
         return 0;
     }
 
@@ -1400,7 +1406,7 @@ STATIC UINT16 osMessageQueueGetAttr(osMessageQueueId_t mq_id, QueueAttribute att
             attrVal = queueCB->queueLen;
             break;
         case ATTR_MSGSIZE:
-            attrVal = queueCB->queueSize - sizeof(UINT32);
+            attrVal = queueCB->queueSize;
             break;
         case ATTR_COUNT:
             attrVal = queueCB->readWriteableCnt[OS_QUEUE_READ];
@@ -1448,7 +1454,7 @@ osStatus_t osMessageQueueDelete(osMessageQueueId_t mq_id)
         return osErrorISR;
     }
 
-    ret = LOS_QueueDelete((UINT32)pstQueue->queueID);
+    ret = LOS_QueueDelete((UINT32)pstQueue->queueId);
     if (ret == LOS_OK) {
         return osOK;
     } else if (ret == LOS_ERRNO_QUEUE_NOT_FOUND || ret == LOS_ERRNO_QUEUE_NOT_CREATE) {

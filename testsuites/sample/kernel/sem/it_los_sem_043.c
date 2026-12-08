@@ -52,6 +52,12 @@ static UINT32 Testcase(VOID)
     task.usCpuAffiMask = CPUID_TO_AFFI_MASK(ArchCurrCpuid());
 #endif
 
+    /* 循环重入(2026-11-24): 成功路径 return 不经 EXIT 清理, 上轮 g_usLoop 残留
+     * 令本轮 TaskF01 按旧下标 pend 陈旧句柄(实测轮 2 Errline 43); g_testCount
+     * 残留会令 TEST_DELAY 立即放行。入口双复位。 */
+    g_usLoop = 0;
+    g_testCount = 0;
+
     for (loop = 0; loop < LOSCFG_BASE_IPC_SEM_LIMIT - 1; loop++) {
         task.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskF01;
         task.pcName = "SemTsk043";

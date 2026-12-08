@@ -96,7 +96,7 @@ static UINT32 Testcase(void)
 
     g_targetCpuid = (1 << LOSCFG_KERNEL_CORE_NUM) - 1; // all cpu
 
-    ret = LOS_HwiCreate(HWI_NUM_INT11, 1, 0, (HWI_PROC_FUNC)HwiF01, 0);
+    ret = LOS_HwiCreate(HWI_NUM_INT11, 1, 0, (HWI_PROC_FUNC)HwiF01, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     for (i = 0; i < LOSCFG_KERNEL_CORE_NUM; i++) {
@@ -110,7 +110,7 @@ static UINT32 Testcase(void)
 
     for (j = 0; j < LOOP; j++) {
         for (i = 0; i < LOSCFG_KERNEL_CORE_NUM; i++) {
-            ret = LOS_SwtmrCreate(g_testPeriod, LOS_SWTMR_MODE_PERIOD, (SWTMR_PROC_FUNC)SwtmrF01, &g_szId[i], 0);
+            ret = LOS_SWTMR_CREATE(g_testPeriod, LOS_SWTMR_MODE_PERIOD, (SWTMR_PROC_FUNC)SwtmrF01, &g_szId[i], 0);
             ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
         }
 

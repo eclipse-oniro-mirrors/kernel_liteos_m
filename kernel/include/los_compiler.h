@@ -76,10 +76,7 @@ extern "C" {
  * <ul><li>los_base.h: the header file that contains the API declaration.</li></ul>
  * @see
  */
-static inline UINT32 LOS_Align(UINT32 addr, UINT32 boundary)
-{
-    return (addr + (((addr + (boundary - 1)) > addr) ? (boundary - 1) : 0)) & ~(boundary - 1);
-}
+extern UINT32 LOS_Align(UINT32 addr, UINT32 boundary);
 
 #define OS_GOTO_ERREND() \
         do {                 \

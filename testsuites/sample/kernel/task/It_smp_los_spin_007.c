@@ -16,7 +16,6 @@
  */
 /* 用例简要描述: ItSmpLosSpin007 SPIN_LOCK_INIT 静态初始化宏路径正常可用 */
 #include "It_los_task.h"
-#include "bug_isolate.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 static SPIN_LOCK_INIT(g_staticLock);   /* 静态初始化宏路径 */
@@ -33,9 +32,7 @@ static UINT32 Testcase(void)
 
 VOID ItSmpLosSpin007(void)
 {
-#if KERNEL_BUG_17_SMP_SPIN_LAYOUT_CRASH
     TEST_ADD_CASE("ItSmpLosSpin007", Testcase, TEST_LOS, TEST_FN_KERNEL_TASKMGMT, TEST_LEVEL0, TEST_FUNCTION);
-#endif
 }
 #endif
 

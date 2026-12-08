@@ -37,6 +37,7 @@
 #ifndef _LOS_INIT_H
 #define _LOS_INIT_H
 
+#include "los_config.h"
 #include "los_typedef.h"
 
 #ifdef __cplusplus
@@ -58,8 +59,13 @@ extern SysInitcallFunc __sysinitcall_end[];
 #endif
 
 #define ATTRIBUTE_USED  __attribute__((__used__))
+#if (LOSCFG_KERNEL_INITCALL == 1)
 #define DO_INITCALL(fn, level) \
     SysInitcallFunc initFn_##fn ATTRIBUTE_USED __attribute__((section(".sysinitcall"#level".init"))) = fn
+#else
+#define DO_INITCALL(fn, level) \
+    STATIC INLINE VOID initFn_##fn(VOID) { (VOID)(fn); }
+#endif
 
 #define CREATE_INITCALL(fn, level, sync)    DO_INITCALL(fn, _level##level##_##sync)
 #define SYS_INITCALL(fn, level, sync)       CREATE_INITCALL(fn, level, sync)

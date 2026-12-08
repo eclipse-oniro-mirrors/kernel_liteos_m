@@ -111,6 +111,9 @@ static int Remount(struct MountPoint *mp, unsigned long mountflags)
     return (int)LOS_OK;
 }
 
+/* FA_SEEKEND (defined in ff.c): seek to end-of-file on open. */
+#define FATFS_FA_SEEKEND 0x20
+
 static unsigned int FatFsGetMode(int oflags)
 {
     UINT32 fmode = FA_READ;
@@ -133,6 +136,9 @@ static unsigned int FatFsGetMode(int oflags)
     /* Creates a new file. If the file already exists, its length shall be truncated to 0. */
     if ((UINT32)oflags & O_TRUNC) {
         fmode |= FA_CREATE_ALWAYS;
+    }
+    if ((UINT32)oflags & O_APPEND) {
+        fmode |= FATFS_FA_SEEKEND;
     }
 
     return fmode;
@@ -865,6 +871,15 @@ static int DoTruncate(struct File *file, off_t length, UINT32 count)
         return (int)LOS_NOK;
 #endif
     } else if (length < csz * count) {
+        /* f_truncate releases the whole chain only when fptr == 0 && length == 0,
+         * and skips processing when fptr is past EOF; align fptr to the cut point first. */
+        if (fp->fptr > (FSIZE_t)length) {
+            res = f_lseek(fp, (FSIZE_t)length);
+            if (res != FR_OK) {
+                errno = FatfsErrno(res);
+                return (int)LOS_NOK;
+            }
+        }
         res = f_truncate(fp, (FSIZE_t)length);
     }
 
@@ -958,6 +973,7 @@ int FatfsFormat(const char *partName, void *privData)
         return (int)LOS_NOK;
     }
 
+    PutLdPath(dev);
     return (int)LOS_OK;
 }
 

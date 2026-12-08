@@ -42,7 +42,7 @@
 #include "los_memory.h"
 #include "los_hook.h"
 
-#if (LOSCFG_BASE_IPC_MUX == 1)
+#ifdef LOSCFG_BASE_IPC_MUX
 
 LITE_OS_SEC_BSS LosMuxCB *g_osAllMux = NULL;
 LITE_OS_SEC_BSS STATIC LOS_DL_LIST g_unusedMuxList;
@@ -486,4 +486,4 @@ VOID OsMuxCreatorClear(LosMuxCB *mux)
 }
 #endif
 
-#endif /* (LOSCFG_BASE_IPC_MUX == 1) */
+#endif /* LOSCFG_BASE_IPC_MUX */

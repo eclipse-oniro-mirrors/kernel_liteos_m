@@ -29,6 +29,15 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* 用例简要描述: 【BUG_32 缺陷回归看护用例(RISC_V 板默认隔离)】vfs 命令参数错误/规范化失败
+ * 【现象】    hi3322/WS63 r1: cd 无参切根断言 fail(Errline 174), cwd 切不回根; qemu(ARM)全绿
+ * 【根因】    shell/src/cmds/vfs_shellcmd.c OsShellCmdDoChdir: 根目录无挂载点匹配,
+ *             opendir("/") 恒 ENOENT 被判"目录不存在"回 -1, 根是开机合法 cwd 未经豁免
+ * 【修复方向】fullpath 为 "/" 时跳过 opendir 检查直接采纳(开机初始 cwd 按构造合法)
+ * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_32_SHELL_CDROOT_CWD 置 1 恢复注册执行
+ *             (qemu/ARM 板不受宏影响恒注册)
+ * 【关联】    BUG_32 / 问题 20261128_195300(#185); 同源 Shell012 崩板
+ */
 #include "It_los_shell.h"
 #include "shcmd.h"
 

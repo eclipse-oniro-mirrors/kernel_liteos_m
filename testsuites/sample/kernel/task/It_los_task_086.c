@@ -58,11 +58,11 @@ static VOID HwiF01(VOID)
 
     TestHwiClear(HWI_NUM_TEST);
 
-    if (LOSCFG_BASE_CORE_SWTMR == 1) {
-        pro = 1;
-    } else {
-        pro = 0;
-    }
+#ifdef LOSCFG_BASE_CORE_SWTMR
+    pro = 1;
+#else
+    pro = 0;
+#endif
     startIndex = TaskUsedCountGet() + 1;
 
     g_testCount = 0;
@@ -101,7 +101,7 @@ static UINT32 TestCase(VOID)
 {
     UINT32 ret;
 
-    ret = LOS_HwiCreate(HWI_NUM_TEST, 1, 0, (HWI_PROC_FUNC)HwiF01, 0);
+    ret = LOS_HwiCreate(HWI_NUM_TEST, 1, 0, (HWI_PROC_FUNC)HwiF01, NULL);
     #ifdef LOSCFG_KERNEL_SMP
     (VOID)LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
     #endif

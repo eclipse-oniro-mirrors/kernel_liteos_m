@@ -16,7 +16,6 @@
  */
 /* 用例简要描述: ItSmpLosSpin006 LOS_SpinHeld 持锁状态查询 */
 #include "It_los_task.h"
-#include "bug_isolate.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 static UINT32 Testcase(void)
@@ -34,9 +33,7 @@ static UINT32 Testcase(void)
 
 VOID ItSmpLosSpin006(void)
 {
-#if KERNEL_BUG_17_SMP_SPIN_LAYOUT_CRASH
     TEST_ADD_CASE("ItSmpLosSpin006", Testcase, TEST_LOS, TEST_FN_KERNEL_TASKMGMT, TEST_LEVEL0, TEST_FUNCTION);
-#endif
 }
 #endif
 

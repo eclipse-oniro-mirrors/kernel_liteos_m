@@ -55,6 +55,9 @@ void ItSuitePosixUnittest(void)
     PosixStrerrorTest();
 #if !defined(LOSCFG_ARCH_FPU_DISABLE)
     PosixMathFuncTest();
+    PosixMathRoundFuncTest();
+    PosixMathLogFuncTest();
+    PosixMathLowBranchFuncTest();
 #endif
     PosixMqueueFuncTest();
     PosixStdargFuncTest();
@@ -69,6 +72,14 @@ void ItSuitePosixUnittest(void)
 #if (LOSCFG_POSIX_FS_API == 1)
     PosixStdioFuncTest();
 #endif
+    PosixStreamCtrlFuncTest();
+    PosixStdioErrpathFuncTest();
+    PosixPthreadMgmtFuncTest();
+    PosixBsearchFuncTest();
+    PosixMbStateFuncTest();
+    PosixLibcEdgeFuncTest();
+    PosixLibcClosureFuncTest();
+    PosixLibcExtendFuncTest();
     PosixStringMemTest03();
     PosixStringStrchrTest();
     PosixStringFuncTest02();

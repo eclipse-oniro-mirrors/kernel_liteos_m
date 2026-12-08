@@ -85,12 +85,13 @@ static UINT32 Testcase(VOID)
 #endif
 
     g_testCount = 0;
+    g_testCount1 = 0; /* 循环重入: TaskF01 尾部 g_testCount1++ 跨轮残留, 轮 2 断言 2!=1 */
     g_uwEventMask = 1;
 
     LOS_EventInit(&g_pevent);
 
     /* 2, Timeout interval of a periodic software timer. */
-    ret = LOS_SwtmrCreate(2, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)SwtmrF01, &swTmrID, 0xffff);
+    ret = LOS_SWTMR_CREATE(2, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)SwtmrF01, &swTmrID, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     ret = LOS_SwtmrStart(swTmrID);

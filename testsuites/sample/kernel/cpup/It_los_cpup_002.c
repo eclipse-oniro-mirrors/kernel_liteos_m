@@ -39,8 +39,9 @@
  */
 
 #include "It_los_cpup.h"
+#include "los_percpu_pri.h"
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#if defined(LOSCFG_BASE_CORE_CPUP) && !defined(LOSCFG_OBSOLETE_API)
 
 static UINT32 TestCase002(VOID)
 {
@@ -59,9 +60,15 @@ static UINT32 TestCase002(VOID)
 
     sum = sysCpup + idleCpup;
 #ifdef LOSCFG_KERNEL_SMP
-    /* On SMP, SysCpuUsage accounts for all cores but TaskCpuUsage(idle)
-     * queries one idle task. The sum may deviate by the other core's idle. */
-    ICUNIT_ASSERT_WITHIN_EQUAL(sum, LOS_CPUP_PRECISION - 100, LOS_CPUP_PRECISION + 100, sum);
+    {
+        UINT32 idleSum = 0;
+        UINT32 cpuId;
+        for (cpuId = 0; cpuId < LOSCFG_KERNEL_CORE_NUM; cpuId++) {
+            idleSum += LOS_TaskCpuUsage(g_percpu[cpuId].idleTaskId);
+        }
+        sum = sysCpup + idleSum / LOSCFG_KERNEL_CORE_NUM;
+        ICUNIT_ASSERT_WITHIN_EQUAL(sum, LOS_CPUP_PRECISION - 50, LOS_CPUP_PRECISION + 50, sum);
+    }
 #else
     ICUNIT_ASSERT_WITHIN_EQUAL(sum, LOS_CPUP_PRECISION - 10, LOS_CPUP_PRECISION + 10, sum);
 #endif

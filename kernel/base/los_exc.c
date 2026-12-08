@@ -167,7 +167,7 @@ UINT32 OsMemExcInfoGet(UINT32 memNumMax, MemInfoCB *memExcInfo)
     UINT8 *buffer = (UINT8 *)memExcInfo;
     UINT32 count = 0;
 
-#if (LOSCFG_MEM_MUL_POOL == 1)
+#ifdef LOSCFG_MEM_MUL_POOL
     VOID *memPool = OsMemMulPoolHeadGet();
     while (memPool != NULL) {
         OsMemExcInfoGetSub(memPool, (MemInfoCB *)buffer);

@@ -43,6 +43,7 @@
 #include "los_debug.h"
 #include "los_sched.h"
 #include "los_sched_pri.h"
+#include "los_task_pri.h"
 #include "limits.h"
 #include "securec.h"
 #include "vfs_config.h"
@@ -363,7 +364,10 @@ static int VfsClose(int fd)
         VFS_ERRNO_SET(ENOTSUP);
     }
 
-    if ((ret == 0) && (file->fMp != NULL)) {
+    /* The fd is released below whatever the fs result is, so the mount
+     * reference has to be returned here as well; otherwise a failed close
+     * keeps the mount point busy forever. */
+    if ((file->fMp != NULL) && (file->fMp->mRefs > 0)) {  /* mRefs is UINT32 */
         file->fMp->mRefs--;
     }
 
@@ -1031,14 +1035,26 @@ int closedir(DIR *dir)
         VFS_ERRNO_SET(ENOTSUP);
     }
 
-    if (ret == 0) {
+    /* The DIR is released below whatever the fs result is, so the mount
+     * reference and the DIR quota have to be returned here as well; otherwise
+     * the mount point stays busy and opendir runs out of quota. */
+    if (mp->mRefs > 0) {  /* guard against underflow: mRefs is UINT32 */
         mp->mRefs--;
+    }
+    if (g_dirNum > 0) {
         g_dirNum--;
-    } else {
+    }
+    if (ret != 0) {
         VFS_ERRNO_SET(EBADF);
     }
 
     LOS_FsUnlock();
+    /* Clear dMp first so a repeated closedir normally meets the dMp == NULL
+     * check at the entry and reports EBADF instead of releasing the mount
+     * reference and the quota a second time. That second call still reads freed
+     * memory, so it stays undefined behaviour - this only removes the
+     * double-accounting, not the UB. */
+    d->dMp = NULL;
     LOSCFG_FS_FREE_HOOK(d);
     d = NULL;
     return MapToPosixRet(ret);
@@ -1177,6 +1193,25 @@ int ioctl(int fd, int req, ...)
 
     va_end(ap);
     return ret;
+}
+
+#ifndef PR_SET_NAME
+#define PR_SET_NAME    15  /* the same as musl porting sys/prctl.h */
+#endif
+ 
+int prctl(int option, ...)
+{
+    UINTPTR name;
+    va_list ap;
+ 
+    va_start(ap, option);
+    if (option == PR_SET_NAME) {
+        name = va_arg(ap, UINTPTR);
+        OsCurrTaskGet()->taskName = (CHAR *)name;
+    }
+    va_end(ap);
+ 
+    return 0;
 }
 
 ssize_t readv(int fd, const struct iovec *iovBuf, int iovcnt)
@@ -1338,7 +1373,7 @@ int ftruncate(int fd, off_t length)
     int ret = (int)LOS_NOK;
     struct File *file = NULL;
 
-    if (length <= 0) {
+    if (length < 0) {
         VFS_ERRNO_SET(EINVAL);
         return ret;
     }

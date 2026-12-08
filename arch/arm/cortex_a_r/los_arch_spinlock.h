@@ -41,53 +41,9 @@ extern "C" {
 #endif /* __cplusplus */
 
 
-STATIC INLINE VOID ArchSpinLock(UINT32 *lock)
-{
-    UINT32 val;
-    __asm__ __volatile__(
-        "1: ldrex   %0, [%1]        \n"
-        "   cmp     %0, #0          \n"
-        "   wfene                   \n"
-        "   strexeq %0, %2, [%1]    \n"
-        "   cmpeq   %0, #0          \n"
-        "   bne     1b              \n"
-        "   dmb                     \n"
-        : "=&r"(val)
-        : "r"(lock), "r"(0x1)
-        : "cc", "memory");
-}
-
-/*
- * when spinlock already taken, r1 will read 1 which is same with the
- * 'strex' failure return value, no extra conversion needed.
- */
-STATIC INLINE INT32 ArchSpinTrylock(UINT32 *lock)
-{
-    INT32 val;
-    UINT32 take = 0;
-    __asm__ __volatile__(
-        "   ldrex   %0, [%1]        \n"
-        "   teq     %0, #0          \n"
-        "   moveq   %2, #1          \n"
-        "   strexeq %0, %2, [%1]    \n"
-        "   dmb                     \n"
-        : "=&r"(val), "+r"(take)
-        : "r"(lock)
-        : "cc", "memory");
-    return val;
-}
-
-STATIC INLINE VOID ArchSpinUnlock(UINT32 *lock)
-{
-    __asm__ __volatile__(
-        "   dmb                     \n"
-        "   str     %1, [%0]        \n"
-        "   dsb                     \n"
-        "   sev                     \n"
-        :
-        : "r"(lock), "r"(0x0)
-        : "memory");
-}
+VOID ArchSpinLock(UINT32 *lock);
+INT32 ArchSpinTrylock(UINT32 *lock);
+VOID ArchSpinUnlock(UINT32 *lock);
 
 #ifdef __cplusplus
 }

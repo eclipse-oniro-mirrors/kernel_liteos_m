@@ -37,6 +37,7 @@ static TSK_INFO_S g_taskInfo;
 static VOID TaskF01(VOID)
 {
     UINT32 ret;
+    UINT32 freeId;
     g_testCount++;
 
     ret = LOS_TaskInfoGet(-1, &g_taskInfo);
@@ -45,7 +46,16 @@ static VOID TaskF01(VOID)
     ret = LOS_TaskInfoGet(LOSCFG_BASE_CORE_TSK_LIMIT + 1, &g_taskInfo);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_TSK_ID_INVALID, ret, EXIT1);
 
-    ret = LOS_TaskInfoGet(LOSCFG_BASE_CORE_TSK_LIMIT - 1, &g_taskInfo);
+    /* Valid-range uncreated ID: scan for a free slot. The free-task list order
+     * is nondeterministic under async recycle, so any fixed slot (including the
+     * last) may legitimately be occupied — even by this test's own task. */
+    for (freeId = 0; freeId < LOSCFG_BASE_CORE_TSK_LIMIT; freeId++) {
+        if (LOS_TaskInfoGet(freeId, &g_taskInfo) == LOS_ERRNO_TSK_NOT_CREATED) {
+            break;
+        }
+    }
+    ICUNIT_GOTO_NOT_EQUAL(freeId, LOSCFG_BASE_CORE_TSK_LIMIT, freeId, EXIT1);
+    ret = LOS_TaskInfoGet(freeId, &g_taskInfo);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_TSK_NOT_CREATED, ret, EXIT1);
 
     ret = LOS_TaskInfoGet(g_testTaskID01, NULL);

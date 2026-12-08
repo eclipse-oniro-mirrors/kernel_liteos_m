@@ -22,6 +22,23 @@ if(LOSCFG_KERNEL_MEM_SLAB_EXTENTION)
         ${EVOLVE_TOP_DIR}/kernel/base/mem/slab/los_slabmem.c)
 endif()
 
+# los_hwi.c: re-gated by LOSCFG_ARCH_INTERRUPT_TAKEOVER, restored at its snapshot position.
+set(_HWI_SRC ${EVOLVE_TOP_DIR}/kernel/base/los_hwi.c)
+list(FIND EVOLVE_KERNEL_SOURCES ${_HWI_SRC} _HWI_IDX)
+if(NOT _HWI_IDX EQUAL -1)
+    list(REMOVE_AT EVOLVE_KERNEL_SOURCES ${_HWI_IDX})
+endif()
+
+if(LOSCFG_ARCH_INTERRUPT_TAKEOVER)
+    if(_HWI_IDX EQUAL -1)
+        list(APPEND EVOLVE_KERNEL_SOURCES ${_HWI_SRC})
+    else()
+        list(INSERT EVOLVE_KERNEL_SOURCES ${_HWI_IDX} ${_HWI_SRC})
+    endif()
+endif()
+unset(_HWI_SRC)
+unset(_HWI_IDX)
+
 # Board trap/driver sources outside the GN graph. 3322 default.
 if(NOT DEFINED EVOLVE_EXTRA_SOURCES)
     set(EVOLVE_EXTRA_SOURCES
@@ -46,6 +63,7 @@ if(NOT DEFINED EVOLVE_MUSL_EXTRA_SOURCES)
         ${EVOLVE_MUSL_DIR}/src/string/strpbrk.c
         ${EVOLVE_MUSL_DIR}/src/string/strcasestr.c
         ${EVOLVE_MUSL_DIR}/src/time/difftime.c
+        ${EVOLVE_MUSL_DIR}/src/time/timegm.c
         ${EVOLVE_MUSL_DIR}/src/multibyte/mbrlen.c
         ${EVOLVE_MUSL_DIR}/src/multibyte/mbsrtowcs.c
         ${EVOLVE_MUSL_DIR}/src/multibyte/mbsnrtowcs.c

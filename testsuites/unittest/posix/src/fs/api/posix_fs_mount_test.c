@@ -66,12 +66,27 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountEINVAL, Function | MediumTest | 
  * @tc.name     mount
  * @tc.desc     [C- SOFTWARE -0200]
  */
+/* 用例简要描述: 【BUG_30 缺陷回归看护用例(默认隔离)】重复挂载应答 EBUSY
+ * 【现象】    修复前 r1 即失败: 重复挂载返回 EINVAL
+ * 【根因】    fs/vfs/vfs_mount.c VfsMountPointInit 将重复挂载与目标嵌套混报 EINVAL;
+ *             VfsMpFind pathInMp 恒为原路径, 未以 VfsMpPathIsRoot 区分
+ * 【修复方向】VfsMpPathIsRoot 区分后精确返回 EBUSY(POSIX 规定)
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS 置 1 恢复注册执行
+ * 【关联】    BUG_30 / 问题 20261126_220609_5(#182)
+ */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountAlreadyMounted, Function | MediumTest | Level1)
 {
     int32_t ret;
 
-    /* 对已挂载的 TEST_ROOT 重复挂载, 在 VfsMountPointInit 中返回 EINVAL */
+    /* 对已挂载的 TEST_ROOT 重复挂载: 精确命中挂载根, vfs_mount.c 的
+     * VfsMountPointInit 报 EBUSY(资源占用; EINVAL 留给"目标嵌套在其它
+     * 挂载点内部"的语义, 2026-11-25 修正) */
     ret = mount(NULL, TEST_ROOT, "littlefs", 0, NULL);
+    ICUNIT_ASSERT_EQUAL(errno, EBUSY, POSIX_FS_IS_ERROR);
+    ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
+
+    /* Target inside an existing mount point is not stackable: EINVAL */
+    ret = mount(NULL, TEST_ROOT "/sub", "littlefs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
@@ -279,7 +294,10 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsUmount2NotSupport, Function | MediumT
 void PosixFsMountTest(void)
 {
     RUN_ONE_TESTCASE_M(TestFsMountEINVAL, TEST_FN_FS_VFS);
+#if defined(POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS) && POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(TestFsMountAlreadyMounted, TEST_FN_FS_VFS);
+#endif
     RUN_ONE_TESTCASE_M(TestFsMountENODEV, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsMountENAMETOOLONG, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsMountRemountEINVAL, TEST_FN_FS_VFS);

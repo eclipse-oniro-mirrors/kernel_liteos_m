@@ -265,6 +265,11 @@ static UINT32 TestCase(VOID)
     UINT32 cntDeep;
     UINT32 cntShutdown;
 
+    /* 循环重入(2026-11-25): g_pmAuxDone005 为静态标志, 跨轮不复位——r2+
+     * 等待循环看到轮 1 旧值立即通过, 新辅助任务仍在 200 tick 延时中,
+     * End 窗口呈现 +1 task/+8212B(栈); 入口复位, 恢复每轮真实等待语义。 */
+    g_pmAuxDone005 = 0;
+
     /* 说明: tickless 断言(expireTime > currTime)依赖系统常驻到期对象
      * (cpup guard 周期 swtmr + 任务延时链), 无需自建 swtmr。 */
 
@@ -423,6 +428,18 @@ static UINT32 TestCase(VOID)
         (VOID)LOS_TaskDelay(1);
     }
     ICUNIT_GOTO_EQUAL(g_pmAuxDone005, 1, g_pmAuxDone005, EXIT);
+    /* 循环重入(2026-11-25): done 置位时辅助任务仍在退出/回收窗口内,
+     * ResLeak End 视角每轮 +1 task/+8212B(栈); done 后有界轮询 TCB
+     * 真正回收(LOS_TaskInfoGet 非 OK), 保证用例窗口内进出平衡。 */
+    if (g_pmAuxTid005 != 0) {
+        UINT32 auxWait = 0;
+        TSK_INFO_S auxInfo;
+        (VOID)memset_s(&auxInfo, sizeof(TSK_INFO_S), 0, sizeof(TSK_INFO_S));
+        while ((LOS_TaskInfoGet(g_pmAuxTid005, &auxInfo) == LOS_OK) && (auxWait < 50)) {
+            auxWait++;
+            (VOID)LOS_TaskDelay(1);
+        }
+    }
     g_pmAuxTid005 = 0;
 
     /* ---- 9: 恢复现场 ---- */
@@ -441,6 +458,16 @@ EXIT:
         while ((g_pmAuxDone005 == 0) && (auxLoop < 400)) {
             auxLoop++;
             (VOID)LOS_TaskDelay(1);
+        }
+        {
+            UINT32 auxWait = 0;
+            TSK_INFO_S auxInfo;
+            (VOID)memset_s(&auxInfo, sizeof(TSK_INFO_S), 0, sizeof(TSK_INFO_S));
+            while ((g_pmAuxTid005 != 0) &&
+                   (LOS_TaskInfoGet(g_pmAuxTid005, &auxInfo) == LOS_OK) && (auxWait < 50)) {
+                auxWait++;
+                (VOID)LOS_TaskDelay(1);
+            }
         }
         g_pmAuxTid005 = 0;
     }
@@ -482,7 +509,7 @@ EXIT:
 
 VOID ItLosPm005(VOID)
 {
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
     TEST_ADD_CASE("ItLosPm005", TestCase, TEST_LOS, TEST_FN_KERNELEXT_POWER, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

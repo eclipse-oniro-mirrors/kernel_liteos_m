@@ -329,7 +329,7 @@ typedef UINTPTR HWI_ARG_T;
  * <ul><li>los_interrupt.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_HwiCreate
  */
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
 typedef VOID (*HWI_PROC_FUNC)(VOID *parm);
 #else
 typedef VOID (*HWI_PROC_FUNC)(void);
@@ -468,7 +468,16 @@ extern BOOL OsHwiIsCreated(UINT32 index);
  * the system may be abnormal.</li>
  * <li>The input irqParam could be NULL, if not, it should be address which point to a struct HWI_IRQ_PARAM_S,
  * the parameter pDevId and pName should be constant.</li>
+ * <li>With #LOSCFG_HWI_ARG_TWO and a non-NULL irqParam, the handler runs
+ * as handler(irqParam->swIrq, irqParam->pDevId); swIrq must be initialized.
+ * The structure is copied into kernel-owned memory at creation and released by
+ * #LOS_HwiDelete, so irqParam itself may live in the caller's stack frame —
+ * only the pName string it points to has to stay valid.</li>
+ * <li>A NULL irqParam always dispatches the no-arg hook(), in every
+ * #LOSCFG_HWI_WITH_ARG/#LOSCFG_HWI_ARG_TWO quadrant.</li>
  * <li>A smaller value indicates a higher interrupt priority, the interrupt processor is modified uniformly.</li>
+ * <li>The created interrupt stays masked until LOS_HwiEnable is called, unless HWI_ENABLE_ON_CREATE is enabled,
+ * in which case LOS_HwiCreate unmasks it before returning.</li>
  * </ul>
  *
  * @param  hwiNum     [IN] Type #HWI_HANDLE_T. The hardware interrupt number. The value range is

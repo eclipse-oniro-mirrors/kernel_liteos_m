@@ -28,6 +28,16 @@
  */
 
 
+#include <stdio.h>
+
+/* 用例简要描述: 【BUG_26 缺陷回归看护用例(默认隔离)】ExecCmdline 解析分发链
+ * 【现象】    带前导空格命令输入经 ExecCmdline->OsCmdKeyShift 每轮 +36B ResLeak(qemu 实测)
+ * 【根因】    shell/src/base/shcmd.c OsCmdKeyShift(175-191): 压缩 output++ 跳过前导空格后
+ *             两处 LOS_MemFree 释放块内偏移+1 野指针, TLSF/bestfit 对齐门静默拒绝, 块永不归还
+ * 【修复方向】两处 free 改用分配器返回的原指针 outputBak
+ * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE 置 1 恢复注册执行
+ * 【关联】    BUG_26 / 问题 20261115_090500(#159)
+ */
 #include "It_los_shell.h"
 #include "shmsg.h"
 
@@ -97,22 +107,37 @@ static UINT32 Testcase(VOID)
 {
     UINT32 ret;
 
+    /* [loop-fix diag 2026-11-25] r2+ 每轮固定 +36B(qemu +156B)泄漏的分步定位:
+     * 五点水位快照, 跳变点即泄漏步(探针, 定位后移除)。
+     * [r4→r6 修正] shell 用例语境无 osTest.h 的 dprintf 映射, newlib 原生
+     * dprintf(int fd,...) 把格式串当 fd → 静默无输出(上轮探针全部没打印的
+     * 原因); r4 改 printf 在 WS63(riscv musl 静态链接)无符号致链接失败;
+     * r6 改 PRINTK(osTest.h 链路内可见, It_los_lms_010/014 先例, 三板通用,
+     * 经串口输出)。 */
+#define S7_SNAP(tag) PRINTK("[S7Leak] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))
+
     /* 前置: ExecCmdline(shmsg.c) 内部惰性调 OsShellInit(g_shellSourceFlag 幂等);
      * 此处显式调用一次确保命令注册表就绪,再走纯分发路径 */
+    S7_SNAP("pre-init");
     ret = OsShellInit();
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    S7_SNAP("post-init");
 
     g_execCalls = 0;
     g_execStdCalls = 0;
 
-    /* F-Pos: 注册 EX/STD 两个自定义命令 */
+    /* F-Pos: 注册 EX/STD 两个自定义命令。
+     * 循环重入(2026-11-25): osCmdReg 无卸载接口, 上轮注册命令永久驻留, 轮 2 起
+     * 重注册返回 CMD_EXIST(实测 Errline 110/0x2003103)——同名同回调, 幂等放行。 */
     ret = osCmdReg(CMD_TYPE_EX, "tc_exec7", XARGS, ShellExecTestHook);
-    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    ICUNIT_ASSERT_EQUAL((ret == LOS_OK || ret == OS_ERRNO_SHELL_CMDREG_CMD_EXIST), 1, ret);
     ret = osCmdReg(CMD_TYPE_STD, "tc_execs7", XARGS, ShellExecStdTestHook);
-    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    ICUNIT_ASSERT_EQUAL((ret == LOS_OK || ret == OS_ERRNO_SHELL_CMDREG_CMD_EXIST), 1, ret);
+    S7_SNAP("post-reg");
 
     /* F-Pos: ExecCmdline 无参分发,回调计数+1 且 argc=0 */
     ExecCmdline("tc_exec7");
+    S7_SNAP("post-exec1");
     ICUNIT_ASSERT_EQUAL(g_execCalls, 1, g_execCalls);
     ICUNIT_ASSERT_EQUAL(g_execArgc, 0, g_execArgc);
 
@@ -131,6 +156,7 @@ static UINT32 Testcase(VOID)
 
     /* F-Pos: STD 型命令分发,argv[0] 为命令名本身(与 EX 型语义差异) */
     ExecCmdline("tc_execs7 zz");
+    S7_SNAP("post-exec-std");
     ICUNIT_ASSERT_EQUAL(g_execStdCalls, 1, g_execStdCalls);
     ICUNIT_ASSERT_EQUAL(g_execStdArgc, 2, g_execStdArgc);
     ICUNIT_ASSERT_STRING_EQUAL(g_execStdArg0, "tc_execs7", 0);

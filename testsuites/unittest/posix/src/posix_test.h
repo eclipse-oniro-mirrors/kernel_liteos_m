@@ -55,7 +55,8 @@
 
 #ifndef ADD_TEST_CASE /* osTest.c 会同时包含 xts_test.h，避免重复定义 */
 #define ADD_TEST_CASE(func) \
-    TEST_ADD_CASE(TEST_HEAD_TO_STR(TEST_STR(func)), func, POSIX_CASE_LAYER, POSIX_CASE_MODULE, POSIX_CASE_LEVEL, TEST_FUNCTION)
+    TEST_ADD_CASE(TEST_HEAD_TO_STR(TEST_STR(func)), func, POSIX_CASE_LAYER, POSIX_CASE_MODULE, POSIX_CASE_LEVEL, \
+                  TEST_FUNCTION)
 #endif
 /* 逐用例功能模块宏显式注册（功能基线 features.csv FN 对应关系，见
  * feature_baseline/case_feature_map.csv）；与 ADD_TEST_CASE 同名族避免头重复定义 */
@@ -87,6 +88,9 @@ extern void PosixStrerrorTest(void);
 extern void PosixFsFuncTest(void);
 
 extern void PosixMathFuncTest(void);
+extern void PosixMathRoundFuncTest(void);
+extern void PosixMathLogFuncTest(void);
+extern void PosixMathLowBranchFuncTest(void);
 
 extern void PosixMqueueFuncTest(void);
 
@@ -108,6 +112,14 @@ extern void PosixStdlibMultibyteFuncTest(void);
 extern void PosixStdlibRandomStateFuncTest(void);
 
 extern void PosixStdioFuncTest(void);
+extern void PosixStreamCtrlFuncTest(void);
+extern void PosixStdioErrpathFuncTest(void);
+extern void PosixPthreadMgmtFuncTest(void);
+extern void PosixBsearchFuncTest(void);
+extern void PosixMbStateFuncTest(void);
+extern void PosixLibcEdgeFuncTest(void);
+extern void PosixLibcClosureFuncTest(void);
+extern void PosixLibcExtendFuncTest(void);
 
 extern void PosixStringMemTest03(void);
 extern void PosixStringStrchrTest(void);

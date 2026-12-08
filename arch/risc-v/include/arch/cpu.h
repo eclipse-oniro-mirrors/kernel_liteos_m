@@ -126,8 +126,10 @@ extern "C" {
 #define UINT32_CUT_MASK         0xFFFFFFFF
 #define UINT8_CUT_MASK          0xFF
 
+#ifndef NUM_HAL_INTERRUPT_NMI
 #ifdef LOSCFG_ARCH_LINX_M
 #define NUM_HAL_INTERRUPT_NMI   0xFFF
+#endif
 #endif
 
 /* CSR aliases (uppercase → standard lowercase; TES remapping stripped). */
@@ -167,6 +169,10 @@ extern "C" {
 #define RISCV_MSTATUS_MPIE      LOS_MSTATUS_MPIE
 #define RISCV_MSTATUS_MPP       LOS_MSTATUS_MPP
 #define RISCV_MSTATUS_FS        LOS_MSTATUS_FS
+
+#ifndef __ASSEMBLER__
+extern const CHAR *ArchCpuInfo(VOID);
+#endif /* __ASSEMBLER__ */
 
 #ifdef __cplusplus
 }

@@ -60,14 +60,20 @@ STATIC UINT32 SysTickStart(HWI_PROC_FUNC handler)
     tick->freq = OS_SYS_CLOCK;
 
 #if (LOSCFG_USE_SYSTEM_DEFINED_INTERRUPT == 1)
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
     OsSetVector(tick->irqNum, handler, NULL);
 #else
     OsSetVector(tick->irqNum, handler);
 #endif
 #endif
 
-    ret = SysTick_Config(LOSCFG_BASE_CORE_TICK_RESPONSE_MAX);
+    ret = SysTick_Config(
+#ifdef LOSCFG_KERNEL_TICK_PERIODIC
+        tick->freq / LOSCFG_BASE_CORE_TICK_PER_SECOND
+#else
+        LOSCFG_BASE_CORE_TICK_RESPONSE_MAX
+#endif
+    );
     if (ret == 1) {
         return LOS_ERRNO_TICK_PER_SEC_TOO_SMALL;
     }

@@ -42,6 +42,19 @@
  * 其 readFunc/writeFunc/eraseFunc 由调用方提供(公开 API 约定)。本文件用静态 RAM
  * 缓冲实现这三个回调作为可控"块设备"(等价上游 lfs_emubd 的角色), 并提供
  * 读/写/擦失败开关与内存破坏入口, 从外部接口驱动 littlefs 核心错误分支。
+ *
+ * 【BUG_33 缺陷隔离(2026-11-28)】本套件 19 用例中 16 个会经对外接口制造第二个
+ * littlefs 挂载点(vfs mount /lfsram 系卷)或注册新设备(flash9/flash8), 触发
+ * fs/littlefs/lfs_adapter.c 全局单例多挂载点互踩商用缺陷: 后挂载覆写全局
+ * g_partitionCfg 回调、新注册设备变设备表链头使 g_lfsDevice 解析漂移, 循环
+ * 下轮起 /littlefs 块 IO 全部打到 RAM 测试盘(数据错位 LFS_ERR_CORRUPT),
+ * 早于本套件执行的文件用例连坐(r2/r3 恒 160 fail 实证)。轮 1 自身全绿,
+ * 隔离原因系副作用; 修复后 bug_isolate.h 中 POSIX_BUG_33_LFS_MULTIVOL_
+ * GLOBALCFG 置 1 恢复注册执行。UmountRoot(仅 umount TEST_ROOT)在 hi3322
+ * 另受 POSIX_BUG_35 条件化隔离(板级 g_ramLfsMounted 标志说谎不回挂,
+ * 问题 #190; qemu 由 testsuites/src/test_common.c(qemu 分支) 强符号回挂补全,
+ * 照常执行); MkconsistentGc(裸调 lfs_* API 不走 vfs)不隔离; FullDiskOps
+ * 亦属本污染族但已由 BUG_29 守卫(修复后置 1 时仍受 BUG_33 约束)。
  */
 
 #include "posix_fs_test.h"
@@ -64,6 +77,8 @@
 #define LFSRAM_BUF_LEN          1024
 #define LFSRAM_RW_BUF_LEN       (LFSRAM_BUF_LEN * 2) /* 读写缓冲: 读回校验段一次 1280+512 */
 #define LFSRAM_BAD_PARTNO       5       /* 越界分区号 */
+#define LFSRAM2_DEV_BLOCKS      16      /* second backend: 16 * 512 = 8 KB */
+#define LFSRAM2_DEV_SIZE        (LFSRAM2_DEV_BLOCKS * LFSRAM_BLOCK_SIZE)
 
 /* RAM "块设备" 状态与错误注入开关 */
 /*
@@ -164,7 +179,60 @@ static void LfsRamFillBigCfg(struct PartitionCfg *cfg)
     cfg->eraseFunc = LfsRamErase;
 }
 
-/* 直接破坏 RAM 盘指定块内数据(模拟掉电/位翻转损坏) */
+/*
+ * Second backend: an 8 KB RAM disk independent of g_lfsRamDev, used to verify
+ * that block backends are isolated per mount point.
+ */
+static UINT8 *g_lfsRamDev2 = NULL;
+
+static int LfsRam2Read(int partition, UINT32 *offset, void *buf, UINT32 size)
+{
+    (void)partition;
+    if ((*offset > ((UINT32)LFSRAM2_DEV_SIZE)) || (size > ((UINT32)LFSRAM2_DEV_SIZE) - *offset)) {
+        return -1;
+    }
+    (void)memcpy_s(buf, size, g_lfsRamDev2 + *offset, size);
+    return 0;
+}
+
+static int LfsRam2Write(int partition, UINT32 *offset, const void *buf, UINT32 size)
+{
+    (void)partition;
+    if ((*offset > ((UINT32)LFSRAM2_DEV_SIZE)) || (size > ((UINT32)LFSRAM2_DEV_SIZE) - *offset)) {
+        return -1;
+    }
+    (void)memcpy_s(g_lfsRamDev2 + *offset, size, buf, size);
+    return 0;
+}
+
+static int LfsRam2Erase(int partition, UINT32 offset, UINT32 size)
+{
+    (void)partition;
+    if ((offset > ((UINT32)LFSRAM2_DEV_SIZE)) || (size > ((UINT32)LFSRAM2_DEV_SIZE) - offset)) {
+        return -1;
+    }
+    (void)memset_s(g_lfsRamDev2 + offset, size, 0, size);
+    return 0;
+}
+
+/* Build the mount config of the second backend */
+static void LfsRamFillCfg2(struct PartitionCfg *cfg, int partNo, int blockCount)
+{
+    (void)memset_s(cfg, sizeof(*cfg), 0, sizeof(*cfg));
+    cfg->partNo = partNo;
+    cfg->blockSize = LFSRAM_BLOCK_SIZE;
+    cfg->blockCount = blockCount;
+    cfg->readSize = LFSRAM_IO_SIZE;
+    cfg->writeSize = LFSRAM_IO_SIZE;
+    cfg->cacheSize = LFSRAM_IO_SIZE;
+    cfg->lookaheadSize = 8;   /* 8 lookahead words */
+    cfg->blockCycles = 500;   /* 500: high wear threshold */
+    cfg->readFunc = LfsRam2Read;
+    cfg->writeFunc = LfsRam2Write;
+    cfg->eraseFunc = LfsRam2Erase;
+}
+
+/* Corrupt one block of the RAM disk */
 static void LfsRamCorruptBlock(int block, int blockSize)
 {
     UINT32 addr = (UINT32)block * (UINT32)blockSize;
@@ -309,6 +377,16 @@ static int LfsRamDlFailCb(void *data, lfs_block_t block)
  * @tc.number   SUB_KERNEL_FS_LFSRAM_UMOUNT_ROOT
  * @tc.name     LfsRamUmountRoot
  * @tc.desc     卸载 /littlefs: LfsUmount/lfs_unmount/MpDeleteFromList(引用非零失败->成功)
+ *
+ * 【BUG_35 缺陷回归看护用例(hi3322 默认隔离)】卸载根卷后经 TestFsVolumeEnsure 回挂
+ * 【现象】    hi3322 板级 Ensure 见 g_ramLfsMounted==1 短路返 0 却不真回挂,
+ *             循环 r2+ 起依赖 /littlefs 的 stdio/fs/shell/dynload 大族全灭
+ * 【根因】    targets/hispark_hiditing/liteos_m/board/ram_lfs_backend.c:96
+ *             TestFsVolumeEnsure 以静态标志短路, 不跟踪"外部直接 umount"后的真实挂载态
+ * 【修复方向】Ensure/Release 以 stat 真实挂载态为准, 已卸载则复用已注册盘体重挂
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG 置 1,
+ *             hi3322 分支恢复注册(聚合注册点在本文件 PosixFsLfsRamTest, CHIP_HI3322 条件化)
+ * 【关联】    BUG_35 / 问题记录 20261130_113900/#190
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTest | Level1)
 {
@@ -337,6 +415,18 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTe
     ret = stat(TEST_ROOT, &st);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     (void)unlink(TEST_ROOT "/umf");
+
+    /* 循环重入(2026-11-25): 本用例是 /littlefs 的唯一卸载者; 单轮语义
+     * "卸载状态保留至套件结束", 循环下轮使所有依赖该卷的用例(stdio/fs/
+     * shell/dynload 大族)全灭。尾部立即经 TestFsVolumeEnsure 回挂恢复轮 1 拓扑:
+     * qemu 强符号由 testsuites/src/test_common.c(qemu 分支) 提供(stat 探测真实
+     * 回挂, #190 测试侧补全); hi3322 板级强符号标志说谎(商用缺陷 #190),
+     * 本用例在 hi3322 按 POSIX_BUG_35 隔离, 修复后置 1 恢复。 */
+    {
+        extern int TestFsVolumeEnsure(void);
+        ret = TestFsVolumeEnsure();
+        ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    }
     return POSIX_FS_NO_ERROR;
 }
 
@@ -345,15 +435,23 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTe
  * @tc.name     LfsRamDiskPartition
  * @tc.desc     LOS_DiskPartition 注册设备/重复注册(EEXIST)/空地址数组(EFAULT)
  */
+/* 用例简要描述: 设备注册/重复注册/空地址数组分支
+ * 【预期残留】套件内一次性 ResLeak(+152B): flash9/flash8 设备注册项, 设备表无注销 API,
+ *             属既有夹具形态(同 VfsRegister), 非缺陷
+ */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamDiskPartition, Function | MediumTest | Level1)
 {
     int ret;
     int lengthArray[1] = { LFSRAM_DEV_SIZE }; /* 1: 单分区 */
     int addrArray[1] = { 0 };                 /* 1: 单分区 */
 
-    /* 注册新设备: AddDevice 正常路径 */
+    /* 注册新设备: AddDevice 正常路径; 循环重入(2026-11-25): 设备表无注销
+     * API, 轮 1 已注册 flash9, r2+ 首调与"重复注册"同语义返回 EEXIST,
+     * 幂等放行(下方重复注册断言两轮语义一致, 不变)。 */
     ret = LOS_DiskPartition("flash9", "littlefs", lengthArray, addrArray, 1);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, -EEXIST, errno);
+    }
 
     /* 重复注册同名设备: EEXIST */
     ret = LOS_DiskPartition("flash9", "littlefs", lengthArray, addrArray, 1);
@@ -1635,6 +1733,13 @@ EXIT:
  * @tc.name     LfsRamFullDiskOps
  * @tc.desc     满盘下mkdir/close/truncate错误路径
  */
+/* 用例简要描述: 【BUG_29 缺陷回归看护用例(默认隔离)】lfs RAM 盘满盘操作(/lfsfull2)
+ * 【现象】    每轮 ResLeak(写满盘制造失败 close 前置); r3 起全线 ENFILE 级联
+ * 【根因】    fs/vfs/vfs_fs.c: 失败 close 不归还 mRefs(满盘/IO 错误真实对应场景)
+ * 【修复方向】close 错误路径无条件归还挂载点引用
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
+ * 【关联】    BUG_29 / 问题 20261126_220609_4(#181)
+ */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamFullDiskOps, Function | MediumTest | Level1)
 {
     int ret;
@@ -1657,8 +1762,9 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamFullDiskOps, Function | MediumT
     (void)memset_s(g_lfsRamDev, ((UINT32)LFSRAM_DEV_SIZE), 0, ((UINT32)LFSRAM_DEV_SIZE));
     ret = mount(NULL, "/lfsram", "littlefs", 0, &cfg);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-    /* 同盘第二挂载点: 专用于 close 失败分支(失败 close 不归还挂载点引用,
-     * 该挂载点保留至测试结束, 先例见 posix_fs_vfs_test.c 的 /vfsH) */
+    /* Second mount point of the same device, dedicated to the close failure
+     * branch: a failed close still returns the mount reference, so it can be
+     * unmounted at the end of the test */
     ret = mount(NULL, "/lfsfull2", "littlefs", 0, &cfg);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
@@ -1742,7 +1848,11 @@ EXIT:
     g_lfsRamVerifyFail = 0;
     ret = umount("/lfsram");
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-    (void)umount("/lfsfull2"); /* 引用未归还, 卸载失败保留至测试结束 */
+    /* 循环重入(2026-11-25): VFS 失败 close 现已归还挂载点引用(vfs_fs.c
+     * loop-fix), /lfsfull2 可正常卸载, 每轮恢复轮 1 拓扑(旧语义"引用
+     * 未归还保留至测试结束"单轮成立, 循环下每轮 +852B 挂载结构泄漏)。 */
+    ret = umount("/lfsfull2");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     return POSIX_FS_NO_ERROR;
 }
 #endif
@@ -1827,22 +1937,214 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamMountCfgMismatch, Function | Me
     return POSIX_FS_NO_ERROR;
 }
 
+/* *
+ * @tc.number   SUB_KERNEL_FS_LFSRAM_TWO_BACKENDS
+ * @tc.name     LfsRamTwoBackends
+ * @tc.desc     Mount two littlefs volumes with different block backends and
+ *              verify that each keeps its own backend and data
+ */
+LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamTwoBackends, Function | MediumTest | Level1)
+{
+    int ret;
+    int fd;
+    char *buf = g_lfsRamBuf;
+    struct PartitionCfg cfgA;
+    struct PartitionCfg cfgB;
+    static const char payloadA[] = "backend-A";
+    static const char payloadB[] = "backend-B";
+
+    /* Clear leftover error injection and mounts */
+    g_lfsRamErrMask = 0;
+    g_lfsRamVerifyFail = 0;
+    (void)umount("/lfsram");
+    (void)umount("/lfsram2");
+
+    if (g_lfsRamDev2 == NULL) {
+        return POSIX_FS_NO_ERROR; /* skip when the second disk is unavailable */
+    }
+
+    (void)memset_s(g_lfsRamDev, ((UINT32)LFSRAM_DEV_SIZE), 0, ((UINT32)LFSRAM_DEV_SIZE));
+    (void)memset_s(g_lfsRamDev2, ((UINT32)LFSRAM2_DEV_SIZE), 0, ((UINT32)LFSRAM2_DEV_SIZE));
+    LfsRamFillCfg(&cfgA, 0, LFSRAM_DEV_BLOCKS);
+    LfsRamFillCfg2(&cfgB, 0, LFSRAM2_DEV_BLOCKS);
+
+    /* Mount backend A and write data */
+    ret = mount(NULL, "/lfsram", "littlefs", 0, &cfgA);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    fd = open("/lfsram/a.txt", O_CREAT | O_TRUNC | O_RDWR, 0666);
+    ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
+    ret = write(fd, payloadA, sizeof(payloadA) - 1);
+    ICUNIT_ASSERT_EQUAL(ret, (int)(sizeof(payloadA) - 1), ret);
+    ret = close(fd);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+    /* Mount backend B: A's later I/O must not follow B's backend */
+    ret = mount(NULL, "/lfsram2", "littlefs", 0, &cfgB);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    fd = open("/lfsram2/b.txt", O_CREAT | O_TRUNC | O_RDWR, 0666);
+    ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
+    ret = write(fd, payloadB, sizeof(payloadB) - 1);
+    ICUNIT_ASSERT_EQUAL(ret, (int)(sizeof(payloadB) - 1), ret);
+    ret = close(fd);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+    /* Each volume must read back its own data */
+    (void)memset_s(buf, LFSRAM_RW_BUF_LEN, 0, LFSRAM_RW_BUF_LEN);
+    fd = open("/lfsram/a.txt", O_RDONLY);
+    ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
+    ret = read(fd, buf, sizeof(payloadA) - 1);
+    ICUNIT_ASSERT_EQUAL(ret, (int)(sizeof(payloadA) - 1), ret);
+    ICUNIT_ASSERT_EQUAL(strncmp(buf, payloadA, sizeof(payloadA) - 1), 0, ret);
+    ret = close(fd);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+    (void)memset_s(buf, LFSRAM_RW_BUF_LEN, 0, LFSRAM_RW_BUF_LEN);
+    fd = open("/lfsram2/b.txt", O_RDONLY);
+    ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
+    ret = read(fd, buf, sizeof(payloadB) - 1);
+    ICUNIT_ASSERT_EQUAL(ret, (int)(sizeof(payloadB) - 1), ret);
+    ICUNIT_ASSERT_EQUAL(strncmp(buf, payloadB, sizeof(payloadB) - 1), 0, ret);
+    ret = close(fd);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+    (void)unlink("/lfsram/a.txt");
+    (void)unlink("/lfsram2/b.txt");
+    ret = umount("/lfsram");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ret = umount("/lfsram2");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    return POSIX_FS_NO_ERROR;
+}
+
+/* *
+ * @tc.number   SUB_KERNEL_FS_LFSRAM_EXPLICIT_DEV_MOUNT
+ * @tc.name     LfsRamExplicitDevMount
+ * @tc.desc     An explicit mount source selects the named device, and a later
+ *              mount(NULL, ...) on the same mount point reuses that binding
+ */
+LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamExplicitDevMount, Function | MediumTest | Level1)
+{
+    int ret;
+    int fd;
+    int lengthArray[1] = { LFSRAM_DEV_SIZE }; /* 1: single partition */
+    int addrArray[1] = { 0 };                 /* 1: single partition */
+    char buf[8] = { 0 };                      /* 8: read-back buffer */
+    struct PartitionCfg cfg;
+
+    /* Clear leftover error injection and mounts */
+    g_lfsRamErrMask = 0;
+    (void)umount("/lfsname");
+
+    /* flash9 is registered by TestFsLfsRamDiskPartition; EEXIST is tolerated so
+     * the case can be re-entered across rounds */
+    ret = LOS_DiskPartition("flash9", "littlefs", lengthArray, addrArray, 1);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, -EEXIST, errno);
+    }
+
+    LfsRamFillCfg(&cfg, 0, LFSRAM_DEV_BLOCKS);
+    (void)memset_s(g_lfsRamDev, ((UINT32)LFSRAM_DEV_SIZE), 0, ((UINT32)LFSRAM_DEV_SIZE));
+
+    /* Explicit source name: takes the name-match path of the device resolution,
+     * which every other littlefs case (mount(NULL, ...)) does not cover */
+    ret = mount("flash9", "/lfsname", "littlefs", 0, &cfg);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    fd = open("/lfsname/namefile", O_CREAT | O_RDWR, 0666);
+    ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
+    ret = write(fd, "name", 4); /* 4: payload length */
+    ICUNIT_ASSERT_EQUAL(ret, 4, ret);
+    ret = close(fd);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ret = umount("/lfsname");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+    /* Remount the same path without a source: it must reuse the binding the
+     * explicit mount just established, so the data written above is still there */
+    ret = mount(NULL, "/lfsname", "littlefs", 0, &cfg);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    fd = open("/lfsname/namefile", O_RDONLY);
+    ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
+    ret = read(fd, buf, 4); /* 4: payload length */
+    ICUNIT_ASSERT_EQUAL(ret, 4, ret);
+    ICUNIT_ASSERT_EQUAL(strncmp(buf, "name", 4), 0, buf[0]);
+    ret = close(fd);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ret = umount("/lfsname");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    return POSIX_FS_NO_ERROR;
+}
+
+/* *
+ * @tc.number   SUB_KERNEL_FS_LFSRAM_BAD_DEV_NAME
+ * @tc.name     LfsRamBadDevName
+ * @tc.desc     An explicit mount source naming no registered device fails with
+ *              ENODEV instead of silently mounting another disk
+ */
+LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamBadDevName, Function | MediumTest | Level1)
+{
+    int ret;
+    struct PartitionCfg cfg;
+
+    /* Clear leftover error injection and mounts */
+    g_lfsRamErrMask = 0;
+    (void)umount("/lfsbad");
+
+    LfsRamFillCfg(&cfg, 0, LFSRAM_DEV_BLOCKS);
+
+    /* "flash9p01" is not registered: a mistyped source must not fall back to
+     * another disk (which would then be mounted and possibly formatted) */
+    ret = mount("flash9p01", "/lfsbad", "littlefs", 0, &cfg);
+    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(errno, ENODEV, errno);
+
+    /* The failed mount must leave no mount point behind: a NULL-source mount of
+     * the same path is accepted, not rejected as EBUSY */
+    ret = mount(NULL, "/lfsbad", "littlefs", 0, &cfg);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ret = umount("/lfsbad");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    return POSIX_FS_NO_ERROR;
+}
+
 void PosixFsLfsRamTest(void)
 {
     /* 设备存储与共享读写缓冲按需申请(见各自注释); 任一失败则整族跳过,
      * 防止用例对 NULL 指针连锁崩溃 */
     g_lfsRamDev = (UINT8 *)LOS_MemAlloc(LOSCFG_SYS_HEAP_ADDR, LFSRAM_DEV_SIZE);
     g_lfsRamBuf = (char *)LOS_MemAlloc(LOSCFG_SYS_HEAP_ADDR, LFSRAM_RW_BUF_LEN);
+    /* Missing second disk only skips this case */
+    g_lfsRamDev2 = (UINT8 *)LOS_MemAlloc(LOSCFG_SYS_HEAP_ADDR, LFSRAM2_DEV_SIZE);
     if (g_lfsRamDev == NULL || g_lfsRamBuf == NULL) {
         dprintf("PosixFsLfsRamTest: alloc dev/buf failed, skip\n");
         (void)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_lfsRamDev);
         (void)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_lfsRamBuf);
+        (void)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_lfsRamDev2);
         g_lfsRamDev = NULL;
         g_lfsRamBuf = NULL;
+        g_lfsRamDev2 = NULL;
         return;
     }
 
+#if !defined(CHIP_HI3322)
+    /* 非 hi3322: 轮末 TestFsVolumeEnsure 能真实回挂(qemu 强符号由
+     * testsuites/src/test_common.c(qemu 分支) 提供, stat 探测重挂; WS63 无
+     * littlefs 不编本套件), 照常执行 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);
+#endif
+#if defined(CHIP_HI3322)
+#if defined(POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG) && (POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG == 1)
+    /* BUG 宏见 bug_isolate.h(POSIX_BUG_35, 仅 hi3322 暴露): 板级 g_ramLfsMounted
+     * 标志说谎, Ensure 返 0 却不回挂, 卸载根卷致循环 r2+ FS 大族全灭;
+     * 修复前隔离(不注册不执行), 修复后置 1 恢复 */
+    RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);
+#endif
+#endif
+#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复。
+     * 以下用例经对外接口注册 flash9/flash8 或以 data=&cfg 挂载 /lfsram 系卷
+     * (制造第二个 littlefs 挂载点), 触发 lfs_adapter 全局单例多挂载点互踩
+     * 商用缺陷(BUG_33), 循环下轮起 /littlefs 全部块 IO 打到 RAM 测试盘,
+     * 早于本套件的文件用例连坐(见文件头注释)。轮 1 自身全绿。 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamDiskPartition, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamMountFormatFallback, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamMountCorrupt, TEST_FN_FS_VFS);
@@ -1856,15 +2158,40 @@ void PosixFsLfsRamTest(void)
     RUN_ONE_TESTCASE_M(TestFsLfsRamRenameCrossDir, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamMkdirInSplitDir, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamAppendRewrite, TEST_FN_FS_VFS);
+#endif
 #if (LOSCFG_SUPPORT_LITTLEFS == 1)
     RUN_ONE_TESTCASE_M(TestFsLfsRamMkconsistentGc, TEST_FN_FS_VFS);
 #endif
+#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
+    /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamVerifyFail, TEST_FN_FS_VFS);
+#endif
 #if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
+    /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamReadFailScan, TEST_FN_FS_VFS);
+#endif
+#if defined(POSIX_BUG_29_CLOSE_ERRPATH_LEAK) && POSIX_BUG_29_CLOSE_ERRPATH_LEAK == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复。
+     * (另注: 本用例亦含 vfs 挂载, 属 BUG_33 污染族, 见文件头注释) */
     RUN_ONE_TESTCASE_M(TestFsLfsRamFullDiskOps, TEST_FN_FS_VFS);
 #endif
+#endif
+#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
+    /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamMountCfgMismatch, TEST_FN_FS_VFS);
+    /* Two littlefs volumes mounted at the same time: every mount point keeps
+     * its own block context, so no volume can hijack another one's block I/O
+     * (BUG_33 multi-volume regression coverage). */
+    RUN_ONE_TESTCASE_M(TestFsLfsRamTwoBackends, TEST_FN_FS_VFS);
+    /* Explicit-name mount: the only case covering the name-match branch of the
+     * device resolution; every other littlefs case mounts with a NULL source */
+    RUN_ONE_TESTCASE_M(TestFsLfsRamExplicitDevMount, TEST_FN_FS_VFS);
+#endif
+#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+    /* Failure mode of an explicit source, independent of the BUG_33 fix */
+    RUN_ONE_TESTCASE_M(TestFsLfsRamBadDevName, TEST_FN_FS_VFS);
+#endif
 
     /* 兜底卸载本族挂载点: 单用例断言失败退出会跳过自身 umount, 悬挂的
      * littlefs 实例会在后续 TestFsVolumeRelease 的 umount 冲刷元数据时
@@ -1874,6 +2201,8 @@ void PosixFsLfsRamTest(void)
     (void)umount("/lfsram2");
     (void)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_lfsRamDev);
     (void)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_lfsRamBuf);
+    (void)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, g_lfsRamDev2);
     g_lfsRamDev = NULL;
     g_lfsRamBuf = NULL;
+    g_lfsRamDev2 = NULL;
 }

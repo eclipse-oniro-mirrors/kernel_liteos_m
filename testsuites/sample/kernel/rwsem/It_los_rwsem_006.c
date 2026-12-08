@@ -57,6 +57,12 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemPostWrite(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
+    /* 资源回收: 正常路径此前直接 return, Create 的句柄从未删除——每轮漏 1 个,
+     * 池(LOSCFG_BASE_IPC_RWSEM_LIMIT=6)按轮耗尽, 轮 5 起 Rwsem001~017 全家
+     * Create 得 ALL_BUSY(2026-11-24 循环实测 + [PoolJump] 探针点名)。 */
+    ret = LOS_RwsemDelete(rwsemHandle);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+
     return LOS_OK;
 
 EXIT:

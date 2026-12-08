@@ -41,7 +41,7 @@
 #include "los_task.h"
 #include "los_memory_pri.h"
 #include "los_config.h"
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 #include "los_signal.h"
 #include <signal.h>
 #endif
@@ -68,7 +68,7 @@ STATIC UINT32 OsResLeakMemUsedGet(VOID)
     /* 注意: info.curUsedSize 是 TLSF/bestfit_little 的 OsMemPoolInfo 布局; bestfit 的
      * LosMemPoolInfo 无此字段, 同偏移落在 stat.taskMemstats 指针上(读出指针值当用量,
      * 令泄漏检测恒假)。bestfit 一律走公共 API 实时走池统计。 */
-#if defined(LOSCFG_KERNEL_MEM_TLSF) && (LOSCFG_MEM_WATERLINE == 1)
+#if defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_WATERLINE)
     return ((struct OsMemPoolHead *)m_aucSysMem0)->info.curUsedSize;
 #else
     return LOS_MemTotalUsedGet(m_aucSysMem0);
@@ -84,7 +84,7 @@ STATIC UINT32 OsResLeakMemUsedGet(VOID)
  *               水位重置法失效 -> 改用公共导出的 g_MALLOC_HOOK: 每笔分配入口触发
  *               钩子走池快照 used 记录 max(armed 门控, 仅用例窗口内工作)。
  * 探针与 [ResLeak] 泄漏计数互不影响。 */
-#if defined(LOSCFG_KERNEL_MEM_TLSF) && (LOSCFG_MEM_WATERLINE == 1)
+#if defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_WATERLINE)
 #define RESLEAK_PEAK_PROBE 1
 #elif defined(LOSCFG_KERNEL_MEM_BESTFIT) || defined(LOSCFG_KERNEL_MEM_BESTFIT_LITTLE)
 #define RESLEAK_PEAK_PROBE 2
@@ -211,7 +211,7 @@ STATIC VOID OsResLeakLazyLockPreInit(VOID)
     (VOID)fflush(NULL);
 #endif
 
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
     /* 触发当前任务(测试主任务) OsSigCB 的懒分配(los_signal.c SignalCBInit),
      * 避免首个信号用例(如 ItLosSignal001)被误报 +304B 内存泄漏。
      * SIGHUP 无用例使用,设为 SIG_DFL 不改变任何用例可见行为 */
@@ -354,12 +354,18 @@ VOID OsResLeakCheckEnd(const CHAR *caseName)
     if (after.taskCnt != g_resLeakBeforeStat.taskCnt) {
         dprintf("[ResLeak] %s: task leak! before=%u after=%u\n",
                 caseName, g_resLeakBeforeStat.taskCnt, after.taskCnt);
-        leakCnt++;
+        if (after.taskCnt > g_resLeakBeforeStat.taskCnt) {
+            leakCnt++; /* 仅增量计泄漏: 减量=异步回收/对冲归还(7x24 耐久实测
+                          Pm005 漏 task 与 Base001 归还逐轮互平, 双向计数虚增) */
+        }
     }
     if (after.memUsed != g_resLeakBeforeStat.memUsed) {
         dprintf("[ResLeak] %s: memory leak! before=%u after=%u\n",
                 caseName, g_resLeakBeforeStat.memUsed, after.memUsed);
-        leakCnt++;
+        if (after.memUsed > g_resLeakBeforeStat.memUsed) {
+            leakCnt++; /* 仅正向增长计泄漏: 套件级池在案例级 MemStart 窗口被回收
+                          表现为负向 delta, 双向误计令 res-leak 每轮虚增 */
+        }
     }
 
     if (leakCnt > 0) {

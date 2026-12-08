@@ -15,7 +15,7 @@
 #endif
 #include "los_hwi_pri.h"
 #include "los_debug.h"
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 #include "los_cpup_pri.h"
 #endif
 
@@ -125,7 +125,10 @@ STATIC UINT32 HalIrqSetAffinity(HWI_HANDLE_T hwiNum, UINT32 cpuMask)
     if (hwiNum >= OS_HWI_MAX_NUM) {
         return LOS_ERRNO_HWI_NUM_INVALID;
     }
-    if (((cpuMask & LOSCFG_KERNEL_CPU_MASK) != cpuMask) || (cpuMask > 0xFF)) {
+    if (hwiNum < GIC_MIN_SPI_NUM) {
+        return LOS_ERRNO_HWI_AFFI_INVALID;
+    }
+    if ((cpuMask == 0) || ((cpuMask & LOSCFG_KERNEL_CPU_MASK) != cpuMask) || (cpuMask > 0xFF)) {
         return LOS_ERRNO_HWI_AFFI_INVALID;
     }
     targetReg = ((volatile UINT8 *)&GICD->itargetsr[hwiNum / INT_COUNTS_4_PER_REG]) +
@@ -171,11 +174,11 @@ LITE_OS_SEC_TEXT VOID HalInterrupt(VOID)
     }
     HwiHandleInfo *handleForm = (HwiHandleInfo *)HalGetHandleForm(hwiIndex);
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     OsCpupIrqStart(OS_HWI_INVALID_IRQ, hwiIndex);
 #endif
     OsIntHandle(hwiIndex, handleForm);
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     OsCpupIrqEnd(OS_HWI_INVALID_IRQ, hwiIndex);
 #endif
 

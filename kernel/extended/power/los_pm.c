@@ -48,7 +48,7 @@
 #include "nvic.h"
 #endif
 
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
 #define OS_PM_NODE_FREE 0x80000000U
 #define OS_PM_LOCK_MAX  0xFFFFU
 #define OS_PM_SYS_EARLY        1
@@ -380,7 +380,7 @@ STATIC UINT32 OsPmSuspendSleep(LosPmCB *pm)
 
 STATIC VOID OsPmNormalSleep(VOID)
 {
-#if (LOSCFG_KERNEL_PM_IDLE == 1)
+#ifdef LOSCFG_KERNEL_PM_IDLE
     (VOID)LOS_PmSuspend(0);
 #else
     UINT32 intSave;
@@ -815,7 +815,7 @@ UINT32 LOS_PmTimeLockRequest(const CHAR *name, UINT64 millisecond)
     }
 
     ticks = (UINT32)((millisecond + OS_MS_PER_TICK - 1) / OS_MS_PER_TICK);
-    ret = LOS_SwtmrCreate(ticks, LOS_SWTMR_MODE_ONCE, OsPmSwtmrHandler, &swtmrID, (UINT32)(UINTPTR)name);
+    ret = LOS_SWTMR_CREATE(ticks, LOS_SWTMR_MODE_ONCE, OsPmSwtmrHandler, &swtmrID, (UINT32)(UINTPTR)name);
     if (ret != LOS_OK) {
         return ret;
     }

@@ -58,10 +58,12 @@ extern "C" {
 
 /**
  * @ingroup los_trace
- * Trace records the max number of objects(kernel object, like tasks), range is [0, LOSCFG_BASE_CORE_TSK_LIMIT].
+ * Trace records the max number of objects(kernel object, like tasks), range is [0, 64].
  * if set to 0, trace will not record any object.
  */
+#ifndef LOSCFG_TRACE_OBJ_MAX_NUM
 #define LOSCFG_TRACE_OBJ_MAX_NUM                                0
+#endif
 
 /**
  * @ingroup los_trace
@@ -182,6 +184,8 @@ typedef enum {
     TASK_DELAY            = TRACE_TASK_FLAG | 7,
     TASK_WAKE             = TRACE_TASK_FLAG | 8,
     TASK_INSCHED          = TRACE_TASK_FLAG | 9,
+    TASK_IDLE_SLEEP       = TRACE_TASK_FLAG | 10,
+    TASK_IDLE_WAKE        = TRACE_TASK_FLAG | 11,
 
     /* 0x80~0x8F */
     SWTMR_CREATE          = TRACE_SWTMR_FLAG | 0,
@@ -337,6 +341,8 @@ extern TRACE_EVENT_HOOK g_traceEventHook;
 #define TASK_DELAY_PARAMS(taskId, tick)                  taskId, tick
 #define TASK_WAKE_PARAMS(taskId)                         taskId
 #define TASK_INSCHED_PARAMS(taskId, newTaskId)           taskId, newTaskId
+#define TASK_IDLE_SLEEP_PARAMS(taskId)                   taskId
+#define TASK_IDLE_WAKE_PARAMS(taskId)                    taskId
 
 #define SWTMR_START_PARAMS(swtmrId, mode, interval)  swtmrId, mode, interval
 #define SWTMR_DELETE_PARAMS(swtmrId)                                  swtmrId

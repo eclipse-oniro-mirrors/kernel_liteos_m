@@ -84,11 +84,11 @@ menu "Platform"
 ######################### config options of bsp #####################
 config PLATFORM
     string
-    default "virt"            if PLATFORM_QEMU_ARM_VIRT_CM7 || PLATFORM_QEMU_ARM_VIRT_CM4 || PLATFORM_QEMU_ARM_VIRT_CM55 || PRODUCT_QEMU_RISCV32_VIRT || PLATFORM_QEMU_CSKY_SMARTL || PLATFORM_QEMU_XTENSA_ESP32
+    default "virt"            if PLATFORM_QEMU_ARM_VIRT_CM7 || PLATFORM_QEMU_ARM_VIRT_CM4 || PLATFORM_QEMU_ARM_VIRT_CM55 || PRODUCT_QEMU_RISCV32_VIRT || PLATFORM_QEMU_CSKY_SMARTL || PLATFORM_QEMU_XTENSA_ESP32 || PLATFORM_QEMU_RISCV32_NUCLEI
 
 config DEVICE_COMPANY
     string
-    default "qemu" if PLATFORM_QEMU_ARM_VIRT_CM7 || PLATFORM_QEMU_ARM_VIRT_CM4 || PLATFORM_QEMU_ARM_VIRT_CM55 || PRODUCT_QEMU_RISCV32_VIRT || PLATFORM_QEMU_CSKY_SMARTL || PLATFORM_QEMU_XTENSA_ESP32
+    default "qemu" if PLATFORM_QEMU_ARM_VIRT_CM7 || PLATFORM_QEMU_ARM_VIRT_CM4 || PLATFORM_QEMU_ARM_VIRT_CM55 || PRODUCT_QEMU_RISCV32_VIRT || PLATFORM_QEMU_CSKY_SMARTL || PLATFORM_QEMU_XTENSA_ESP32 || PLATFORM_QEMU_RISCV32_NUCLEI
 
 choice
     prompt "Chip"
@@ -124,6 +124,14 @@ config PLATFORM_QEMU_RISCV32_VIRT
     select ARCH_QEMU_RISCV32_VIRT
     help
         QEMU RISCV Virtual Platform using riscv32 CPU.
+
+config PLATFORM_QEMU_RISCV32_NUCLEI
+    bool "qemu_riscv32_nuclei"
+    select ARCH_RISCV_NUCLEI_DEMOSOC
+    help
+        Nuclei QEMU demosoc machine (nuclei_n) with a Nuclei N300 rv32imac
+        CPU, ECLIC interrupt controller and Nuclei SysTimer. Runs with the
+        prebuilt Nuclei QEMU: qemu-system-riscv32 -M nuclei_n,download=ilm.
 
 config PLATFORM_QEMU_CSKY_SMARTL
     bool "qemu_csky_smartl"
@@ -297,6 +305,18 @@ config DEBUG_VERSION
       If you select this option that means you enable a debug version for LiteOS.
       That means you want a opposite behaviour compared to release version.
 
+config KERNEL_PRINTF
+    int "Enable Kernel Printf Frame"
+    default 2 if KERNEL_RAM_PRESET_TINY
+    default 1
+
+config KERNEL_PRINTF_SIZE_EXTEND
+    bool "Enable Kernel Printf Size Extend"
+    default y
+    depends on KERNEL_MEM_ALLOC
+    help
+      If you need enable printf size extend.
+
 config DEBUG_KERNEL
     bool "Enable Debug LiteOS Kernel Resource"
     default n
@@ -383,9 +403,9 @@ config BASE_MEM_NODE_INTEGRITY_CHECK
 
 config MEM_WATERLINE
     bool "Enable memory pool waterline or not"
-    default n
+    default y
     depends on DEBUG_VERSION && MEM_DEBUG
-    depends on KERNEL_MEM_TLSF
+    depends on KERNEL_MEM_TLSF || KERNEL_MEM_BESTFIT
 
 config TASK_MEM_USED
     bool "Enable show task mem used or not"
@@ -431,6 +451,7 @@ config SECURE_TRUSTZONE
     default n
     depends on ARCH_ARM
     depends on ARCH_ARM_V8M
+    depends on !ARCH_CORTEX_M_UNIFIED
 config SECURE_HEAP_SIZE
     int "TrustZone Heap Size (bytes)"
     default 2048
@@ -438,10 +459,14 @@ config SECURE_HEAP_SIZE
 config SECURE
     bool "Enable Security"
     default n
+    depends on ARCH_ARM
+    depends on ARCH_ARM_V7M
     select MPU_ENABLE
 config MPU_ENABLE
     bool "Enable MPU"
     default n
+    depends on ARCH_ARM
+    depends on ARCH_ARM_V7M
 endmenu
 
 orsource "testsuites/Kconfig"

@@ -206,4 +206,52 @@ config TEST_TICK_PHASE_LAG
       task blocks mid-period. Cases that assert exact tick boundaries
       right after osDelay are skipped until the scheduling side is fixed.
 
+config TEST_LOOP_ENABLE
+    bool "Endurance loop: repeat the whole suite until the duration elapses"
+    default n
+    depends on KERNEL_TEST
+    help
+      Opt-in for 7x24 endurance runs (default off: normal builds run the
+      suite once and finish). When enabled, TestTaskEntry wraps the entire
+      boot-time test sequence (kernel/posix/cmsis/xts suites in their normal
+      order) in a round loop. Each round re-runs ICunitInit (resetting the
+      fixed-size per-case arrays: fail log, case table, module stats,
+      slow-case top) and ends with a [Loop] round summary (per-round delta
+      plus boot-cumulative pass/fail/crash-skip tallies, the ResLeak total
+      and the elapsed time). g_passResult/g_failResult/g_crashResult are never
+      reset by ICunitInit, so the canonical 'failed/success count' tail
+      reports boot-cumulative totals and the single '--- Test End ---'
+      capture-stop marker is emitted only after the configured duration
+      elapses. Per-round [Passed]/[Failed] lines are unchanged; a round
+      boundary shows up as the next '--- Test Start (round N) ---'.
+
+config TEST_LOOP_HOURS
+    int "Endurance loop duration in hours"
+    range 1 65535
+    default 168
+    depends on TEST_LOOP_ENABLE
+    help
+      How long the endurance loop keeps re-running the suite before it
+      stops (168 = 7*24 hours). The deadline is checked after each
+      completed round: the round in progress when the clock passes the
+      duration always finishes first, so the actual run can overshoot by
+      up to one round.
+
+config TEST_LOOP_TICKS_PER_SEC
+    int "Measured LOS_TickCountGet rate per wall-clock second (0 = use nominal tick rate)"
+    range 0 100000
+    default 0
+    depends on TEST_LOOP_ENABLE
+    help
+      The endurance deadline converts TEST_LOOP_HOURS into ticks via
+      LOS_TickCountGet, which is cycle-derived: counter cycles divided
+      by (g_sysTickTimer->freq / LOSCFG_BASE_CORE_TICK_PER_SECOND). On
+      boards whose driver-reported freq does not match the real counter
+      rate the tick counter is not wall-accurate and the deadline would
+      run correspondingly off (e.g. WS63, measured 2026-11-23: the OS
+      time domain advances at exactly 0.5x wall time - a case that took
+      15.000 OS seconds measured 29.997 wall seconds on the host-stamped
+      serial log). Set the rate calibrated against host wall time here
+      (50 for WS63). 0 keeps the nominal LOSCFG_BASE_CORE_TICK_PER_SECOND.
+
 endmenu

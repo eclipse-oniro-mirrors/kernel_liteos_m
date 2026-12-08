@@ -33,7 +33,6 @@ module_name = get_path_info(rebase_path("."), "name")
 kernel_module(module_name) {
   sources = [
     "los_init.c",
-    "los_hwi.c",
     "sched/sched_sq/los_sched.c",
     "sched/sched_sq/los_sched_tick.c",
     "sched/sched_sq/los_priqueue.c",
@@ -42,6 +41,7 @@ kernel_module(module_name) {
     "los_mp.c",
     "los_percpu.c",
     "los_task.c",
+    "los_stackinfo.c",
     "los_tick.c",
     "los_bitmap.c",
     "los_exc.c",
@@ -56,6 +56,9 @@ kernel_module(module_name) {
     "../extended/backtrace",
     "../extended/trace" ]
 
+  if (defined(LOSCFG_ARCH_INTERRUPT_TAKEOVER)) {
+    sources += [ "los_hwi.c" ]
+  }
   if (defined(LOSCFG_BASE_IPC_EVENT)) {
     sources += [ "los_event.c" ]
   }
@@ -81,6 +84,9 @@ kernel_module(module_name) {
   }
   if (defined(LOSCFG_DEBUG_SWTMR)) {
     sources += [ "debug/los_swtmr_debug.c" ]
+  }
+  if (defined(LOSCFG_DEBUG_TASK)) {
+    sources += [ "debug/los_task_debug.c" ]
   }
   if (defined(LOSCFG_DEBUG_MUTEX)) {
     sources += [ "debug/los_mux_debug.c" ]

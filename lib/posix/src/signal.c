@@ -36,7 +36,7 @@
 #include "los_task.h"
 #include "los_tick.h"
 
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 
 static inline unsigned int TimeSpec2Tick(const struct timespec *tp)
 {
@@ -204,4 +204,36 @@ int kill(pid_t pid, int sig)
 
     return 0;
 }
+#else
+
+typedef void (*sa_sighandler_t)(int);
+
+int kill(pid_t pid, int sig)
+{
+    (void)pid;
+    (void)sig;
+    errno = ENOSYS;
+    return -1;
+}
+
+sa_sighandler_t signal(int sig, sa_sighandler_t handler)
+{
+    (void)sig;
+    (void)handler;
+    errno = ENOSYS;
+    return NULL;
+}
+
+int raise(int sig)
+{
+    (void)sig;
+    errno = ENOSYS;
+    return -1;
+}
+
+void posix_signal_start(void)
+{
+    errno = ENOSYS;
+}
+
 #endif

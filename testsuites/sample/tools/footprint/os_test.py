@@ -1,26 +1,61 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this list of
+# conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list
+# of conditions and the following disclaimer in the documentation and/or other materials
+# provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its contributors may be used
+# to endorse or promote products derived from this software without specific prior written
+# permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+# THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+# PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+# OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 """footprint 模块共享测试设施 (ICUNIT osTest.h/osTest.c 载体的 python 镜像).
 
-供 It_footprint_NNN.py 用例文件与套件 It_footprint.py 统一引用:
+供 it_footprint_nnn.py 用例文件与套件 it_footprint.py 统一引用:
 from os_test import *   (等效 ICUNIT 用例的 #include "osTest.h")
 
 iCunit 镜像 (对齐 testsuites/include/iCunit.h + src/iCunit.c):
-  - TEST_ADD_CASE(name, casefunc, layer, module, level, type)   用例自注册
-  - ICunitRun()   逐用例计时执行, 板端同款 [Passed]/[Failed]/[SlowCase] 输出
+  - test_add_case(name, casefunc, layer, module, level, type)   用例自注册
+  - icunit_run()   逐用例计时执行, 板端同款 [Passed]/[Failed]/[SlowCase] 输出
   - Case Cost Time TOP 10 耗时排行, 每用例耗时在日志中可搜索
   - 失败行格式: [Failed]-<name>-<layer>-<module>-<level>-<type>-[Errline: N RetCode:0xM]
     (Errline = 用例内 record() 调用行号; RetCode = 首个失败检查项序号; 异常 = 0x0EF00001)
 """
-import json, os, re, shutil, subprocess, sys, hashlib, ast, time
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import hashlib
+import ast
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "../../../../../.."))
 KLM = f"{ROOT}/kernel/liteos_m"
 FP = f"{KLM}/tools/footprint"
 TOOL = f"{FP}/footprint.py"
-OUT = f"{ROOT}/testcase/run_20261112/footprint"
-QOUT = f"{ROOT}/testcase/run_20261112/artifacts/qemu_baseline"
-WOUT = f"{ROOT}/testcase/run_20261112/artifacts/ws63_baseline"
+OUT = f"{ROOT}/testresult/footprint"
+QOUT = f"{ROOT}/testresult/artifacts/qemu_baseline"
+WOUT = f"{ROOT}/testresult/artifacts/ws63_baseline"
 ARMCC = "/home/liteos/compiler/gcc-arm-none-eabi-10.3-2021.10/bin/arm-none-eabi-gcc"
 RVPATH = f"{ROOT}/device/soc/hisilicon/ws63v100/sdk/tools/bin/compiler/riscv/cc_riscv32_musl_100/cc_riscv32_musl_fp/bin"
 
@@ -41,7 +76,10 @@ _ERRINFO = {}            # name -> (errLine, retCode)
 _SKIPINFO = {}           # name -> skip 原因
 _TIME_TOP = []           # [(costUs, name)] 镜像 g_caseTimeTop
 
-def log(m): print(m, flush=True)
+
+def log(m):
+    print(m, flush=True)
+
 
 def have_replay_inputs():
     """板级阶段产物 + fx 夹具在位性(缺失时套件整体 SKIP, 不计 FAIL)."""
@@ -49,23 +87,28 @@ def have_replay_inputs():
             os.path.isfile(f"{QOUT}/toolchain.ninja") and
             os.path.isfile(f"{OUT}/fx/full.config"))
 
+
 def run(args, env=None, timeout=300):
     e = dict(os.environ)
     if env: e.update(env)
     return subprocess.run([sys.executable, TOOL] + args, capture_output=True, text=True, env=e, timeout=timeout, cwd=OUT)
 
+
 def mk(case):
     os.makedirs(f"{OUT}/{case}", exist_ok=True)
     return f"{OUT}/{case}"
 
-def ICunitAddCase(name, casefunc, testcase_layer, testcase_module, testcase_level, testcase_type):
+
+def icunit_add_case(name, casefunc, testcase_layer, testcase_module, testcase_level, testcase_type):
     ICUNIT_CASE_ARRAY.append((name, casefunc, testcase_layer, testcase_module, testcase_level, testcase_type))
     return ICUNIT_SUCCESS
 
-def TEST_ADD_CASE(name, casefunc, testcase_layer, testcase_module, testcase_level, testcase_type):
-    """镜像 iCunit.h TEST_ADD_CASE: 用例自注册, 由 ICunitRun 统一执行."""
-    uwRet = ICunitAddCase(name, casefunc, testcase_layer, testcase_module, testcase_level, testcase_type)
-    assert uwRet == ICUNIT_SUCCESS, uwRet
+
+def test_add_case(name, casefunc, testcase_layer, testcase_module, testcase_level, testcase_type):
+    """镜像 iCunit.h TEST_ADD_CASE: 用例自注册, 由 icunit_run 统一执行."""
+    uw_ret = icunit_add_case(name, casefunc, testcase_layer, testcase_module, testcase_level, testcase_type)
+    assert uw_ret == ICUNIT_SUCCESS, uw_ret
+
 
 def _module_num(module):
     """镜像 icunit_module_def.h 枚举序(Executed Model_Num 口径), 失败回退 -1."""
@@ -74,6 +117,7 @@ def _module_num(module):
         return re.findall(r"ICUNIT_MOD\((\w+)\)", src).index(module)
     except Exception:
         return -1
+
 
 def record(case, checks):
     d = f"{OUT}/{case}"
@@ -90,6 +134,7 @@ def record(case, checks):
         first = next(i for i, c in enumerate(checks) if not c[3]) + 1
         _ERRINFO[case] = (sys._getframe(1).f_lineno, first)
 
+
 def skip(case, reason):
     _RESULTS[case] = None
     _SKIPINFO[case] = reason
@@ -97,10 +142,11 @@ def skip(case, reason):
     os.makedirs(d, exist_ok=True)
     open(f"{d}/result.md", "w").write(f"# {case} replay result\n\n结论: SKIP ({reason})\n")
 
-def ICunitRun(only=None):
+
+def icunit_run(only=None):
     """镜像 ICunitRunF + ICunitPrintReport: 板端同款逐用例输出与耗时排行, 返回失败数."""
-    passCnt = failCnt = skipCnt = 0
-    failLogs = []
+    pass_cnt = fail_cnt = skip_cnt = 0
+    fail_logs = []
     del _TIME_TOP[:]
     for name, func, layer, module, level, ctype in list(ICUNIT_CASE_ARRAY):
         if only and name not in only:
@@ -110,40 +156,40 @@ def ICunitRun(only=None):
             func()
         except Exception as e:
             tb = sys.exc_info()[2]
-            errLine = tb.tb_lineno if tb is not None else 0
+            err_line = tb.tb_lineno if tb is not None else 0
             _RESULTS[name] = False
-            _ERRINFO.setdefault(name, (errLine, ICUNIT_CASE_EXC))
+            _ERRINFO.setdefault(name, (err_line, ICUNIT_CASE_EXC))
             log(f"[{name}] EXC {e!r}")
-        costUs = int((time.monotonic() - start) * 1000000)
-        _TIME_TOP.append((costUs, name))
+        cost_us = int((time.monotonic() - start) * 1000000)
+        _TIME_TOP.append((cost_us, name))
         _TIME_TOP.sort(reverse=True)
         del _TIME_TOP[ICUNIT_CASE_TIME_TOP_N:]
-        if costUs > ICUNIT_CASE_TIME_SLOW_US:
-            log(f"[SlowCase]-{name}-[Cost: {costUs // 1000000}.{costUs % 1000000:06d} s]")
+        if cost_us > ICUNIT_CASE_TIME_SLOW_US:
+            log(f"[SlowCase]-{name}-[Cost: {cost_us // 1000000}.{cost_us % 1000000:06d} s]")
         r = _RESULTS.get(name, False)
-        eLine, eCode = _ERRINFO.get(name, (0, 0))
+        err_line, err_code = _ERRINFO.get(name, (0, 0))
         if r is True:
-            passCnt += 1
+            pass_cnt += 1
             log(f"  [Passed]-{name}-{layer}-{module}-{level}-{ctype}")
         elif r is None:
-            skipCnt += 1
+            skip_cnt += 1
             log(f"  [Skipped]-{name}-{layer}-{module}-{level}-{ctype}")
         else:
-            failCnt += 1
-            failLogs.append((name, layer, module, level, ctype, eLine, eCode))
-            log(f"  [Failed]-{name}-{layer}-{module}-{level}-{ctype}-[Errline: {eLine} RetCode:0x{eCode:x}]")
-    log(f"failed count:{failCnt}, success count:{passCnt}")
-    log(f"\n========== Failed Case Logs ({failCnt} / {ICUNIT_FAIL_LOG_MAX}) ==========")
+            fail_cnt += 1
+            fail_logs.append((name, layer, module, level, ctype, err_line, err_code))
+            log(f"  [Failed]-{name}-{layer}-{module}-{level}-{ctype}-[Errline: {err_line} RetCode:0x{err_code:x}]")
+    log(f"failed count:{fail_cnt}, success count:{pass_cnt}")
+    log(f"\n========== Failed Case Logs ({fail_cnt} / {ICUNIT_FAIL_LOG_MAX}) ==========")
     if ICUNIT_CASE_ARRAY:
         module = ICUNIT_CASE_ARRAY[0][3]
         log(f"Executed Model: {module}, Executed Model_Num: {_module_num(module)}, "
-            f"failed_count: {failCnt}, success_count: {passCnt}")
-        for name, layer, module2, level, ctype, eLine, eCode in failLogs:
-            log(f"  [Failed]-{name}-{layer}-{module2}-{level}-{ctype}-[Errline: {eLine} RetCode:0x{eCode:x}]")
+            f"failed_count: {fail_cnt}, success_count: {pass_cnt}")
+        for name, layer, module2, level, ctype, err_line, err_code in fail_logs:
+            log(f"  [Failed]-{name}-{layer}-{module2}-{level}-{ctype}-[Errline: {err_line} RetCode:0x{err_code:x}]")
     log("\n Not Executed Model: ")
     log("\n========== End of Failed Case Logs ==========")
     log(f"\n========== Case Cost Time TOP {len(_TIME_TOP)} ==========")
     for i, (us, n) in enumerate(_TIME_TOP):
         log(f"TOP{i + 1}: {n:<46} {us // 1000000}.{us % 1000000:06d} s")
     log("========== End of Case Cost Time TOP ==========")
-    return failCnt
+    return fail_cnt

@@ -50,7 +50,7 @@ VOID ItSuiteLosHwi()
     ItLosHwi022();
     ItLosHwi023();
     ItLosHwi024();
-#if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1) && !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && !defined(LOSCFG_KERNEL_SMP)
+#if defined(LOSCFG_BASE_CORE_SWTMR_ALIGN) && !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && !defined(LOSCFG_KERNEL_SMP)
 /**
  * 026: swtmr callback runs in tick-interrupt context with LOSCFG_BASE_CORE_SWTMR_IN_ISR,
  * so the HwiCreate -> TestHwiTrigger -> TestHwiDelete sequence in SwtmrF01 pends the
@@ -96,10 +96,8 @@ VOID ItSuiteLosHwi()
 #if (LOSCFG_HWI_PRE_POST_PROCESS == 1)
     ItLosHwi044();
 #endif
-#if (LOSCFG_HWI_WITH_ARG == 1)
-#ifndef LOSCFG_PLATFORM_WS63_M  /* 045: WITH_ARG handler path crashes on ws63 when ISR runs (port incomplete). Skip. */
+#ifdef LOSCFG_HWI_WITH_ARG
     ItLosHwi045();
-#endif
 #endif
     ItLosHwi046();
 #if (LOS_KERNEL_MULTI_HWI_TEST == 1)
@@ -128,6 +126,10 @@ VOID ItSuiteLosHwi()
 #if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
     /* 052: 真驱动 ops 下 Trigger/Clear 闭环, 仅 qemu(cortex-m NVIC) */
     ItLosHwi052();
+#if defined(LOSCFG_HWI_ENABLE_ON_CREATE)
+    /* 059: create 后即可响应, 仅 LOSCFG_HWI_ENABLE_ON_CREATE 打开的 qemu(cortex-m NVIC) */
+    ItLosHwi059();
+#endif
 #endif
 #if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_HIMIDEERV200_PLIC)
     /* 053: 高段向量(32..95) LOCIEN0/1 与 LOCIPRI reg1-8, 仅 ws63(himideerv200 PLIC) */

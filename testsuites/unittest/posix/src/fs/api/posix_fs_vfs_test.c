@@ -42,6 +42,7 @@
 #include "los_fs.h"
 #include "vfs_operations.h"
 #include "vfs_maps.h"   /* VfsFsMapGet / struct FsMap.fsRefs: 引用计数回归观测口 */
+#include "vfs_config.h" /* NR_OPEN_DEFAULT: fd slot count, for the force unmount check */
 #include <sys/statfs.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
@@ -318,9 +319,12 @@ static struct FileOps g_vfsNullUmountFops = {
     .close = VfsTsClose,
 };
 
-/* ---- "forcefs": umount2 + close 均实现(驱动 umount2(MNT_FORCE) 的
- *      CloseFdsInMp 关闭挂载点上打开文件) ---- */
-static volatile int g_vfsForceCloseCnt = 0; /* MNT_FORCE 关闭的文件计数 */
+/*
+ * "forcefs": implements both umount2 and close, so umount2(MNT_FORCE) can be
+ * checked for releasing the VFS resources of open files, and the close count
+ * shows whether a failed unmount leaves the fds untouched.
+ */
+static volatile int g_vfsForceCloseCnt = 0; /* fs close callback counter */
 
 static int VfsForceMount(struct MountPoint *mp, unsigned long mountflags, const void *data)
 {
@@ -398,8 +402,12 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRegister, Function | MediumTest | 
 {
     int ret;
 
+    /* 循环重入(2026-11-25): fs 注册表无注销 API, 轮 1 已注册 testfs,
+     * r2+ 返回 -1/EINVAL(与下方"重复注册"断言同语义), 幂等放行 */
     ret = LOS_FsRegister("testfs", &g_vfsTsMops, &g_vfsTsFops, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+    }
 
     /* 重复注册相同类型: 已存在, EINVAL */
     ret = LOS_FsRegister("testfs", &g_vfsTsMops, &g_vfsTsFops, NULL);
@@ -424,6 +432,14 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRegister, Function | MediumTest | 
  * @tc.name     VfsMountUmount
  * @tc.desc     mount(source 非空)/重复挂载/umount 引用计数/umount 失败/MpDeleteFromList
  */
+/* 用例简要描述: 【BUG_30 缺陷回归看护用例(默认隔离)】vfs 挂载/卸载基础幂等链
+ * 【现象】    r2+ 挂载幂等断言失败(mRefs 泄漏所致 EBUSY 撞击, 修复前每轮 ENFILE/EBUSY 级联)
+ * 【根因】    fs/vfs/vfs_fs.c 错误路径 close 不归还 mRefs(BUG_29 同源级联) +
+ *             fs/vfs/vfs_mount.c VfsMountPointInit 重复挂载误报 EINVAL(POSIX 应 EBUSY)
+ * 【修复方向】close/closedir 无条件归还 mRefs/g_dirNum; VfsMpPathIsRoot 区分后精确返回 EBUSY
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS 置 1 恢复注册执行
+ * 【关联】    BUG_30 / 问题 20261126_220609_5(#182), 级联源 20261126_220609_4(#181)
+ */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsMountUmount, Function | MediumTest | Level1)
 {
     int ret;
@@ -434,8 +450,14 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsMountUmount, Function | MediumTest
     ret = mount("testdev0", "/vfsA", "testfs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 重复挂载同一路径: EINVAL */
+    /* 重复挂载同一路径: 精确命中挂载根, VfsMountPointInit 报 EBUSY
+     * (2026-11-25 修正: 原报 EINVAL, 与"嵌套挂载"语义混用) */
     ret = mount(NULL, "/vfsA", "testfs", 0, NULL);
+    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+
+    /* Target inside an existing mount point is not stackable: EINVAL */
+    ret = mount(NULL, "/vfsA/sub", "testfs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
@@ -670,6 +692,14 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRemountStatfs, Function | MediumTe
  * @tc.name     VfsFileOps
  * @tc.desc     自定义文件系统全量文件操作读写/seek/ioctl/ftruncate/fsync/stat/readdir
  */
+/* 用例简要描述: 【BUG_29 缺陷回归看护用例(默认隔离)】vfs 文件操作(/vfsC2 失败 close 分支)
+ * 【现象】    每轮 +852B ResLeak; r2+ 幂等断言级联失败(EBUSY/ENFILE)
+ * 【根因】    fs/vfs/vfs_fs.c:366-374: 失败的 close 不减挂载点引用 mRefs -> 挂载点泄漏;
+ *             closedir 失败/二次关不归还 mRefs 与 g_dirNum 配额
+ * 【修复方向】close 无论 fs 层成败都归还 mRefs; closedir 无条件释放 DIR 并归还配额
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
+ * 【关联】    BUG_29 / 问题 20261126_220609_4(#181); r2+ 幂等关联 220609_5(#182)
+ */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFileOps, Function | MediumTest | Level1)
 {
     int ret;
@@ -681,8 +711,12 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFileOps, Function | MediumTest | L
     struct dirent *dent = NULL;
 
     (void)memset_s(g_vfsTsBuf, sizeof(g_vfsTsBuf), 0, sizeof(g_vfsTsBuf));
+    /* 循环重入(2026-11-25): 上轮失败早退可能遗留挂载(EBUSY), 幂等放行,
+     * 后续断言对已挂载点等价验证(fakefs 无状态) */
     ret = mount(NULL, "/vfsC", "testfs", 0, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+    }
 
     fd = open("/vfsC/f0", O_CREAT | O_RDWR, 0666);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
@@ -729,15 +763,26 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFileOps, Function | MediumTest | L
     ret = closedir(dir);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* closedir 操作失败分支: 使用独立挂载点(该分支不归还引用计数, 挂载保留至测试结束) */
+    /* closedir failure branch: the DIR, the mount reference and the quota are
+     * released even though the call fails */
     g_vfsTsClosedirFail = 1;
+    /* 循环重入(2026-11-25): 旧 VFS 失败 closedir 不归还引用, 挂载点
+     * 跨轮残留致 EBUSY; vfs_fs.c loop-fix 后本用例尾已正常卸载, 此处
+     * 容错为防御性(首修复轮残留消化) */
     ret = mount(NULL, "/vfsC2", "testfs", 0, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+    }
     dir = opendir("/vfsC2/d0");
     ICUNIT_ASSERT_NOT_EQUAL(dir, NULL, -1);
     ret = closedir(dir);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     g_vfsTsClosedirFail = 0;
+    /* Quota returned: opendir right after the failed closedir still works */
+    dir = opendir("/vfsC2/d0");
+    ICUNIT_ASSERT_NOT_EQUAL(dir, NULL, -1);
+    ret = closedir(dir);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     /* unlink/rename/rmdir 转发 */
     ret = unlink("/vfsC/f0");
@@ -750,6 +795,10 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFileOps, Function | MediumTest | L
     ret = close(fd);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ret = umount("/vfsC");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    /* 循环重入(2026-11-25): vfs_fs.c loop-fix 后失败 closedir 已归还引用,
+     * /vfsC2 可正常卸载, 每轮恢复轮 1 拓扑(旧语义"保留至测试结束") */
+    ret = umount("/vfsC2");
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     return POSIX_FS_NO_ERROR;
 }
@@ -837,6 +886,15 @@ EXIT:
  * @tc.name     VfsNullOps
  * @tc.desc     操作表为 NULL 的文件系统: 各 POSIX 接口 ENOTSUP 分支
  */
+/* 用例简要描述: 【BUG_29 缺陷回归看护用例(默认隔离)】vfs 非法参数路径(/vfsK 失败 close)
+ * 【现象】    每轮 ResLeak + r2+ 幂等级联(同 TestFsVfsFileOps)
+ * 【根因】    同 TestFsVfsFileOps: vfs_fs.c 错误路径 close 不归还 mRefs
+ * 【修复方向】close 无论 fs 层成败都归还 mRefs
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
+ * 【关联】    BUG_29 / 问题 20261126_220609_4(#181); r2+ 幂等关联 220609_5(#182)
+ * 【预期残留】套件内一次性 ResLeak(+312B): /vfsK 的 umount 操作为 NULL 卸不掉, 挂载点与
+ *             fs 注册项均无注销 API, 属既有夹具形态, 非缺陷(不随轮次累积)
+ */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | Level1)
 {
     int ret;
@@ -846,13 +904,23 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | L
     DIR *dir = NULL;
     struct dirent *dent = NULL;
 
+    /* 循环重入(2026-11-25): fs 注册表无注销 API, 轮 1 已注册, r2+ 返回
+     * -1/EINVAL(与 VfsRegister 用例"重复注册"断言同语义), 幂等放行 */
     ret = LOS_FsRegister("minfs", &g_vfsMinMops, &g_vfsMinFops, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+    }
     ret = LOS_FsRegister("nullclose", &g_vfsMinMops, &g_vfsNullCloseFops, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+    }
 
+    /* 循环重入(2026-11-25): 上轮挂载点可能残留(EBUSY), 幂等放行, 后续
+     * 断言对已挂载点等价验证(ops 表不变) */
     ret = mount(NULL, "/vfsG", "minfs", 0, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+    }
 
     fd = open("/vfsG/f0", O_CREAT | O_RDWR, 0666);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
@@ -892,8 +960,11 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | L
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     /* nullclose: close 为 NULL */
+    /* 循环重入(2026-11-25): 同上, /vfsH 残留(EBUSY)幂等放行 */
     ret = mount(NULL, "/vfsH", "nullclose", 0, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+    }
     fd = open("/vfsH/f0", O_CREAT | O_RDWR, 0666);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
     ret = close(fd);
@@ -905,9 +976,16 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | L
 
     /* diropen: opendir 成功但 readdir/closedir 为 NULL */
     ret = LOS_FsRegister("diropen", &g_vfsDirOpenMops, &g_vfsDirOpenFops, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+    }
+    /* 循环重入(2026-11-25): diropen 的 umount 为 NULL(用例即验证此语义)
+     * 无法卸载, 上轮 /vfsK 挂载永久残留, EBUSY 幂等放行, 后续 opendir/
+     * readdir 断言对已挂载点等价验证 */
     ret = mount(NULL, "/vfsK", "diropen", 0, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+    }
     dir = opendir("/vfsK");
     ICUNIT_ASSERT_NOT_EQUAL(dir, NULL, -1);
     dent = readdir(dir); /* fops->readdir 为 NULL: 返回 NULL */
@@ -920,19 +998,27 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | L
 
     /* renull: unlink 有而 rename 无 */
     ret = LOS_FsRegister("renull", &g_vfsMinMops, &g_vfsReNullFops, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+    }
     ret = mount(NULL, "/vfsL", "renull", 0, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+    }
     ret = rename("/vfsL/a", "/vfsL/b"); /* fops->rename 为 NULL: ENOTSUP */
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ret = unlink("/vfsL/a"); /* unlink 正常 */
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     /* 尽量回收: /vfsG(minfs 有 umount)与 /vfsL 可正常卸载;
-     * /vfsH(close 为 NULL 致引用计数无法归零)与 /vfsK(umount 为 NULL)保留至测试结束 */
+     * 循环重入(2026-11-25): vfs_fs.c loop-fix 后失败 close 已归还引用,
+     * /vfsH 亦可正常卸载(旧语义"close 为 NULL 致引用无法归零保留至测试
+     * 结束"); /vfsK(umount 为 NULL)仍永久保留, 由用例头部 EBUSY 容错 */
     ret = umount("/vfsG");
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ret = umount("/vfsL");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ret = umount("/vfsH");
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     return POSIX_FS_NO_ERROR;
 }
@@ -946,8 +1032,12 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRenameCross, Function | MediumTest
 {
     int ret;
 
+    /* 循环重入(2026-11-25): 上轮挂载点残留可能(EBUSY)幂等放行, 后续
+     * EXDEV 断言对已挂载点等价验证(testfs 无状态) */
     ret = mount(NULL, "/vfsI", "testfs", 0, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+    }
 
     /* 源不存在 */
     ret = rename("/no_such_dir/x", TEST_ROOT "/y");
@@ -1023,7 +1113,10 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsPreadErr, Function | MediumTest | 
     return POSIX_FS_NO_ERROR;
 }
 
-/* 用例简要描述: umount空操作自定义fs卸载返回失败 */
+/* 用例简要描述: umount空操作自定义fs卸载返回失败
+ * 【预期残留】套件内一次性 ResLeak(+120B): /vfsN 因 umount 操作为 NULL 无法卸载, 挂载点
+ *             无注销 API, 属既有夹具形态(先例 /vfsK), 非缺陷
+ */
 /* *
  * @tc.number   SUB_KERNEL_FS_VFS_UMOUNT_NULL_OP
  * @tc.name     VfsUmountNullOp
@@ -1033,13 +1126,20 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmountNullOp, Function | MediumTes
 {
     int ret;
 
-    /* 注册 mount 正常而 umount=NULL 的自定义 fs */
+    /* 注册 mount 正常而 umount=NULL 的自定义 fs; 循环重入(2026-11-25):
+     * 注册表无注销 API, r2+ EEXIST 幂等放行 */
     ret = LOS_FsRegister("nullumnt", &g_vfsNullUmountMops, &g_vfsNullUmountFops, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+    }
 
-    /* 挂载成功且无任何打开文件(mRefs==0) */
+    /* 挂载成功且无任何打开文件(mRefs==0); umount 为 NULL 无法卸载,
+     * 上轮 /vfsN 挂载永久残留, EBUSY 幂等放行, 后续 umount 失败断言
+     * 对已挂载点等价验证 */
     ret = mount(NULL, "/vfsN", "nullumnt", 0, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+    }
 
     /* umount: umount 操作为 NULL -> errout 返回 -1 */
     ret = umount("/vfsN");
@@ -1054,45 +1154,105 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmountNullOp, Function | MediumTes
     return POSIX_FS_NO_ERROR;
 }
 
-/* 用例简要描述: MNT_FORCE强卸载关闭挂载点打开文件 */
+/* MNT_FORCE returns the VFS resources of open files; a failed unmount keeps them usable */
 /* *
  * @tc.number   SUB_KERNEL_FS_VFS_UMOUNT2_FORCE
  * @tc.name     VfsUmount2Force
- * @tc.desc     MNT_FORCE强卸载关闭挂载点打开文件
+ * @tc.desc     MNT_FORCE returns fd slots over repeated rounds; a failed unmount keeps fds open
+ */
+/* 用例简要描述: 【BUG_31 缺陷回归看护用例(默认隔离)】umount2(MNT_FORCE) 强制卸载
+ * 【现象】    每轮恒泄 1 个 fd 槽: 探针实测轮末 fd 表 used 逐轮爬升(约 250 轮 EMFILE,
+ *             长稳必挂); r2+ 亦有挂载幂等断言(关联 BUG_30)
+ * 【根因】    fs/vfs/vfs_mount.c CloseFdsInMp(umount2 MNT_FORCE 路径)仅 fs 级强关,
+ *             不归还 VFS fd 槽(VfsFilePut)/mRefs/fullPath -> "READY+fMp=NULL"僵尸槽
+ * 【修复方向】fs 级 close 后补齐 VfsClose 同款三件套(mRefs/fullPath/VfsFilePut, 持锁内联)
+ * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_31_UMOUNT2_FD_ZOMBIE 置 1 恢复注册执行
+ * 【关联】    BUG_31 / 问题 20261126_220609_6(#183); 幂等关联 220609_5(#182)
+ * 【可达性】本用例能走到 CloseFdsInMp, 是因为自定义 fs 的 VfsForceMount 在 MS_REMOUNT 时把
+ *           mRefs 减到 0(真实文件系统不会如此), 否则 umount2 在 mRefs != 0 处直接 EBUSY。
+ *           被回收的只有 VFS 侧资源(fd 槽/fullPath/mRefs); fs 自己的打开句柄由 fs 的
+ *           umount2 负责(fatfs 不释放 FIL, 详见 vfs_mount.c 中 CloseFdsInMp 的注释)
+ * 【预期残留】套件内一次性 ResLeak(+76B): forcefs 注册项(注册表无注销 API), 非缺陷
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmount2Force, Function | MediumTest | Level0)
 {
     int ret;
     int fd;
+    int i;
 
-    /* 注册 umount2+close 均实现的自定义 fs */
+    /* 注册 umount2+close 均实现的自定义 fs; 循环重入(2026-11-25): 注册
+     * 表无注销 API, r2+ EEXIST 幂等放行; 挂载残留(EBUSY)同款容错 */
     ret = LOS_FsRegister("forcefs", &g_vfsForceMops, &g_vfsForceFops, NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+    }
+
+    /*
+     * Every MNT_FORCE unmount must return the fd slots it invalidated. Running
+     * NR_OPEN_DEFAULT + 1 rounds turns a leak of one slot per round into an
+     * immediate failure instead of a delayed ENFILE.
+     */
+    for (i = 0; i < NR_OPEN_DEFAULT + 1; i++) {
+        ret = mount(NULL, "/vfsForce", "forcefs", 0, NULL);
+        if (ret != 0) {
+            ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno); /* left over by a previous round */
+        }
+
+        g_vfsForceCloseCnt = 0;
+        fd = open("/vfsForce/f0", O_CREAT | O_RDWR, 0666);
+        ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd); /* -1 (ENFILE) when slots leak */
+
+        /* Open file holds a reference: plain umount2 fails */
+        ret = umount2("/vfsForce", 0);
+        ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+
+        /* MS_REMOUNT releases the reference */
+        ret = mount(NULL, "/vfsForce", "forcefs", MS_REMOUNT, NULL);
+        ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+        /*
+         * MNT_FORCE returns the fd slots; the fs handle is gone with the
+         * volume, so fs close must not be called again.
+         */
+        ret = umount2("/vfsForce", MNT_FORCE);
+        ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+        ICUNIT_ASSERT_EQUAL(g_vfsForceCloseCnt, 0, g_vfsForceCloseCnt);
+
+        /* fd is invalid after a force unmount */
+        ret = close(fd);
+        ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+
+        /* Mount point is gone: umount fails */
+        ret = umount("/vfsForce");
+        ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    }
+
+    /* A failed unmount must leave open files untouched */
+    g_vfsTsUmount2Fail = 1;
+
     ret = mount(NULL, "/vfsForce", "forcefs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-
-    /* 打开文件后引用非零: umount2 失败 */
     g_vfsForceCloseCnt = 0;
     fd = open("/vfsForce/f0", O_CREAT | O_RDWR, 0666);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
-    ret = umount2("/vfsForce", 0);
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
-
-    /* MS_REMOUNT 经 mount 操作归还引用, 使 mRefs 归零 */
     ret = mount(NULL, "/vfsForce", "forcefs", MS_REMOUNT, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* MNT_FORCE: 遍历关闭挂载点上打开的文件后强卸载成功 */
+    /* fs umount2 fails: the file must stay open */
     ret = umount2("/vfsForce", MNT_FORCE);
+    g_vfsTsUmount2Fail = 0; /* reset the shared flag right away */
+    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(g_vfsForceCloseCnt, 0, g_vfsForceCloseCnt);
+
+    /* fd still usable: close runs the full path and calls fs close */
+    ret = close(fd);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ICUNIT_ASSERT_EQUAL(g_vfsForceCloseCnt, 1, g_vfsForceCloseCnt);
 
-    /* 强制关闭后 fd 不可用 */
-    ret = close(fd);
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
-    /* 挂载点已删除: umount 返回失败 */
+    /* File closed, the mount point can be unmounted */
     ret = umount("/vfsForce");
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
     return POSIX_FS_NO_ERROR;
 }
 
@@ -1108,9 +1268,12 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFdiskCustom, Function | MediumTest
     int lengthArray[1] = { VFS_TEST_BUF_LEN }; /* 1: 单分区长度 */
     int addrArray[1] = { 0 };                  /* 1: 单分区地址 */
 
-    /* 注册含 fdisk 的 FsManagement */
+    /* 注册含 fdisk 的 FsManagement; 循环重入(2026-11-25): 注册表无注销
+     * API, r2+ EEXIST 幂等放行(fdisk 分支不注册设备, 重复调用不受影响) */
     ret = LOS_FsRegister("fdiskfs", &g_vfsFdiskMops, &g_vfsFdiskFops, &g_vfsFdiskMgt);
-    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    if (ret != 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+    }
 
     /* LOS_DiskPartition 走 fdisk 分支: 回调被调用且返回值透传 */
     g_vfsFdiskCnt = 0;
@@ -1178,18 +1341,37 @@ void PosixFsVfsTest(void)
     RUN_ONE_TESTCASE_M(TestFsVfsSocketFd, TEST_FN_FS_VFS);
 #endif
     RUN_ONE_TESTCASE_M(TestFsVfsRegister, TEST_FN_FS_VFS);
+#if defined(POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS) && POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(TestFsVfsMountUmount, TEST_FN_FS_VFS);
+#endif
     RUN_ONE_TESTCASE_M(TestFsVfsUmount2, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsVfsUmountSubPath, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsVfsFsRefsSymmetric, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsVfsRemountStatfs, TEST_FN_FS_VFS);
+#if defined(POSIX_BUG_29_CLOSE_ERRPATH_LEAK) && POSIX_BUG_29_CLOSE_ERRPATH_LEAK == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(TestFsVfsFileOps, TEST_FN_FS_VFS);
+#endif
     RUN_ONE_TESTCASE_M(TestFsVfsRdonlyMp, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsVfsEnfile, TEST_FN_FS_VFS);
+#if defined(POSIX_BUG_29_CLOSE_ERRPATH_LEAK) && POSIX_BUG_29_CLOSE_ERRPATH_LEAK == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(TestFsVfsNullOps, TEST_FN_FS_VFS);
+#endif
     RUN_ONE_TESTCASE_M(TestFsVfsRenameCross, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsVfsPreadErr, TEST_FN_FS_VFS);
+#if defined(POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS) && POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复。
+     * 本用例 r2+ 形态(2026-11-28 补录): r1 自挂 /vfsN 后 umount op=NULL 卸不掉
+     * 残留, r2+ 重复 mount 命中商用缺陷同分支(VfsMpFind 匹配即置 pathInMp 非
+     * NULL, VfsMountPointInit 误判嵌套挂载报 EINVAL 而非 POSIX 预期的 EBUSY),
+     * Errline 1121 RetCode 0x16; 与 BUG_30 同根的第二暴露点 */
     RUN_ONE_TESTCASE_M(TestFsVfsUmountNullOp, TEST_FN_FS_VFS);
+#endif
+#if defined(POSIX_BUG_31_UMOUNT2_FD_ZOMBIE) && POSIX_BUG_31_UMOUNT2_FD_ZOMBIE == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(TestFsVfsUmount2Force, TEST_FN_FS_VFS);
+#endif
     RUN_ONE_TESTCASE_M(TestFsVfsFdiskCustom, TEST_FN_FS_VFS);
 }

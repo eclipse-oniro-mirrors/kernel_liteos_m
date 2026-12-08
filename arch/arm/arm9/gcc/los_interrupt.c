@@ -38,7 +38,7 @@
 #include "los_sched_pri.h"
 #include "los_memory.h"
 #include "los_membox.h"
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
 #include "los_cpup_pri.h"
 #include "los_hwi_pri.h"
 #endif
@@ -119,11 +119,11 @@ LITE_OS_SEC_TEXT VOID HalInterrupt(VOID)
 
     hwiIndex = HwiNumGet();
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     OsCpupIrqStart(OS_HWI_INVALID_IRQ, hwiIndex);
 #endif
     OsIntHandle(hwiIndex, &g_hwiHandleForm[hwiIndex]);
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     OsCpupIrqEnd(OS_HWI_INVALID_IRQ, hwiIndex);
 #endif
 }
@@ -297,7 +297,7 @@ LITE_OS_SEC_TEXT_INIT VOID HalHwiInit(VOID)
     HWI_PROC_FUNC *hwiForm = (HWI_PROC_FUNC *)ArchGetHwiFrom();
 
     for (val = OS_SYS_VECTOR_CNT; val < OS_VECTOR_CNT; val++) {
-#if (LOSCFG_HWI_WITH_ARG == 1)
+#ifdef LOSCFG_HWI_WITH_ARG
         hwiForm[val].pfnHook = HalHwiDefaultHandler;
         hwiForm[val].uwParam = 0;
 #else

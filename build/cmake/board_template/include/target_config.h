@@ -70,11 +70,18 @@ extern "C" {
 #ifndef LOSCFG_HWI_PRIO_LIMIT
 #define LOSCFG_HWI_PRIO_LIMIT               (7)
 #endif
+#ifndef LOSCFG_PLATFORM_HWI_LIMIT
+#define LOSCFG_PLATFORM_HWI_LIMIT           (64)   /* 按 SoC 中断数量修改 */
+#endif
 #ifndef LOSCFG_CPUP_SAMPLE_PERIOD
 #define LOSCFG_CPUP_SAMPLE_PERIOD            (10000)
 #endif
 #ifndef LOSCFG_BASE_IPC_QUEUE_LIMIT
 #define LOSCFG_BASE_IPC_QUEUE_LIMIT         (64)   /* GN 基线 30；3322 参考 64 */
+#endif
+
+#ifndef LOSCFG_ARCH_INTERRUPT_TAKEOVER
+#define LOSCFG_ARCH_INTERRUPT_TAKEOVER       1   /* gate sync 对头文件沉默按关闭处理，故显式置 1 */
 #endif
 
 /*=============================================================================

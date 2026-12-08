@@ -48,6 +48,11 @@ UINT32 ArchSetExcHook(EXC_PROC_FUNC excHook)
     return LOS_OK;
 }
 
+EXC_PROC_FUNC ArchGetExcHook(VOID)
+{
+    return g_excRegHook;
+}
+
 VOID *HalGetHandleForm(HWI_HANDLE_T hwiNum)
 {
     if (hwiNum >= OS_HWI_MAX_NUM) {

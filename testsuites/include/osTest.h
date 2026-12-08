@@ -50,7 +50,8 @@
 #include "los_event.h"
 #include "los_memory.h"
 #include "los_queue.h"
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#include "los_queue_pri.h"
+#ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup.h"
 #endif
 #include "los_tick.h"
@@ -96,10 +97,15 @@ extern "C" {
 #endif
 #define LOS_KERNEL_FS_TEST 0
 #define LOS_KERNEL_MEM_TEST 1
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#if defined(LOSCFG_BASE_CORE_CPUP) && !defined(LOSCFG_OBSOLETE_API)
 #define LOS_KERNEL_CORE_CPUP_TEST 1
 #else
 #define LOS_KERNEL_CORE_CPUP_TEST 0
+#endif
+#if defined(LOSCFG_BASE_CORE_CPUP) && defined(LOSCFG_OBSOLETE_API)
+#define LOS_KERNEL_CORE_CPUP_OBSOLETE_TEST 1
+#else
+#define LOS_KERNEL_CORE_CPUP_OBSOLETE_TEST 0
 #endif
 #define LOS_KERNEL_DYNLINK_TEST 0
 /* DSO test images are generated at build time; suite runs on AARCH32/RISC-V only. */
@@ -109,7 +115,7 @@ extern "C" {
 #define LOS_KERNEL_DYNLOAD_TEST 0
 #endif
 #define LOS_KERNEL_TICKLESS_TEST 0
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
 #define LOS_KERNEL_PM_TEST 1
 #else
 #define LOS_KERNEL_PM_TEST 0
@@ -136,7 +142,7 @@ extern "C" {
  * --gc-sections 裁剪掩盖），故 signal 测试套件默认仅 ARM 板注册执行；
  * 且内核 signal 组件关闭（LOSCFG_KERNEL_SIGNAL=n）时测试库不参与链接，注册必须同步关闭；
  * 板级可预定义 LOS_KERNEL_SIGNAL_TEST 覆盖默认值 */
-#if defined(LOSCFG_ARCH_ARM) && (LOSCFG_KERNEL_SIGNAL == 1)
+#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_KERNEL_SIGNAL)
 #define LOS_KERNEL_SIGNAL_TEST 1
 #else
 #define LOS_KERNEL_SIGNAL_TEST 0
@@ -170,6 +176,12 @@ extern "C" {
 #define LOS_KERNEL_SHELL_TEST 1
 #else
 #define LOS_KERNEL_SHELL_TEST 0
+#endif
+
+#if (LOSCFG_SUPPORT_FATFS == 1)
+#define LOS_KERNEL_FATFS_TEST 1
+#else
+#define LOS_KERNEL_FATFS_TEST 0
 #endif
 
 #if (LOSCFG_BASE_IPC_RWSEM == 1)
@@ -367,7 +379,6 @@ extern EVENT_CB_S g_exampleEvent;
 #define TEST_TASK_PRIORITY_HIGH osPriorityAboveNormal // tskIDLE_PRIORITY + 12
 #define TEST_TASK_PRIORITY_MAX osPriorityAboveNormal5
 
-#define LOS_TASK_STATUS_DETACHED 0x0100
 #ifdef LOSCFG_KERNEL_SMP
 #define OS_TASK_STATUS_DETACHED 0
 #define OS_TASK_STATUS_CHECK_MASK  0x05FFU
@@ -426,8 +437,9 @@ extern EVENT_CB_S g_exampleEvent;
 #ifdef LOSCFG_KERNEL_SMP
 /*
  * Task-param init helpers (liteos_a testsuites osTest.h:89-103).
- * Note the trailing ';' inside the do-while: the AFFI macro appends the
- * affinity assignment AFTER the complete statement.
+ * Both macros expand to exactly one statement; call sites provide the
+ * terminating ';'. The AFFI helper runs INIT inside its own do-while and
+ * appends the affinity assignment within the same statement.
  */
 #define TEST_TASK_PARAM_INIT(testTask, task_name, entry, prio)                              \
     do {                                                                                    \
@@ -437,11 +449,13 @@ extern EVENT_CB_S g_exampleEvent;
         (testTask).pcName = task_name;                                                      \
         (testTask).usTaskPrio = prio;                                                       \
         (testTask).uwResved = LOS_TASK_STATUS_DETACHED;                                     \
-    } while (0);
+    } while (0)
 
 #define TEST_TASK_PARAM_INIT_AFFI(testTask, task_name, entry, prio, affi) \
-    TEST_TASK_PARAM_INIT(testTask, task_name, entry, prio)                \
-    (testTask).usCpuAffiMask = affi;
+    do {                                                                 \
+        TEST_TASK_PARAM_INIT(testTask, task_name, entry, prio);          \
+        (testTask).usCpuAffiMask = affi;                                 \
+    } while (0)
 #endif /* LOSCFG_KERNEL_SMP */
 
 #define OS_EVENT_TIMEOUT_MAX_VAL 0xFFFFFFFF
@@ -605,6 +619,7 @@ extern VOID ItSuiteLosHwi(void);
 extern VOID ItSuiteLosMem(void);
 extern VOID ItSuiteLosTrace(void);
 extern VOID ItSuiteLosCpup(void);
+extern VOID ItSuiteLosCpupObsolete(void);
 extern VOID ItSuiteLosDynlink(void);
 extern VOID ItSuiteLosHpl(void);
 extern VOID ItSuiteLosCppsupport(void);
@@ -620,6 +635,7 @@ extern VOID ItSuiteLosMisc(void);
 extern VOID ItSuiteLosCache(void);
 extern VOID ItSuiteLosExc(void);
 extern VOID ItSuiteLosShell(void);
+extern VOID ItSuiteFatfs(void);
 extern VOID ItSuiteLosTcbVerify(void);
 
 extern int PthreadFuncTestSuite(void);
@@ -653,7 +669,7 @@ extern VOID ItSuite_CMSIS_Wait_add(VOID);
 extern UINT32 g_usSemID;
 extern UINT32 g_auwTestTaskID[LOSCFG_BASE_CORE_TSK_LIMIT];
 
-extern LosQueueCB *g_pstAllQueue;
+extern LosQueueCB *g_osAllQueue;
 extern UINT32 g_taskMaxNum;
 
 extern LITE_OS_SEC_BSS_INIT LOS_DL_LIST g_stUnusedSemList;

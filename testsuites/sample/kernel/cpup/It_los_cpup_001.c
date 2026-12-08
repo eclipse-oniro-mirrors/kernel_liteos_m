@@ -49,7 +49,7 @@
 
 #include "It_los_cpup.h"
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#if defined(LOSCFG_BASE_CORE_CPUP) && !defined(LOSCFG_OBSOLETE_API)
 
 static VOID ItCpupParamTaskEntry(VOID)
 {
@@ -104,7 +104,7 @@ static UINT32 TestCase001(VOID)
     ret = LOS_CpupUsageMonitor((CPUP_TYPE_E)0xFF, CPUP_IN_10S, 0);
     ICUNIT_ASSERT_EQUAL(ret, OS_ERROR, ret);
 
-#if (LOSCFG_CPUP_INCLUDE_IRQ == 1)
+#ifdef LOSCFG_CPUP_INCLUDE_IRQ
     ret = LOS_GetAllIrqCpuUsage(CPUP_IN_10S, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_CPUP_TASK_PTR_NULL, ret);
 #endif

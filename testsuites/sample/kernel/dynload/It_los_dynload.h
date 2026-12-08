@@ -30,14 +30,15 @@
 #ifndef IT_LOS_DYNLOAD_H
 #define IT_LOS_DYNLOAD_H
 
+#include "iCunit.h"
+#include "los_ld_dllib_pri.h"
+
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-#include "iCunit.h"
-#include "los_ld_dllib_pri.h"
 
 /* Directory holding the test DSO images; override via compile flags. */
 #ifndef DSO_PATH

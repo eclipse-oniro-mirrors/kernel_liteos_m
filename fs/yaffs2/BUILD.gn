@@ -31,8 +31,8 @@
 # (third_party/yaffs2/prebuilt/libyaffs2.orig.a, linked pristine under the
 # D-route ilp32d hard-float ABI) at final image link via board BUILD.gn
 # ldflags; this module compiles only the OH-VFS adapter and the link-time
-# symbol shims the archive needs (printf/dprintf/qsort/malloc/free/
-# ArchExcActive — the musl kernel porting compiles none of those files).
+# symbol shims the archive needs (printf/dprintf/qsort/malloc/free — the musl
+# kernel porting compiles none of those files).
 # Registration is performed by the soc bridge (fmc/yaffs/nand_yaffs_bridge.c
 # calls YaffsVfsRegister()) after OsVfsInit, so vfs_init.c stays untouched.
 #

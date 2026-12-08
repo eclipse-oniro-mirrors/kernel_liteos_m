@@ -41,16 +41,16 @@
 #include "los_trace.h"
 #include "los_debug.h"
 #include "los_hook.h"
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
 #include "los_pm.h"
 #endif
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"
 #endif
 #if (LOSCFG_DEBUG_TOOLS == 1)
 #include "los_debugtools.h"
 #endif
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 #include "los_signal.h"
 #endif
 
@@ -81,7 +81,7 @@ VOID OsSchedResched(VOID)
 	runTask = OsCurrTaskGet();
 	LOS_ASSERT(runTask != NULL);
 
-#if defined(LOSCFG_SCHED_LATENCY) && (LOSCFG_KERNEL_SIGNAL == 1)
+#if defined(LOSCFG_SCHED_LATENCY) && defined(LOSCFG_KERNEL_SIGNAL)
     if (OsSignalRestorePending()) {
         OsSchedTaskDeQueue(runTask);
         ArchTaskSchedule(runTask, runTask);
@@ -105,7 +105,7 @@ VOID OsSchedResched(VOID)
         newTask->currCpu = ArchCurrCpuid();
 #endif
 
-#if (LOSCFG_BASE_CORE_TSK_MONITOR == 1)
+#ifdef LOSCFG_BASE_CORE_TSK_MONITOR
         OsTaskSwitchCheck(runTask, newTask);
 #endif
         if (g_pfnUsrTskSwitchHook != NULL) {
@@ -287,7 +287,7 @@ UINT32 OsSchedSuspend(LosTaskCB *taskCB)
         OsSchedTaskDeQueue(taskCB);
     }
 
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
     BOOL isPmMode = OsIsPmMode();
 
     if ((taskCB->taskStatus & (OS_TASK_STATUS_PEND_TIME | OS_TASK_STATUS_DELAY)) && isPmMode) {
@@ -390,7 +390,7 @@ LosTaskCB *OsSchedStart(VOID)
 #endif
     OsCurrTaskSet(newTask);
 
-#if (LOSCFG_BASE_CORE_CPUP == 1)
+#ifdef LOSCFG_BASE_CORE_CPUP
     OsCpupStartToRun(OsCurrTaskGet()->taskId);
 #endif
 
@@ -399,7 +399,7 @@ LosTaskCB *OsSchedStart(VOID)
 
     OsTickSysTimerStartTimeSet(newTask->startTime);
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     OsSwtmrResponseTimeReset();
 #endif
 

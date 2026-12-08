@@ -37,10 +37,10 @@
 #include "los_swtmr_pri.h"
 #include "los_debug.h"
 #include "los_hook.h"
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
 #include "los_pm.h"
 #endif
-#if (LOSCFG_KERNEL_SIGNAL == 1)
+#ifdef LOSCFG_KERNEL_SIGNAL
 #include "los_signal.h"
 #endif
 
@@ -122,7 +122,11 @@ VOID OsSchedUpdateExpireTime(VOID)
 UINT64 OsSchedGetNextExpireTime(UINT64 startTime)
 {
     Percpu *percpu = OsPercpuGet();
+#ifdef LOSCFG_BASE_CORE_SWTMR
     UINT64 rollSum = OsGetNextRollSum(&percpu->taskSortLink, &percpu->swtmrSortLink);
+#else
+    UINT64 rollSum = OsGetNextRollSum(&percpu->taskSortLink, NULL);
+#endif
     if (rollSum == OS_SORT_LINK_UINT64_MAX) {
         return OS_SCHED_MAX_RESPONSE_TIME - g_tickResponsePrecision;
     }
@@ -179,7 +183,11 @@ STATIC VOID OsSchedSetNextExpireTime(UINT32 responseID, UINT64 taskEndTime)
     Percpu *percpu = OsPercpuGet();
 
     UINT64 currTime = OsGetCurrSchedTimeCycle();
+#ifdef LOSCFG_BASE_CORE_SWTMR
     UINT64 nextRollSum = OsGetNextRollSum(&percpu->taskSortLink, &percpu->swtmrSortLink);
+#else
+    UINT64 nextRollSum = OsGetNextRollSum(&percpu->taskSortLink, NULL);
+#endif
     UINT64 nextExpireTime;
     if (nextRollSum == OS_SORT_LINK_UINT64_MAX) {
         nextExpireTime = OS_SCHED_MAX_RESPONSE_TIME - g_tickResponsePrecision;
@@ -231,7 +239,7 @@ VOID OsSchedUpdateExpireTime(VOID)
         return;
     }
 
-#if (LOSCFG_KERNEL_PM == 1)
+#ifdef LOSCFG_KERNEL_PM
     isPmMode = OsIsPmMode();
 #endif
     if ((runTask->taskId != OsPercpuGet()->idleTaskId) && !isPmMode) {
@@ -249,7 +257,11 @@ UINT64 OsSchedGetNextExpireTime(UINT64 startTime)
     (void)startTime;
 #endif
     Percpu *percpu = OsPercpuGet();
+#ifdef LOSCFG_BASE_CORE_SWTMR
     UINT64 rollSum = OsGetNextRollSum(&percpu->taskSortLink, &percpu->swtmrSortLink);
+#else
+    UINT64 rollSum = OsGetNextRollSum(&percpu->taskSortLink, NULL);
+#endif
     if (rollSum == OS_SORT_LINK_UINT64_MAX) {
         return OS_SCHED_MAX_RESPONSE_TIME - g_tickResponsePrecision;
     }
@@ -313,7 +325,7 @@ LITE_OS_SEC_TEXT UINT32 LOS_SleepTicksGet(VOID)
     tskSortLinkTicks = OsTickRollSumToTicks(OsSortLinkGetNextExpireTime(&OsPercpuGet()->taskSortLink));
     LOS_SpinUnlock(&g_taskSpin);
 
-#if (LOSCFG_BASE_CORE_SWTMR == 1)
+#ifdef LOSCFG_BASE_CORE_SWTMR
     UINT32 swtmrSortLinkTicks;
     LOS_SpinLock(&g_swtmrSpin);
     swtmrSortLinkTicks = OsTickRollSumToTicks(OsSortLinkGetNextExpireTime(&OsPercpuGet()->swtmrSortLink));
@@ -397,7 +409,9 @@ VOID SchedTimeBaseInit(VOID)
 
     g_schedTickMinPeriod = g_sysClock / LOSCFG_BASE_CORE_TICK_PER_SECOND_MINI;
     g_tickResponsePrecision =  (g_schedTickMinPeriod * 75) / 100; /* 75 / 100: minimum accuracy */
+#ifdef LOSCFG_BASE_CORE_TIMESLICE
     g_schedTimeSlice = (INT32)(((UINT64)g_sysClock * LOSCFG_BASE_CORE_TIMESLICE_TIMEOUT) / OS_SYS_US_PER_SECOND);
+#endif
     g_schedTimeSliceMin = (INT32)(((UINT64)g_sysClock * 50) / OS_SYS_US_PER_SECOND); /* Minimum time slice 50 us */
 }
 

@@ -196,8 +196,6 @@ STATIC INLINE UINT32 OsMemMulPoolDeinit(const VOID *pool)
 extern VOID OsMemExcErrInfoGet(VOID *pool, MemInfoCB *memExcInfo);
 #endif
 
-extern UINT32 OsPoolInfoGet(VOID *pool, UINT32 *usedNodeNum, UINT32 *freeNodeNum, UINT32 *peak);
-
 #ifdef LOSCFG_EXC_INTERACTION
 extern UINT32 OsMemExcInteractionInit(UINTPTR memStart);
 #endif

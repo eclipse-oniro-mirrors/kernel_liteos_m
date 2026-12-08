@@ -32,7 +32,7 @@
 
 #include "It_los_rwsem.h"
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
 
 /* 用例简要描述: DowngradeWrite 写降级读与非法降级 INVALID_STATUS */
 static UINT32 Testcase(VOID)
@@ -73,7 +73,7 @@ EXIT:
 
 VOID ItLosRwsem005(VOID)
 {
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
     TEST_ADD_CASE("ItLosRwsem005", Testcase, TEST_LOS, TEST_FN_KERNEL_RWSEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

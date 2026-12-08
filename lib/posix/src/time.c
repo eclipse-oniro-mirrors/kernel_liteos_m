@@ -74,7 +74,7 @@ STATIC const UINT16 g_daysInMonth[2][13] = {
     { 0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366 }
 };
 
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 #define TIMEZONE _timezone
 #else
 #define TIMEZONE timezone
@@ -634,7 +634,7 @@ time_t OsEffectiveTimezone(VOID)
     return (time_t)TIMEZONE;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 struct tm *localtime_r(const time_t *timep, struct tm *result)
 {
     long long timeoff;
@@ -720,7 +720,7 @@ static int OsSetTimeOfDay(const struct timeval *tv, const struct timezone *tz)
     if (tz != NULL) {
         if ((tz->tz_minuteswest >= TIME_ZONE_MIN) &&
             (tz->tz_minuteswest <= TIME_ZONE_MAX)) {
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
             if (LIBC_LOCK(g_tzdstLock) != 0) {
                 errno = EAGAIN;
                 return -1;
@@ -811,7 +811,7 @@ int settimeofday64(const struct timeval64 *tv, const struct timezone *tz)
 }
 #endif
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 time_t mktime(struct tm *tmptr)
 {
     long long t;
@@ -960,7 +960,7 @@ int gettimeofday(struct timeval *tv, void *ptz)
     }
     return 0;
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(gettimeofday, _gettimeofday, (struct timeval *tv, void *ptz), int);
 #endif
 

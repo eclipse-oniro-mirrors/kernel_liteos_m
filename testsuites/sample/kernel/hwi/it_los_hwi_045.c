@@ -39,7 +39,7 @@ static volatile VOID *g_withArgDevId;
 static HwiIrqParam g_irqParam045;
 static volatile INT32 g_withArgSwIrq;
 
-#if (LOSCFG_HWI_ARG_TWO == 1)
+#ifdef LOSCFG_HWI_ARG_TWO
 /* TWO contract: the handler runs as handler(swIrq, pDevId). */
 static VOID HwiF01WithArg(INT32 swIrq, VOID *pDevId)
 {
@@ -93,7 +93,7 @@ static UINT32 Testcase(VOID)
     /* 2) Trigger and verify the delivered args match the contract. */
     TestHwiTrigger(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(g_withArgHit, 1, g_withArgHit, EXIT);
-#if (LOSCFG_HWI_ARG_TWO == 1)
+#ifdef LOSCFG_HWI_ARG_TWO
     ICUNIT_GOTO_EQUAL(g_withArgSwIrq, (INT32)HWI_NUM_TEST, g_withArgSwIrq, EXIT);
 #endif
     ICUNIT_GOTO_EQUAL((UINTPTR)g_withArgDevId, (UINTPTR)expectedDevId, (UINTPTR)g_withArgDevId, EXIT);
@@ -112,7 +112,7 @@ static UINT32 Testcase(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(g_withArgHit, 1, g_withArgHit, EXIT);
-#if (LOSCFG_HWI_ARG_TWO == 1)
+#ifdef LOSCFG_HWI_ARG_TWO
     ICUNIT_GOTO_EQUAL(g_withArgSwIrq, (INT32)HWI_NUM_TEST, g_withArgSwIrq, EXIT);
 #endif
     ICUNIT_GOTO_EQUAL((UINTPTR)g_withArgDevId, (UINTPTR)NULL, (UINTPTR)g_withArgDevId, EXIT);

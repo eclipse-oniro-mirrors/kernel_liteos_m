@@ -34,7 +34,7 @@
 #include "los_memory.h"
 #include "los_arch.h"
 
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
 STATIC BOOL g_startTrace = FALSE;
 STATIC SchedTraceInfo *g_traceRingBuf = NULL;
 STATIC UINT32 g_schedCount = 0;

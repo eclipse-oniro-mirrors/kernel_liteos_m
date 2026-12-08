@@ -331,7 +331,7 @@ VOID ItSuiteLosMem(void)
 #endif
 #ifdef LOSCFG_KERNEL_MEM_TLSF
     ItLosMem051(); /* LOS_MemUnlockEnable (TLSF only) */
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     ItLosMem052(); /* LOS_MemUsedNodeShow */
     ItLosMem318(); /* LOS_MemUsedNodeShow NULL pool early-return (TLSF+LEAKCHECK only) */
 #endif
@@ -347,10 +347,10 @@ VOID ItSuiteLosMem(void)
 #if defined(LOSCFG_KERNEL_MEM_BESTFIT) && (LOSCFG_BASE_MEM_NODE_SIZE_CHECK == 1)
     ItLosMem056(); /* LOS_MemNodeSizeCheck + LOS_MemCheckLevelSet/Get */
 #endif
-#if defined(LOSCFG_KERNEL_MEM_BESTFIT) && (LOSCFG_MEM_MUL_MODULE == 1)
+#if defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_MEM_MUL_MODULE)
     ItLosMem057(); /* LOS_MemMalloc/MallocAlign/Mfree/Mrealloc/MusedGet */
 #endif
-#if (LOSCFG_KERNEL_MEM_SLAB_EXTENTION == 1)
+#ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
     ItLosMem322(); /* LOS_SlabSizeCfg: cross-32bit-word bitmap, 33 allocs (slab) */
     ItLosMem323(); /* LOS_SlabSizeCfg: slab class alloc failure -> bestfit fallback (slab) */
 #endif
@@ -358,7 +358,7 @@ VOID ItSuiteLosMem(void)
     ItLosMem324(); /* LOS_MemPoolInit: unaligned size warning + aligned down (bestfit) */
     ItLosMem325(); /* g_MALLOC_HOOK: hook fired once per alloc (bestfit) */
 #endif
-#if defined(LOSCFG_KERNEL_MEM_BESTFIT) && (LOSCFG_MEM_MUL_MODULE == 1)
+#if defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_MEM_MUL_MODULE)
     ItLosMem326(); /* LOS_MemMalloc/Mfree fuzz: bad gap word (bestfit+mulmodule) */
 #endif
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
@@ -374,7 +374,7 @@ VOID ItSuiteLosMem(void)
     ItLosMem330(); /* LOS_MemTaskIdGet: freed-node + END-address miss branches (bestfit) */
     ItLosMem331(); /* LOS_MemLastUsedGet: used-last-neighbor exact value (bestfit) */
 #endif
-#if (LOSCFG_KERNEL_MEM_TLSF == 1) && defined(LOSCFG_MEM_FREE_BY_TASKID)
+#if defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_FREE_BY_TASKID)
     ItLosMem058(); /* LOS_MemFreeByTaskID */
 #endif
 

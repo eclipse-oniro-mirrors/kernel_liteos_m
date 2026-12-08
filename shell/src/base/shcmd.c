@@ -42,15 +42,15 @@
 #include "los_mux.h"
 #include "los_memory.h"
 #include "los_sched_debug_pri.h"
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
 #include "uart.h"
 #endif
 
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
 #include "los_debugtools.h"
 #endif
 
-#if (LOSCFG_KERNEL_TRACE == 1)
+#ifdef LOSCFG_KERNEL_TRACE
 #include "los_trace_pri.h"
 #endif
 
@@ -72,7 +72,7 @@ SHELLCMD_ENTRY(systeminfo_shellcmd, CMD_TYPE_EX, "systeminfo", 1, (CmdCallBackFu
 SHELLCMD_ENTRY(md_shellcmd, CMD_TYPE_STD, "md", 3, (CmdCallBackFunc)SystemMd);
 SHELLCMD_ENTRY(mw_shellcmd, CMD_TYPE_STD, "mw", 2, (CmdCallBackFunc)SystemMw);
 
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
 SHELLCMD_ENTRY(watch_shellcmd, CMD_TYPE_EX, "watch", XARGS, (CmdCallBackFunc)OsShellCmdWatch);
 #endif
 
@@ -100,7 +100,7 @@ SHELLCMD_ENTRY(memusage_shellcmd, CMD_TYPE_EX, "memusage", XARGS, (CmdCallBackFu
 SHELLCMD_ENTRY(ifconfig_shellcmd, CMD_TYPE_EX, "ifconfig", XARGS, (CmdCallBackFunc)lwip_ifconfig);
 SHELLCMD_ENTRY(ping_shellcmd, CMD_TYPE_EX, "ping", XARGS, (CmdCallBackFunc)OsShellPing);
 #endif
-#if (LOSCFG_FS_VFS == 1)
+#ifdef LOSCFG_FS_VFS
 SHELLCMD_ENTRY(touch_shellcmd, CMD_TYPE_EX, "touch", XARGS, (CmdCallBackFunc)OsShellCmdTouch);
 SHELLCMD_ENTRY(ls_shellcmd, CMD_TYPE_EX, "ls", XARGS, (CmdCallBackFunc)OsShellCmdLs);
 SHELLCMD_ENTRY(pwd_shellcmd, CMD_TYPE_EX, "pwd", XARGS, (CmdCallBackFunc)OsShellCmdPwd);
@@ -111,12 +111,12 @@ SHELLCMD_ENTRY(rmdir_shellcmd, CMD_TYPE_EX, "rmdir", XARGS, (CmdCallBackFunc)OsS
 SHELLCMD_ENTRY(mkdir_shellcmd, CMD_TYPE_EX, "mkdir", XARGS, (CmdCallBackFunc)OsShellCmdMkdir);
 SHELLCMD_ENTRY(cp_shellcmd, CMD_TYPE_EX, "cp", XARGS, (CmdCallBackFunc)OsShellCmdCp);
 #endif
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
 SHELLCMD_ENTRY(stack_shellcmd, CMD_TYPE_EX, "stack", 1, (CmdCallBackFunc)OsShellCmdStackDump);
 SHELLCMD_ENTRY(hwi_shellcmd, CMD_TYPE_EX, "hwi", 1, (CmdCallBackFunc)OsShellCmdHwiDump);
 SHELLCMD_ENTRY(st_shellcmd, CMD_TYPE_EX, "st", 1, (CmdCallBackFunc)OsShellCmdSchedTrace);
 #endif
-#if (LOSCFG_KERNEL_TRACE == 1)
+#ifdef LOSCFG_KERNEL_TRACE
 SHELLCMD_ENTRY(trace_start_shellcmd, CMD_TYPE_EX, "trace_start", 0, (CmdCallBackFunc)LOS_TraceStart);
 SHELLCMD_ENTRY(trace_stop_shellcmd, CMD_TYPE_EX, "trace_stop",  0, (CmdCallBackFunc)LOS_TraceStop);
 SHELLCMD_ENTRY(trace_mask_shellcmd, CMD_TYPE_EX, "trace_mask",  1, (CmdCallBackFunc)OsShellCmdTraceSetMask);
@@ -707,7 +707,7 @@ EXIT:
     return ret;
 }
 
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
 STATIC INT32 OsShowPageInputControl(VOID)
 {
     CHAR readChar;
@@ -742,7 +742,7 @@ STATIC INT32 OsShowPageControl(UINT32 timesPrint, UINT32 lineCap, UINT32 count)
     return YES;
 }
 
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
 STATIC INT32 OsSurePrintAll(UINT32 count)
 {
     CHAR readChar = 0;

@@ -36,17 +36,17 @@
 #include "securec.h"
 #include "los_init.h"
 
-#if (LOSCFG_KERNEL_SMP == 1)
+#ifdef LOSCFG_KERNEL_SMP
 #include "los_mp_pri.h"
 #endif
 
-#if (LOSCFG_SHELL == 1)
+#ifdef LOSCFG_SHELL
 #include "shcmd.h"
 #include "shell.h"
 #include "los_tables.h"
 #endif
 
-#if (LOSCFG_KERNEL_TRACE == 1)
+#ifdef LOSCFG_KERNEL_TRACE
 LITE_OS_SEC_BSS STATIC UINT32 g_traceEventCount;
 LITE_OS_SEC_BSS STATIC volatile enum TraceState g_traceState = TRACE_UNINIT;
 LITE_OS_SEC_DATA_INIT STATIC volatile BOOL g_enableTrace = FALSE;
@@ -56,7 +56,7 @@ LITE_OS_SEC_BSS TRACE_EVENT_HOOK g_traceEventHook = NULL;
 LITE_OS_SEC_BSS TRACE_DUMP_HOOK g_traceDumpHook = NULL;
 LITE_OS_SEC_BSS VOID *g_osTraceBuf = NULL;
 
-#if (LOSCFG_TRACE_CONTROL_AGENT == 1)
+#ifdef LOSCFG_TRACE_CONTROL_AGENT
 LITE_OS_SEC_BSS STATIC UINT32 g_traceTaskId;
 #endif
 
@@ -86,7 +86,7 @@ LITE_OS_SEC_BSS STATIC volatile UINT16 g_liteWrite = 0;
 LITE_OS_SEC_BSS STATIC volatile UINT16 g_liteRead = 0;
 LITE_OS_SEC_DATA_INIT STATIC UINT32 g_deferPackerTaskId = (UINT32)-1;
 
-#if (LOSCFG_KERNEL_SMP == 1)
+#ifdef LOSCFG_KERNEL_SMP
 LITE_OS_SEC_BSS SPIN_LOCK_INIT(g_traceSpin);
 #endif
 
@@ -107,7 +107,7 @@ STATIC_INLINE BOOL OsTraceHwiFilter(UINT32 hwiNum)
         ret = TRUE;
     }
 #endif
-#if (LOSCFG_KERNEL_SMP == 1)
+#ifdef LOSCFG_KERNEL_SMP
     ret |= (hwiNum == LOS_MP_IPI_SCHEDULE);
 #endif
     if (g_traceHwiFliterHook != NULL) {
@@ -155,12 +155,12 @@ STATIC VOID OsTraceEnqueue(UINT32 eventType, UINTPTR identity, const UINTPTR *pa
     e->curTask    = OsTraceGetMaskTid(LOS_CurTaskIDGet());
     e->curTime    = LOS_SysCycleGet();
     e->paramCount = (UINT8)paramCount;
-#if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
+#ifdef LOSCFG_TRACE_FRAME_CORE_MSG
     e->cpuId       = ArchCurrCpuid();
     e->hwiActive   = OS_INT_ACTIVE ? TRUE : FALSE;
     e->taskLockCnt = (UINT8)MIN(OsPercpuGet()->taskLockCnt, TRACE_TASK_LOCK_CNT_MAX);
 #endif
-#if (LOSCFG_TRACE_FRAME_EVENT_COUNT == 1)
+#ifdef LOSCFG_TRACE_FRAME_EVENT_COUNT
     e->eventCount = g_traceEventCount;
     g_traceEventCount++;
 #endif
@@ -182,13 +182,13 @@ STATIC VOID OsTracePackFrame(const TraceLiteEvent *lite)
     frame.curTask    = lite->curTask;
     frame.curTime    = lite->curTime;
     frame.identity   = lite->identity;
-#if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
+#ifdef LOSCFG_TRACE_FRAME_CORE_MSG
     frame.core.cpuId      = lite->cpuId;
     frame.core.hwiActive  = lite->hwiActive;
     frame.core.taskLockCnt = lite->taskLockCnt;
     frame.core.paramCount = lite->paramCount;
 #endif
-#if (LOSCFG_TRACE_FRAME_EVENT_COUNT == 1)
+#ifdef LOSCFG_TRACE_FRAME_EVENT_COUNT
     frame.eventCount = lite->eventCount;
 #endif
     for (i = 0; i < n; i++) {
@@ -267,12 +267,12 @@ BOOL OsTraceIsEnable(VOID)
 STATIC VOID OsTraceHookInstall(VOID)
 {
     g_traceEventHook = OsTraceHook;
-#if (LOSCFG_RECORDER_MODE_OFFLINE == 1)
+#ifdef LOSCFG_RECORDER_MODE_OFFLINE
     g_traceDumpHook = OsTraceRecordDump;
 #endif
 }
 
-#if (LOSCFG_TRACE_CONTROL_AGENT == 1)
+#ifdef LOSCFG_TRACE_CONTROL_AGENT
 STATIC BOOL OsTraceCmdIsValid(const TraceClientCmd *msg)
 {
     return ((msg->end == TRACE_CMD_END_CHAR) && (msg->cmd < TRACE_CMD_MAX_CODE));
@@ -328,7 +328,7 @@ STATIC UINT32 OsCreateTraceAgentTask(VOID)
     taskInitParam.usTaskPrio = LOSCFG_TRACE_TASK_PRIORITY;
     taskInitParam.pcName = "TraceAgent";
     taskInitParam.uwStackSize = LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE;
-#if (LOSCFG_KERNEL_SMP == 1)
+#ifdef LOSCFG_KERNEL_SMP
     taskInitParam.usCpuAffiMask = CPUID_TO_AFFI_MASK(ArchCurrCpuid());
 #endif
     ret = LOS_TaskCreate(&g_traceTaskId, &taskInitParam);
@@ -348,14 +348,14 @@ UINT32 LOS_TraceInit(VOID *buf, UINT32 size)
         goto LOS_ERREND;
     }
 
-#if (LOSCFG_TRACE_CLIENT_INTERACT == 1)
+#ifdef LOSCFG_TRACE_CLIENT_INTERACT
     ret = OsTracePipelineInit();
     if (ret != LOS_OK) {
         goto LOS_ERREND;
     }
 #endif
 
-#if (LOSCFG_TRACE_CONTROL_AGENT == 1)
+#ifdef LOSCFG_TRACE_CONTROL_AGENT
     ret = OsCreateTraceAgentTask();
     if (ret != LOS_OK) {
         TRACE_ERROR("trace init create agentTask error :0x%x\n", ret);
@@ -363,10 +363,10 @@ UINT32 LOS_TraceInit(VOID *buf, UINT32 size)
     }
 #endif
 
-#if (LOSCFG_RECORDER_MODE_OFFLINE == 1)
+#ifdef LOSCFG_RECORDER_MODE_OFFLINE
     ret = OsTraceBufInit(buf, size);
     if (ret != LOS_OK) {
-#if (LOSCFG_TRACE_CONTROL_AGENT == 1)
+#ifdef LOSCFG_TRACE_CONTROL_AGENT
         (VOID)LOS_TaskDelete(g_traceTaskId);
 #endif
         goto LOS_ERREND;
@@ -379,10 +379,10 @@ UINT32 LOS_TraceInit(VOID *buf, UINT32 size)
     ret = OsCreateDeferPackerTask();
     if (ret != LOS_OK) {
         TRACE_ERROR("trace init create defer packer task error :0x%x\n", ret);
-#if (LOSCFG_TRACE_CONTROL_AGENT == 1)
+#ifdef LOSCFG_TRACE_CONTROL_AGENT
         (VOID)LOS_TaskDelete(g_traceTaskId);
 #endif
-#if (LOSCFG_RECORDER_MODE_OFFLINE == 1)
+#ifdef LOSCFG_RECORDER_MODE_OFFLINE
         OsTraceBufDeInit();
 #endif
         goto LOS_ERREND;
@@ -392,7 +392,7 @@ UINT32 LOS_TraceInit(VOID *buf, UINT32 size)
 
     g_traceEventCount = 0;
 
-#if (LOSCFG_RECORDER_MODE_ONLINE == 1)
+#ifdef LOSCFG_RECORDER_MODE_ONLINE
     g_enableTrace = FALSE;
     g_traceState = TRACE_INITED;
 #else
@@ -507,7 +507,7 @@ VOID LOS_TraceHwiFilterHookReg(TRACE_HWI_FILTER_HOOK hook)
     TRACE_UNLOCK(intSave);
 }
 
-#if (LOSCFG_SHELL == 1)
+#ifdef LOSCFG_SHELL
 LITE_OS_SEC_TEXT_MINOR UINT32 OsShellCmdTraceStart(INT32 argc, const CHAR **argv)
 {
     (VOID)argv;
@@ -585,4 +585,4 @@ SHELLCMD_ENTRY(tracereset_shellcmd,   CMD_TYPE_EX, "trace_reset", 0, (CmdCallBac
 SHELLCMD_ENTRY(tracedump_shellcmd,    CMD_TYPE_EX, "trace_dump",  1, (CmdCallBackFunc)OsShellCmdTraceDump);
 #endif
 
-#endif /* LOSCFG_KERNEL_TRACE == 1 */
+#endif /* defined(LOSCFG_KERNEL_TRACE) */

@@ -48,11 +48,11 @@
 #include <unistd.h>
 #include "limits.h"
 
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
 #define TEST_ROOT            "system"
 #endif
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 #define TEST_ROOT            "/littlefs"
 #endif
 

@@ -45,7 +45,7 @@ extern "C"
 #define LMK_PRIORITY_MEDIUM 3
 #define LMK_PRIORITY_LOW 5
 
-#if (LOSCFG_KERNEL_LMK == 1)
+#ifdef LOSCFG_KERNEL_LMK
 extern VOID ItLosLmk001(VOID);
 extern VOID ItLosLmk002(VOID);
 extern VOID ItLosLmk003(VOID);

@@ -32,7 +32,7 @@
 #include "los_slab.h"
 #include "los_slab_pri.h"
 
-#if (LOSCFG_KERNEL_MEM_SLAB_EXTENTION == 1)
+#ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
 
 #define MEM_TC322_POOL_SIZE     0x2000
 #define MEM_TC322_BLK_CNT       33  /* 33 allocs: first 32 fill bitmap word0, the 33rd crosses the word */
@@ -111,11 +111,11 @@ EXIT:
     return LOS_OK;
 }
 
-#endif /* LOSCFG_KERNEL_MEM_SLAB_EXTENTION == 1 */
+#endif /* defined(LOSCFG_KERNEL_MEM_SLAB_EXTENTION) */
 
 VOID ItLosMem322(VOID)
 {
-#if (LOSCFG_KERNEL_MEM_SLAB_EXTENTION == 1)
+#ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
     TEST_ADD_CASE("ItLosMem322", TestCase, TEST_LOS, TEST_FN_KERNEL_DYNMEM, TEST_LEVEL0, TEST_FUNCTION);
 #endif
 }

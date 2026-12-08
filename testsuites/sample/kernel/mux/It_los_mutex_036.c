@@ -31,7 +31,7 @@
 #include "osTest.h"
 #include "It_los_mux.h"
 
-#if (LOSCFG_MUTEX_WAITMODE_PRIO == 1)
+#ifdef LOSCFG_MUTEX_WAITMODE_PRIO
 
 /* 用例简要描述: WAITMODE_PRIO 模式下 4 任务按优先级受控 pend。主任务持锁，
  * 4 个 DETACHED 任务经独立信号量按序（10/28/20/20）pend 同一互斥锁，覆盖

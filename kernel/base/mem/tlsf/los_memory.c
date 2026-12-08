@@ -43,7 +43,7 @@
 #ifdef LOSCFG_KERNEL_LMS
 #include "los_lms_pri.h"
 #endif
-#if (LOSCFG_KERNEL_LMK == 1)
+#ifdef LOSCFG_KERNEL_LMK
 #include "los_lmk.h"
 #endif
 
@@ -114,7 +114,7 @@ struct OsMemUsedNodeHead {
 #if (!defined(LOSCFG_TASK_MEM_USED) && defined(LOSCFG_MEM_FREE_BY_TASKID))
 #define OS_MEM_NODE_USED_FLAG      (1U << 25)
 #define OS_MEM_NODE_ALIGNED_FLAG   (1U << 24)
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
 #define OS_MEM_NODE_LEAK_FLAG      (1U << 23)
 #else
 #define OS_MEM_NODE_LEAK_FLAG      0
@@ -127,7 +127,7 @@ struct OsMemUsedNodeHead {
 #else
 #define OS_MEM_NODE_USED_FLAG      (1U << 31)
 #define OS_MEM_NODE_ALIGNED_FLAG   (1U << 30)
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
 #define OS_MEM_NODE_LEAK_FLAG      (1U << 29)
 #else
 #define OS_MEM_NODE_LEAK_FLAG      0
@@ -541,7 +541,7 @@ STATIC INLINE VOID OsLmsReallocResizeMark(struct OsMemNodeHead *node, UINT32 res
 }
 #endif
 
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
 struct OsMemLeakCheckInfo {
     struct OsMemNodeHead *node;
     UINTPTR linkReg[LOSCFG_MEM_RECORD_LR_CNT];
@@ -939,7 +939,7 @@ STATIC INLINE VOID *OsMemAlloc(struct OsMemPoolHead *pool, UINT32 size, UINT32 i
 #endif
 
     UINT32 allocSize = OS_MEM_ALIGN(size + OS_MEM_NODE_HEAD_SIZE, OS_MEM_ALIGN_SIZE);
-#if OS_MEM_EXPAND_ENABLE || (LOSCFG_KERNEL_LMK == 1)
+#if OS_MEM_EXPAND_ENABLE || defined(LOSCFG_KERNEL_LMK)
 retry:
 #endif
     allocNode = OsMemFreeNodeGet(pool, allocSize);
@@ -953,7 +953,7 @@ retry:
         }
 #endif
 
-#if (LOSCFG_KERNEL_LMK == 1)
+#ifdef LOSCFG_KERNEL_LMK
         UINT32 killRet = LOS_LmkTasksKill();
         if (killRet == LOS_OK) {
             goto retry;
@@ -977,7 +977,7 @@ retry:
     OS_MEM_NODE_SET_USED_FLAG(allocNode->sizeAndFlag);
     OsMemWaterUsedRecord(pool, OS_MEM_NODE_GET_SIZE(allocNode->sizeAndFlag));
 
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     OsMemLinkRegisterRecord(allocNode);
 #endif
     return OsMemCreateUsedNode((VOID *)allocNode);
@@ -1187,7 +1187,7 @@ STATIC INLINE UINT32 OsMemFree(struct OsMemPoolHead *pool, struct OsMemNodeHead 
 #endif
 
     node->sizeAndFlag = OS_MEM_NODE_GET_SIZE(node->sizeAndFlag);
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     OsMemLinkRegisterRecord(node);
 #endif
 #ifdef LOSCFG_KERNEL_LMS
@@ -1300,7 +1300,7 @@ STATIC INLINE VOID OsMemReAllocSmaller(VOID *pool, UINT32 allocSize, struct OsMe
 #endif
     }
     OS_MEM_NODE_SET_USED_FLAG(node->sizeAndFlag);
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     OsMemLinkRegisterRecord(node);
 #endif
 }
@@ -1324,7 +1324,7 @@ STATIC INLINE VOID OsMemMergeNodeForReAllocBigger(VOID *pool, UINT32 allocSize, 
     }
     OS_MEM_NODE_SET_USED_FLAG(node->sizeAndFlag);
     OsMemWaterUsedRecord((struct OsMemPoolHead *)pool, OS_MEM_NODE_GET_SIZE(node->sizeAndFlag) - nodeSize);
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     OsMemLinkRegisterRecord(node);
 #endif
 }
@@ -1701,7 +1701,7 @@ STATIC VOID OsMemNodeInfo(const struct OsMemNodeHead *tmpNode,
             freeNode->header.sizeAndFlag);
     }
 
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     OsMemNodeBacktraceInfo(tmpNode, preNode);
 #endif
 }

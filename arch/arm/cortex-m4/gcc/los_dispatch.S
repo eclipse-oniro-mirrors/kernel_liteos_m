@@ -42,7 +42,7 @@
 .equ    OS_TASK_STATUS_RUNNING,      0x0010
 .equ    OS_CONTROL_FPCA_ENABLE,      0x4
 .equ    OS_CONTROL_KERNEL_MODE,      0x2
-#if (LOSCFG_SECURE == 1)
+#ifdef LOSCFG_SECURE
 .equ    OS_CONTROL_USER_MODE,        0x3
 .equ    OS_TASK_FLAG_USER_TASK,      0x0200
 #endif
@@ -205,7 +205,7 @@ SignalContextRestore:
     vldmia  r1!, {d8-d15}
 
 __DisabledFPU2:
-#if (LOSCFG_SECURE == 1)
+#ifdef LOSCFG_SECURE
     ldrh    r7, [r0, #4]
     tst     r7, #OS_TASK_FLAG_USER_TASK
     ite     eq

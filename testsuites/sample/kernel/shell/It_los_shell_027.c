@@ -32,7 +32,7 @@
 #include "shcmd.h"
 
 #ifdef LOSCFG_SHELL
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
 
 static UINT32 Testcase(VOID)
 {
@@ -61,5 +61,5 @@ VOID ItLosShell027(VOID)
     TEST_ADD_CASE("ItLosShell027", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);
 }
 
-#endif /* LOSCFG_USE_SHELL == 1 */
+#endif /* defined(LOSCFG_USE_SHELL) */
 #endif /* LOSCFG_SHELL */

@@ -52,13 +52,13 @@ __attribute__((__weak__)) VOID *OsLibcHeapPool(const VOID *ptr)
 
 #define LibcPoolFor(ptr)    OsLibcHeapPool(ptr)
 
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 void *__wrap__calloc_r(struct _reent *reent, size_t nitems, size_t size)
 #else
 void *calloc(size_t nitems, size_t size)
 #endif
 {
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
     (void)reent;
 #endif
     size_t real_size;
@@ -76,13 +76,13 @@ void *calloc(size_t nitems, size_t size)
     return ptr;
 }
 
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 void __wrap__free_r(struct _reent *reent, void *ptr)
 #else
 void free(void *ptr)
 #endif
 {
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
     (void)reent;
 #endif
     if (ptr == NULL) {
@@ -92,7 +92,7 @@ void free(void *ptr)
     LOS_MemFree(LibcPoolFor(ptr), ptr);
 }
 
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 size_t __wrap__malloc_usable_size_r(struct _reent *reent, void *aptr)
 {
     (void)reent;
@@ -101,13 +101,13 @@ size_t __wrap__malloc_usable_size_r(struct _reent *reent, void *aptr)
 }
 #endif
 
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 void *__wrap__malloc_r(struct _reent *reent, size_t size)
 #else
 void *malloc(size_t size)
 #endif
 {
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
     (void)reent;
 #endif
     if (size == 0) {
@@ -132,13 +132,13 @@ void *zalloc(size_t size)
     return ptr;
 }
 
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 void *__wrap__memalign_r(struct _reent *reent, size_t boundary, size_t size)
 #else
 void *memalign(size_t boundary, size_t size)
 #endif
 {
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
     (void)reent;
 #endif
     if (size == 0) {
@@ -148,13 +148,13 @@ void *memalign(size_t boundary, size_t size)
     return LOS_MemAllocAlign(LibcPoolFor(NULL), size, boundary);
 }
 
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 void *__wrap__realloc_r(struct _reent *reent, void *ptr, size_t size)
 #else
 void *realloc(void *ptr, size_t size)
 #endif
 {
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
     (void)reent;
 #endif
     if (ptr == NULL) {

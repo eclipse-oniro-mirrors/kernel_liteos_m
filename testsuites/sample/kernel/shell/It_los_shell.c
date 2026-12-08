@@ -147,7 +147,7 @@ VOID ItSuiteLosShell(VOID)
     ItLosShell024(); /* memcheck 命令(LOS_MemIntegrityCheck返回LOS_OK/带参防御) */
     ItLosShell025(); /* date 增强(+FORMAT格式化/-s设时/--help/无效时间防御) */
     ItLosShell026(); /* SHELLCMD_ENTRY 链接段表注册验证(命令在注册表中可找到) */
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
     ItLosShell027(); /* watch 命令(无参防御/--over无任务防御) */
 #endif
     ItLosShell028(); /* Tab 命令补全(tas->task/fre->free/hel->help/zzz无匹配/NULL防御) */

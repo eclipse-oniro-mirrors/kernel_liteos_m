@@ -35,7 +35,7 @@
 #include "los_memory.h"
 #include "los_arch.h"
 
-#if (LOSCFG_DEBUG_TOOLS == 1)
+#ifdef LOSCFG_DEBUG_TOOLS
 typedef struct {
     UINT32 waterLine;
     UINT32 taskSPTop;

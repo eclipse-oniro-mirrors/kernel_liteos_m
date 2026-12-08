@@ -47,7 +47,7 @@
 #include "los_sched_pri.h"
 #include "los_timer.h"
 #include "los_debug.h"
-#if (LOSCFG_MUTEX_CREATE_TRACE == 1)
+#ifdef LOSCFG_MUTEX_CREATE_TRACE
 #include "los_arch.h"
 #endif
 
@@ -1054,7 +1054,7 @@ osMutexId_t osMutexNew(const osMutexAttr_t *attr)
     UINT32 ret;
     UINT32 muxId;
 
-#if (LOSCFG_MUTEX_CREATE_TRACE == 1)
+#ifdef LOSCFG_MUTEX_CREATE_TRACE
     UINTPTR regLR = ArchGetLr();
 #endif
 
@@ -1066,7 +1066,7 @@ osMutexId_t osMutexNew(const osMutexAttr_t *attr)
 
     ret = LOS_MuxCreate(&muxId);
     if (ret == LOS_OK) {
-#if (LOSCFG_MUTEX_CREATE_TRACE == 1)
+#ifdef LOSCFG_MUTEX_CREATE_TRACE
         OsSetMutexCreateInfo(GET_MUX(muxId), regLR);
 #endif
         return (osMutexId_t)(GET_MUX(muxId));
@@ -1775,7 +1775,7 @@ const char *osMemoryPoolGetName(osMemoryPoolId_t mp_id)
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
 
 //  ==== Thread Flags Functions ====
-#if (LOSCFG_BASE_IPC_EVENT == 1)
+#ifdef LOSCFG_BASE_IPC_EVENT
 uint32_t osThreadFlagsSet(osThreadId_t thread_id, uint32_t flags)
 {
     LosTaskCB *taskCB = (LosTaskCB *)thread_id;

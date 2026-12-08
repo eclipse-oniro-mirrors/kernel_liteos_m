@@ -31,11 +31,11 @@
 
 #include "los_lmk.h"
 #include "los_interrupt.h"
-#if (LOSCFG_KERNEL_LMK_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_LMK_DEBUG
 #include "los_debug.h"
 #endif
 
-#if (LOSCFG_KERNEL_LMK == 1)
+#ifdef LOSCFG_KERNEL_LMK
 STATIC LosLmkOps g_losLmkOps;
 
 STATIC BOOL OsIsLmkOpsNodeRegistered(LosLmkOpsNode *lmkNode)
@@ -183,7 +183,7 @@ UINT32 LOS_LmkTasksRestore(VOID)
     return LOS_OK;
 }
 
-#if (LOSCFG_KERNEL_LMK_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_LMK_DEBUG
 VOID LOS_LmkOpsNodeInfoShow(VOID)
 {
     UINT32 intSave;

@@ -411,7 +411,7 @@ STATIC VOID PrintTskInfo(const LosTaskCB *taskCB)
            taskCB->taskId, taskCB->priority, OsConvertTskStatus(taskCB->taskStatus),
            taskCB->stackSize, OsGetTaskWaterLine(taskCB->taskId),
            (UINT32)(UINTPTR)taskCB->stackPointer, taskCB->topOfStack,
-#if (LOSCFG_BASE_IPC_EVENT == 1)
+#ifdef LOSCFG_BASE_IPC_EVENT
            taskCB->eventMask,
 #else
            0,
@@ -1276,7 +1276,7 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
     taskCB->priority        = initParam->usTaskPrio;
     taskCB->priBitMap       = 0;
     taskCB->taskEntry       = initParam->pfnTaskEntry;
-#if (LOSCFG_BASE_IPC_EVENT == 1)
+#ifdef LOSCFG_BASE_IPC_EVENT
     taskCB->event.uwEventID = OS_NULL_INT;
     taskCB->eventMask       = 0;
     LOS_EventInit(&(taskCB->event));
@@ -2020,7 +2020,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInf
     taskInfo->usTaskPrio = taskCB->priority;
     taskInfo->uwStackSize = taskCB->stackSize;
     taskInfo->uwTopOfStack = taskCB->topOfStack;
-#if (LOSCFG_BASE_IPC_EVENT == 1)
+#ifdef LOSCFG_BASE_IPC_EVENT
     taskInfo->uwEvent = taskCB->event;
     taskInfo->uwEventMask = taskCB->eventMask;
 #endif

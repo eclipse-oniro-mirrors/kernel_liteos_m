@@ -51,7 +51,7 @@
 
 #include "posix_fs_test.h"
 #include "los_memory.h" /* LOS_MemAlloc/LOS_MemFree: rambd 存储缓冲按需分配 */
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 #include "lfs.h"
 #include "lfs_rambd.h"
 

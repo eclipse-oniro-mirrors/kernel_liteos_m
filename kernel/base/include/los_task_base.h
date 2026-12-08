@@ -112,7 +112,7 @@ extern "C" {
  */
 #define OS_TASK_STATUS_ZOMBIE                         0x0100
 
-#if (LOSCFG_SECURE == 1)
+#ifdef LOSCFG_SECURE
 /**
  * @ingroup los_task
  * Flag that indicates the task or task control block status.

@@ -327,7 +327,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, testFsFdopen003, Function | MediumTest | Le
     return 0;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number   SUB_KERNEL_FS_FDOPEN_004
  * @tc.name     fdopen
@@ -477,7 +477,7 @@ EXIT:
     return 0;
 }
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 /* *
  * @tc.number   SUB_KERNEL_FS_FTELL_FSEEK_006
  * @tc.name     ftell and fseek
@@ -580,7 +580,7 @@ EXIT:
     return 0;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number   SUB_KERNEL_FS_FTELL_FSEEK_010
  * @tc.name     ftell and fseek
@@ -666,7 +666,7 @@ EXIT:
     return 0;
 }
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 /* *
  * @tc.number   SUB_KERNEL_FS_FTELL_FSEEK_013
  * @tc.name     ftell and fseek
@@ -1996,7 +1996,7 @@ EXIT:
 }
 
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number   SUB_KERNEL_FS_DIRNAME_001
  * @tc.name     dirname basic function test
@@ -2186,7 +2186,7 @@ void PosixFsAPITest(void)
     RUN_ONE_TESTCASE_M(testFsOpen003, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testFsOpen004, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testFsOpen005, TEST_FN_FS_VFS);
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
     RUN_ONE_TESTCASE_M(testFsOpen006, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testFsOpen007, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testFsOpen008, TEST_FN_FS_VFS);
@@ -2196,14 +2196,14 @@ void PosixFsAPITest(void)
     RUN_ONE_TESTCASE_M(testFsWrite002, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testFsWrite003, TEST_FN_FS_VFS);
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
     RUN_ONE_TESTCASE_M(testFsFtellFseek006, TEST_FN_LIB_STDIO);
     RUN_ONE_TESTCASE_M(testFsFtellFseek007, TEST_FN_LIB_STDIO);
     RUN_ONE_TESTCASE_M(testFsFtellFseek008, TEST_FN_LIB_STDIO);
     RUN_ONE_TESTCASE_M(testFsFtellFseek013, TEST_FN_LIB_STDIO);
 #endif
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     RUN_ONE_TESTCASE_M(testFsFdopen004, TEST_FN_LIB_STDIO);
     RUN_ONE_TESTCASE_M(testFsFtellFseek010, TEST_FN_LIB_STDIO);
     RUN_ONE_TESTCASE_M(testFsDirname001, TEST_FN_LIB_MISC);

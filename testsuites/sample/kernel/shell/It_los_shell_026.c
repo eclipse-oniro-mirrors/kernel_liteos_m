@@ -90,7 +90,7 @@ static UINT32 Testcase(VOID)
     found = ShellCmdFindInList("mw");
     ICUNIT_ASSERT_EQUAL(found, TRUE, found);
 
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
     found = ShellCmdFindInList("watch");
     ICUNIT_ASSERT_EQUAL(found, TRUE, found);
 #endif

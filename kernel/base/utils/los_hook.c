@@ -33,7 +33,7 @@
 #include "internal/los_hook_types_parse.h"
 
 
-#if (LOSCFG_DEBUG_HOOK == 1)
+#ifdef LOSCFG_DEBUG_HOOK
 #define LOS_HOOK_TYPE_DEF(type, paramList)                  \
     STATIC type##_FN g_fn##type;                            \
     UINT32 type##_RegHook(type##_FN func) {                 \

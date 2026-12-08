@@ -31,7 +31,7 @@
 
 #include "It_los_mem.h"
 
-#if (LOSCFG_KERNEL_MEM_BESTFIT_LITTLE == 1)
+#ifdef LOSCFG_KERNEL_MEM_BESTFIT_LITTLE
 /* 用例简要描述: bestfit_little LOS_MemRealloc 边界(ptr=NULL 等价 malloc / size=0 等价 free / 缩容必换址且数据保留 / 扩容失败原块完好) */
 static UINT32 TestCase(VOID)
 {
@@ -99,7 +99,7 @@ EXIT:
 
 VOID ItLosMem314(VOID)
 {
-#if (LOSCFG_KERNEL_MEM_BESTFIT_LITTLE == 1)
+#ifdef LOSCFG_KERNEL_MEM_BESTFIT_LITTLE
     TEST_ADD_CASE("ItLosMem314", TestCase, TEST_LOS, TEST_FN_KERNEL_DYNMEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

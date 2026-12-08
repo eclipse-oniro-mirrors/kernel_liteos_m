@@ -39,7 +39,7 @@
 #include "los_memory.h"
 #include "pipe_impl.h"
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
 
 #define PIPE_DEV_NUM            32
 #define PIPE_FD_NUM             (PIPE_DEV_NUM << 1)

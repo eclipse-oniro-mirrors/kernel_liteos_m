@@ -32,7 +32,7 @@
 
 #include "It_los_rwsem.h"
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
 
 /* 用例简要描述: PendWrite/PostWrite 与读持有下 NO_WAIT 不可得 UNAVAILABLE */
 static UINT32 Testcase(VOID)
@@ -68,7 +68,7 @@ EXIT:
 
 VOID ItLosRwsem004(VOID)
 {
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
     TEST_ADD_CASE("ItLosRwsem004", Testcase, TEST_LOS, TEST_FN_KERNEL_RWSEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

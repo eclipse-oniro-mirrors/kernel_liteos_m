@@ -66,7 +66,7 @@
 #define RANDOM_DEV_PATH  "/dev/random"
 #endif
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
 #include "pipe_impl.h"
 #ifdef LOSCFG_RANDOM_DEV
 #define PIPE_DEV_FD (RANDOM_DEV_FD + 1)
@@ -551,7 +551,7 @@ int open(const char *path, int flags, ...)
     }
     FREE_AND_SET_NULL(canonicalPath);
 #endif
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
     if (!strncmp(path, PIPE_DEV_PATH, strlen(PIPE_DEV_PATH))) {
         return PipeOpen(path, flags, PIPE_DEV_FD);
     }
@@ -560,7 +560,7 @@ int open(const char *path, int flags, ...)
     int ret = VfsOpen(path, flags);
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(open, _open, (const char *path, int flags, ...), int);
 #endif
 
@@ -576,7 +576,7 @@ int close(int fd)
         return closesocket(fd);
     }
 #endif /* LOSCFG_NET_LWIP_SACK */
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
     if (fd >= PIPE_DEV_FD) {
         return PipeClose(fd);
     }
@@ -588,7 +588,7 @@ int close(int fd)
     }
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(close, _close, (int fd), int);
 #endif
 
@@ -620,7 +620,7 @@ ssize_t read(int fd, void *buff, size_t bytes)
     }
 #endif /* LOSCFG_NET_LWIP_SACK */
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
     if (fd >= PIPE_DEV_FD) {
         return PipeRead(fd, buff, bytes);
     }
@@ -633,7 +633,7 @@ ssize_t read(int fd, void *buff, size_t bytes)
 
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(read, _read, (int fd, void *buff, size_t bytes), ssize_t);
 #endif
 
@@ -652,7 +652,7 @@ ssize_t write(int fd, const void *buff, size_t bytes)
     }
 #endif /* LOSCFG_NET_LWIP_SACK */
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
     if (fd >= PIPE_DEV_FD) {
         return PipeWrite(fd, buff, bytes);
     }
@@ -665,7 +665,7 @@ ssize_t write(int fd, const void *buff, size_t bytes)
 
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(write, _write, (int fd, const void *buff, size_t bytes), ssize_t);
 #endif
 
@@ -688,7 +688,7 @@ off_t lseek(int fd, off_t off, int whence)
     VfsDetachFile(file);
     return ret;
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(lseek, _lseek, (int fd, off_t off, int whence), off_t);
 #endif
 
@@ -728,7 +728,7 @@ int stat(const char *path, struct stat *stat)
     LOS_FsUnlock();
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(stat, _stat, (const char *path, struct stat *stat), int);
 #endif
 
@@ -832,7 +832,7 @@ int unlink(const char *path)
     LOS_FsUnlock();
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(unlink, _unlink, (const char *path), int);
 #endif
 
@@ -1140,7 +1140,7 @@ int fstat(int fd, struct stat *buf)
     VfsDetachFile(filep);
     return ret;
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(fstat, _fstat, (int fd, struct stat *buf), int);
 #endif
 

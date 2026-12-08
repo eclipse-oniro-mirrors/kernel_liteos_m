@@ -42,7 +42,7 @@
 #include "los_mp_pri.h"
 #include "los_exc.h"
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
 
 LITE_OS_SEC_BSS OsRwsemCB *g_osAllRwsem = NULL;
 LITE_OS_SEC_BSS STATIC LOS_DL_LIST g_unusedRwsemList;
@@ -449,4 +449,4 @@ OUT:
     return ret;
 }
 
-#endif /* LOSCFG_BASE_IPC_RWSEM == 1 */
+#endif /* defined(LOSCFG_BASE_IPC_RWSEM) */

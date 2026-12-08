@@ -31,7 +31,7 @@
 #include "It_los_mem.h"
 
 #ifdef LOSCFG_KERNEL_MEM_TLSF
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
 /* 用例简要描述: NULL池入参早退打印不崩溃 */
 static UINT32 TestCase(VOID)
 {
@@ -42,13 +42,13 @@ static UINT32 TestCase(VOID)
 
     return LOS_OK;
 }
-#endif /* LOSCFG_MEM_LEAKCHECK == 1 */
+#endif /* defined(LOSCFG_MEM_LEAKCHECK) */
 #endif /* LOSCFG_KERNEL_MEM_TLSF */
 
 VOID ItLosMem318(VOID)
 {
 #ifdef LOSCFG_KERNEL_MEM_TLSF
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     TEST_ADD_CASE("ItLosMem318", TestCase, TEST_LOS, TEST_FN_KERNEL_DYNMEM, TEST_LEVEL0, TEST_FUNCTION);
 #endif
 #endif

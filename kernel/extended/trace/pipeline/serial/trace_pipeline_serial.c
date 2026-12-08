@@ -32,7 +32,7 @@
 #include "trace_pipeline_serial.h"
 #include "trace_pipeline.h"
 
-#if (LOSCFG_TRACE_CONTROL_AGENT == 1)
+#ifdef LOSCFG_TRACE_CONTROL_AGENT
 UINT32 SerialPipelineInit(VOID)
 {
     return uart_hwiCreate();

@@ -43,9 +43,11 @@
 #               (测量方法随本脚本 git 跟踪常驻, 不依赖外部 flash_stat_ws63.sh —— untracked 工具
 #               会被 nightly 阶段2 git clean 清除, 2026-11-25 "本轮无测量数据" 事故根因)
 # 数据源: tier_meas/ws63_{tiny,small,standard}/ 归档齐备 → 自动复用(footprint 现场重测, ROM 取构建期产物);
-#         缺失/--fresh → 现场构建(仅测量守卫 → 挡位纯净 config → 物理清理全量构建 → gen_flash_size → 还原)
-# 规避可见: 守卫2生效(缺陷在位)时写 tier_meas/workaround.marker → Excel 测量说明/夜间摘要/WeLink 推送
-#           均自动带"规避备注"(原因/规避动作/待修复自动撤销); 上游修复后锚点 miss → 标记清除, 备注消失
+#         缺失/--fresh → 现场构建(挡位纯净 config → 物理清理全量构建 → gen_flash_size → 还原)
+# 零源码侵入: 测量全程不修改任何开发代码(历史"仅测量守卫"已移除, 守卫1锚点经上游重构
+#           消失(g_swtmrExpiryBuf 归属 swtmr 模块, OsSwtmrInit 统一初始化), 守卫2规避的 ws63 板级
+#           SWTMR 硬编码经 4d6826e5 上游删除, TINY 断链缺陷 20261118_0917 已修; 遗留 workaround.marker
+#           自动清理); 唯一换装面 = vendor kernel_configs config(构建入口, trap EXIT 还原 + diff 核验)
 # 互斥:   与 nightly_case_replay.sh 共用 /tmp/nightly_case_replay.lock(flock -w 7200 自动排队不互踩);
 #         被 nightly 直接调用时以 TIER_CMP_NO_LOCK=1 跳过(锁由父进程持有, 避免同锁自阻塞)
 # 定位:   ROOT 按脚本自身位置自定位(本文件所在 preset 目录上溯 6 级 = 工程根, 同 os_test.py 口径),
@@ -66,7 +68,6 @@ export ROOT                                             # 供内嵌 python hered
 export HERE                                            # 供内嵌 python heredoc 定位本目录(ws63_rom_hist.json 所在)
 RUN=$ROOT/testresult
 TM=$RUN/tier_meas
-GUARD_BAK=$RUN/guard_backup
 ITP=$RUN/preset/itp002
 RV_BIN=$ROOT/device/soc/hisilicon/ws63v100/sdk/tools/bin/compiler/riscv/cc_riscv32_musl_100/cc_riscv32_musl_fp/bin
 FP=$ROOT/kernel/liteos_m/tools/footprint/footprint.py
@@ -138,7 +139,7 @@ flash_stat_complete() {
 }
 
 # ---------------- WS63 ROM 测量(debug_flash_stat.config, rom=.text+.rodata)→ 历史跟踪 ----------------
-# 在挡位守卫施加前执行(镜像纯净无守卫); 方法内联于本脚本(见头注释), vendor config 换装/还原经
+# 在挡位测量构建前执行(镜像纯净); 方法内联于本脚本(见头注释), vendor config 换装/还原经
 # 子 shell trap 保证; board-test-runner resource 全局锁互斥(子 shell fd 8, 独立于任务锁 fd 9);
 # 产物 $FS_OUT/rom_text_rodata.txt(机器可读 ROM 字节数)+OHOS_Image.map, 归档 tier_meas/ws63_flash_stat/
 # 供 reuse 复用, Excel "WS63 ROM" 页签基线跟踪; 任一环节失败仅 WARNING 跳过, 不阻断主流程
@@ -206,21 +207,14 @@ else
 fi
 
 BUILD_MODE=0
-TCFG=$KLM/targets/ws63_m/liteos_m/board/target_config.h
 restore_all() {
   if [ "$BUILD_MODE" = 1 ]; then
-    log "== 还原仅测量守卫与 vendor 基线 =="
-    cp -f "$GUARD_BAK/los_init.c.orig" "$KLM/kernel/base/los_init.c" 2>/dev/null
-    [ -f "$GUARD_BAK/ws63_targets_target_config.h.orig" ] && \
-      cp -f "$GUARD_BAK/ws63_targets_target_config.h.orig" "$TCFG" 2>/dev/null
+    log "== 还原 vendor 基线(开发代码零修改, 无守卫可还原) =="
     cp -f "$WBL" "$WV"
-    if diff -q "$GUARD_BAK/los_init.c.orig" "$KLM/kernel/base/los_init.c" >/dev/null 2>&1 && \
-       { [ ! -f "$GUARD_BAK/ws63_targets_target_config.h.orig" ] || \
-         diff -q "$GUARD_BAK/ws63_targets_target_config.h.orig" "$TCFG" >/dev/null 2>&1; } && \
-       diff -q "$WBL" "$WV" >/dev/null 2>&1; then
-      log "守卫还原核验一致"
+    if diff -q "$WBL" "$WV" >/dev/null 2>&1; then
+      log "vendor 还原核验一致"
     else
-      log "WARNING: 还原后仍有差异, 请人工核对 guard_backup/"
+      log "WARNING: vendor 还原后仍有差异, 请人工核对 $WBL vs $WV"
     fi
     if [ "${SKIP_REBUILD:-0}" != 1 ]; then
       log "== 终态 ws63 基线重建 =="
@@ -240,78 +234,8 @@ if artifacts_complete; then
 else
   MODE=build
   BUILD_MODE=1
-  log "数据源: 现场构建挡位纯净测量镜像 × 3"
-  [ -f "$GUARD_BAK/los_init.c.orig" ] || { mkdir -p "$GUARD_BAK"; \
-    cp "$KLM/kernel/base/los_init.c" "$GUARD_BAK/los_init.c.orig"; }
-  log "== 施加仅测量守卫(los_init.c g_swtmrExpiryBuf + 板级 SWTMR 硬编码接管) =="
-  python3 - <<'PYEOF' || die "守卫施加失败"
-import os, shutil
-
-ROOT = os.environ["ROOT"]
-KLM = f"{ROOT}/kernel/liteos_m"
-GB = f"{ROOT}/testresult/guard_backup"
-os.makedirs(GB, exist_ok=True)
-
-def backup(src, name):
-    if not os.path.exists(f"{GB}/{name}"):
-        shutil.copy(src, f"{GB}/{name}")
-
-# 守卫1: los_init.c g_swtmrExpiryBuf 条件接管(INITCALL 期间不分配)
-p = f"{KLM}/kernel/base/los_init.c"
-backup(p, "los_init.c.orig")
-t = open(p).read()
-old = '#if (LOSCFG_BASE_CORE_SWTMR == 1) && !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR)\nLITE_OS_SEC_BSS STATIC UINTPTR g_swtmrExpiryBuf'
-new = '#if (LOSCFG_BASE_CORE_SWTMR == 1) && !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && (LOSCFG_KERNEL_INITCALL != 1)\nLITE_OS_SEC_BSS STATIC UINTPTR g_swtmrExpiryBuf'
-if new in t:
-    print("los_init guard already applied")
-elif old in t:
-    open(p, "w").write(t.replace(old, new, 1))
-    print("los_init guard applied")
-else:
-    raise SystemExit("los_init.c anchor not found")
-
-# 守卫2: 板级 target_config.h SWTMR 硬编码中和(87a563bd 经 !1242 复活缺陷④⑤;
-#   C 宏=1 而 Kconfig/.config=n → TINY 断链; 中和后 SWTMR 交回 Kconfig 全权接管)
-p = f"{KLM}/targets/ws63_m/liteos_m/board/target_config.h"
-backup(p, "ws63_targets_target_config.h.orig")
-t = open(p).read()
-pairs = [
-    ("#define LOSCFG_BASE_CORE_SWTMR                              1",
-     "/* measurement-only: SWTMR 由 Kconfig 全权接管 */"),
-    ("#define LOSCFG_BASE_CORE_SWTMR_ALIGN                        1",
-     "/* measurement-only: SWTMR_ALIGN 由 Kconfig 全权接管 */"),
-]
-hit = 0
-for old, new in pairs:
-    if old in t:
-        t = t.replace(old, new, 1)
-        hit += 1
-    elif new in t:
-        hit += 1
-if hit == 2:
-    open(p, "w").write(t)
-    print("board swtmr hardcode neutralized (%d/2)" % hit)
-elif hit == 0:
-    print("board swtmr hardcode absent (上游已修, 无需守卫)")
-else:
-    raise SystemExit("target_config.h 硬编码锚点部分命中(%d/2), 请人工核对" % hit)
-
-# 规避标记: 守卫2生效(缺陷在位) → 写 marker, 供数据生成/Excel/夜间摘要/WeLink 推送备注;
-#           上游已修(锚点 miss) → 清除 marker, 备注随之消失(规避自动撤销, 无需人工回改)
-MARK = f"{ROOT}/testresult/tier_meas/workaround.marker"
-if hit == 2:
-    os.makedirs(os.path.dirname(MARK), exist_ok=True)
-    open(MARK, "w").write(
-        "TINY 构建断链缺陷在位(问题记录 20261118_091747: 上游 87a563bd 经 !1242 复活 ws63 板级"
-        " SWTMR 硬编码, C 宏=1 而 Kconfig=n → TINY 链接失败无数据); 本轮已用仅测量守卫规避出数:"
-        " 构建期中和 target_config.h 两行硬编码(SWTMR 交回 Kconfig 接管), 测后还原并 diff 核验;"
-        " 待问题修复后守卫锚点自动失效跳过, 规避自动撤销, 本备注随之消失")
-    print("workaround marker written (守卫生效, 报告将带规避备注)")
-else:
-    if os.path.exists(MARK):
-        os.remove(MARK)
-    print("workaround marker cleared (上游已修, 无规避备注)")
-PYEOF
+  log "数据源: 现场构建挡位纯净测量镜像 × 3(零源码侵入: 开发代码不动, 仅换装/还原 vendor config)"
+  rm -f "$TM/workaround.marker"   # 历史守卫遗留规避标记清理(守卫已移除, 防 Excel/摘要误带旧备注)
 
   if [ -f "$ITP/ws63_tiny.config" ] && [ -f "$ITP/ws63_small.config" ] && [ -f "$ITP/ws63_standard.config" ]; then
     log "挡位 config 源: itp002(savemenuconfig 产物)"
@@ -339,7 +263,10 @@ for tier in ("tiny", "small", "standard"):
     else:
         lines = [l.rstrip("\n") for l in open(BASE) if l.startswith(SKELETON_KEYS)]
         lines += ["LOSCFG_KERNEL_RAM_PRESET=y", f"LOSCFG_KERNEL_RAM_PRESET_{tier.upper()}=y"]
-    lines += ["# LOSCFG_KERNEL_TEST is not set", "# LOSCFG_NET_LWIP is not set"]
+    # LOSCFG_HWI_WITH_ARG=y: risc-v 架头 los_arch_interrupt.h 硬 #error 契约(板/架构骨架必带行,
+    # vendor 基线同样显式开; 非挡位管理组件, 不改变挡位口径)
+    lines += ["LOSCFG_HWI_WITH_ARG=y",
+              "# LOSCFG_KERNEL_TEST is not set", "# LOSCFG_NET_LWIP is not set"]
     # TINY 不补 IPC_MUX: ws63 板 printf 走内核 base.los_printf.o + UartVprintf, 无 musl stdio/
     # pthread 符号入镜像(实测 0 引用), Kconfig 挡位默认 MUX=n; 强开 144B 动态+12B 静态纯死重
     open(f"{OUT}/ws63_{tier}_meas.config", "w").write("\n".join(lines) + "\n")
@@ -439,8 +366,6 @@ for t in TIERS:
 
 head = subprocess.run(["git", "-C", KLM, "log", "--oneline", "-1", "--format=%h %s"],
                       capture_output=True, text=True).stdout.strip()
-WM = f"{TM}/workaround.marker"
-workaround = open(WM).read().strip() if os.path.exists(WM) else None
 
 gen_time = datetime.datetime.now().strftime("%F %H:%M")
 
@@ -476,7 +401,7 @@ if fs_rom is not None:
 fs_base = hist[0]["rom"] if hist else None
 
 data = {"mode": MODE, "generated": gen_time,
-        "git_head": head, "workaround": workaround, "nominal": nominal, "helps": helps, "rows": rows,
+        "git_head": head, "nominal": nominal, "helps": helps, "rows": rows,
         "ws63_rom": {"rom": fs_rom, "mtime": fs_mtime, "baseline": fs_base,
                      "history_len": len(hist), "appended": fs_appended}}
 json.dump(data, open(f"{TM}/ws63_cmp_data.json", "w"), ensure_ascii=False, indent=2)
@@ -640,13 +565,12 @@ notes = [
     ("测量口径", "挡位纯净内核镜像: itp002 挡位 config 仅保留平台/架构/挡位行, KERNEL_TEST=n + NET_LWIP=n, "
                "非挡位管理组件交回 Kconfig 默认(含 TINY 下 IPC 全关/MUX=n, 符合挡位说明 §7.3; ws63 printf 走内核"
                " los_printf, 无 musl stdio 依赖, 不需 qemu 线的 MUX 拐杖)"),
-    ("仅测量守卫", "los_init.c g_swtmrExpiryBuf 条件接管(INITCALL 期间不分配) + 板级 target_config.h "
-                "SWTMR 硬编码中和(缺陷在位时), 构建后还原并 diff 核验"),
+    ("源码侵入面", "零: 测量全程不修改开发代码(历史'仅测量守卫'已移除, 规避对象均上游修复: "
+                 "expiry 缓冲归属 swtmr 模块统一初始化, 4d6826e5 删除板级 SWTMR 硬编码); "
+                 "构建入口仅换装/还原 vendor config(trap EXIT + diff 核验)"),
     ("warning 判定规则", "RAM 实测(footprint 内核域合计) > 挡位标称 → ⚠ warning; "
                       "口径校准(静态+动态) > 标称 → ⚠ warning; ROM 无标称不判定"),
 ]
-if data.get("workaround"):
-    notes.append(("⚠ 规避备注(守卫生效)", data["workaround"]))
 for ri, (k, v) in enumerate(notes, 2):
     put(ws, ri, 1, k, align=LEFT, font=Font(size=10, bold=True))
     put(ws, ri, 2, v, align=LEFT)
@@ -669,8 +593,6 @@ if fs_rom is not None and fs_base is not None:
 else:
     print("  WS63 ROM (flash_stat .text+.rodata): 暂无测量数据")
 print("=" * 60)
-if data.get("workaround"):
-    print(f"规避备注(仅测量守卫生效, 数据为守卫口径实测): {data['workaround']}")
 print(f"Excel: {XLSX}")
 PYEOF
 

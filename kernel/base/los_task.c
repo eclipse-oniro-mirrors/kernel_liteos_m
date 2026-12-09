@@ -1477,6 +1477,9 @@ LITE_OS_SEC_TEXT_INIT STATIC INLINE VOID OsTaskResourceReclaim(LosTaskCB *taskCB
 #ifdef LOSCFG_BASE_CORE_CPUP
     OsCpupCBTaskDelete(taskCB->taskId);
 #endif
+#ifdef LOSCFG_MEM_TASK_STAT
+    OS_MEM_CLEAR(taskCB->taskId);
+#endif
 #ifdef LOSCFG_KERNEL_SIGNAL
     OsSignalTaskDelete(taskCB);
 #endif

@@ -52,7 +52,7 @@ int np_close(int fd);
 static inline void ItNpBuildAddr(uint8_t *out, uint8_t ip0, uint8_t ip1,
                                  uint8_t ip2, uint8_t ip3, uint16_t port)
 {
-    (void)memset_s(out, IT_NP_SOCKADDR_LEN, 0, IT_NP_SOCKADDR_LEN);
+    (void)memset(out, 0, IT_NP_SOCKADDR_LEN);
     out[0] = 0x02;
     out[2] = (uint8_t)(port >> 8); /* 偏移2：端口高字节（[2..3]=port，网络字节序），>>8 取高8位 */
     out[3] = (uint8_t)(port & 0xff); /* 偏移3：端口低字节，0xff 为取低8位掩码 */
@@ -96,7 +96,7 @@ static inline int ItMcsCanRecvWait(canDevice *dev, canFrame *frame, uint32_t tim
 static inline void ItMcsCanFillFrame(canFrame *f, uint32_t id, uint8_t flags, uint8_t len)
 {
     uint32_t i;
-    (void)memset_s(f, sizeof(*f), 0, sizeof(*f));
+    (void)memset(f, 0, sizeof(*f));
     f->id = id;
     f->flags = flags;
     f->len = len;
@@ -111,7 +111,7 @@ static inline void ItMcsCanFillFrame(canFrame *f, uint32_t id, uint8_t flags, ui
  * speedMbps=0 which NetInit rejects with -EINVAL; autoneg must be set. */
 static inline void ItMcsNetCfgAutoneg(netConfig *cfg)
 {
-    (void)memset_s(cfg, sizeof(*cfg), 0, sizeof(*cfg));
+    (void)memset(cfg, 0, sizeof(*cfg));
     cfg->portId = NET_PORT_GMAC1_RK3568;
     cfg->mode = NET_MODE_IRQ;
     cfg->autoneg = 1;

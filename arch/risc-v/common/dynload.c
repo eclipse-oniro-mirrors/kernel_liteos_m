@@ -492,7 +492,7 @@ __attribute__((weak)) VOID ArchICacheFlush(VOID)
 {
 }
 
-#if defined(LOSCFG_BOX) && defined(LOSCFG_KERNEL_DYNLOAD)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
 /*
  * dynload isolation protection regions — RISC-V PMP placeholder.
  * The two entry numbers are TBD; the framework mirrors the cortex-m MPU side

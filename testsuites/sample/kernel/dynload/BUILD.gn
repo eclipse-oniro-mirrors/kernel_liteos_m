@@ -159,26 +159,47 @@ action("dynload_dso_objs") {
 static_library("test_dynload") {
   sources = [
     "It_los_dynload.c",
-    "It_los_dynload_dso.c",
-    "It_los_dynload_001.c",
-    "It_los_dynload_002.c",
     "It_los_dynload_003.c",
-    "It_los_dynload_004.c",
-    "It_los_dynload_005.c",
-    "It_los_dynload_006.c",
-    "It_los_dynload_007.c",
-    "It_los_dynload_008.c",
-    "It_los_dynload_009.c",
-    "It_los_dynload_010.c",
-    "It_los_dynload_011.c",
-    "It_los_dynload_012.c",
-    "It_los_dynload_013.c",
     "It_los_dynload_014.c",
-    "It_los_dynload_015.c",
     "It_los_dynload_016.c",
     "It_los_dynload_017.c",
     "It_los_dynload_018.c",
-  ] + _dso_objs
+  ]
+
+  if (defined(LOSCFG_DYNLOAD_DYN_FROM_FS)) {
+    sources += [
+      "It_los_dynload_001.c",
+      "It_los_dynload_002.c",
+      "It_los_dynload_004.c",
+      "It_los_dynload_005.c",
+      "It_los_dynload_006.c",
+      "It_los_dynload_009.c",
+      "It_los_dynload_010.c",
+      "It_los_dynload_011.c",
+      "It_los_dynload_015.c",
+    ]
+  }
+
+  if (defined(LOSCFG_DYNLOAD_REL_FROM_FS)) {
+    sources += [ "It_los_dynload_007.c", "It_los_dynload_008.c" ]
+  }
+
+  if (defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || defined(LOSCFG_DYNLOAD_REL_FROM_FS)) {
+    sources += [
+      "It_los_dynload_dso.c",
+      "It_los_dynload_012.c",
+      "It_los_dynload_013.c",
+    ]
+  }
+
+  if (defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC)) {
+    sources += [
+      "It_los_dynload_019.c",
+      "It_los_dynload_020.c",
+    ]
+  }
+
+  sources += _dso_objs
   deps = [ ":dynload_dso_objs" ]
   include_dirs = [ "$LITEOSTOPDIR/kernel/extended/dynload/include" ]
   configs += [ "$LITEOSTOPDIR/testsuites:include" ]

@@ -28,6 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include "los_base.h"
 #include "los_ld_elflib.h"
 #include "los_ld_symlib_pri.h"
 #include "los_ld_modulelib_pri.h"
@@ -473,9 +474,9 @@ LITE_OS_SEC_TEXT_MINOR INT32 LOS_ModuleUnload(VOID *handle)
 #ifdef LOSCFG_DYNLOAD_CPP_LIBRARY
     LD_ExcuteDestructor((DynModuleInfo *)handle);
 #endif
-#ifdef LOSCFG_BOX
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     LD_BoxMemProtReset(moduleHandle);
-#else
+#elif !defined(LOSCFG_BOX)
     (VOID)ArchDynloadPrepare();
 #endif
     ret = LD_ModuleUnload(handle);

@@ -37,41 +37,25 @@
 extern "C" {
 #endif /* __cplusplus */
 
-#if defined(LOSCFG_BOX) && defined(LOSCFG_KERNEL_DYNLOAD)
-#include "los_box_pri.h"      /* BoxDlInfo / DlLoadStatus */
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#include "los_box_pri.h"
 
-/*
- * dynload protection-region abstraction (isolation design): the dynload core
- * never hardcodes MPU/PMP region numbers, it resolves them through this
- * mapping table filled by the arch layer (board layout may be re-partitioned
- * later). Shared by every arch dynload header; included only under LOSCFG_BOX.
- */
 typedef enum {
-    CODE = 0,          /* text+rodata combined sub-range of the whole-load block */
-    DATA               /* data sub-range */
+    CODE = 0,
+    DATA
 } DlRegionType;
 #define DL_REGION_NUM 2
 extern UINT8 g_dlMemProtIdx[DL_REGION_NUM];
 
-/* Alignment rule for a range covering [start, start+len) (cortex-m: 2^n size
- * with the base aligned to it, ARMv7-M RASR encoding; riscv: NAPOT 2^n,
- * minimum 8 bytes). */
 extern UINT32 ArchDlRegionAlign(UINTPTR start, UINT32 len, UINTPTR *alignStart, UINT32 *alignSize);
 
-/* protection permission of a dynload region (the arch maps it to MPU/PMP
- * bits): RW = read + write, no execute (data / loading code);
- * RX = read + execute, no write (loaded code) */
 typedef enum {
     DL_PERM_RW = 0,
     DL_PERM_RX,
 } DlPermType;
 
-/* Program ONE protection region (region selector + start + length +
- * permission); the status-driven code/data decision lives on the kernel
- * side (los_ld_memprot.c). A zero size or an unexpressible 2^n keeps the
- * region disabled - fail-safe instead of a wrongly-sized region. */
 extern VOID ArchDlRegionConfig(DlRegionType region, UINTPTR start, UINT32 size, UINT32 perm);
-#endif /* LOSCFG_BOX && LOSCFG_KERNEL_DYNLOAD */
+#endif /* LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC || LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC */
 
 #ifdef __cplusplus
 }

@@ -134,6 +134,20 @@ extern CHAR __boxB_bss_start;
 extern CHAR __boxB_bss_end;
 extern CHAR __boxB_heap_start;
 extern CHAR __boxB_heap_end;
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+extern const UINT8 __kernel_dynload_text_start;
+extern const UINT8 __kernel_dynload_text_size;
+extern const UINT8 __kernel_dynload_data_start;
+extern const UINT8 __kernel_dynload_data_size;
+extern const UINT8 __boxA_dynload_text_start;
+extern const UINT8 __boxA_dynload_text_size;
+extern const UINT8 __boxA_dynload_data_start;
+extern const UINT8 __boxA_dynload_data_size;
+extern const UINT8 __boxB_dynload_text_start;
+extern const UINT8 __boxB_dynload_text_size;
+extern const UINT8 __boxB_dynload_data_start;
+extern const UINT8 __boxB_dynload_data_size;
+#endif
 
 #define BOOT_VECTOR_TABLE_START     ((UINTPTR)(&__boot_vector_start))
 #define BOOT_VECTOR_TABLE_END       ((UINTPTR)(&__boot_vector_end))
@@ -214,6 +228,21 @@ extern CHAR __boxB_heap_end;
 #define MPU_RASR_USER_READONLY      0x1203001BUL   /* 16K  AP=010 kernel RW / user RO, XN */
 
 #define MPU_RASR_BOX_DATA           0x1303001BUL   /* 16K  AP=011 RW/RW, XN, WBWA */
+
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#define DYNLOAD_KERNEL_TEXT_START   ((UINTPTR)(&__kernel_dynload_text_start))
+#define DYNLOAD_KERNEL_TEXT_SIZE    ((UINTPTR)(&__kernel_dynload_text_size))
+#define DYNLOAD_KERNEL_DATA_START   ((UINTPTR)(&__kernel_dynload_data_start))
+#define DYNLOAD_KERNEL_DATA_SIZE    ((UINTPTR)(&__kernel_dynload_data_size))
+#define DYNLOAD_BOXA_TEXT_START     ((UINTPTR)(&__boxA_dynload_text_start))
+#define DYNLOAD_BOXA_TEXT_SIZE      ((UINTPTR)(&__boxA_dynload_text_size))
+#define DYNLOAD_BOXA_DATA_START     ((UINTPTR)(&__boxA_dynload_data_start))
+#define DYNLOAD_BOXA_DATA_SIZE      ((UINTPTR)(&__boxA_dynload_data_size))
+#define DYNLOAD_BOXB_TEXT_START     ((UINTPTR)(&__boxB_dynload_text_start))
+#define DYNLOAD_BOXB_TEXT_SIZE      ((UINTPTR)(&__boxB_dynload_text_size))
+#define DYNLOAD_BOXB_DATA_START     ((UINTPTR)(&__boxB_dynload_data_start))
+#define DYNLOAD_BOXB_DATA_SIZE      ((UINTPTR)(&__boxB_dynload_data_size))
+#endif
 
 #define MPU_CTRL_ENABLE_PRIVDEF     0x5UL          /* ENABLE | PRIVDEFENA */
 

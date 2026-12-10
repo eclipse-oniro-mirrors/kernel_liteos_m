@@ -267,6 +267,8 @@ extern UINT32 g_testTaskID01;
 extern UINT32 g_testTaskID02;
 extern UINT32 g_testTaskID03;
 extern UINT32 g_testTaskID04;
+/* STATIC dynload cross-task cases (It_los_dynload_020/021). */
+extern UINTPTR g_testDlHandle;
 extern UINT32 g_hwiNum1;
 extern UINT32 g_hwiNum2;
 extern UINT32 g_usSemID;

@@ -80,7 +80,7 @@ LITE_OS_SEC_TEXT_MINOR VOID LOS_DynParamReg(const DYNLOAD_PARAM_S *dynloadParam)
 #endif
 
 #if defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || defined(LOSCFG_DYNLOAD_DYN_FROM_MEM) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+    defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
 LITE_OS_SEC_TEXT_MINOR STATIC VOID LD_DlRefCntInc(DynModuleInfo *moduleHandle)
 {
     UINT32 idx;
@@ -160,7 +160,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlNeededExtract(const DlInfo *dlInfo)
 
         /* Test if the module is already loaded */
         if (LD_IsModuleTaken(realPath, &moduleHandle) == TRUE) {
-            (VOID)LOS_MemFree(m_aucSysMem1, realPath);
+            (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], realPath);
 
             if (LD_DlAdd2NeededDlList(dlInfo->moduleHandle, moduleHandle) != LOS_OK) {
                 return LOS_NOK;
@@ -171,10 +171,10 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlNeededExtract(const DlInfo *dlInfo)
 
         moduleHandle = LD_DlHandleAlloc(realPath);
         if (moduleHandle == NULL) {
-            (VOID)LOS_MemFree(m_aucSysMem1, realPath);
+            (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], realPath);
             return LOS_NOK;
         }
-        (VOID)LOS_MemFree(m_aucSysMem1, realPath);
+        (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], realPath);
 
         if (LD_DlAdd2NeededDlList(dlInfo->moduleHandle, moduleHandle) != LOS_OK) {
             return LOS_NOK;
@@ -189,13 +189,38 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlNeededExtract(const DlInfo *dlInfo)
 #endif
 }
 
+#ifdef LOSCFG_BOX
+LITE_OS_SEC_TEXT_MINOR STATIC UINT32 LD_LoadSegmentsAlignGet(const LD_ELF_PHDR *phdrTbl, UINT16 phNum, UINTPTR *align)
+{
+    /* Load Segments Align should be the same */
+    UINTPTR alignRecord = 0;
+    const LD_ELF_PHDR *phdr = NULL;
+
+    for (UINT32 idx = 0; idx < phNum; ++idx) {
+        phdr = &phdrTbl[idx];
+        if (phdr->type != LD_PT_LOAD) {
+            continue;
+        }
+        UINTPTR alignTmp = phdr->align;
+        if (alignRecord == 0) {
+            alignRecord = alignTmp;
+        }
+        if (alignRecord != alignTmp) {
+            return LOS_NOK;
+        }
+    }
+    *align = alignRecord;
+    return LOS_OK;
+}
+#endif
+
 LITE_OS_SEC_TEXT_MINOR UINT32 LD_DlPhdrTableLoadSizeGet(const LD_ELF_PHDR *phdrTbl, DlInfo *dlInfo,
                                                         PhdrLoadSizeInfo *maxAddrInfo)
 {
     UINT32 idx;
     UINTPTR minVaddr = UINTMAX;
     UINTPTR maxVaddr = 0;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     UINTPTR minCodeVaddr = UINTMAX;
     UINTPTR maxCodeVaddr = 0;
     UINTPTR minDataVaddr = UINTMAX;
@@ -214,7 +239,10 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_DlPhdrTableLoadSizeGet(const LD_ELF_PHDR *phdrT
             continue;
         }
         foundPtLoad = TRUE;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+        if (phdr->memSize > UINTPTR_MAX - phdr->vAddr) {
+            return LOS_NOK;
+        }
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
         if (phdr->flags == (LD_PF_R | LD_PF_W)) {
             if (phdr->vAddr < minDataVaddr) {
                 minDataVaddr = phdr->vAddr;
@@ -247,7 +275,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_DlPhdrTableLoadSizeGet(const LD_ELF_PHDR *phdrT
 
     dlInfo->minVaddr = minVaddr;
     maxAddrInfo->maxVaddr = maxVaddr;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     dlInfo->minCodeVaddr = minCodeVaddr;
     dlInfo->minDataVaddr = minDataVaddr;
     maxAddrInfo->maxCodeVaddr = maxCodeVaddr;
@@ -307,6 +335,27 @@ STATIC INLINE DynLoadMemCfgType LoadTypeGet(const LD_MEM_CFG_S *memCfg)
     }
 }
 
+#ifdef LOSCFG_BOX
+STATIC UINT32 LD_CheckConfigAddress(DlInfo *dlInfo, UINTPTR align)
+{
+    if (dlInfo->memCfg == NULL) {
+        return LOS_OK;
+    }
+
+    if (align < MIN_ALIGN) {    // align must be 4 or more
+        return LOS_NOK;
+    }
+
+    /* Address should be aligned. */
+    for (UINT32 idx = 0; idx < dlInfo->memCfg->regionNum; idx++) {
+        if ((dlInfo->memCfg->regionList[idx].address & (align - 1)) != 0) {
+            return LOS_NOK;
+        }
+    }
+    return LOS_OK;
+}
+#endif
+
 /* Reserve a virtual address range big enough to hold all loadable segments of a program header table. */
 LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlReserveAddressSpace(const LD_ELF_PHDR *phdrTbl, DlInfo *dlInfo)
 {
@@ -317,7 +366,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlReserveAddressSpace(const LD_ELF_PHDR *
     UINTPTR loadBias = 0;
     UINTPTR segmentsAddr = 0;
     BOOL memFromUser = FALSE;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     UINTPTR loadCodeSize = 0;
     UINTPTR loadDataSize = 0;
     UINTPTR loadCodeBias = 0;
@@ -330,10 +379,21 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlReserveAddressSpace(const LD_ELF_PHDR *
     if ((ret != LOS_OK) || (loadSizeRet.maxVaddr == 0)) {
         return LOS_NOK;
     }
+#ifdef LOSCFG_BOX
+    UINTPTR phdrAlign = 0;
+    if (LD_LoadSegmentsAlignGet(phdrTbl, dlInfo->phNum, &phdrAlign) != LOS_OK) {
+        return LOS_ERRNO_LD_SEG_ALIGN_MISMATCH;
+    }
+    if (LD_CheckConfigAddress(dlInfo, phdrAlign) != LOS_OK) {
+        return LOS_ERRNO_LD_CFG_ADDR_ALIGN_FAILED;
+    }
+    loadSize = LOS_Align(loadSizeRet.maxVaddr - dlInfo->minVaddr, phdrAlign);
+#else
     loadSize = LOS_Align(loadSizeRet.maxVaddr, DYNLOAD_ALIGN_SIZE);
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
-    loadCodeSize = LOS_Align(loadSizeRet.maxCodeVaddr, DYNLOAD_ALIGN_SIZE);
-    loadDataSize = LOS_Align(loadSizeRet.maxDataVaddr, DYNLOAD_ALIGN_SIZE);
+#endif
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+    loadCodeSize = LOS_Align(loadSizeRet.maxCodeVaddr - dlInfo->minCodeVaddr, phdrAlign);
+    loadDataSize = LOS_Align(loadSizeRet.maxDataVaddr - dlInfo->minDataVaddr, phdrAlign);
 #endif
     if (LoadTypeGet(dlInfo->memCfg) == MEM_CFG_NULL) {
         moduleAddr = LOS_MemAllocAlign(g_dynloadHeap[GET_MEM_POOL_ID], (UINT32)loadSize, DYNLOAD_ALIGN_SIZE);
@@ -344,15 +404,15 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlReserveAddressSpace(const LD_ELF_PHDR *
         loadBias = loadStart - dlInfo->minVaddr;
         segmentsAddr = (UINTPTR)moduleAddr;
         memFromUser = FALSE;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
         codeSegmentsAddr = segmentsAddr;
-        dataSegmentsAddr = segmentsAddr;
+        dataSegmentsAddr = segmentsAddr + loadCodeSize;
     } else if (LoadTypeGet(dlInfo->memCfg) == MEM_CFG_ALL) {
         loadStart = LD_SeekAddr((UINTPTR)(dlInfo->memCfg->regionList[0].address), dlInfo->minVaddr);
         loadBias = loadStart - dlInfo->minVaddr;
         segmentsAddr = (UINTPTR)dlInfo->memCfg->regionList[0].address;
         codeSegmentsAddr = segmentsAddr;
-        dataSegmentsAddr = segmentsAddr;
+        dataSegmentsAddr = segmentsAddr + loadCodeSize;
         loadDataBias = loadBias;
         loadCodeBias = loadBias;
         memFromUser = TRUE;
@@ -374,7 +434,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlReserveAddressSpace(const LD_ELF_PHDR *
     dlInfo->moduleHandle->segmentsAddr = segmentsAddr;
     dlInfo->moduleHandle->segmentsSize = loadSize;
     dlInfo->moduleHandle->memFromUser = memFromUser;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     dlInfo->moduleHandle->codeSegmentsAddr = codeSegmentsAddr;
     dlInfo->moduleHandle->dataSegmentsAddr = dataSegmentsAddr;
     dlInfo->moduleHandle->codeSegmentsSize = loadCodeSize;
@@ -405,17 +465,29 @@ LITE_OS_SEC_TEXT_INIT STATIC INT32 LD_DlLoadSegments(const LD_ELF_PHDR *phdrTbl,
         }
         if (LoadTypeGet(dlInfo->memCfg) != MEM_CFG_SPLIT) {
             vaddr = (VOID *)(phdr->vAddr + dlInfo->loadBias);
+#ifdef LOSCFG_BOX
+            bufSize = (UINT32)(dlInfo->moduleHandle->segmentsSize);
+#else
             bufSize = (UINT32)(dlInfo->moduleHandle->segmentsSize - phdr->vAddr);
+#endif
             segmentsSize = dlInfo->moduleHandle->segmentsSize;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
         } else {
         if (phdr->flags == (LD_PF_R | LD_PF_W)) {
                 vaddr = (VOID *)(phdr->vAddr + dlInfo->loadDataBias);
+#ifdef LOSCFG_BOX
+                bufSize = (UINT32)(dlInfo->moduleHandle->dataSegmentsSize);
+#else
                 bufSize = (UINT32)(dlInfo->moduleHandle->dataSegmentsSize - phdr->vAddr);
+#endif
                 segmentsSize = dlInfo->moduleHandle->dataSegmentsSize;
             } else {
                 vaddr = (VOID *)(phdr->vAddr + dlInfo->loadCodeBias);
+#ifdef LOSCFG_BOX
+                bufSize = (UINT32)(dlInfo->moduleHandle->codeSegmentsSize);
+#else
                 bufSize = (UINT32)(dlInfo->moduleHandle->codeSegmentsSize - phdr->vAddr);
+#endif
             }
 #endif
         }
@@ -429,8 +501,13 @@ LITE_OS_SEC_TEXT_INIT STATIC INT32 LD_DlLoadSegments(const LD_ELF_PHDR *phdrTbl,
         }
         /* BSS */
         if (phdr->memSize > phdr->fileSize) {
+#ifdef LOSCFG_BOX
+            err = memset_s((VOID *)((UINTPTR)vaddr + phdr->fileSize), segmentsSize -
+                           phdr->fileSize, 0, memSize - phdr->fileSize);
+#else
             err = memset_s((VOID *)((UINTPTR)vaddr + phdr->fileSize), segmentsSize -
                            phdr->vAddr - phdr->fileSize, 0, memSize - phdr->fileSize);
+#endif
             if (err != EOK) {
                 return LOS_NOK;
             }
@@ -441,10 +518,12 @@ LITE_OS_SEC_TEXT_INIT STATIC INT32 LD_DlLoadSegments(const LD_ELF_PHDR *phdrTbl,
         }
 #endif
     }
+
+#ifndef LOSCFG_BOX
     if (LoadTypeGet(dlInfo->memCfg) != MEM_CFG_SPLIT) {
         LD_FlushDCache(dlInfo->moduleHandle->segmentsAddr,
             (dlInfo->moduleHandle->segmentsAddr + dlInfo->moduleHandle->segmentsSize));
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     } else {
         LD_FlushDCache(dlInfo->moduleHandle->codeSegmentsAddr,
             (dlInfo->moduleHandle->codeSegmentsAddr + dlInfo->moduleHandle->codeSegmentsSize));
@@ -452,6 +531,7 @@ LITE_OS_SEC_TEXT_INIT STATIC INT32 LD_DlLoadSegments(const LD_ELF_PHDR *phdrTbl,
             (dlInfo->moduleHandle->dataSegmentsAddr + dlInfo->moduleHandle->dataSegmentsSize));
 #endif
     }
+#endif
     return LOS_OK;
 }
 
@@ -477,7 +557,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlCheckPhdr(UINTPTR loaded, const LD_ELF_
         if (LoadTypeGet(dlInfo->memCfg) != MEM_CFG_SPLIT) {
             segStart = curPhdr->vAddr + dlInfo->loadBias;
             biasAddr = dlInfo->loadBias;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
         } else {
         if (curPhdr->flags == (LD_PF_R | LD_PF_W)) {
                 segStart = curPhdr->vAddr + dlInfo->loadDataBias;
@@ -517,7 +597,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_DlFindPhdr(const LD_ELF_PHDR *phdrTbl, DlInfo *d
         if (curPhdr->type == LD_PT_PHDR) {
             if (LoadTypeGet(dlInfo->memCfg) != MEM_CFG_SPLIT) {
                 return LD_DlCheckPhdr(dlInfo->loadBias + curPhdr->vAddr, phdrTbl, dlInfo);
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
             } else {
         if (curPhdr->flags == (LD_PF_R | LD_PF_W)) {
                     return LD_DlCheckPhdr(dlInfo->loadDataBias + curPhdr->vAddr, phdrTbl, dlInfo);
@@ -539,7 +619,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_DlFindPhdr(const LD_ELF_PHDR *phdrTbl, DlInfo *d
             if (curPhdr->offset == 0) {
                 if (LoadTypeGet(dlInfo->memCfg) != MEM_CFG_SPLIT) {
                     elfAddr = dlInfo->loadBias + curPhdr->vAddr;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
                 } else {
                     if (curPhdr->flags == (LD_PF_R | LD_PF_W)) {
                         elfAddr = dlInfo->loadDataBias + curPhdr->vAddr;
@@ -579,7 +659,7 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_DlPhdrTableGetDynamicSection(DlInfo *dlInfo, UINT
         if (curPhdr->type == LD_PT_DYNAMIC) {
             if (LoadTypeGet(dlInfo->memCfg) == MEM_CFG_NULL) {
                 dlInfo->dynamic = (LD_ELF_DYN *)(dlInfo->loadBias + curPhdr->vAddr);
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
             } else if (LoadTypeGet(dlInfo->memCfg) == MEM_CFG_ALL) {
                 dlInfo->dynamic = (LD_ELF_DYN *)(dlInfo->loadBias + curPhdr->vAddr);
             } else {
@@ -743,7 +823,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_DlSymTableBuild(const DlInfo *dlInfo)
         }
         if (LoadTypeGet(dlInfo->memCfg) == MEM_CFG_NULL) {
             addr = (VOID *)(symbol->stValue + dlInfo->loadBias);
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
         } else if (LoadTypeGet(dlInfo->memCfg) == MEM_CFG_ALL) {
             addr = (VOID *)(symbol->stValue + dlInfo->loadBias);
         } else {
@@ -1172,7 +1252,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_ZipDlLoadFix(UINTPTR moduleAddr, DlInfo *
     if (LoadTypeGet(dlInfo->memCfg) != MEM_CFG_SPLIT) {
         LD_FlushDCache(dlInfo->moduleHandle->segmentsAddr,
             dlInfo->moduleHandle->segmentsAddr + dlInfo->moduleHandle->segmentsSize);
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     } else {
         LD_FlushDCache(dlInfo->moduleHandle->codeSegmentsAddr,
             (dlInfo->moduleHandle->codeSegmentsAddr + dlInfo->moduleHandle->codeSegmentsSize));
@@ -1327,8 +1407,10 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_DlSegReloc(const DlInfo *dlInfo)
         }
     }
 
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
-    (VOID)ArchDynloadFinish(dlInfo->moduleHandle);
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+    if (ArchDynloadFinish(dlInfo->moduleHandle) != LOS_OK) {
+        return LOS_NOK;
+    }
 #else
     LD_FlushDCache(dlInfo->moduleHandle->segmentsAddr, (dlInfo->moduleHandle->segmentsAddr +
                    dlInfo->moduleHandle->segmentsSize));
@@ -1388,14 +1470,13 @@ LITE_OS_SEC_TEXT_MINOR VOID *LD_DynLoadModule(const SrcInfo *srcInfo, const CHAR
                                               const LD_MEM_CFG_S *cfg, DYN_LOAD_MODE mode)
 {
     DynModuleInfo *moduleHandle = NULL;
-    INT32 ret;
 
-#ifdef LOSCFG_BOX
-    ret = LD_BoxDlInfoPrepare(cfg);
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+    INT32 ret = LD_BoxDlInfoPrepare(cfg);
     if (ret != LOS_OK) {
         goto LOS_ERREND;
     }
-#else
+#elif !defined(LOSCFG_BOX)
     (VOID)ArchDynloadPrepare();
 #endif
 
@@ -1429,7 +1510,7 @@ LITE_OS_SEC_TEXT_MINOR VOID *LD_DynLoadModule(const SrcInfo *srcInfo, const CHAR
 
 LOS_ERREND:
     moduleHandle = NULL;
-#ifdef LOSCFG_BOX
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     LD_UpdateDlStatus(DL_STATUS_NOT_LOADED);
 #endif
 
@@ -1462,7 +1543,7 @@ LITE_OS_SEC_TEXT_MINOR VOID *LOS_SoLoad(const CHAR *elfFileName)
     }
     moduleHandle = LD_DynLoadModule(NULL, realPath, NULL, LD_MODE_FS);
 
-    (VOID)LOS_MemFree(m_aucSysMem1, realPath);
+    (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], realPath);
 
 OUT:
     LD_LoadUnlock();
@@ -1494,7 +1575,7 @@ LITE_OS_SEC_TEXT_MINOR VOID *LOS_SoLoadStatic(const CHAR *elfFileName, const LD_
 
     moduleHandle = LD_DynLoadModule(NULL, realPath, cfg, LD_MODE_FS);
 
-    (VOID)LOS_MemFree(m_aucSysMem1, realPath);
+    (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], realPath);
 
 OUT:
     LD_LoadUnlock();
@@ -1549,7 +1630,7 @@ LOS_ERREND:
 }
 #endif /* LOSCFG_DYNLOAD_DYN_FROM_MEM */
 
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
 STATIC VOID LD_DynSizeInfoUpdate(LD_MEM_CFG_S *cfg, size_t codeSize, size_t dataSize, size_t totalSize)
 {
     LD_MEM_REGION_S *region = NULL;
@@ -1571,6 +1652,18 @@ STATIC VOID LD_DynSizeInfoUpdate(LD_MEM_CFG_S *cfg, size_t codeSize, size_t data
     }
 }
 
+#ifdef LOSCFG_BOX
+STATIC size_t LD_DynAlignSizeGet(BOOL isSplitLoad, UINTPTR align, size_t *codeSize, size_t *dataSize)
+{
+    if (isSplitLoad) {
+        *codeSize = LOS_Align(*codeSize, align);
+        *dataSize = LOS_Align(*dataSize, align);
+        return *codeSize + *dataSize;
+    } else {
+        return LOS_Align(*codeSize + *dataSize, align);
+    }
+}
+#else
 STATIC size_t LD_DynAlignSizeGet(BOOL isSplitLoad, size_t *codeSize, size_t *dataSize)
 {
     if (isSplitLoad) {
@@ -1581,6 +1674,8 @@ STATIC size_t LD_DynAlignSizeGet(BOOL isSplitLoad, size_t *codeSize, size_t *dat
         return LOS_Align(*codeSize + *dataSize, DYNLOAD_ALIGN_SIZE);
     }
 }
+#endif
+
 #ifdef LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC
 LITE_OS_SEC_TEXT_MINOR UINT32 LD_DynHdrVerify(const LD_ELF_EHDR *ehdr)
 {
@@ -1621,6 +1716,13 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_DynSizeGet(const CHAR *elfFileBuf, UINT32 bufLe
         return LOS_ERRNO_LD_INVALID_ELF;
     }
 
+#ifdef LOSCFG_BOX
+    UINTPTR phdrAlign = 0;
+    if (LD_LoadSegmentsAlignGet(phdrTbl, ehdr->elfPhNum, &phdrAlign) != LOS_OK) {
+        return LOS_NOK;
+    }
+#endif
+
     for (UINT32 phdrIdx = 0; phdrIdx < ehdr->elfPhNum; phdrIdx++) {
         phdr = &phdrTbl[phdrIdx];
         if (phdr->type != LD_PT_LOAD) {
@@ -1634,7 +1736,11 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_DynSizeGet(const CHAR *elfFileBuf, UINT32 bufLe
             codeSize = LOS_Align(codeSize, phdr->align);
         }
     }
+#ifdef LOSCFG_BOX
+    totalSize = LD_DynAlignSizeGet(LoadTypeGet(cfg), phdrAlign, &codeSize, &dataSize);
+#else
     totalSize = LD_DynAlignSizeGet(LoadTypeGet(cfg), &codeSize, &dataSize);
+#endif
     /* save result to user config structure */
     LD_DynSizeInfoUpdate(cfg, codeSize, dataSize, totalSize);
     return LOS_OK;
@@ -1691,6 +1797,14 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_DynSizeGetFromFS(const CHAR *elfFileName, LD_M
     if (LD_DlReadProgramHeader(fd, phdrTbl, ehdr.elfPhoff, ehdr.elfPhNum) != LOS_OK) {
         goto OUT;
     }
+
+#ifdef LOSCFG_BOX
+    UINTPTR phdrAlign = 0;
+    if (LD_LoadSegmentsAlignGet(phdrTbl, ehdr->elfPhNum, &phdrAlign) != LOS_OK) {
+        goto OUT;
+    }
+#endif
+
     for (UINT32 phdrIdx = 0; phdrIdx < ehdr.elfPhNum; phdrIdx++) {
         phdr = &phdrTbl[phdrIdx];
         if (phdr->type != LD_PT_LOAD) {
@@ -1704,10 +1818,14 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_DynSizeGetFromFS(const CHAR *elfFileName, LD_M
             codeSize = LOS_Align(codeSize, phdr->align);
         }
     }
+#ifdef LOSCFG_BOX
+    totalSize = LD_DynAlignSizeGet(LoadTypeGet(cfg), phdrAlign, &codeSize, &dataSize);
+#else
     totalSize = LD_DynAlignSizeGet(LoadTypeGet(cfg), &codeSize, &dataSize);
+#endif
     /* save result to user config structure */
     LD_DynSizeInfoUpdate(cfg, codeSize, dataSize, totalSize);
-    (VOID)LOS_MemFree(m_aucSysMem1, realPath);
+    (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], realPath);
     (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], phdrTbl);
     (VOID)close(fd);
     LD_LoadUnlock();
@@ -1718,7 +1836,7 @@ OUT:
         (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], phdrTbl);
     }
     if (realPath != NULL) {
-        (VOID)LOS_MemFree(m_aucSysMem1, realPath);
+        (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], realPath);
     }
     (VOID)close(fd);
     return LOS_NOK;

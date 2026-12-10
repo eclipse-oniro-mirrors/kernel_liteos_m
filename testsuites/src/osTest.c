@@ -72,6 +72,7 @@ UINT32 g_testTaskID01;
 UINT32 g_testTaskID02;
 UINT32 g_testTaskID03;
 UINT32 g_testTaskID04;
+UINTPTR g_testDlHandle;
 
 EVENT_CB_S g_eventCB01;
 EVENT_CB_S g_eventCB02;

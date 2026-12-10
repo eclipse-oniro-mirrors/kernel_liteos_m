@@ -55,6 +55,8 @@ OUTPUT_ARCH(arm)
 ENTRY(Vector_Table)
 
 SVC_IRQ_STACK_SIZE  = 4K;
+KERNEL_DYNLOAD_TEXT_SIZE = 1K;
+KERNEL_DYNLOAD_DATA_SIZE = 1K;
 
 MEMORY
 {
@@ -197,6 +199,21 @@ SECTIONS
     __irq_stack_top = .;
     _estack = .;
   } > KERNEL_RAM
+
+  /* Kernel-world dynload regions (executable SRAM; CCM is D-bus only and raises IBUSERR on fetch). */
+  .kernel.dynload.text (NOLOAD) : ALIGN(0x400) {
+    __kernel_dynload_text_start = .;
+    . += KERNEL_DYNLOAD_TEXT_SIZE;
+    __kernel_dynload_text_end = .;
+  } > KERNEL_RAM
+  __kernel_dynload_text_size = __kernel_dynload_text_end - __kernel_dynload_text_start;
+
+  .kernel.dynload.data (NOLOAD) : ALIGN(0x400) {
+    __kernel_dynload_data_start = .;
+    . += KERNEL_DYNLOAD_DATA_SIZE;
+    __kernel_dynload_data_end = .;
+  } > KERNEL_RAM
+  __kernel_dynload_data_size = __kernel_dynload_data_end - __kernel_dynload_data_start;
 
   .HEAP (NOLOAD): ALIGN(0x40) {
     __heap_start = .;

@@ -81,7 +81,7 @@ kernel_module(module_name) {
     # the LOS_xxx -> SYS_LOS_xxx rename as well - the plain names belong to
     # the COMMON_TEXT veneers that user code links against.
     # Inert when LOSCFG_BOX is off.
-    configs += [ "$LITEOSTOPDIR/arch/arm/cortex_m:box_syscalls" ]
+    configs += [ "$LITEOSTOPDIR/arch:box_syscalls" ]
   }
 
   if (defined(LOSCFG_BASE_IPC_EVENT)) {

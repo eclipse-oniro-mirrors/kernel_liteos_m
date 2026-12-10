@@ -115,6 +115,13 @@ STATIC INLINE UINT32 OsTaskIdPermCheck(UINT32 taskId)
     return LOS_OK;
 }
 
+/* 用户栈水位：非 BOX 没有用户栈（调用点的 usrStack 恒 FALSE），零开销桩 */
+STATIC INLINE UINT32 OsBoxUsrStackWaterLine(const LosTaskCB *taskCB)
+{
+    (VOID)taskCB;
+    return 0;
+}
+
 STATIC INLINE UINT32 OsTaskCreateTCBGet(LosTaskCB **taskCB, const VOID *boxPtr)
 {
     (VOID)boxPtr;

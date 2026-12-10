@@ -151,6 +151,35 @@ int LOS_FsLock(void);
  */
 void LOS_FsUnlock(void);
 
+#ifndef LOSCFG_BOX
+#define open_alias    open
+#define close_alias   close
+#define read_alias    read
+#define write_alias   write
+#define lseek_alias   lseek
+#define access_alias  access
+#define stat_alias    stat
+#endif
+
+struct stat;  /* forward: full layout lives in <sys/stat.h> */
+int open(const char *path, int flags, ...);
+int close(int fd);
+ssize_t read(int fd, void *buff, size_t bytes);
+ssize_t write(int fd, const void *buff, size_t bytes);
+off_t lseek(int fd, off_t off, int whence);
+int access(const char *path, int amode);
+int stat(const char *path, struct stat *stat);
+
+#ifdef LOSCFG_BOX
+/* implementation entries (identical to the bare names in non-BOX builds) */
+int open_alias(const char *path, int flags, ...);
+int close_alias(int fd);
+ssize_t read_alias(int fd, void *buff, size_t bytes);
+ssize_t write_alias(int fd, const void *buff, size_t bytes);
+off_t lseek_alias(int fd, off_t off, int whence);
+int access_alias(const char *path, int amode);
+int stat_alias(const char *path, struct stat *stat);
+#endif
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {

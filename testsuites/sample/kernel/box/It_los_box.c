@@ -49,4 +49,10 @@ VOID ItSuiteLosBox(VOID)
 #ifdef LOSCFG_BASE_MEM_NODE_SIZE_CHECK
     ItLosBox014();
 #endif
+    /* Board box lifecycle (M6Z-BB): churn, then destroy/restart. LAST on
+     * purpose - the restart re-creates the boxB entry; anything after this
+     * that creates a boxB task would share its stack with the re-parked
+     * entry (g_boxbTestStack is single). */
+    ItLosBox015();
+    ItLosBox016();
 }

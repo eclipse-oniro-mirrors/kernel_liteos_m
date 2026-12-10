@@ -40,6 +40,7 @@
 LOS_TASK_STACK_ALIGN UINT8 g_boxUsrStaticStack[BOX_USR_STATIC_STACK_SIZE]
     __attribute__((section(".boxA.bss"), used));
 
+#if defined(LOSCFG_TEST_BOX_USR)
 VOID ItSuiteLosBoxUsr(VOID)
 {
 
@@ -184,6 +185,7 @@ VOID ItSuiteLosBoxUsr(VOID)
     ItLosBoxUsrMisc003();
     ItLosBoxUsrMisc004();
     ItLosBoxUsrMisc005();
+    ItLosBoxUsrFs001();
 
 #ifdef LOSCFG_TEST_POSIX_PTHREAD
     ItSuitePosixPthread();
@@ -193,3 +195,11 @@ VOID ItSuiteLosBoxUsr(VOID)
 #endif
 
 }
+#else
+/* TEST_BOX_USR 关闭时（内核相测试配置）入口保留为空壳：boxA 的测试入口在
+ * boxes.ld 里被 KEEP 且无条件调用这里，用例函数不再被引用后由 --gc-sections
+ * 从镜像中摘掉，把 COMMON_TEXT 让给内核相套件。 */
+VOID ItSuiteLosBoxUsr(VOID)
+{
+}
+#endif

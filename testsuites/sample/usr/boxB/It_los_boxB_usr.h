@@ -60,6 +60,7 @@ VOID ItLosBoxBUsrShm001(VOID);
 VOID ItLosBoxBUsrShm002(VOID);
 #endif
 VOID ItLosBoxBUsrDynload001(VOID);
+VOID ItLosBoxBUsrSwtmr001(VOID);
 
 #ifdef __cplusplus
 #if __cplusplus

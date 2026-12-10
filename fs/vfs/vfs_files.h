@@ -95,6 +95,10 @@ struct File *VfsFileGet(void);
 struct File *VfsFileGetSpec(int fd);
 void VfsFilePut(struct File *file);
 
+/* BOX: drop every entry of a box fd table (called from OsBoxDestroy, after
+ * the box's tasks are gone). Kernel mounts keep their refcounts. */
+void OsVfsBoxFilesReset(UINT16 boxId);
+
 #ifdef __cplusplus
 #if __cplusplus
 }

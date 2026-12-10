@@ -77,6 +77,8 @@ extern char __boxA_heap_end;
 #define LOS_BOXB_ID             (1U + (UINT16)LOS_BOX_BASE_ID)
 #define LOS_BOXB_STACK_SIZE     0x1000
 extern UINT8 g_boxbStack[LOS_BOXB_STACK_SIZE];
+/* Second user stack for the box suite's churn/destroy cases (It_los_box_015/016). */
+extern UINT8 g_boxbTestStack[LOS_BOXB_STACK_SIZE];
 extern void boxBEntry(void);
 extern void boxBChurnEntry(void);
 extern char __boxB_text_start;

@@ -2134,6 +2134,10 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInf
 {
     UINT32 intSave;
     LosTaskCB *taskCB = NULL;
+    UINTPTR sp;
+    UINTPTR topOfStack;
+    UINT32 stackSize;
+    BOOL usrStack = FALSE;
 
     if (taskInfo == NULL) {
         return LOS_ERRNO_TSK_PTR_NULL;
@@ -2163,11 +2167,22 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInf
         return LOS_ERRNO_TSK_NOT_CREATED;
     }
 
-    taskInfo->uwSP = (UINTPTR)taskCB->stackPointer;
+    sp = (UINTPTR)taskCB->stackPointer;
+    stackSize = taskCB->stackSize;
+    topOfStack = taskCB->topOfStack;
+#ifdef LOSCFG_BOX
+    if ((taskCB->taskStatus & OS_TASK_STATUS_INUSER) != 0U) {
+        usrStack = TRUE;
+        sp = (UINTPTR)taskCB->userStackPointer;
+        stackSize = taskCB->userStackSize;
+        topOfStack = taskCB->userTopOfStack;
+    }
+#endif
+    taskInfo->uwSP = sp;
+    taskInfo->uwStackSize = stackSize;
+    taskInfo->uwTopOfStack = topOfStack;
     taskInfo->usTaskStatus = taskCB->taskStatus;
     taskInfo->usTaskPrio = taskCB->priority;
-    taskInfo->uwStackSize = taskCB->stackSize;
-    taskInfo->uwTopOfStack = taskCB->topOfStack;
 #if (LOSCFG_BASE_IPC_EVENT == 1)
     taskInfo->uwEvent = taskCB->event;
     taskInfo->uwEventMask = taskCB->eventMask;
@@ -2181,11 +2196,14 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInf
     (VOID)strncpy_s(taskInfo->acName, LOS_TASK_NAMELEN, taskCB->taskName, LOS_TASK_NAMELEN - 1);
     taskInfo->acName[LOS_TASK_NAMELEN - 1] = '\0';
 
-    taskInfo->uwBottomOfStack = TRUNCATE((taskCB->topOfStack + taskCB->stackSize),
-                                         OS_TASK_STACK_ADDR_ALIGN);
-    taskInfo->uwCurrUsed = taskInfo->uwBottomOfStack - taskInfo->uwSP;
+    taskInfo->uwBottomOfStack = TRUNCATE((topOfStack + stackSize), OS_TASK_STACK_ADDR_ALIGN);
+    taskInfo->uwCurrUsed = taskInfo->uwBottomOfStack - sp;
+
     taskInfo->uwPeakUsed = OsGetTaskWaterLine(taskId);
     taskInfo->bOvf = (taskInfo->uwPeakUsed == OS_NULL_INT) ? TRUE : FALSE;
+    if (usrStack) {
+        taskInfo->uwPeakUsed = OsBoxUsrStackWaterLine(taskCB);
+    }
     SCHEDULER_UNLOCK(intSave);
 
     return LOS_OK;

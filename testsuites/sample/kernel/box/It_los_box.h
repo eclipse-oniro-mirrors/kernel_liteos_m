@@ -56,6 +56,12 @@ VOID ItLosBox013(VOID);
 VOID ItLosBox014(VOID);
 #endif
 
+/* Board box lifecycle cases (M6Z-BB, ported from the demo): churn first,
+ * then destroy/restart - the restart re-creates the box entry, so the usr
+ * phase still finds boxB parked and ready. */
+VOID ItLosBox015(VOID);
+VOID ItLosBox016(VOID);
+
 #ifdef __cplusplus
 #if __cplusplus
 }

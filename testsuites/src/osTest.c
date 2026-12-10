@@ -237,6 +237,9 @@ void TestKernel(void)
 #if (LOS_KERNEL_MEM_TEST == 1)
     ItSuiteLosMem();
 #endif
+#if (LOS_KERNEL_FS_TEST == 1)
+    ItSuiteLosFs();
+#endif
 #if (LOS_KERNEL_CORE_CPUP_TEST == 1)
     ItSuiteLosCpup();
 #endif
@@ -621,14 +624,8 @@ VOID TestTaskEntry(VOID)
 #ifdef LOSCFG_TEST_BOX_FAULT
     UINT32 isolationPassed = 0U;
 #endif
+    BoardAppInit();
 #if defined(LOSCFG_BOX) && (LOS_KERNEL_BOX_USR_TEST == 1)
-    /* UTS usr phase bring-up: initialize the boxes (boxA runs the test
-     * entry usr_demo/tboxA/boxA_test_main.c, boxB stays down - entry
-     * override in boxes_auto.cfg). OsBoxInit runs AFTER the scheduler
-     * started: IT_TST_INI is that first kernel task.
-     * The box entry task (low prio - below the whole test family) parks
-     * on g_utsPhase (COMMON_RAM) and stays out of the way until the
-     * kernel phase completes. */
     UINT32 utsBoxUp = 0;
     {
         extern LosBoxCB g_userBoxCBArr[];
@@ -642,10 +639,6 @@ VOID TestTaskEntry(VOID)
     }
 #endif
 #ifdef LOSCFG_TEST_KERNEL_COVERAGE
-    /* Run .init_array constructors so every instrumented translation unit
-     * registers its gcov_info with the standalone runtime before the first
-     * test case executes. Counters accumulate in BSS regardless, so only
-     * the dump below depends on this having happened. */
     TEST_GcovRunConstructors();
     dprintf("[GCOV] constructors registered\n");
 #endif

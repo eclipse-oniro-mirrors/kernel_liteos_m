@@ -96,6 +96,10 @@ VOID *OsBoxTskUserStackInit(LosTaskCB *taskCB, VOID *userStackBase, UINT32 userS
     }
 
     userCtx = (TaskContext *)(userStack + userStackSize - BOX_USRCTX_FP_TAIL - sizeof(TaskContext));
+    (VOID)memset_s(userStack,
+                   (size_t)(userStackSize - BOX_USRCTX_FP_GAP - sizeof(TaskContext) - BOX_USRCTX_FP_TAIL),
+                   (INT32)(OS_TASK_STACK_INIT & 0xFF),
+                   (size_t)(userStackSize - BOX_USRCTX_FP_GAP - sizeof(TaskContext) - BOX_USRCTX_FP_TAIL));
     (VOID)memset_s((UINT8 *)userCtx - BOX_USRCTX_FP_GAP,
                    BOX_USRCTX_FP_GAP + sizeof(TaskContext) + BOX_USRCTX_FP_TAIL, 0,
                    BOX_USRCTX_FP_GAP + sizeof(TaskContext) + BOX_USRCTX_FP_TAIL);

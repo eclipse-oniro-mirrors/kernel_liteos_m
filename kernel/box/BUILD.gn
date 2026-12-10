@@ -98,13 +98,17 @@ kernel_module(module_name) {
   if (defined(LOSCFG_BASE_IPC_QUEUE)) {
     sources += [ "los_queue_box.c" ]
   }
+  # user-world file syscalls (SVC-path wrappers; need the VFS tree)
+  if (defined(LOSCFG_FS_VFS)) {
+    sources += [ "los_fs_box.c" ]
+  }
 
   include_dirs = [ "include" ]
 
   # The LOS_xxx -> SYS_LOS_xxx rename root. These TUs DEFINE the syscall
   # bodies, so they must compile under the rename - the plain names belong
   # to the COMMON_TEXT veneers that user code links against.
-  configs += [ "$LITEOSTOPDIR/arch/arm/cortex_m:box_syscalls" ]
+  configs += [ "$LITEOSTOPDIR/arch:box_syscalls" ]
 
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 

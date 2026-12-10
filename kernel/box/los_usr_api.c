@@ -61,7 +61,7 @@ UINT32 LOS_MS2Tick(UINT32 millisec)
     return (UINT32)delayTick;
 }
 
-LITE_OS_SEC_TEXT_USRSPACE __attribute__((noinline, used))
+LITE_OS_SEC_TEXT_USRSPACE
 UINT32 LOS_Tick2MS(UINT32 tick)
 {
     UINT64 delayMs = ((UINT64)tick * OS_SYS_MS_PER_SECOND) / LOSCFG_BASE_CORE_TICK_PER_SECOND;
@@ -71,19 +71,19 @@ UINT32 LOS_Tick2MS(UINT32 tick)
     return (UINT32)delayMs;
 }
 
-LITE_OS_SEC_TEXT_USRSPACE __attribute__((noinline, used))
+LITE_OS_SEC_TEXT_USRSPACE
 UINT64 LOS_TickCountGet(VOID)
 {
     return OsUsrTickCountGet();
 }
 
-LITE_OS_SEC_TEXT_USRSPACE __attribute__((noinline, used))
+LITE_OS_SEC_TEXT_USRSPACE
 UINT32 LOS_MuxCreate(UINT32 *sId)
 {
     return OsMuxCreate(sId, (UINT32)OS_MUX_PROT_PRIO_INHERIT | OS_MUX_TYPE_RECURSIVE);
 }
 
-LITE_OS_SEC_TEXT_USRSPACE __attribute__((noinline, used))
+LITE_OS_SEC_TEXT_USRSPACE
 UINT32 LOS_TaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam)
 {
     VOID *stack;
@@ -115,7 +115,7 @@ UINT32 LOS_TaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam)
     return LOS_OK;
 }
 
-LITE_OS_SEC_TEXT_USRSPACE __attribute__((noinline, used))
+LITE_OS_SEC_TEXT_USRSPACE
 UINT32 LOS_TaskCreate(UINT32 *taskId, TSK_INIT_PARAM_S *initParam)
 {
     UINT32 ret = LOS_TaskCreateOnly(taskId, initParam);
@@ -126,7 +126,7 @@ UINT32 LOS_TaskCreate(UINT32 *taskId, TSK_INIT_PARAM_S *initParam)
     return LOS_TaskResume(*taskId);
 }
 
-LITE_OS_SEC_TEXT_USRSPACE __attribute__((noinline, used))
+LITE_OS_SEC_TEXT_USRSPACE
 VOID LOS_TaskStackRecycle(VOID)
 {
     VOID *stack;
@@ -136,4 +136,87 @@ VOID LOS_TaskStackRecycle(VOID)
         (VOID)LOS_MemFree((VOID *)pool, stack);
     }
 }
+
+#if defined(LOSCFG_FS_VFS) && defined(LOSCFG_BOX)
+struct stat;  /* pointer-only fwd for the stat path */
+
+extern int open_alias(const char *, int, ...);
+extern int close_alias(int);
+extern int read_alias(int, void *, unsigned int);
+extern int write_alias(int, const void *, unsigned int);
+extern int lseek_alias(int, int, int);
+extern int access_alias(const char *, int);
+extern int stat_alias(const char *, void *);
+
+LITE_OS_SEC_TEXT_USRSPACE
+int open(const char *path, int flags, ...)
+{
+    int mode = 0;
+    va_list ap;
+    va_start(ap, flags);
+    if ((flags & 0100) != 0) {          /* O_CREAT (no fcntl.h on this path) */
+        mode = va_arg(ap, int);
+    }
+    va_end(ap);
+    if (g_curBoxId == OS_KERNEL_BOX) {
+        return open_alias(path, flags, mode);
+    }
+    return FsOpen(path, flags, mode);
+}
+
+LITE_OS_SEC_TEXT_USRSPACE
+int close(int fd)
+{
+    if (g_curBoxId == OS_KERNEL_BOX) {
+        return close_alias(fd);
+    }
+    return FsClose(fd);
+}
+
+LITE_OS_SEC_TEXT_USRSPACE
+int read(int fd, void *buf, unsigned int nbyte)
+{
+    if (g_curBoxId == OS_KERNEL_BOX) {
+        return (int)read_alias(fd, buf, nbyte);
+    }
+    return FsRead(fd, buf, nbyte);
+}
+
+LITE_OS_SEC_TEXT_USRSPACE
+int write(int fd, const void *buf, unsigned int nbyte)
+{
+    if (g_curBoxId == OS_KERNEL_BOX) {
+        return (int)write_alias(fd, buf, nbyte);
+    }
+    return FsWrite(fd, buf, nbyte);
+}
+
+LITE_OS_SEC_TEXT_USRSPACE
+int lseek(int fd, int offset, int whence)
+{
+    if (g_curBoxId == OS_KERNEL_BOX) {
+        return lseek_alias(fd, offset, whence);
+    }
+    return FsLseek(fd, offset, whence);
+}
+
+LITE_OS_SEC_TEXT_USRSPACE
+int access(const char *path, int mode)
+{
+    if (g_curBoxId == OS_KERNEL_BOX) {
+        return access_alias(path, mode);
+    }
+    return FsAccess(path, mode);
+}
+
+LITE_OS_SEC_TEXT_USRSPACE
+int stat(const char *path, int *size)
+{
+    if (g_curBoxId == OS_KERNEL_BOX) {
+        return stat_alias(path, size);
+    }
+    return FsStat(path, size);
+}
+#endif /* FS_VFS && BOX */
+
 

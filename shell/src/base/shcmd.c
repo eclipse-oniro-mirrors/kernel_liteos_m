@@ -94,7 +94,6 @@ CmdItem g_shellcmdAll[] = {
     {CMD_TYPE_EX, "df", XARGS, (CmdCallBackFunc)OsShellCmdDf},
 #endif
 #ifdef LOSCFG_DEMO_SHELL_CMDS
-    {CMD_TYPE_EX, "fstest", 0, (CmdCallBackFunc)DemoShellCmdFstest},
 #if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
     {CMD_TYPE_EX, "mkfs", 0, (CmdCallBackFunc)DemoShellCmdMkfs},
 #endif

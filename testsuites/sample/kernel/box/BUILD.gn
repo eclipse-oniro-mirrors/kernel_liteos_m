@@ -53,5 +53,17 @@ static_library("test_box") {
     sources += [ "It_los_box_014.c" ]
   }
 
+  # Board box lifecycle (M6Z-BB, ported from the demo): boxB create/exit churn
+  # and destroy/restart. They reference the board's boxes_conf.h (box ids, the
+  # dedicated g_boxbTestStack and the usr helpers in boxB_main.c), so the
+  # board boxes_cfg dir joins the include path (device_name-resolved, same
+  # rule as the fs suite's board include).
+  sources += [
+    "It_los_box_015.c",
+    "It_los_box_016.c",
+  ]
+
+  include_dirs = [ "//kernel/liteos_m/targets/$device_name/liteos_m/box/boxes_cfg" ]
+
   configs += [ "$LITEOSTOPDIR/testsuites:include" ]
 }

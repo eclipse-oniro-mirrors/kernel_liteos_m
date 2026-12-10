@@ -69,6 +69,26 @@ BOXB_DYNLOAD_DATA_SIZE = 1K;
 ASSERT((__boxA_text_end - __boxA_text_start) <= LENGTH(BOX_A_FLASH),
        "boxA text+rodata exceeds its 64K flash slot")
 
+#ifdef LOSCFG_KERNEL_DYNLOAD
+.boxA.dynload.text (NOLOAD) : ALIGN(BOXA_DYNLOAD_TEXT_SIZE) {
+    __boxA_dynload_text_start = .;
+    . += BOXA_DYNLOAD_TEXT_SIZE;
+    __boxA_dynload_text_end = .;
+} > BOX_A_RAM
+__boxA_dynload_text_size = __boxA_dynload_text_end - __boxA_dynload_text_start;
+ASSERT((__boxA_dynload_text_size == BOXA_DYNLOAD_TEXT_SIZE),
+       ".boxA.dynload.text overflow.")
+
+.boxA.dynload.data (NOLOAD) : ALIGN(BOXA_DYNLOAD_DATA_SIZE) {
+    __boxA_dynload_data_start = .;
+    . += BOXA_DYNLOAD_DATA_SIZE;
+    __boxA_dynload_data_end = .;
+} > BOX_A_RAM
+__boxA_dynload_data_size = __boxA_dynload_data_end - __boxA_dynload_data_start;
+ASSERT((__boxA_dynload_data_size == BOXA_DYNLOAD_DATA_SIZE),
+       ".boxA.dynload.data overflow.")
+#endif
+
 .BOX_A_DATA : {
     __boxA_data_start = .;
     KEEP(*boxA*.o(.data* .data.*))
@@ -91,25 +111,6 @@ __boxA_data_load_end = __boxA_data_load_start + __boxA_data_load_size;
 } > BOX_A_RAM
 __boxA_bss_size = __boxA_bss_end - __boxA_bss_start;
 
-#ifdef LOSCFG_KERNEL_DYNLOAD
-.boxA.dynload.text (NOLOAD) : ALIGN(BOXA_DYNLOAD_TEXT_SIZE) {
-    __boxA_dynload_text_start = .;
-    . += BOXA_DYNLOAD_TEXT_SIZE;
-    __boxA_dynload_text_end = .;
-} > BOX_A_RAM
-__boxA_dynload_text_size = __boxA_dynload_text_end - __boxA_dynload_text_start;
-ASSERT((__boxA_dynload_text_size == BOXA_DYNLOAD_TEXT_SIZE),
-       ".boxA.dynload.text overflow.")
-
-.boxA.dynload.data (NOLOAD) : ALIGN(BOXA_DYNLOAD_DATA_SIZE) {
-    __boxA_dynload_data_start = .;
-    . += BOXA_DYNLOAD_DATA_SIZE;
-    __boxA_dynload_data_end = .;
-} > BOX_A_RAM
-__boxA_dynload_data_size = __boxA_dynload_data_end - __boxA_dynload_data_start;
-ASSERT((__boxA_dynload_data_size == BOXA_DYNLOAD_DATA_SIZE),
-       ".boxA.dynload.data overflow.")
-#endif
 .BOX_A_HEAP (NOLOAD) : ALIGN(0x4) {
     __boxA_heap_start = .;
     . = ORIGIN(BOX_A_RAM) + LENGTH(BOX_A_RAM);
@@ -135,24 +136,6 @@ ASSERT((__boxA_data_sec_size <= LENGTH(BOX_A_RAM)),
 ASSERT((__boxB_text_end - __boxB_text_start) <= LENGTH(BOX_B_FLASH),
        "boxB text+rodata exceeds its 64K flash slot")
 
-.BOX_B_DATA : {
-    __boxB_data_start = .;
-    KEEP(*boxB*.o(.data* .data.*))
-    KEEP(*boxB*.o(.boxB.data* .boxB.res*))
-    . = ALIGN(0x4);
-} > BOX_B_RAM AT> KERNEL_FLASH
-__boxB_data_load_start = LOADADDR(.BOX_B_DATA);
-__boxB_data_load_size = SIZEOF(.BOX_B_DATA);
-__boxB_data_load_end = __boxB_data_load_start + __boxB_data_load_size;
-
-.BOX_B_BSS (NOLOAD) : {
-    __boxB_bss_start = .;
-    KEEP(*boxB*.o(.bss* .bss.* COMMON .boxB.bss*))
-    . = ALIGN(0x4);
-    __boxB_bss_end = .;
-} > BOX_B_RAM
-__boxB_bss_size = __boxB_bss_end - __boxB_bss_start;
-
 #ifdef LOSCFG_KERNEL_DYNLOAD
 .boxB.dynload.text (NOLOAD) : ALIGN(BOXB_DYNLOAD_TEXT_SIZE) {
     __boxB_dynload_text_start = .;
@@ -172,6 +155,25 @@ __boxB_dynload_data_size = __boxB_dynload_data_end - __boxB_dynload_data_start;
 ASSERT((__boxB_dynload_data_size == BOXB_DYNLOAD_DATA_SIZE),
        ".boxB.dynload.data overflow.")
 #endif
+
+.BOX_B_DATA : {
+    __boxB_data_start = .;
+    KEEP(*boxB*.o(.data* .data.*))
+    KEEP(*boxB*.o(.boxB.data* .boxB.res*))
+    . = ALIGN(0x4);
+} > BOX_B_RAM AT> KERNEL_FLASH
+__boxB_data_load_start = LOADADDR(.BOX_B_DATA);
+__boxB_data_load_size = SIZEOF(.BOX_B_DATA);
+__boxB_data_load_end = __boxB_data_load_start + __boxB_data_load_size;
+
+.BOX_B_BSS (NOLOAD) : {
+    __boxB_bss_start = .;
+    KEEP(*boxB*.o(.bss* .bss.* COMMON .boxB.bss*))
+    . = ALIGN(0x4);
+    __boxB_bss_end = .;
+} > BOX_B_RAM
+__boxB_bss_size = __boxB_bss_end - __boxB_bss_start;
+
 .BOX_B_HEAP (NOLOAD) : ALIGN(0x4) {
     __boxB_heap_start = .;
     . = ORIGIN(BOX_B_RAM) + LENGTH(BOX_B_RAM);

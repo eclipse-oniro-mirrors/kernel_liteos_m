@@ -59,6 +59,9 @@ static UINT8 g_shellInputStack[0x400] __attribute__((aligned(8)));
 #include <dirent.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include "los_fs.h"    /* fs *_alias prototypes + BOX mapping: alias
+                         * spelling compiles in both worlds (BOX keeps *_alias;
+                         * non-BOX falls back to the bare POSIX names) */
 #endif
 #ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
@@ -69,12 +72,7 @@ static UINT8 g_shellInputStack[0x400] __attribute__((aligned(8)));
 #include "boxes_conf.h"
 #endif
 
-#ifdef LOSCFG_KERNEL_TEST
-/* Test build: LosAppInit provided by testsuites/src/osTest.c. */
-extern UINT32 LosAppInit(VOID);
-#else /* !LOSCFG_KERNEL_TEST */
-static UINT32 g_helloworldTaskId;
-
+#ifdef LOSCFG_DEMO_SHELL_CMDS
 /* SPI NOR flash self test; test sector at 1MB so sector 0 (boot data) is kept. */
 static VOID SpiFlashTest(VOID)
 {
@@ -134,180 +132,25 @@ static VOID SpiFlashTest(VOID)
         printf("spi flash test: FAIL (%u)\n", bad);
     }
 }
+#endif /* LOSCFG_DEMO_SHELL_CMDS */
 
-#if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
-/* littlefs/VFS self test over "/flash" (write/read/lseek/stat/readdir/remount). */
-static VOID FsTest(VOID)
-{
-    static uint8_t wbuf[512];
-    static uint8_t rbuf[512];
-    const char *dirPath = "/flash/dir";
-    const char *filePath = "/flash/dir/test.bin";
-    struct stat st;
-    struct dirent *de;
-    DIR *dp;
-    UINT32 i;
-    UINT32 bad = 0;
-    INT32 fd;
-    INT32 n;
-    INT32 found;
-
-    /* Flash + VFS are brought up by StorageInit() at boot; do not format here. */
-    (void)mkdir(dirPath, 0777);
-
-    for (i = 0; i < sizeof(wbuf); i++) {
-        wbuf[i] = (uint8_t)(i * 7U + 0x3DU);
-    }
-
-    fd = open(filePath, O_CREAT | O_RDWR | O_TRUNC, 0666);
-    if (fd < 0) {
-        printf("littlefs test: open(w) FAILED (errno %d)\n", errno);
-        return;
-    }
-    n = write(fd, wbuf, sizeof(wbuf));
-    if (n != (INT32)sizeof(wbuf)) {
-        printf("littlefs test: write FAILED (%d)\n", n);
-        bad++;
-    }
-    (void)close(fd);
-
-    fd = open(filePath, O_RDONLY);
-    if (fd < 0) {
-        printf("littlefs test: open(r) FAILED (errno %d)\n", errno);
-        return;
-    }
-    n = read(fd, rbuf, sizeof(rbuf));
-    if (n != (INT32)sizeof(rbuf)) {
-        printf("littlefs test: read FAILED (%d)\n", n);
-        bad++;
-    } else {
-        for (i = 0; i < sizeof(rbuf); i++) {
-            if (rbuf[i] != wbuf[i]) {
-                printf("littlefs test: data mismatch @%u wr=0x%02x rd=0x%02x\n",
-                       (unsigned int)i, wbuf[i], rbuf[i]);
-                bad++;
-                break;
-            }
-        }
-    }
-    (void)close(fd);
-
-    fd = open(filePath, O_RDONLY);
-    if (fd < 0) {
-        printf("littlefs test: open(lseek) FAILED (errno %d)\n", errno);
-        bad++;
-    } else {
-        UINT32 seekOff = 128U;
-        uint8_t mid[64];
-
-        if (lseek(fd, (off_t)seekOff, SEEK_SET) != (off_t)seekOff) {
-            printf("littlefs test: lseek(SEEK_SET) FAILED (errno %d)\n", errno);
-            bad++;
-        } else if (read(fd, mid, sizeof(mid)) != (INT32)sizeof(mid)) {
-            printf("littlefs test: read after lseek FAILED (errno %d)\n", errno);
-            bad++;
-        } else {
-            for (i = 0; i < sizeof(mid); i++) {
-                if (mid[i] != wbuf[seekOff + i]) {
-                    printf("littlefs test: lseek data mismatch @%u wr=0x%02x rd=0x%02x\n",
-                           (unsigned int)(seekOff + i), wbuf[seekOff + i], mid[i]);
-                    bad++;
-                    break;
-                }
-            }
-        }
-        if (lseek(fd, 0, SEEK_CUR) != (off_t)(seekOff + sizeof(mid))) {
-            printf("littlefs test: lseek(SEEK_CUR) FAILED (errno %d)\n", errno);
-            bad++;
-        }
-        if (lseek(fd, 0, SEEK_END) != (off_t)sizeof(wbuf)) {
-            printf("littlefs test: lseek(SEEK_END) FAILED (errno %d)\n", errno);
-            bad++;
-        }
-        (void)close(fd);
-    }
-
-    if ((stat(filePath, &st) != 0) || (st.st_size != (off_t)sizeof(wbuf))) {
-        printf("littlefs test: stat FAILED (errno %d size %d)\n",
-               errno, (int)st.st_size);
-        bad++;
-    }
-
-    if ((access(filePath, F_OK) != 0) || (access(filePath, R_OK) != 0) ||
-        (access(filePath, W_OK) != 0)) {
-        printf("littlefs test: access FAILED (errno %d)\n", errno);
-        bad++;
-    }
-    if (access("/flash/dir/nope", F_OK) == 0) {
-        printf("littlefs test: access reported a missing file\n");
-        bad++;
-    }
-
-    found = 0;
-    dp = opendir(dirPath);
-    if (dp == NULL) {
-        printf("littlefs test: opendir FAILED (errno %d)\n", errno);
-        bad++;
-    } else {
-        while ((de = readdir(dp)) != NULL) {
-            if (strcmp(de->d_name, "test.bin") == 0) {
-                found = 1;
-            }
-        }
-        (void)closedir(dp);
-    }
-    if (found == 0) {
-        printf("littlefs test: readdir did not list test.bin\n");
-        bad++;
-    }
-
-    /* Persistence: the file must survive an umount/mount cycle. */
-    if ((SpiFlashLittlefsUmount() != 0) || (SpiFlashLittlefsMount() != 0)) {
-        printf("littlefs test: remount FAILED\n");
-        bad++;
-    } else {
-        fd = open(filePath, O_RDONLY);
-        if (fd < 0) {
-            printf("littlefs test: reopen after remount FAILED (errno %d)\n", errno);
-            bad++;
-        } else {
-            n = read(fd, rbuf, sizeof(rbuf));
-            if (n != (INT32)sizeof(rbuf)) {
-                bad++;
-            } else {
-                for (i = 0; i < sizeof(rbuf); i++) {
-                    if (rbuf[i] != wbuf[i]) {
-                        bad++;
-                        break;
-                    }
-                }
-            }
-            (void)close(fd);
-        }
-    }
-
-    (void)unlink(filePath);
-    (void)rmdir(dirPath);
-
-    if (bad != 0U) {
-        printf("littlefs test: FAIL (%u)\n", bad);
-    } else {
-        printf("littlefs test: PASS\n");
-    }
-}
-#endif /* LOSCFG_FS_VFS && LOSCFG_FS_LITTLEFS */
 
 #ifdef LOSCFG_DEMO_SHELL_CMDS
+#include "shcmd.h"    /* SHELLCMD_ENTRY: fstest is registered board-side
+                       * (the shared cmd table in shcmd.c carries mkfs only,
+                       * and stm no longer has this command at all). */
+#include "los_tables.h"   /* LOS_HAL_TABLE_ENTRY used by SHELLCMD_ENTRY */
 INT32 DemoShellCmdFstest(INT32 argc, const CHAR **argv)
 {
     (void)argc;
     (void)argv;
+    /* Raw SPI flash probe only: the POSIX fs cases moved to
+     * testsuites/sample/kernel/fs (kernel test framework). */
     SpiFlashTest();
-#if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
-    FsTest();
-#endif
     return 0;
 }
+SHELLCMD_ENTRY(demo_fstest_shellcmd, CMD_TYPE_EX, "fstest", XARGS,
+               (CmdCallBackFunc)DemoShellCmdFstest);
 #endif /* LOSCFG_DEMO_SHELL_CMDS */
 
 #if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
@@ -351,6 +194,11 @@ static VOID StorageInit(VOID)
 }
 #endif
 
+VOID BoardAppInit(VOID);
+
+#ifndef LOSCFG_TEST
+static UINT32 g_helloworldTaskId;
+
 /* Boot recovery window: idle before init so a bad image can be reflashed over SWD (/RST unwired). */
 #define BOOT_RECOVERY_WINDOW_MS 5000U
 
@@ -360,16 +208,7 @@ static UINT32 HelloworldTask(UINT32 arg)
     printf("boot: %us recovery window, waiting...\n", (unsigned int)(BOOT_RECOVERY_WINDOW_MS / 1000U));
     (void)LOS_TaskDelay(BOOT_RECOVERY_WINDOW_MS);
     printf("boot: go\n");
-#if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
-    /* Mount storage before the shell starts so `ls`/`cd` never race the mount. */
-    StorageInit();
-#endif
-    /* RTC：32.768kHz 晶振不起振，用 HSE(24MHz)/732，并注册为 POSIX 时间源。 */
-    (void)RtcInit();
-#ifdef LOSCFG_SHELL
-    /* Static stacks: dynamic-stack LOS_TaskCreate fails in this BOX build. */
-    (void)ShellStart();
-#endif
+    BoardAppInit();
 #ifdef LOSCFG_BOX
     /* Box init runs after the scheduler starts, so the first dispatched task is a kernel task. */
     UINT32 ret = OsBoxInit(g_userBoxCBArr, g_sysMemLayoutArr);
@@ -384,9 +223,11 @@ static UINT32 HelloworldTask(UINT32 arg)
     }
     return LOS_OK; /* never reached */
 }
+#endif /* !LOSCFG_TEST */
 
 #ifdef LOSCFG_SHELL
-/* Wake the shell task when UART RX has data (polling feeder; no RX IRQ). */
+/* 兜底唤醒: RX 中断已负责唤醒 shell 任务, 这里只作为中断异常的冗余路径
+ * (不读字节, 仅在有数据时置事件位)。 */
 static UINT32 ShellInputTask(UINT32 arg)
 {
     (void)arg;
@@ -435,6 +276,20 @@ static UINT32 ShellStart(VOID)
 }
 #endif /* LOSCFG_SHELL */
 
+/* Board bring-up shared by the scenario app entry and the UTS test entry. */
+VOID BoardAppInit(VOID)
+{
+#if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
+    StorageInit();
+#endif
+    (void)RtcInit();
+#ifdef LOSCFG_SHELL
+    UartRxIrqRegister();
+    (void)ShellStart();
+#endif
+}
+
+#ifndef LOSCFG_TEST
 UINT32 LosAppInit(VOID)
 {
     UINT32 ret;
@@ -449,7 +304,7 @@ UINT32 LosAppInit(VOID)
     ret = LOS_TaskCreate(&g_helloworldTaskId, &taskInitParam);
     return ret;
 }
-#endif /* !LOSCFG_KERNEL_TEST */
+#endif /* !LOSCFG_TEST */
 
 LITE_OS_SEC_TEXT_INIT int main(void)
 {

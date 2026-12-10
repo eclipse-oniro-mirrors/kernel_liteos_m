@@ -48,6 +48,17 @@ extern "C" {
 #define LOS_TaskDelay                 PREFIX(LOS_TaskDelay)
 #define LOS_PrintStr                  PREFIX(LOS_PrintStr)
 #define LOS_TaskUsrExit               PREFIX(LOS_TaskUsrExit)
+
+/* user-world file syscalls (kernel/box/los_fs_box.c) */
+#if defined(LOSCFG_FS_VFS)
+#define FsOpen                       PREFIX(FsOpen)
+#define FsClose                      PREFIX(FsClose)
+#define FsRead                       PREFIX(FsRead)
+#define FsWrite                      PREFIX(FsWrite)
+#define FsLseek                      PREFIX(FsLseek)
+#define FsAccess                     PREFIX(FsAccess)
+#define FsStat                       PREFIX(FsStat)
+#endif
 #define LOS_OffsetTest                PREFIX(LOS_OffsetTest)
 #define UartPuts                      PREFIX(UartPuts)
 

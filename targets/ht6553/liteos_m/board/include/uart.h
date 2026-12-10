@@ -45,6 +45,15 @@ extern VOID UartPuts(const CHAR *s, UINT32 len, BOOL isLock);
 extern INT32 UartGetc(VOID);
 /* non-destructive RX check (shell input feeder) */
 extern BOOL UartRxReady(VOID);
+/* 阻塞字节管道（YMODEM 接收用）：超时返回 FALSE */
+extern BOOL UartGetChar(UINT8 *ch, UINT32 timeoutMs);
+extern VOID UartPutChar(UINT8 ch);
+/* 丢弃 RX 中已到达的残留字节（YMODEM 会话首尾清理用） */
+extern VOID UartRxFlush(VOID);
+#if defined(LOSCFG_SHELL)
+/* 注册 RX 数据就绪中断（须在 shell 任务启动前调用） */
+extern VOID UartRxIrqRegister(VOID);
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus

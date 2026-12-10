@@ -58,6 +58,7 @@
 #include "osTest.h"
 #include "It_los_boxB_usr.h"
 
+#if defined(LOSCFG_TEST_BOX_USR)
 VOID ItSuiteLosBoxBUsr(VOID)
 {
     /* First: it must run while boxA is still holding the resources it made
@@ -79,8 +80,20 @@ VOID ItSuiteLosBoxBUsr(VOID)
     ItLosBoxBUsrDynload001();
 #endif
 
+    /* swtmr round trip (M6Z-BB, ported from the demo entry's timer check).
+     * Before 003 like everything else; the timer CBs come from the static
+     * res pool, but the case delays and the teardown must stay last. */
+    ItLosBoxBUsrSwtmr001();
+
     /* LAST on purpose: this one destroys the box's heap and, because of the
      * MemDeInit lock leak, cannot rebuild it on boxB (MUX_LIMIT = 1). Anything
      * after it would find no pool at all. */
     ItLosBoxBUsr003();
 }
+#else
+/* TEST_BOX_USR 关闭时（内核相测试配置）入口保留为空壳，理由同 boxA 侧：
+ * boxB 测试入口无条件调用它，用例本体靠 --gc-sections 摘除。 */
+VOID ItSuiteLosBoxBUsr(VOID)
+{
+}
+#endif

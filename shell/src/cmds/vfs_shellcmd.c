@@ -48,6 +48,7 @@
 
 #include <dirent.h>
 #include <ctype.h>
+#include "los_fs.h"    /* fs prototypes: kernel calls use the bare POSIX names */
 
 #define VFS_ERROR OS_ERROR
 #define SHOW_MAX_LEN CMD_MAX_LEN

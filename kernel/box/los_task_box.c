@@ -107,6 +107,30 @@ UINT32 OsTaskIdPermCheck(UINT32 taskId)
     return LOS_OK;
 }
 
+/*
+ * 用户栈水位：创建时 [栈底, 初始 SP) 已填 OS_TASK_STACK_INIT（见
+ * OsBoxTskUserStackInit），用户态向下用栈会覆盖底纹。这里从栈底往上扫到第一
+ * 处非 INIT，即本任务历史最深处 —— 与内核栈 OsGetTaskWaterLine 同一原理。
+ * 用户栈没有栈顶 magic（用户态可写），所以不做溢出判定，越界由 MPU 的
+ * DACCVIOL 报出。扫描上限取 userStackPointer（用户态 SP 的最后记账值），
+ * 正在运行的任务可能比实时 SP 略浅，因此结果是"已观测到的最深处"。
+ */
+UINT32 OsBoxUsrStackWaterLine(const LosTaskCB *taskCB)
+{
+    UINTPTR base = taskCB->userTopOfStack;
+    UINTPTR top = base + taskCB->userStackSize;
+    UINTPTR limit = (UINTPTR)taskCB->userStackPointer;
+    const UINTPTR *ptr = (const UINTPTR *)base;
+
+    if ((taskCB->userStackSize == 0U) || (limit < base) || (limit > top)) {
+        return taskCB->userStackSize;
+    }
+    while (((UINTPTR)ptr < limit) && (*ptr == (UINTPTR)OS_TASK_STACK_INIT)) {
+        ptr++;
+    }
+    return (UINT32)(top - (UINTPTR)ptr);
+}
+
 UINT32 OsBoxTaskGetFreeTaskCB(LosTaskCB **taskCB, const LosBoxCB *boxCB)
 {
     LOS_DL_LIST *freeTask = &g_boxFreeTask[boxCB->boxId];
@@ -172,6 +196,12 @@ VOID OsBoxUserStackRecycle(LosTaskCB *taskCB)
 
 VOID OsTaskBoxCBInitDefault(LosTaskCB *taskCB)
 {
+    /* Clear the BOX field family on every TCB (re)use: a stale user stack
+     * pointer would resume a recycled task on the previous owner's stack
+     * (refs OsTaskCBInit). */
+    taskCB->userStackPointer = NULL;
+    taskCB->userTopOfStack = 0;
+    taskCB->userStackSize = 0;
     taskCB->curBoxId = (UINT8)OS_KERNEL_BOX;
 }
 

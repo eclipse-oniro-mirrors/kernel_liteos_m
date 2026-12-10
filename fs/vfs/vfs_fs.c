@@ -492,7 +492,11 @@ static int MapToPosixRet(int ret)
 }
 
 /* POSIX interface */
+#ifdef LOSCFG_BOX
+int open_alias(const char *path, int flags, ...)
+#else
 int open(const char *path, int flags, ...)
+#endif
 {
     if (path == NULL) {
         errno = EINVAL;
@@ -560,7 +564,11 @@ int open(const char *path, int flags, ...)
 FUNC_ALIAS(open, _open, (const char *path, int flags, ...), int);
 #endif
 
+#ifdef LOSCFG_BOX
+int close_alias(int fd)
+#else
 int close(int fd)
+#endif
 {
 #ifdef LOSCFG_RANDOM_DEV
     if (fd == RANDOM_DEV_FD) {
@@ -588,7 +596,11 @@ int close(int fd)
 FUNC_ALIAS(close, _close, (int fd), int);
 #endif
 
+#ifdef LOSCFG_BOX
+ssize_t read_alias(int fd, void *buff, size_t bytes)
+#else
 ssize_t read(int fd, void *buff, size_t bytes)
+#endif
 {
 #ifdef LOSCFG_RANDOM_DEV
     if (fd == RANDOM_DEV_FD) {
@@ -633,7 +645,11 @@ ssize_t read(int fd, void *buff, size_t bytes)
 FUNC_ALIAS(read, _read, (int fd, void *buff, size_t bytes), ssize_t);
 #endif
 
+#ifdef LOSCFG_BOX
+ssize_t write_alias(int fd, const void *buff, size_t bytes)
+#else
 ssize_t write(int fd, const void *buff, size_t bytes)
+#endif
 {
 #ifdef LOSCFG_RANDOM_DEV
     if (fd == RANDOM_DEV_FD) {
@@ -665,7 +681,11 @@ ssize_t write(int fd, const void *buff, size_t bytes)
 FUNC_ALIAS(write, _write, (int fd, const void *buff, size_t bytes), ssize_t);
 #endif
 
+#ifdef LOSCFG_BOX
+off_t lseek_alias(int fd, off_t off, int whence)
+#else
 off_t lseek(int fd, off_t off, int whence)
+#endif
 {
     struct File *file;
     off_t ret = (off_t)LOS_NOK;
@@ -688,7 +708,11 @@ off_t lseek(int fd, off_t off, int whence)
 FUNC_ALIAS(lseek, _lseek, (int fd, off_t off, int whence), off_t);
 #endif
 
+#ifdef LOSCFG_BOX
+int stat_alias(const char *path, struct stat *stat)
+#else
 int stat(const char *path, struct stat *stat)
+#endif
 {
     struct MountPoint *mp = NULL;
     const char *pathInMp = NULL;
@@ -1074,7 +1098,7 @@ int rmdir(const char *path)
 
 int lstat(const char *path, struct stat *buffer)
 {
-    return stat(path, buffer);
+    return stat_alias(path, buffer);
 }
 
 int fstat(int fd, struct stat *buf)
@@ -1085,7 +1109,7 @@ int fstat(int fd, struct stat *buf)
     if ((filep == NULL) || (filep->fMp == NULL) || filep->fullPath == NULL) {
         return (int)LOS_NOK;
     }
-    ret = stat(filep->fullPath, buf);
+    ret = stat_alias(filep->fullPath, buf);
     VfsDetachFile(filep);
     return ret;
 }
@@ -1176,7 +1200,7 @@ ssize_t readv(int fd, const struct iovec *iovBuf, int iovcnt)
         return (ssize_t)LOS_NOK;
     }
 
-    totalBytesRead = read(fd, buf, bufLen);
+    totalBytesRead = read_alias(fd, buf, bufLen);
     if ((size_t)totalBytesRead < totalLen) {
         totalLen = (size_t)totalBytesRead;
     }
@@ -1249,7 +1273,7 @@ ssize_t writev(int fd, const struct iovec *iovBuf, int iovcnt)
         totalLen -= bytesToWrite;
     }
 
-    totalBytesWritten = write(fd, buf, bufLen);
+    totalBytesWritten = write_alias(fd, buf, bufLen);
     LOSCFG_FS_FREE_HOOK(buf);
 
     return totalBytesWritten;
@@ -1265,13 +1289,17 @@ int remove(const char *filename)
     return ret;
 }
 
+#ifdef LOSCFG_BOX
+int access_alias(const char *path, int amode)
+#else
 int access(const char *path, int amode)
+#endif
 {
     int result;
     mode_t mode;
     struct stat buf;
 
-    result = stat(path, &buf);
+    result = stat_alias(path, &buf);
     if (result != 0) {
         return (int)LOS_NOK;
     }
@@ -1355,20 +1383,20 @@ ssize_t pread(int fd, void *buff, size_t bytes, off_t off)
         return MapToPosixRet((int)ret);
     }
 
-    savepos = lseek(fd, 0, SEEK_CUR);
+    savepos = lseek_alias(fd, 0, SEEK_CUR);
     if (savepos == (off_t)-1) {
         LOS_FsUnlock();
         return MapToPosixRet((int)ret);
     }
 
-    pos = lseek(fd, off, SEEK_SET);
+    pos = lseek_alias(fd, off, SEEK_SET);
     if (pos == (off_t)-1) {
         LOS_FsUnlock();
         return MapToPosixRet((int)ret);
     }
 
-    ret = read(fd, buff, bytes);
-    pos = lseek(fd, savepos, SEEK_SET);
+    ret = read_alias(fd, buff, bytes);
+    pos = lseek_alias(fd, savepos, SEEK_SET);
     if ((pos == (off_t)-1) && (ret >= 0)) {
         LOS_FsUnlock();
         return MapToPosixRet((int)LOS_NOK);
@@ -1402,20 +1430,20 @@ ssize_t pwrite(int fd, const void *buff, size_t bytes, off_t off)
         return MapToPosixRet((int)ret);
     }
 
-    savepos = lseek(fd, 0, SEEK_CUR);
+    savepos = lseek_alias(fd, 0, SEEK_CUR);
     if (savepos == (off_t)-1) {
         LOS_FsUnlock();
         return MapToPosixRet((int)ret);
     }
 
-    pos = lseek(fd, off, SEEK_SET);
+    pos = lseek_alias(fd, off, SEEK_SET);
     if (pos == (off_t)-1) {
         LOS_FsUnlock();
         return MapToPosixRet((int)ret);
     }
 
-    ret = write(fd, buff, bytes);
-    pos = lseek(fd, savepos, SEEK_SET);
+    ret = write_alias(fd, buff, bytes);
+    pos = lseek_alias(fd, savepos, SEEK_SET);
     if ((pos == (off_t)-1) && (ret >= 0)) {
         LOS_FsUnlock();
         return MapToPosixRet((int)LOS_NOK);
@@ -1425,3 +1453,4 @@ ssize_t pwrite(int fd, const void *buff, size_t bytes, off_t off)
 
     return MapToPosixRet((int)ret);
 }
+

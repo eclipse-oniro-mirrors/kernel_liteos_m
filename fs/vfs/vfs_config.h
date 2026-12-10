@@ -89,4 +89,10 @@
 #define LOSCFG_MAX_OPEN_DIRS 10
 #endif
 
+/* per-box file table capacity (user ruling: one isolated fd table per box);
+ * 0,1,2 stay reserved for stdio, mirroring MIN_START_FD. */
+#ifndef LOSCFG_BOX_MAX_OPEN_FILES
+#define LOSCFG_BOX_MAX_OPEN_FILES 16
+#endif
+
 #endif

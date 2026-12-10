@@ -16,52 +16,55 @@ OpenHarmony LiteOS-M is a lightweight operating system kernel designed for the I
 
 ![](figures/architecture-of-openharmony-the-liteos-cortex-m-kernel.png "OpenHarmony-LiteOS-M Kernel Architecture")
 
+In the figure, the driver layer (`drivers`) provides interrupt controller and timer drivers; the architecture layer (`arch`) is classified by processor architecture and covers Cortex-M, ARM9, RISC-V, C-SKY, and Xtensa.
+
 ## Directory Structure<a name="section161941989596"></a>
 
 The directory structure is as follows. For more details, see [arch_spec.md](arch_spec.md).
 
 ```
 /kernel/liteos_m
-├── arch                 # Code of the kernel instruction architecture layer
-│   ├── arm              # Code of the ARM32 architecture
-│   │   ├── arm9         # Code of the ARM9 architecture
-│   │   ├── cortex-m3    # Code of the cortex-m3 architecture
-│   │   ├── cortex-m33   # Code of the cortex-m33 architecture
-│   │   ├── cortex-m4    # Code of the cortex-m4 architecture
-│   │   ├── cortex-m7    # Code of the cortex-m7 architecture
-│   │   └── include      # Arm architecture public header file directory
-│   ├── csky             # Code of the csky architecture
-│   │   └── v2           # Code of the csky v2 architecture
-│   ├── include          # APIs exposed externally
-│   ├── risc-v           # Code of the risc-v architecture
-│   │   ├── nuclei       # Code of the nuclei system technology risc-v architecture
-│   │   └── riscv32      # Code of the risc-v official common architecture
-│   └── xtensa           # Code of the xtensa architecture
-│       └── lx6          # Code of the lx6 xtensa architecture
-├── components           # Optional components
-│   ├── backtrace        # Backtrace support
-│   ├── cppsupport       # C++ support
-│   ├── cpup             # CPU percent (CPUP)
-│   ├── dynlink          # Dynamic loading and linking
-│   ├── exchook          # Exception hooks
-│   ├── fs               # File systems
-│   ├── lmk              # Low memory killer functions
-│   ├── lms              # Lite memory sanitizer functions
-│   ├── net              # Networking functions
-│   ├── power            # Power management
-│   ├── shell            # Shell function
-│   ├── fs               # File systems
-│   └── trace            # Trace tool
-├── drivers              # driver Kconfig
-├── kal                  # Kernel abstraction layer
-│   ├── cmsis            # CMSIS API support
-│   └── posix            # POSIX API support
-├── kernel               # Minimum kernel function set
-│   ├── include          # APIs exposed externally
-│   └── src              # Source code of the minimum kernel function set
-├── testsuites           # Kernel testsuites
-├── tools                # Kernel tools
-├── utils                # Common directory
+├── arch                  # Code of the kernel instruction architecture layer
+│   ├── arm               # Code of the ARM32 architecture
+│   │   ├── arm9          # Code of the ARM9 architecture
+│   │   ├── cortex-m0plus  # Code of the cortex-m0plus architecture
+│   │   ├── cortex-m3     # Code of the cortex-m3 architecture
+│   │   ├── cortex-m33    # Code of the cortex-m33 architecture
+│   │   ├── cortex-m4     # Code of the cortex-m4 architecture
+│   │   ├── cortex-m55    # Code of the cortex-m55 architecture
+│   │   ├── cortex-m7     # Code of the cortex-m7 architecture
+│   │   └── include       # Arm architecture public header file directory
+│   ├── csky              # Code of the csky architecture
+│   │   └── v2            # Code of the csky v2 architecture
+│   ├── include           # APIs exposed externally
+│   ├── risc-v            # Code of the risc-v architecture
+│   │   ├── nuclei        # Code of the nuclei system technology risc-v architecture
+│   │   └── src           # Code of the risc-v general architecture
+│   └── xtensa            # Code of the xtensa architecture
+│       └── lx6           # Code of the lx6 xtensa architecture
+├── compat                # Kernel abstraction layer
+│   └── cmsis             # CMSIS API support
+├── components            # Optional components
+│   ├── debugtools        # Debugging tools
+│   ├── embedded_smart    # Embedded smart applications
+│   ├── iar_tls           # IAR toolchain support
+│   └── net               # Networking functions
+├── docs                  # Project documents
+├── drivers               # Interrupt controller and timer drivers
+├── fs                    # File systems
+├── kernel                # Minimum kernel function set
+│   ├── base              # Source code of the minimum kernel function set
+│   │   └── utils         # Common directory
+│   ├── extended          # Extended kernel components
+│   └── include           # APIs exposed externally
+├── lib                   # Libraries
+│   ├── libc              # libc adaptation
+│   ├── libsec            # Secure function library
+│   ├── liteos_libc       # libc stub functions
+│   └── posix             # POSIX API support
+├── shell                 # Shell function
+├── testsuites            # Kernel testsuites
+└── tools                 # Kernel tools
 ```
 
 ## Constraints<a name="section119744591305"></a>

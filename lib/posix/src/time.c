@@ -259,7 +259,11 @@ int timer_gettime(timer_t timerID, struct itimerspec *value)
         return -1;
     }
 
-    swtmr = OS_SWT_FROM_SWTID(swtmrId);
+    swtmr = OsSwtmrIdVerify(swtmrId);
+    if (swtmr == NULL) {
+        errno = EINVAL;
+        return -1;
+    }
 
     /* get expire time */
     ret = LOS_SwtmrTimeGet(swtmr->timerId, &tick);
@@ -278,7 +282,12 @@ int timer_gettime(timer_t timerID, struct itimerspec *value)
 int timer_getoverrun(timer_t timerID)
 {
     SWTMR_CTRL_S *swtmr = NULL;
-    swtmr = OS_SWT_FROM_SWTID((UINT32)(UINTPTR)timerID);
+
+    swtmr = OsSwtmrIdVerify((UINT32)(UINTPTR)timerID);
+    if (swtmr == NULL) {
+        errno = EINVAL;
+        return -1;
+    }
 
     if ((swtmr->overrun) >= (UINT8)DELAYTIMER_MAX) {
         return (INT32)DELAYTIMER_MAX;

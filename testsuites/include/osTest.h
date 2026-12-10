@@ -137,12 +137,7 @@ extern "C" {
 #endif
 #define LOS_KERNEL_LMK_TEST 0
 #ifndef LOS_KERNEL_SIGNAL_TEST
-/* ArchSignalContextInit 仅 ARM 架构实现（cortex-m 各变体 + cortex_a_r/context.c）；
- * riscv/csky/xtensa 无实现，kernel signal 组件在这些架构上链接即断（此前靠
- * --gc-sections 裁剪掩盖），故 signal 测试套件默认仅 ARM 板注册执行；
- * 且内核 signal 组件关闭（LOSCFG_KERNEL_SIGNAL=n）时测试库不参与链接，注册必须同步关闭；
- * 板级可预定义 LOS_KERNEL_SIGNAL_TEST 覆盖默认值 */
-#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_KERNEL_SIGNAL)
+#if defined(LOSCFG_ARCH_ARM_CORTEX_M) && defined(LOSCFG_KERNEL_SIGNAL)
 #define LOS_KERNEL_SIGNAL_TEST 1
 #else
 #define LOS_KERNEL_SIGNAL_TEST 0

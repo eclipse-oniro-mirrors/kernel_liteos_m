@@ -44,7 +44,7 @@ extern void ItSuitePosixTime(void);
 #if defined(LOSCFG_POSIX_PIPE_API)
 extern void ItSuitePosixIo(void);
 #endif
-#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_POSIX_SIGNAL_API)
+#if defined(LOSCFG_ARCH_ARM_CORTEX_M) && defined(LOSCFG_POSIX_SIGNAL_API)
 extern void ItSuitePosixSignal(void);
 #endif
 
@@ -59,7 +59,7 @@ void ItSuitePosixSample(void)
 #if defined(LOSCFG_POSIX_PIPE_API)
     ItSuitePosixIo();
 #endif
-#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_POSIX_SIGNAL_API)
+#if defined(LOSCFG_ARCH_ARM_CORTEX_M) && defined(LOSCFG_POSIX_SIGNAL_API)
     ItSuitePosixSignal();
 #endif
 }

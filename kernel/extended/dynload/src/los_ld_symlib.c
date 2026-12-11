@@ -28,6 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include "los_base.h"
 #include "los_ld_symlib_pri.h"
 #include "los_ld_commlib_pri.h"
 #include "los_ld_modulelib_pri.h"
@@ -326,7 +327,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_SymLoadAddrGet(const DlInfo *dlInfo, UINT32 sym
         } else if (elfType == LD_ET_DYN) {
             if (dlInfo->memCfg == NULL || dlInfo->memCfg->regionList[0].type == LD_MEM_TYPE_ALL) {
                 bias = dlInfo->loadBias;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
             } else {
                 if ((symbol->stInfo & LD_STT_OBJECT) != 0) {
                     bias = dlInfo->loadDataBias;
@@ -361,7 +362,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC const LDSymbol *LD_FindInModule(DynModuleInfo *han
     }
 
 #if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+    defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
     if (moduleHandle->type == ET_SO) {
         for (UINT32 idx = 0; idx < N_MAX_MODULES; ++idx) {
             if (moduleHandle->apDlNeeded[idx] == NULL) {
@@ -461,8 +462,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC INLINE BOOL InRange(UINTPTR addr, UINTPTR start, U
 LITE_OS_SEC_TEXT_MINOR STATIC INLINE BOOL InModuleVA(DynModuleInfo *moduleHandle, UINTPTR addr)
 {
 #if defined(LOSCFG_DYNLOAD_REL_FROM_MEM_STATIC) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+    defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
     return InRange(addr, moduleHandle->dataSegmentsAddr, moduleHandle->dataSegmentsSize) ||
            InRange(addr, moduleHandle->codeSegmentsAddr, moduleHandle->codeSegmentsSize);
 #else
@@ -520,7 +520,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC UINT32 LD_FindInSymtblByAddr(UINTPTR address, BOOL
 }
 
 #if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+    defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
 LITE_OS_SEC_TEXT_MINOR STATIC UINT64 LD_NameHashValGet(const CHAR *name)
 {
     UINT64 hashVal = 0;
@@ -542,7 +542,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC UINT64 LD_NameHashValGet(const CHAR *name)
 #endif
 
 #if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+    defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
 LITE_OS_SEC_TEXT_MINOR STATIC VOID *LD_FindInModuleByHashInfo(const DynModuleInfo *moduleHandle, const CHAR *name)
 {
     LD_ELF_SYM *symbol = NULL;
@@ -561,7 +561,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC VOID *LD_FindInModuleByHashInfo(const DynModuleInf
         curName = moduleHandle->strTab + symbol->stName;
         if (((curName != NULL) && (strcmp(curName, name) == 0)) && (symbol->stShndx != LD_SHN_UNDEF) &&
             ((LD_ELF_ST_BIND(symbol->stInfo) == LD_STB_GLOBAL) || (LD_ELF_ST_BIND(symbol->stInfo) == LD_STB_WEAK))) {
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
             if ((symbol->stInfo & LD_STT_OBJECT) != 0) {
                 return (VOID *)(symbol->stValue + moduleHandle->dataSegmentsAddr);
             } else {
@@ -587,7 +587,7 @@ LITE_OS_SEC_TEXT_MINOR VOID *LD_FindSymInDepended(const DlInfo *dlInfo, const CH
 
     if (moduleHandle != NULL) {
 #if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+    defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
         VOID *addr = NULL;
         if ((moduleHandle->hashInfo.bucket != NULL) && (moduleHandle->hashInfo.chain != NULL)) {
             addr = LD_FindInModuleByHashInfo(moduleHandle, name);
@@ -598,7 +598,7 @@ LITE_OS_SEC_TEXT_MINOR VOID *LD_FindSymInDepended(const DlInfo *dlInfo, const CH
 #endif
             symbol = LD_FindInModule(moduleHandle, name);
 #if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+    defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
         }
 #endif
     }
@@ -722,7 +722,7 @@ LITE_OS_SEC_TEXT_MINOR VOID *LOS_FindSymByName(VOID *handle, CHAR *name)
         symbol = LD_FindInSymtbl(name, FALSE);
     } else {
 #if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+    defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
         if ((moduleHandle->hashInfo.bucket != NULL) && (moduleHandle->hashInfo.chain != NULL)) {
             addr = LD_FindInModuleByHashInfo(moduleHandle, name);
             if (addr != NULL) {
@@ -732,7 +732,7 @@ LITE_OS_SEC_TEXT_MINOR VOID *LOS_FindSymByName(VOID *handle, CHAR *name)
 #endif
             symbol = LD_FindInModule(moduleHandle, name);
 #if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+    defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
         }
 #endif
     }

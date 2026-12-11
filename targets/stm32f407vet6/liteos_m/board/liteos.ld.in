@@ -28,6 +28,8 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include "config.h"
+
 /*
  * STM32F407VET6 kernel/user MPU isolation layout.
  * Custom sections use UPPERCASE_WITH_UNDERSCORES; standard ELF names stay.
@@ -55,6 +57,10 @@ OUTPUT_ARCH(arm)
 ENTRY(Vector_Table)
 
 SVC_IRQ_STACK_SIZE  = 4K;
+#ifdef LOSCFG_KERNEL_DYNLOAD
+KERNEL_DYNLOAD_TEXT_SIZE = 1K;
+KERNEL_DYNLOAD_DATA_SIZE = 1K;
+#endif
 
 MEMORY
 {
@@ -198,6 +204,22 @@ SECTIONS
     _estack = .;
   } > KERNEL_RAM
 
+#ifdef LOSCFG_KERNEL_DYNLOAD
+  .kernel.dynload.text (NOLOAD) : ALIGN(0x400) {
+    __kernel_dynload_text_start = .;
+    . += KERNEL_DYNLOAD_TEXT_SIZE;
+    __kernel_dynload_text_end = .;
+  } > KERNEL_RAM
+  __kernel_dynload_text_size = __kernel_dynload_text_end - __kernel_dynload_text_start;
+
+  .kernel.dynload.data (NOLOAD) : ALIGN(0x400) {
+    __kernel_dynload_data_start = .;
+    . += KERNEL_DYNLOAD_DATA_SIZE;
+    __kernel_dynload_data_end = .;
+  } > KERNEL_RAM
+  __kernel_dynload_data_size = __kernel_dynload_data_end - __kernel_dynload_data_start;
+#endif
+
   .HEAP (NOLOAD): ALIGN(0x40) {
     __heap_start = .;
   } > KERNEL_RAM
@@ -227,6 +249,7 @@ SECTIONS
     /* BoxSwtmrTask runs unprivileged inside the owning box and reads its own
      * rodata, so the whole object belongs in COMMON. */
     *los_usr_swtmr_task*.o(.text .text.*)
+#ifdef LOSCFG_POSIX_API
     *libtest_posix.*.o(.text .text.* .rodata .rodata.* .gnu.linkonce.t.* .gnu.linkonce.r.*)
     *libposix_*.o(.text .text.* .rodata .rodata.*)
     *posix.pthread*.o(.rodata)
@@ -235,6 +258,7 @@ SECTIONS
     *posix.time*.o(.text .text.* .rodata .rodata.*)
     *posix.sched*.o(.text .text.* .rodata .rodata.*)
     *posix.errno*.o(.text .text.* .rodata .rodata.*)
+#endif
     *(*.usr.text*)
     *It_los*.o(.text .text.*)
     *LLt_los*.o(.text .text.*)
@@ -301,6 +325,7 @@ SECTIONS
      * in .COMMON_BSS per the NOBITS note above). */
     *box_usr_test.*(.data .data.*)
     *los_usr_swtmr_task*.o(.data .data.*)
+#ifdef LOSCFG_POSIX_API
     /* POSIX test archive, POSIX wrappers and the kernel-side test runner:
      * boxA executes them, so their initialized data must be reachable from
      * user mode. */
@@ -308,6 +333,7 @@ SECTIONS
     *test_init.*.o(.data .data.* .gnu.linkonce.d.*)
     *posix.time*.o(.data .data.*)
     *posix.errno*.o(.data .data.*)
+#endif
     *libsec*.o(.data .data.*)
     . = ALIGN(0x4);
     __common_data_end = .;
@@ -323,10 +349,12 @@ SECTIONS
     /* UTS runner zero-initialized state and the two-phase flag g_utsPhase. */
     *box_usr_test.*(.bss .bss.* COMMON)
     *los_usr_swtmr_task*.o(.bss .bss.* COMMON)
-    *libtest_posix.*(.bss .bss.* .gnu.linkonce.b.* COMMON)
     *test_init.*.o(.bss .bss.* .gnu.linkonce.b.* COMMON)
+#ifdef LOSCFG_POSIX_API
+    *libtest_posix.*(.bss .bss.* .gnu.linkonce.b.* COMMON)
     *posix.time*.o(.bss .bss.* COMMON)
     *posix.errno*.o(.bss .bss.* COMMON)
+#endif
     *libsec*.o(.bss .bss.* COMMON)
     . = ALIGN(0x4);
     __common_bss_end = .;

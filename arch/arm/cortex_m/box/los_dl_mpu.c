@@ -38,9 +38,9 @@ __attribute__((weak)) UINT32 ArchDynloadPrepare(VOID)
     return LOS_OK;
 }
 
-#if defined(LOSCFG_BOX) && defined(LOSCFG_KERNEL_DYNLOAD)
-#define DL_MPU_REGION_CODE    3U
-#define DL_MPU_REGION_DATA    7U
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#define DL_MPU_REGION_CODE    5U
+#define DL_MPU_REGION_DATA    6U
 
 UINT8 g_dlMemProtIdx[DL_REGION_NUM] = {
     DL_MPU_REGION_CODE,
@@ -103,4 +103,4 @@ UINT32 ArchDlRegionAlign(UINTPTR start, UINT32 len, UINTPTR *alignStart, UINT32 
     return LOS_OK;
 }
 
-#endif /* LOSCFG_BOX && LOSCFG_KERNEL_DYNLOAD */
+#endif /* LOSCFG_DYNLOAD_MEM_PROT_ENABLE */

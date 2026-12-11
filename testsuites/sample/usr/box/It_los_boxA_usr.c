@@ -88,7 +88,9 @@ VOID ItSuiteLosBoxUsr(VOID)
     ItLosBoxUsrTask003();
     ItLosBoxUsrTask004();
     ItLosBoxUsrSem001();
+#ifdef LOSCFG_BASE_IPC_CONDVAR
     ItLosBoxUsrCondvar001();
+#endif
     ItLosBoxUsrEvent002();
     ItLosBoxUsrSwtmr002();
     ItLosBoxUsrQueue001();
@@ -107,6 +109,10 @@ VOID ItSuiteLosBoxUsr(VOID)
     ItLosBoxUsr015();
     ItLosBoxUsr016();
     ItLosBoxUsr017();
+
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+    ItLosBoxusrDynload001();
+#endif
 
     /* Security checks (sec/): user-address validation, task-id and IPC
      * delete permission. One case per API; each creates and removes its

@@ -161,7 +161,7 @@ typedef struct BoxMemLayoutTag {
 
 #include "los_percpu_pri.h"
 
-#ifdef LOSCFG_KERNEL_DYNLOAD
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
 typedef enum {
     DL_STATUS_NOT_LOADED = 0,
     DL_STATUS_LOADING,
@@ -236,7 +236,7 @@ typedef struct LosBoxCBtag {
     UINT32 boxResSwtNum;
     UINT32 boxResSwtQueueLen;
     UINTPTR perboxData;
-#if defined(LOSCFG_KERNEL_DYNLOAD)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     BoxDlInfo dlInfo;
 #endif
 } LosBoxCB;

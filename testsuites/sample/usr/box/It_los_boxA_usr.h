@@ -160,6 +160,7 @@ VOID ItLosBoxUsrMux006(VOID);
 VOID ItLosBoxUsrSem002(VOID);
 VOID ItLosBoxUsrSem003(VOID);
 VOID ItLosBoxUsrSem004(VOID);
+VOID ItLosBoxusrDynload001(VOID);
 #endif
 
 #ifdef __cplusplus

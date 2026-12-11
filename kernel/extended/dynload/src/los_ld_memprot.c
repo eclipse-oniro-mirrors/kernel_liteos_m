@@ -29,27 +29,26 @@
  */
 
 #include "los_typedef.h"
-#include "los_hwi.h"                    /* LOS_IntLock / LOS_IntRestore */
-#include "los_interrupt.h"              /* OS_INT_ACTIVE */
-#include "los_task_pri.h"                /* OsCurrTaskGet / LosTaskCB */
-#include "los_memory.h"                 /* LOS_MemPoolSizeGet */
-#include "los_ld_elflib.h"              /* LD_MEM_CFG_S / LOS_ERRNO_LD_* */
-#include "los_ld_type_pri.h"            /* DynModuleInfo / g_dynloadHeap */
-#include "los_ld_macro_pri.h"           /* GET_MEM_POOL_ID / GET_DL_INFO (-> los_box_pri.h) */
-#include "los_ld_commlib_pri.h"          /* LD_Flush* wrappers */
-#include "los_ld_modulelib_pri.h"        /* LD_BoxMemProtReset decl */
-#include "los_ld_dllib_pri.h"            /* LD_BoxDlInfoPrepare / LD_UpdateDlStatus / ArchDynloadFinish decls */
-#include "los_memprot.h"                 /* ArchDlRegionConfig / ArchDlRegionAlign / DlPermType */
+#include "los_hwi.h"
+#include "los_interrupt.h"
+#include "los_task_pri.h"
+#include "los_memory.h"
+#include "los_ld_elflib.h"
+#include "los_ld_type_pri.h"
+#include "los_ld_macro_pri.h"
+#include "los_ld_commlib_pri.h"
+#include "los_ld_modulelib_pri.h"
+#include "los_ld_dllib_pri.h"
+#include "los_memprot.h"
+#include "asm/memmap_config.h"
 
-#if defined(LOSCFG_BOX) && defined(LOSCFG_KERNEL_DYNLOAD)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
 
-/* the kernel owner's dlInfo; each box owner's lives in its LosBoxCB.dlInfo */
-LITE_OS_SEC_BSS BoxDlInfo g_kernelDlInfo;
+LITE_OS_SEC_BSS BoxDlInfo g_kernelDlInfo = {
+    .bgRegionStart = DYNLOAD_KERNEL_DATA_START,
+    .bgRegionSize = DYNLOAD_KERNEL_DATA_SIZE,
+};
 
-/*
- * Current owner's dlInfo: a box task -> its box's dlInfo, a kernel task (or
- * no task) -> g_kernelDlInfo.
- */
 STATIC INLINE BoxDlInfo *DlMpuOwnerGet(LosTaskCB *runTask)
 {
     if ((runTask != NULL) && (runTask->boxCB != NULL)) {
@@ -58,8 +57,6 @@ STATIC INLINE BoxDlInfo *DlMpuOwnerGet(LosTaskCB *runTask)
     return &g_kernelDlInfo;
 }
 
-/* status bookkeeping of the CURRENT owner (the loader error path resets it);
- * the byte store is guarded so a task switch never samples a half-updated owner */
 LITE_OS_SEC_TEXT_MINOR VOID LD_UpdateDlStatus(UINT32 status)
 {
     UINT32 intSave = LOS_IntLock();
@@ -67,20 +64,11 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_UpdateDlStatus(UINT32 status)
     LOS_IntRestore(intSave);
 }
 
-/* TRUE when address + len would wrap around the address space's upper
- * bound (UINTPTR_MAX is not defined in the kernel's type layer) */
 STATIC BOOL LD_UpperBoundCheck(UINTPTR address, UINTPTR len)
 {
     return ((address + len) < address);
 }
 
-/*
- * Validate the caller-supplied load configuration of this owner: every
- * region of the cfg must fall inside the owner's planned-load background
- * window. No window configured (0/0) = unrestricted for now; the kernel
- * owner is trusted. The cfg may come from box user memory, so it is copied
- * in first outside the kernel state.
- */
 STATIC UINT32 LD_CheckCfg(const BoxDlInfo *dlInfo, const LD_MEM_CFG_S *cfg)
 {
     LD_MEM_CFG_S memCfg;
@@ -89,7 +77,7 @@ STATIC UINT32 LD_CheckCfg(const BoxDlInfo *dlInfo, const LD_MEM_CFG_S *cfg)
     UINT32 idx;
 
     if (cfg == NULL) {
-        return LOS_OK;   /* heap whole-load: nothing to validate */
+        return LOS_OK;
     }
     if (!OS_IN_KER_STATE) {
         if (OsCopyFromUser(&memCfg, (const VOID *)cfg, sizeof(LD_MEM_CFG_S)) != LOS_OK) {
@@ -98,7 +86,7 @@ STATIC UINT32 LD_CheckCfg(const BoxDlInfo *dlInfo, const LD_MEM_CFG_S *cfg)
         pCfg = &memCfg;
     }
     if ((dlInfo->bgRegionStart == 0) || (dlInfo->bgRegionSize == 0)) {
-        return LOS_OK;   /* no background window configured */
+        return LOS_OK;
     }
     if (LD_UpperBoundCheck(dlInfo->bgRegionStart, dlInfo->bgRegionSize)) {
         return LOS_NOK;
@@ -115,39 +103,26 @@ STATIC UINT32 LD_CheckCfg(const BoxDlInfo *dlInfo, const LD_MEM_CFG_S *cfg)
     return LOS_OK;
 }
 
-/*
- * Program both protection regions of the owner per its status: NOT_LOADED
- * switches both regions off; anything else arms the loading permission
- * (code and data both RW), LOADED arms code RX (data stays RW in both
- * cases). The status itself is NOT touched here - the lifecycle transitions
- * live in Prepare / Finish / Reset.
- */
+/* NOT_LOADED: both off; LOADING: both RW over bg; LOADED: code RX / data RW */
 STATIC UINT32 LD_MemprotConfigByDlInfo(const BoxDlInfo *dlInfo)
 {
-    UINT32 codePerm;
-
     if (dlInfo->status == DL_STATUS_NOT_LOADED) {
         ArchDlRegionConfig(CODE, 0, 0, DL_PERM_RW);
         ArchDlRegionConfig(DATA, 0, 0, DL_PERM_RW);
         return LOS_OK;
+    } else if (dlInfo->status == DL_STATUS_LOADING) {
+        /* LOADING: arm both regions RW over the bg region so copy/reloc can write. */
+        ArchDlRegionConfig(CODE, dlInfo->bgRegionStart, dlInfo->bgRegionSize, DL_PERM_RW);
+        ArchDlRegionConfig(DATA, dlInfo->bgRegionStart, dlInfo->bgRegionSize, DL_PERM_RW);
+        return LOS_OK;
     }
-    codePerm = (dlInfo->status == DL_STATUS_LOADED) ? DL_PERM_RX : DL_PERM_RW;
 
-    ArchDlRegionConfig(CODE, dlInfo->codeStart, dlInfo->codeSize, codePerm);
+    ArchDlRegionConfig(CODE, dlInfo->codeStart, dlInfo->codeSize, DL_PERM_RX);
     ArchDlRegionConfig(DATA, dlInfo->dataStart, dlInfo->dataSize, DL_PERM_RW);
 
     return LOS_OK;
 }
 
-/*
- * Load entry (called from LD_DynLoadModule): task context only; the one
- * SO per owner rule doubles as the duplicate-load guard (any status other
- * than NOT_LOADED rejects the load); on success the owner is marked LOADING.
- * Region programming goes through the arch interface - with no ranges
- * registered yet both regions stay disabled during the load (the loader
- * writes through the background map; box heaps are XN for user mode, which
- * already guards against executing half-written code).
- */
 LITE_OS_SEC_TEXT_MINOR UINT32 LD_BoxDlInfoPrepare(const LD_MEM_CFG_S *cfg)
 {
     LosTaskCB *runTask = OsCurrTaskGet();
@@ -178,8 +153,6 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_BoxDlInfoPrepare(const LD_MEM_CFG_S *cfg)
     return ret;
 }
 
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
-/* both spans of the module inside [rangeStart, rangeEnd) ? (LOS_OK if so) */
 STATIC UINT32 CheckLoadRegion(const DynModuleInfo *moduleHandle, UINTPTR rangeStart, UINTPTR rangeEnd)
 {
     UINTPTR codeEnd = moduleHandle->codeSegmentsAddr + moduleHandle->codeSegmentsSize;
@@ -196,12 +169,6 @@ STATIC UINT32 CheckLoadRegion(const DynModuleInfo *moduleHandle, UINTPTR rangeSt
     return LOS_NOK;
 }
 
-/*
- * Post-load validity check for a box task: the module's code/data spans
- * must fall inside the owner's planned-load background window (if one is
- * configured) or the owner's dynload pool. The kernel owner and interrupt
- * context are not restricted.
- */
 STATIC UINT32 OsCheckValidDlAddr(const DynModuleInfo *moduleHandle)
 {
     LosTaskCB *runTask = OsCurrTaskGet();
@@ -264,15 +231,6 @@ END:
     return ret;
 }
 
-/*
- * End of the static-address relocation (the loader-core call site in
- * LD_DlSegReloc passes the module): align the module's code/data spans,
- * validate them against the owner's valid load area, then publish the
- * module handle and the LOADED status and arm both regions. A span that
- * cannot be aligned keeps its range empty: the region stays disabled and
- * the load proceeds unprotected (fail-safe), the lifecycle stays
- * consistent so the owner can unload and load again.
- */
 LITE_OS_SEC_TEXT_MINOR UINT32 ArchDynloadFinish(DynModuleInfo *moduleHandle)
 {
     BoxDlInfo *dlInfo = DlMpuOwnerGet(OsCurrTaskGet());
@@ -306,14 +264,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 ArchDynloadFinish(DynModuleInfo *moduleHandle)
 
     return LOS_OK;
 }
-#endif /* LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC || LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC */
 
-/*
- * Reset the owner's dynload bookkeeping and switch the two protection
- * regions off. A NULL handle or a handle that is not the owner's registered
- * SO is ignored. Called from LOS_ModuleUnload (before the frees) and
- * LOS_LdDestroy (before the pool teardown loop frees the modules).
- */
 LITE_OS_SEC_TEXT_MINOR VOID LD_BoxMemProtReset(DynModuleInfo *moduleHandle)
 {
     UINT32 poolId = GET_MEM_POOL_ID;
@@ -331,23 +282,12 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_BoxMemProtReset(DynModuleInfo *moduleHandle)
     ownerDl->dataStart = 0;
     ownerDl->dataSize = 0;
     ownerDl->status = DL_STATUS_NOT_LOADED;
-    /* empty ranges: the arch fail-safe disables both regions */
     (VOID)LD_MemprotConfigByDlInfo(ownerDl);
     LOS_IntRestore(intSave);
 }
 
-/* last owner the two protection regions were programmed for; (UINT32)-1
- * forces the first switch to program */
 STATIC UINT32 g_dlMemProtLastOwner = (UINT32)-1;
 
-/*
- * Retarget the two dynload protection regions to the incoming owner (task
- * switch hook / first-dispatch site; g_curBoxId is already updated). Same
- * box or same kernel -> the regions already hold this owner's permissions,
- * return directly. Otherwise program per the incoming owner's SAVED dlInfo:
- * LOADED -> code RX / data RW, otherwise (LOADING) -> code RW / data RW,
- * NOT_LOADED -> both regions disabled.
- */
 LITE_OS_SEC_TEXT_MINOR VOID OsDlMemProtSwitch(VOID)
 {
     UINT32 owner = GET_MEM_POOL_ID;
@@ -364,4 +304,4 @@ LITE_OS_SEC_TEXT_MINOR VOID OsDlMemProtSwitch(VOID)
     LOS_IntRestore(intSave);
 }
 
-#endif /* LOSCFG_BOX && LOSCFG_KERNEL_DYNLOAD */
+#endif /* LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC || LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC */

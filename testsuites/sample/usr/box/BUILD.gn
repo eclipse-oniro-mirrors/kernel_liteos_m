@@ -164,6 +164,13 @@ source_set("test_box_usr") {
     ]
   }
 
+  # Dynload case (dynload/): its types (LD_MEM_CFG_S, DYNLOAD_BOXA_DATA_*)
+  # and syscalls only exist under LOSCFG_DYNLOAD_MEM_PROT_ENABLE, and
+  # It_los_boxA_usr.c's call is #if'd out by the same macro.
+  if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
+    sources += [ "dynload/It_los_boxusr_dynload_001.c" ]
+  }
+
   # Raw include dir, NOT the testsuites ":include" config: that config
   # chains the kernel rename root (box_syscalls - LOS_xxx -> SYS_LOS_xxx).
   # usr test TUs must call the PLAIN names so they link the COMMON_TEXT

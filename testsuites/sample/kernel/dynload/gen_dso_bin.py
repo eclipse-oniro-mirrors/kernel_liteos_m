@@ -45,6 +45,15 @@ SO_RULES = [
 ]
 
 # Relocatable-object recipes: output -> (source, extra flags).
+# The relocation coverage asset is per-arch: the RISC-V version (PCREL/JAL/
+# BRANCH/ADD/SUB) and the ARM Thumb-2 version (ABS32/THM_CALL/THM_JUMP24/
+# ABS8/16/12) expose the same function names for test compatibility.
+RELOC_SRC = {
+    "arm": "dynld_reloc_arm.c",
+    "arm64": "dynld_reloc_arm.c",
+    "riscv": "dynld_reloc.c",
+}
+
 OBJ_RULES = [
     ("objbasic.o", "dynld_objbasic.c", []),
     ("objossym.o", "dynld_objossym.c", []),
@@ -54,8 +63,9 @@ OBJ_RULES = [
     # -fcommon keeps the tentative definition a real SHN_COMMON symbol: gcc<=10 defaults
     # to it, but clang (hispark BiSheng) defaults to -fno-common which would silently
     # place g_rel_common in .bss and defeat the purpose of this asset.
-    ("relocc.o", "dynld_reloc.c", ["-DRELOC_WITH_COMMON", "-fcommon"]),
-    ("reloc.o", "dynld_reloc.c", []),
+    # (source is patched in main() per arch)
+    ("relocc.o", "RELOC_SRC", ["-DRELOC_WITH_COMMON", "-fcommon"]),
+    ("reloc.o", "RELOC_SRC", []),
 ]
 
 SO_FLAGS = [
@@ -129,9 +139,10 @@ def main():
 
     src_dir = os.path.abspath(args.src_dir)
     out_dir = os.path.abspath(args.out_dir)
+    reloc_src = RELOC_SRC.get(args.arch, "dynld_reloc.c")
     so_outputs = {output for output, _, _ in SO_RULES}
     for src in [s for _, inputs, _ in SO_RULES for s in inputs if s not in so_outputs] + \
-               [s for _, s, _ in OBJ_RULES]:
+               [s for _, s, _ in OBJ_RULES if s != "RELOC_SRC"] + [reloc_src]:
         if not os.path.isfile(os.path.join(src_dir, src)):
             print("source not found: %s" % os.path.join(src_dir, src),
                   file=sys.stderr)
@@ -161,6 +172,8 @@ def main():
         return 1
 
     for output, src, extra in OBJ_RULES:
+        if src == "RELOC_SRC":
+            src = reloc_src
         if output == "objmovwt.o":
             extra = extra + movwt_extra
         if not run(cc_cmd, OBJ_FLAGS + extra + arch_flags +

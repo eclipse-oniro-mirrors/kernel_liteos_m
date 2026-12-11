@@ -81,11 +81,13 @@ kernel_module(module_name) {
       "box/los_syscall_table.c",
     ]
 
-    if (defined(LOSCFG_KERNEL_DYNLOAD)) {
-      # dynload isolation protection regions (MPU impl of ArchDlRegionConfig /
-      # ArchDlRegionAlign + the g_dlMemProtIdx mapping table).
+  if (defined(LOSCFG_KERNEL_DYNLOAD)) {
+    sources += [ "src/dynload.c" ]
+
+    if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
       sources += [ "box/los_dl_mpu.c" ]
     }
+  }
 
     # The table/wrapper TU compiles under the kernel rename root
     # (LOS_xxx -> SYS_LOS_xxx, see :box_syscalls below); the two asm files
@@ -102,12 +104,11 @@ kernel_module(module_name) {
 }
 
 config("public") {
-  # "box" carries los_box_dispatch.h, which the BOX asm files include by
-  # bare name. It does NOT expose the syscall headers: those sit in
-  # box/include and are handed out only by :box_syscalls below.
   include_dirs = [
     ".",
     "box",
+    "include",
+    "//kernel/liteos_m/kernel/extended/dynload/include",
   ]
 }
 

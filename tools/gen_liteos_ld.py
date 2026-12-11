@@ -1,28 +1,88 @@
 #!/usr/bin/env python3
-"""gen_liteos_ld.py - expand the single linker-script template.
+"""gen_liteos_ld.py - expand a linker-script template into a plain linker script.
 
-GNU ld does not run cpp on linker scripts: #ifdef in a .ld file is dead text
-(both MEMORY blocks used to land, the later one winning - caught via
-"redeclaration of memory region" warnings). So the conditional lives in
-liteos.ld.in and this script expands it at build time into the plain .ld
-the linker consumes. Supports the minimal cpp subset the template uses:
-#ifdef / #ifndef / #else / #endif with one condition name, nesting allowed.
+GNU ld does not run cpp on linker scripts: "#ifdef X" is parsed as an empty
+symbol assignment and the guarded text is then emitted unconditionally (both
+MEMORY blocks used to land, the later one winning - caught via
+"redeclaration of memory region" warnings). So the conditionals live in the
+.ld.in template and this script expands it at build time.
 
-Stack entries are (cond_value, currently_emitting):
+Two expansion modes:
+  --cpp  (preferred) the template starts with #include "config.h" and is run
+         through the toolchain's C preprocessor, so every #ifdef follows the
+         build's Kconfig output. Nothing has to be listed per switch.
+  default  a built-in expander for templates without #include. It supports the
+         minimal cpp subset those templates use: #ifdef / #ifndef / #else /
+         #endif with one condition name, nesting allowed; the defined names
+         come from --cov.
+
+Built-in expander stack entries are (cond_value, currently_emitting):
   cond_value          - whether this block's condition (or its else) is true
   currently_emitting  - whether lines inside the current branch are emitted
 
 Shared by every target (the template supplies all target-specific layout).
 
 Usage: gen_liteos_ld.py <input.ld.in> <output.ld> [--cov]
-  --cov  define LOSCFG_TEST_KERNEL_COVERAGE (pick the #ifdef arm)
+       gen_liteos_ld.py --cpp <input.ld.in> <output.ld> --include-dir <dir>
+  --cpp         run the template through the C preprocessor instead of the
+                built-in expander. Use this when the template starts with
+                #include "config.h": every #ifdef then follows the build's
+                Kconfig output, so no per-switch option is needed.
+  --include-dir where "config.h" is looked up (the build's root_out_dir).
+  --cov         define LOSCFG_TEST_KERNEL_COVERAGE (pick the #ifdef arm)
+
+Unknown options are rejected rather than ignored, so a typo in BUILD.gn fails
+the build instead of silently picking the wrong #ifdef arm.
 """
 
+import subprocess
 import sys
+
+
+def preprocess(src, dst, include_dir):
+    """Expand src with the C preprocessor.
+
+    -P drops the #line markers (ld cannot parse them); -x assembler-with-cpp
+    selects preprocessor mode without a C parser, so linker-script syntax such
+    as "X = 4K;" and "." expressions is passed through untouched.
+    """
+    cmd = [
+        "arm-none-eabi-gcc",
+        "-E",
+        "-P",
+        "-x",
+        "assembler-with-cpp",
+        "-I" + include_dir,
+        src,
+        "-o",
+        dst,
+    ]
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stdout.decode("utf-8", "replace"))
+        sys.exit("gen_liteos_ld.py: preprocessing failed for %s" % src)
 
 
 def main():
     args = sys.argv[1:]
+    if "--cpp" in args:
+        rest = [a for a in args if a != "--cpp"]
+        if len(rest) < 2:
+            sys.exit("usage: gen_liteos_ld.py --cpp <in> <out> --include-dir <dir>")
+        src, dst = rest[0], rest[1]
+        include_dir = None
+        opts = rest[2:]
+        while opts:
+            opt = opts.pop(0)
+            if opt == "--include-dir" and opts:
+                include_dir = opts.pop(0)
+            else:
+                sys.exit("gen_liteos_ld.py: unknown option %r" % opt)
+        if include_dir is None:
+            sys.exit("gen_liteos_ld.py: --cpp requires --include-dir")
+        preprocess(src, dst, include_dir)
+        return
+
     if len(args) < 2:
         sys.exit("usage: gen_liteos_ld.py <in> <out> [--cov]")
     src, dst = args[0], args[1]

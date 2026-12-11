@@ -240,6 +240,14 @@ extern UINT32 ArchSegRelocImp(const LD_ELF_RELA *rela, const LDRelocParam *reloc
 extern UINT32 ArchObjRelocImp(const LD_ELF_RELA *relocCmd, const LDRelocParam *relocParam);
 extern UINT32 ArchSegRelocTblCheck(const RelocationInfo *relocInfo);
 
+/* Cortex-M4: no D-cache; I-cache coherency via DSB + ISB */
+#ifndef flush_dcache
+#define flush_dcache(start, end)   do { (VOID)(start); (VOID)(end); } while (0)
+#endif
+#ifndef flush_icache
+#define flush_icache()             do { __DSB(); __ISB(); } while (0)
+#endif
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

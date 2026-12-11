@@ -55,11 +55,15 @@ kernel_module(module_name) {
     if (defined(LOSCFG_BOX)) {
       sources += [
         "src/box/pthread/pthread.c",
-        "src/box/pthread/pthread_cond.c",
         "src/box/pthread/pthread_mutex.c",
         #"src/box/pthread/pthread_attr.c",
         "src/pthread_attr.c",
       ]
+      # The box-side condvar wrappers call the OsCondVar* syscalls, which only
+      # exist when the kernel condvar module is built in.
+      if (defined(LOSCFG_BASE_IPC_CONDVAR)) {
+        sources += [ "src/box/pthread/pthread_cond.c" ]
+      }
     } else {
       sources += [
         "src/pthread.c",

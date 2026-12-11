@@ -237,7 +237,7 @@ config DYNLOAD_DYN_FROM_MEM
 config DYNLOAD_DYN_FROM_FS_STATIC
     bool "Enable Dynamic Load Shared object file from fs with user-specified address"
     default n
-    depends on FS_VFS && BOX
+    depends on FS_VFS && DYNLOAD_MEM_PROT_ENABLE
     help
       Load a shared object into caller-provided memory regions
       (LOS_SoLoadStatic). Required by the box-isolation flow, where the
@@ -246,10 +246,20 @@ config DYNLOAD_DYN_FROM_FS_STATIC
 config DYNLOAD_DYN_FROM_MEM_STATIC
     bool "Enable Dynamic Load Shared object file from memory with user-specified address"
     default n
-    depends on BOX
+    depends on DYNLOAD_MEM_PROT_ENABLE
     help
       Load a shared object from a memory buffer into caller-provided
       memory regions (LOS_MemLoadStatic).
+
+config DYNLOAD_MEM_PROT_ENABLE
+    bool "Enable dynamic module memory protection"
+    default n
+    depends on BOX
+    help
+      The unified switch for the dynload MPU protection framework
+      (los_ld_memprot.c): region reservations per world and the
+      status-driven W^X programming at load time. The two STATIC load
+      modes require this feature to be enabled.
 
 endmenu
 

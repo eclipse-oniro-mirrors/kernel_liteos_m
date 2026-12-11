@@ -32,6 +32,9 @@
 #define _USR_SYSCALLS_H
 
 #include "los_typedef.h"
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#include "los_ld_elflib.h"
+#endif
 
 #undef LOS_TaskDelay
 #undef LOS_PrintStr
@@ -109,6 +112,12 @@
 #undef OsCondVarDelete
 #undef OsCondVarSignal
 #undef OsCondVarWait
+#endif
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#undef LOS_ModuleSizeGet
+#undef LOS_MemLoadStatic
+#undef LOS_FindSymByName
+#undef LOS_ModuleUnload
 #endif
 
 #ifdef __cplusplus

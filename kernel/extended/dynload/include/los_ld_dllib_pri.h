@@ -37,6 +37,7 @@
 extern "C" {
 #endif /* __cplusplus */
 
+#define MIN_ALIGN 4
 extern INT32 LD_DlLoad(const SrcInfo *srcInfo, DlInfo *dlInfo, const VOID *args);
 extern INT32 LD_ZipDlLoad(const SrcInfo *srcInfo, DlInfo *dlInfo, const VOID *args);
 extern INT32 LD_DlMemLoad(const SrcInfo *srcInfo, DlInfo *dlInfo, const VOID *args);
@@ -46,10 +47,10 @@ extern VOID *LD_DynLoadModule(const SrcInfo *srcInfo, const CHAR *realPath,
 extern UINT32 LD_DynSizeGet(const CHAR *elfFileBuf, UINT32 bufLen, LD_MEM_CFG_S *cfg);
 #endif
 extern UINT32 ArchDynloadPrepare(VOID);
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
 extern UINT32 ArchDynloadFinish(DynModuleInfo *moduleHandle);
 #endif
-#ifdef LOSCFG_BOX
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
 extern UINT32 LD_BoxDlInfoPrepare(const LD_MEM_CFG_S *cfg);
 extern VOID LD_UpdateDlStatus(UINT32 status);
 #endif

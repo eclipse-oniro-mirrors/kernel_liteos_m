@@ -37,9 +37,12 @@
 #include "los_hw.h"
 #include "los_memory.h"
 #include "los_mux.h"
+#ifdef LOSCFG_BOX
+#include "los_ld_dllib_pri.h"
+#endif
 
 #if defined(LOSCFG_KERNEL_DYNLOAD_DYN) || defined(LOSCFG_DYNLOAD_REL_FROM_FS)
-LITE_OS_SEC_BSS_MINOR STATIC CHAR *g_apscDefaultPath[N_DEFAULT_PATH];
+LITE_OS_SEC_BSS_MINOR STATIC CHAR *g_apscDefaultPath[LD_MEM_POOL_NUM][N_DEFAULT_PATH];
 #endif
 
 LITE_OS_SEC_TEXT_MINOR BOOL LD_ElfSymIsVisible(const LD_ELF_SYM *symbol)
@@ -122,12 +125,12 @@ LITE_OS_SEC_TEXT_MINOR BOOL LD_IsHandleLegal(const DynModuleInfo *handle)
     UINTPTR offset;
     DynModuleInfo *moduleHandle = (DynModuleInfo *)handle;
 
-    if ((moduleHandle < &g_sysModuleInfo[0][0]) ||
-        (moduleHandle >= &g_sysModuleInfo[LD_MEM_POOL_NUM - 1][N_MAX_MODULES])) {
+    if ((moduleHandle < g_sysModuleInfo[GET_MEM_POOL_ID]) ||
+        (moduleHandle >= &g_sysModuleInfo[GET_MEM_POOL_ID][N_MAX_MODULES])) {
         return FALSE;
     }
 
-    offset = (UINTPTR)moduleHandle - (UINTPTR)&g_sysModuleInfo[0][0];
+    offset = (UINTPTR)moduleHandle - (UINTPTR)g_sysModuleInfo[GET_MEM_POOL_ID];
     if ((offset % sizeof(DynModuleInfo)) != 0) {
         /* Test if is the legal offset */
         return FALSE;
@@ -193,6 +196,7 @@ LITE_OS_SEC_TEXT_MINOR CHAR *LD_FilePathGet(const CHAR *path)
     CHAR *pathRet = NULL;
     size_t pathLen;
     size_t defaultPathLen;
+    UINT32 poolId = GET_MEM_POOL_ID;
 
     if (!LD_IsFileNameLegal(path)) {
         return NULL;
@@ -201,7 +205,7 @@ LITE_OS_SEC_TEXT_MINOR CHAR *LD_FilePathGet(const CHAR *path)
     pathLen = strlen(path);
 
     if (LD_IsFilePath(path)) {
-        pathRet = (CHAR *)LOS_MemAlloc(m_aucSysMem1, (UINT32)(pathLen + 1) * sizeof(CHAR));
+        pathRet = (CHAR *)LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID], (UINT32)(pathLen + 1) * sizeof(CHAR));
         if (pathRet == NULL) {
             return NULL;
         }
@@ -211,20 +215,20 @@ LITE_OS_SEC_TEXT_MINOR CHAR *LD_FilePathGet(const CHAR *path)
     }
 
     for (idx = 0; idx < N_DEFAULT_PATH; ++idx) {
-        if (g_apscDefaultPath[idx] == NULL) {
+        if (g_apscDefaultPath[poolId][idx] == NULL) {
             return NULL;
         }
-        defaultPathLen = strlen(g_apscDefaultPath[idx]);
-        if ((defaultPathLen == 1) && (g_apscDefaultPath[idx][0] == '/')) {
+        defaultPathLen = strlen(g_apscDefaultPath[poolId][idx]);
+        if ((defaultPathLen == 1) && (g_apscDefaultPath[poolId][idx][0] == '/')) {
             defaultPathLen = 0;
         }
         maxLen = defaultPathLen + 1 + pathLen + 1;
-        pathRet = (CHAR *)LOS_MemAlloc(m_aucSysMem1, (UINT32)maxLen * sizeof(CHAR));
+        pathRet = (CHAR *)LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID], (UINT32)maxLen * sizeof(CHAR));
         if (pathRet == NULL) {
             return NULL;
         }
         /* CSEC 6.6(4) copy 3 continuous memory, total size matches the src memory length */
-        if (strncpy_s(pathRet, maxLen, g_apscDefaultPath[idx], defaultPathLen) != EOK) {
+        if (strncpy_s(pathRet, maxLen, g_apscDefaultPath[poolId][idx], defaultPathLen) != EOK) {
             PRINT_ERR("%s copy failed!\n", __FUNCTION__);
             goto COPY_ERR;
         }
@@ -236,23 +240,24 @@ LITE_OS_SEC_TEXT_MINOR CHAR *LD_FilePathGet(const CHAR *path)
         if (LD_IsFileNameLegal(pathRet) && LD_IsFilePath(pathRet)) {
             return pathRet;
         }
-        (VOID)LOS_MemFree(m_aucSysMem1, pathRet);
+        (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], pathRet);
     }
 
     return NULL;
 
 COPY_ERR:
-    (VOID)LOS_MemFree(m_aucSysMem1, pathRet);
+    (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], pathRet);
     return NULL;
 }
 
 LITE_OS_SEC_TEXT_MINOR VOID OsPathDelete(VOID)
 {
     INT32 idx;
+    UINT32 poolId = GET_MEM_POOL_ID;
     for (idx = 0; idx < N_DEFAULT_PATH; ++idx) {
-        if (g_apscDefaultPath[idx] != NULL) {
-            (VOID)LOS_MemFree(m_aucSysMem1, g_apscDefaultPath[idx]);
-            g_apscDefaultPath[idx] = NULL;
+        if (g_apscDefaultPath[poolId][idx] != NULL) {
+            (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], g_apscDefaultPath[poolId][idx]);
+            g_apscDefaultPath[poolId][idx] = NULL;
         }
     }
 }
@@ -265,6 +270,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LOS_PathAdd(CHAR *path)
     INT32 idx;
     size_t pathLen;
     CHAR *addPath = NULL;
+    UINT32 poolId = GET_MEM_POOL_ID;
 
     if (path == NULL) {
         return LOS_NOK;
@@ -282,7 +288,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LOS_PathAdd(CHAR *path)
         goto OUT;
     }
 
-    addPath = (CHAR *)LOS_MemAlloc(m_aucSysMem1, (UINT32)(pathLen + 1));
+    addPath = (CHAR *)LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID], (UINT32)(pathLen + 1));
     if (addPath == NULL) {
         goto OUT;
     }
@@ -292,20 +298,20 @@ LITE_OS_SEC_TEXT_MINOR INT32 LOS_PathAdd(CHAR *path)
     }
 
     for (idx = 0; idx < N_DEFAULT_PATH; ++idx) {
-        if (g_apscDefaultPath[idx] == NULL) {
-            g_apscDefaultPath[idx] = addPath;
+        if (g_apscDefaultPath[poolId][idx] == NULL) {
+            g_apscDefaultPath[poolId][idx] = addPath;
             LD_LoadUnlock();
             return LOS_OK;
         }
 
         /* check if multi-add the same path. */
-        if (strcmp(g_apscDefaultPath[idx], addPath) == 0) {
+        if (strcmp(g_apscDefaultPath[poolId][idx], addPath) == 0) {
             goto LOS_ERREND;
         }
     }
 
 LOS_ERREND:
-    (VOID)LOS_MemFree(m_aucSysMem1, addPath);
+    (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], addPath);
 OUT:
     LD_LoadUnlock();
     return LOS_NOK;

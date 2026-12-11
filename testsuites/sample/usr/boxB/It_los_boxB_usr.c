@@ -69,6 +69,10 @@ VOID ItSuiteLosBoxBUsr(VOID)
     ItLosBoxBUsr004();
     ItLosBoxBUsr005();
 
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+    ItLosBoxBUsrDynload001();
+#endif
+
     /* LAST on purpose: this one destroys the box's heap and, because of the
      * MemDeInit lock leak, cannot rebuild it on boxB (MUX_LIMIT = 1). Anything
      * after it would find no pool at all. */

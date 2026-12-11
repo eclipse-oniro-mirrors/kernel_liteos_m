@@ -54,12 +54,12 @@ static inline void ItNpBuildAddr(uint8_t *out, uint8_t ip0, uint8_t ip1,
 {
     (void)memset(out, 0, IT_NP_SOCKADDR_LEN);
     out[0] = 0x02;
-    out[2] = (uint8_t)(port >> 8);
-    out[3] = (uint8_t)(port & 0xff);
-    out[4] = ip0;
-    out[5] = ip1;
-    out[6] = ip2;
-    out[7] = ip3;
+    out[2] = (uint8_t)(port >> 8); /* 偏移2：端口高字节（[2..3]=port，网络字节序），>>8 取高8位 */
+    out[3] = (uint8_t)(port & 0xff); /* 偏移3：端口低字节，0xff 为取低8位掩码 */
+    out[4] = ip0; /* 偏移4：IPv4 地址第1字节（[4..7]=ip，网络字节序） */
+    out[5] = ip1; /* 偏移5：IPv4 地址第2字节 */
+    out[6] = ip2; /* 偏移6：IPv4 地址第3字节 */
+    out[7] = ip3; /* 偏移7：IPv4 地址第4字节 */
 }
 
 /* echo server used by ItMcsNp006/007 (PRECONDITION): a host reachable
@@ -87,7 +87,7 @@ static inline int ItMcsCanRecvWait(canDevice *dev, canFrame *frame, uint32_t tim
         if (waited >= timeoutMs) {
             break;
         }
-        LOS_TaskDelay(2);
+        LOS_TaskDelay(2); /* 2 tick：500Hz tick 下即 4ms，与下方 waited += 4 对齐 */
         waited += 4; /* tick 500Hz: one delay = 4ms */
     }
     return ret;
@@ -122,15 +122,28 @@ static inline void ItMcsNetCfgAutoneg(netConfig *cfg)
  * ethertype 0x88AB test protocol), len must be 14..1514 */
 static inline void ItMcsNetFillFrame(uint8_t *frame, uint32_t len)
 {
-    uint32_t i;
-    for (i = 0; i < len; i++) {
+    /**
+     * ethernet frame header template (IEEE 802.3, 14 bytes):
+     * dst MAC = FF:FF:FF:FF:FF:FF: all-ones broadcast address, exercises
+     * the driver broadcast rx/tx path;
+     * src MAC = 02:11:22:33:44:55: locally administered test address, the
+     * first byte 0x02 sets the locally administered bit so no real vendor
+     * OUI is taken;
+     * EtherType = 0x88AB: test-defined private protocol number (big endian),
+     * distinct from real traffic.
+     * the header is copied in as one template block to avoid per-byte
+     * index magic numbers
+     */
+    static const uint8_t ethHdr[] = {
+        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x02, 0x11, 0x22, 0x33, 0x44, 0x55, /* dst MAC + src MAC */
+        0x88, 0xAB,                                                                 /* EtherType */
+    };
+    for (uint32_t i = 0; i < len; i++) {
         frame[i] = (uint8_t)(i + 1);
     }
-    frame[0] = 0xFF; frame[1] = 0xFF; frame[2] = 0xFF;
-    frame[3] = 0xFF; frame[4] = 0xFF; frame[5] = 0xFF;
-    frame[6] = 0x02; frame[7] = 0x11; frame[8] = 0x22;
-    frame[9] = 0x33; frame[10] = 0x44; frame[11] = 0x55;
-    frame[12] = 0x88; frame[13] = 0xAB;
+    if (memcpy_s(frame, len, ethHdr, sizeof(ethHdr)) != EOK) {
+        dprintf("[mcs] ItMcsNetFillFrame: memcpy_s copy eth header failed\n");
+    }
 }
 #endif
 

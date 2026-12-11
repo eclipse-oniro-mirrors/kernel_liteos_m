@@ -135,9 +135,8 @@ static inline void ItMcsNetFillFrame(uint8_t *frame, uint32_t len)
      * index magic numbers
      */
     static const uint8_t ethHdr[] = {
-        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, /* 目的 MAC：广播地址 */
-        0x02, 0x11, 0x22, 0x33, 0x44, 0x55, /* 源 MAC：本地管理测试地址 */
-        0x88, 0xAB,                         /* EtherType：测试私有协议 */
+        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x02, 0x11, 0x22, 0x33, 0x44, 0x55, /* dst MAC + src MAC */
+        0x88, 0xAB,                                                                 /* EtherType */
     };
     for (uint32_t i = 0; i < len; i++) {
         frame[i] = (uint8_t)(i + 1);

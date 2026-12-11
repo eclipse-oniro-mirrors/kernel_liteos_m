@@ -122,12 +122,16 @@ static inline void ItMcsNetCfgAutoneg(netConfig *cfg)
  * ethertype 0x88AB test protocol), len must be 14..1514 */
 static inline void ItMcsNetFillFrame(uint8_t *frame, uint32_t len)
 {
-    /* 以太网帧头模板（IEEE 802.3，14 字节）：
-     * 目的 MAC = FF:FF:FF:FF:FF:FF：全 1 广播地址，验证驱动广播收发路径；
-     * 源 MAC = 02:11:22:33:44:55：本地管理测试地址，首字节 0x02 置
-     * locally administered 位，避免占用真实厂商 OUI；
-     * EtherType = 0x88AB：测试自定义私有协议号（大端），与真实业务报文区分。
-     * 帧头按模板整体拷入，避免逐字节下标魔数 */
+    /* ethernet frame header template (IEEE 802.3, 14 bytes):
+     * dst MAC = FF:FF:FF:FF:FF:FF: all-ones broadcast address, exercises
+     * the driver broadcast rx/tx path;
+     * src MAC = 02:11:22:33:44:55: locally administered test address, the
+     * first byte 0x02 sets the locally administered bit so no real vendor
+     * OUI is taken;
+     * EtherType = 0x88AB: test-defined private protocol number (big endian),
+     * distinct from real traffic.
+     * the header is copied in as one template block to avoid per-byte
+     * index magic numbers */
     static const uint8_t ethHdr[] = {
         0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, /* 目的 MAC：广播地址 */
         0x02, 0x11, 0x22, 0x33, 0x44, 0x55, /* 源 MAC：本地管理测试地址 */
@@ -137,7 +141,10 @@ static inline void ItMcsNetFillFrame(uint8_t *frame, uint32_t len)
     for (i = 0; i < len; i++) {
         frame[i] = (uint8_t)(i + 1);
     }
-    (void)memcpy_s(frame, len, ethHdr, sizeof(ethHdr));
+    if (memcpy_s(frame, len, ethHdr, sizeof(ethHdr)) != EOK) {
+        dprintf("[mcs] ItMcsNetFillFrame: memcpy_s copy eth header failed\n");
+        return;
+    }
 }
 #endif
 

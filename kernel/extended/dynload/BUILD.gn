@@ -49,6 +49,10 @@ kernel_module(module_name) {
     ":private",
     "$LITEOSTOPDIR:warn_config",
   ]
+
+  if (defined(LOSCFG_BOX)) {
+    configs += [ "$LITEOSTOPDIR/arch:box_syscalls" ]
+  }
 }
 
 config("private") {

@@ -68,6 +68,7 @@ source_set("test_box_usr") {
     "It_los_boxusr_015.c",
     "It_los_boxusr_016.c",
     "It_los_boxusr_017.c",
+    "dynload/It_los_boxusr_dynload_001.c",
     "mem/It_los_boxusr_mem_util.c",
     "mem/It_los_boxusr_mem_001.c",
     "mem/It_los_boxusr_mem_002.c",

@@ -231,4 +231,7 @@ build_ext_component("build_kernel_image") {
   if (liteos_build_asm) {
     command += toochain_asm_command
   }
+  # Export the compile database for IDE tooling; grouped so its failure never fails the image.
+  command += " && sh -c 'ninja -t compdb cc asm > " +
+             rebase_path("//kernel/liteos_m/compile_commands.json", root_out_dir) + " || true'"
 }

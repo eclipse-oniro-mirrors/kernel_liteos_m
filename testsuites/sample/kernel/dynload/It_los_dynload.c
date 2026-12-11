@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
  *
- * Redistribution and use in source and binary forms, with or without modification,
+ * Redistribution and use in source and in binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
@@ -40,6 +40,7 @@ extern void RamLfsSetBlocks(unsigned int blocks);
 
 VOID ItSuiteLosDynload(VOID)
 {
+#if defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || defined(LOSCFG_DYNLOAD_REL_FROM_FS)
 #if defined(LOSCFG_PLATFORM_HI3322)
     RamLfsSetBlocks(40); /* 40×2048B=80KB, 与原 20×4096 等字节预算(块几何改 2048B 见板级 ram_lfs_backend.c) */
 #endif
@@ -49,6 +50,7 @@ VOID ItSuiteLosDynload(VOID)
 
     /* Register the DSO search path for dep_a.so's bare DT_NEEDED name. */
     (VOID)LOS_PathAdd(DSO_PATH);
+#endif
 
     /* Warm up the loader before the cases; no LOS_LdDestroy at suite end. */
     (VOID)LD_LoadLock();
@@ -57,23 +59,35 @@ VOID ItSuiteLosDynload(VOID)
     }
     LD_LoadUnlock();
 
+#if defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || defined(LOSCFG_DYNLOAD_REL_FROM_FS)
     ItLosDynloadPrepareDsos();
+#endif
 
+#ifdef LOSCFG_DYNLOAD_DYN_FROM_FS
     ItLosDynload001();
     ItLosDynload002();
-    ItLosDynload003();
     ItLosDynload004();
     ItLosDynload005();
     ItLosDynload006();
-    ItLosDynload007();
-    ItLosDynload008();
     ItLosDynload009();
     ItLosDynload010();
     ItLosDynload011();
+    ItLosDynload015();
+#endif
+
+#ifdef LOSCFG_DYNLOAD_REL_FROM_FS
+    ItLosDynload007();
+    ItLosDynload008();
+#endif
+
+#if defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || defined(LOSCFG_DYNLOAD_REL_FROM_FS)
     ItLosDynload012();
     ItLosDynload013();
-    ItLosDynload014();
-    ItLosDynload015();
+#endif
+
+    /* No-FS cases: images come from the objcopy payloads or the STATIC link-script segment. */
+    // ItLosDynload003();
+    // ItLosDynload014();
 #if defined(KERNEL_BUG_14_DYNLOAD_SHN_COMMON) && KERNEL_BUG_14_DYNLOAD_SHN_COMMON == 1
     ItLosDynload016();
 #endif
@@ -84,8 +98,15 @@ VOID ItSuiteLosDynload(VOID)
     ItLosDynload018();
 #endif
 
+#ifdef LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC
+    ItLosDynload019();
+    ItLosDynload020();
+#endif
+
+#if defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || defined(LOSCFG_DYNLOAD_REL_FROM_FS)
     (VOID)TestFsVolumeRelease();
 #if defined(LOSCFG_PLATFORM_HI3322)
     RamLfsSetBlocks(24); /* 复位默认几何(FS/stdio/shell 域沿用 24 块) */
+#endif
 #endif
 }

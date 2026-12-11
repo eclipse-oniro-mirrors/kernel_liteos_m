@@ -31,6 +31,10 @@
 #ifndef _SYSCALL_H
 #define _SYSCALL_H
 
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#include "los_ld_elflib.h"
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
@@ -152,6 +156,18 @@ extern UINT32 OsCondVarCreate(UINT32 *sId);
 extern UINT32 OsCondVarDelete(UINT32 sId);
 extern UINT32 OsCondVarSignal(UINT32 sId, BOOL isBroadcast);
 extern UINT32 OsCondVarWait(UINT32 sId, UINT32 mutexId, UINT32 absTicks);
+#endif
+
+#ifdef LOSCFG_KERNEL_DYNLOAD
+#define LOS_ModuleSizeGet             PREFIX(LOS_ModuleSizeGet)
+#define LOS_MemLoadStatic             PREFIX(LOS_MemLoadStatic)
+#define LOS_FindSymByName             PREFIX(LOS_FindSymByName)
+#define LOS_ModuleUnload              PREFIX(LOS_ModuleUnload)
+extern UINT32 LOS_ModuleSizeGet(const VOID *elfFileBuf, UINT32 bufLen, LD_MEM_CFG_S *cfg);
+extern VOID *LOS_MemLoadStatic(const CHAR *elfFileName, UINT32 fileNameLen,
+                               const VOID *elfFileBuf, UINT32 bufLen, const LD_MEM_CFG_S *cfg);
+extern VOID *LOS_FindSymByName(VOID *handle, CHAR *name);
+extern INT32 LOS_ModuleUnload(VOID *handle);
 #endif
 
 #ifdef __cplusplus

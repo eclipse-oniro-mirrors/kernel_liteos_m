@@ -45,6 +45,11 @@
 
 SECTIONS
 {
+BOXA_DYNLOAD_TEXT_SIZE = 1K;
+BOXA_DYNLOAD_DATA_SIZE = 1K;
+BOXB_DYNLOAD_TEXT_SIZE = 1K;
+BOXB_DYNLOAD_DATA_SIZE = 1K;
+
 .BOX_A_TEXT : {
     __boxA_text_start = .;
     KEEP(*boxA*.o(.text* .text.*))
@@ -79,6 +84,24 @@ __boxA_data_load_end = __boxA_data_load_start + __boxA_data_load_size;
     __boxA_bss_end = .;
 } > BOX_A_RAM
 __boxA_bss_size = __boxA_bss_end - __boxA_bss_start;
+
+.boxA.dynload.text (NOLOAD) : ALIGN(BOXA_DYNLOAD_TEXT_SIZE) {
+    __boxA_dynload_text_start = .;
+    . += BOXA_DYNLOAD_TEXT_SIZE;
+    __boxA_dynload_text_end = .;
+} > BOX_A_RAM
+__boxA_dynload_text_size = __boxA_dynload_text_end - __boxA_dynload_text_start;
+ASSERT((__boxA_dynload_text_size == BOXA_DYNLOAD_TEXT_SIZE),
+       ".boxA.dynload.text overflow.")
+
+.boxA.dynload.data (NOLOAD) : ALIGN(BOXA_DYNLOAD_DATA_SIZE) {
+    __boxA_dynload_data_start = .;
+    . += BOXA_DYNLOAD_DATA_SIZE;
+    __boxA_dynload_data_end = .;
+} > BOX_A_RAM
+__boxA_dynload_data_size = __boxA_dynload_data_end - __boxA_dynload_data_start;
+ASSERT((__boxA_dynload_data_size == BOXA_DYNLOAD_DATA_SIZE),
+       ".boxA.dynload.data overflow.")
 
 .BOX_A_HEAP (NOLOAD) : ALIGN(0x4) {
     __boxA_heap_start = .;
@@ -122,6 +145,24 @@ __boxB_data_load_end = __boxB_data_load_start + __boxB_data_load_size;
     __boxB_bss_end = .;
 } > BOX_B_RAM
 __boxB_bss_size = __boxB_bss_end - __boxB_bss_start;
+
+.boxB.dynload.text (NOLOAD) : ALIGN(BOXB_DYNLOAD_TEXT_SIZE) {
+    __boxB_dynload_text_start = .;
+    . += BOXB_DYNLOAD_TEXT_SIZE;
+    __boxB_dynload_text_end = .;
+} > BOX_B_RAM
+__boxB_dynload_text_size = __boxB_dynload_text_end - __boxB_dynload_text_start;
+ASSERT((__boxB_dynload_text_size == BOXB_DYNLOAD_TEXT_SIZE),
+       ".boxB.dynload.text overflow.")
+
+.boxB.dynload.data (NOLOAD) : ALIGN(BOXB_DYNLOAD_DATA_SIZE) {
+    __boxB_dynload_data_start = .;
+    . += BOXB_DYNLOAD_DATA_SIZE;
+    __boxB_dynload_data_end = .;
+} > BOX_B_RAM
+__boxB_dynload_data_size = __boxB_dynload_data_end - __boxB_dynload_data_start;
+ASSERT((__boxB_dynload_data_size == BOXB_DYNLOAD_DATA_SIZE),
+       ".boxB.dynload.data overflow.")
 
 .BOX_B_HEAP (NOLOAD) : ALIGN(0x4) {
     __boxB_heap_start = .;

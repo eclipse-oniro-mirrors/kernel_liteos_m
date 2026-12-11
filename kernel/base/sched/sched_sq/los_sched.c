@@ -407,9 +407,7 @@ LosTaskCB *OsSchedStart(VOID)
      * so ArchStartToRun/__StartUserTask stays pure register loading
      * (no C call from asm, no PSP dependency). */
     BoxMpuSwitch(newTask->boxCB);
-#ifdef LOSCFG_KERNEL_DYNLOAD
-    /* dynload protection regions for the first owner (g_curBoxId already
-     * reflects the kernel default here - the first task is a kernel task) */
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     OsDlMemProtSwitch();
 #endif
 #endif

@@ -77,6 +77,9 @@ STATIC UINT32 g_loadLocker[LD_MEM_POOL_NUM];
 
 LITE_OS_SEC_TEXT_MINOR UINT32 LD_DlLoadQueueLockerInit(VOID)
 {
+    if (g_dlLoadQueueLocker[GET_MEM_POOL_ID] != 0) {
+        return LOS_OK;
+    }
     return LOS_MuxCreate(&g_dlLoadQueueLocker[GET_MEM_POOL_ID]);
 }
 
@@ -97,6 +100,9 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_DlLoadQueueInit(VOID)
 
 LITE_OS_SEC_TEXT_MINOR UINT32 LD_DlRelocQueueLockerInit(VOID)
 {
+    if (g_dlRelocQueueLocker[GET_MEM_POOL_ID] != 0) {
+        return LOS_OK;
+    }
     return LOS_MuxCreate(&g_dlRelocQueueLocker[GET_MEM_POOL_ID]);
 }
 
@@ -200,10 +206,17 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_LoadLockerInit(VOID)
     UINT32 poolId;
 
     for (poolId = 0; poolId < LD_MEM_POOL_NUM; ++poolId) {
-        if (LOS_MuxCreate(&g_loadLocker[poolId]) != LOS_OK) {
+        if ((LOS_MuxCreate(&g_loadLocker[poolId]) != LOS_OK) ||
+            (LOS_MuxCreate(&g_dlLoadQueueLocker[poolId]) != LOS_OK) ||
+            (LOS_MuxCreate(&g_dlRelocQueueLocker[poolId]) != LOS_OK)) {
+            (VOID)LOS_MuxDelete(g_loadLocker[poolId]);
+            (VOID)LOS_MuxDelete(g_dlLoadQueueLocker[poolId]);
+            (VOID)LOS_MuxDelete(g_dlRelocQueueLocker[poolId]);
             while (poolId > 0) {
                 --poolId;
                 (VOID)LOS_MuxDelete(g_loadLocker[poolId]);
+                (VOID)LOS_MuxDelete(g_dlLoadQueueLocker[poolId]);
+                (VOID)LOS_MuxDelete(g_dlRelocQueueLocker[poolId]);
             }
             return LOS_NOK;
         }
@@ -214,6 +227,31 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_LoadLockerInit(VOID)
 BOOL CheckDynNxHeap(VOID)
 {
     return (g_dynloadHeap[LD_SYS_MEM_POOL] == (VOID *)g_osDynloadHeap);
+}
+
+/* The current owner's dynload heap; a NULL slot lazily takes the defaults
+ * (kernel -> system heap, box -> its mem pool), LOS_DynMemPoolSet wins. */
+LITE_OS_SEC_TEXT_MINOR STATIC VOID *LD_DynloadHeapGet(VOID)
+{
+    UINT32 poolId = GET_MEM_POOL_ID;
+
+    if (poolId == LD_SYS_MEM_POOL) {
+        if (g_osDynloadHeap == NULL) {
+            g_osDynloadHeap = (UINT8 *)m_aucSysMem1;
+        }
+        if (g_dynloadHeap[poolId] == NULL) {
+            g_dynloadHeap[poolId] = (VOID *)g_osDynloadHeap;
+        }
+        return g_dynloadHeap[poolId];
+    }
+#ifdef LOSCFG_BOX
+    if (g_dynloadHeap[poolId] == NULL) {
+        g_dynloadHeap[poolId] = ((g_boxCBArr != NULL) &&
+                                 (g_boxCBArr[poolId].layout[0].boxMemPoolAddr != NULL)) ?
+                                g_boxCBArr[poolId].layout[0].boxMemPoolAddr : NULL;
+    }
+#endif
+    return g_dynloadHeap[poolId];
 }
 
 LITE_OS_SEC_TEXT_MINOR INT32 LD_Init(VOID)
@@ -228,23 +266,8 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_Init(VOID)
         g_osDynloadHeap = (UINT8 *)m_aucSysMem1;
     }
 
-    /* Per-owner heap default for the CURRENT pool only, and only while the
-     * slot is still NULL (a heap set earlier via LOS_DynMemPoolSet wins):
-     * the kernel slot defaults to the system heap, a box slot to the box's
-     * own mem pool; a NULL box slot rejects loads until a heap is provided.
-     * An init re-run for another pool must not touch this slot. */
-    if (g_dynloadHeap[poolId] == NULL) {
-        if (poolId == LD_SYS_MEM_POOL) {
-            g_dynloadHeap[poolId] = (VOID *)g_osDynloadHeap;
-        }
-#ifdef LOSCFG_BOX
-        else {
-            g_dynloadHeap[poolId] = ((g_boxCBArr != NULL) &&
-                                     (g_boxCBArr[poolId].layout[0].boxMemPoolAddr != NULL)) ?
-                                    g_boxCBArr[poolId].layout[0].boxMemPoolAddr : NULL;
-        }
-#endif
-    }
+    /* Per-owner heap default for the CURRENT pool only (see LD_DynloadHeapGet). */
+    (VOID)LD_DynloadHeapGet();
 
     LD_ModuleInfoInit();
 
@@ -305,9 +328,9 @@ LITE_OS_SEC_TEXT_MINOR VOID LOS_LdDestroy(VOID)
     LD_DlLoadQueueLockerDel();
     LD_DlRelocQueueLockerDel();
 
-#ifdef LOSCFG_BOX
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     LD_BoxMemProtReset(GET_DL_INFO(poolId)->moduleHandle);
-#else
+#elif !defined(LOSCFG_BOX)
     (VOID)ArchDynloadPrepare();
 #endif
 

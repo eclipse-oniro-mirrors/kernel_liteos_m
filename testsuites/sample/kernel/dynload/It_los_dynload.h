@@ -45,10 +45,23 @@ extern "C" {
 #endif
 #define DSO_FULL_PATH(p) DSO_PATH p
 
+/*
+ * Re-arm execute permission on W^X boards after loading. Under BOX the
+ * status-driven memprot (los_ld_memprot.c) handles W^X automatically;
+ * on non-BOX hispark the board's ArchDynloadFinish hook flips the PMP
+ * entry. Both signatures are honored; without a STATIC dynload config
+ * (and without BOX) there is no W^X to re-arm, so the macro is a no-op.
+ */
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+/* BOX/new design: ArchDynloadFinish takes the module handle */
 #define IT_DYNLOAD_WX_ON() do {                                                  \
-    UINT32 (*volatile wxFinish)(UINTPTR, UINTPTR, UINTPTR, UINTPTR) = ArchDynloadFinish; \
-    (VOID)wxFinish(0, 0, 0, 0);                                                  \
+    UINT32 (*volatile wxFinish)(DynModuleInfo *) = ArchDynloadFinish;           \
+    (VOID)wxFinish((DynModuleInfo *)0);                                          \
 } while (0)
+#elif defined(LOSCFG_BOX)
+/* BOX without STATIC: protection is not armed, nothing to re-arm */
+#define IT_DYNLOAD_WX_ON() do { } while (0)
+#endif
 
 /* Boards whose only executable region for dynamically loaded modules is a dedicated
  * W^X pool window (hi3322: 64KB ITCM window at 0x40000, PMP entry19, registered by
@@ -88,6 +101,8 @@ VOID ItLosDynload015(VOID);
 VOID ItLosDynload016(VOID);
 VOID ItLosDynload017(VOID);
 VOID ItLosDynload018(VOID);
+VOID ItLosDynload019(VOID);
+VOID ItLosDynload020(VOID);
 
 #ifdef __cplusplus
 #if __cplusplus

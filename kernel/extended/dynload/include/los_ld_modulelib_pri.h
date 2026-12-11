@@ -48,7 +48,7 @@ extern INT32 LD_ModuleMemRelease(DynModuleInfo *moduleHandle);
 extern INT32 LD_ModuleDeinit(DynModuleInfo *moduleHandle);
 extern INT32 LD_ModuleUnload(DynModuleInfo *handle);
 
-#ifdef LOSCFG_BOX
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
 extern VOID LD_BoxMemProtReset(DynModuleInfo *moduleHandle);
 #endif
 

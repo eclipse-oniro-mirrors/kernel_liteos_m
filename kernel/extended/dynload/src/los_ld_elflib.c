@@ -444,7 +444,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_ObjScnHdrRead(UINTPTR moduleAddr, DlInfo *dlInf
     LD_ELF_SHDR *scnHdrTblCopy = NULL;
     LD_ELF_SHDR *scnHdr = NULL; /* pointer of a section descriptor */
     LD_ELF_EHDR *ehdr = (LD_ELF_EHDR *)LD_SeekAddr(moduleAddr, 0);
-    LD_MEM_REGION_S scnsLoadSize[LD_MEM_TYPE_MAX] = {};
+    LD_MEM_REGION_S scnsLoadSize[LD_MEM_TYPE_MAX] = {0};
 
     /* Read & check elf file header */
     dlInfo->elfHdr = ehdr;
@@ -933,7 +933,7 @@ LITE_OS_SEC_TEXT_MINOR VOID *LOS_ObjLoad(const CHAR *elfFileName)
 
     moduleHandle = LD_RelLoadModule(NULL, realPath, NULL, LD_MODE_FS);
 
-    (VOID)LOS_MemFree(m_aucSysMem1, realPath);
+    (VOID)LOS_MemFree(g_dynloadHeap[GET_MEM_POOL_ID], realPath);
 
 OUT:
     LD_LoadUnlock();

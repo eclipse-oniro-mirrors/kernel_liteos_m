@@ -51,7 +51,7 @@
     ldr     r2, [r0, #TASK_CB_BOX_CB]
     cmp     r2, r3
     beq     9\@f
-#ifdef LOSCFG_KERNEL_DYNLOAD
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     push    {r0, r1, r2, r12, lr}
     bl      OsDlMemProtSwitch
     pop     {r0, r1, r2, r12, lr}

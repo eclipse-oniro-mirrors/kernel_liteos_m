@@ -63,6 +63,9 @@ static UINT32 TestCase(VOID)
     g_usr013Ran = 0;
     LOS_TaskLock();
     ret = LOS_TaskCreate(&taskId, &param);
+    if (ret != LOS_OK) {
+        LOS_TaskUnlock();
+    }
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ICUNIT_ASSERT_EQUAL(g_usr013Ran, 0, g_usr013Ran);
     LOS_TaskUnlock();

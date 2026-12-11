@@ -236,8 +236,7 @@ typedef struct DynModuleInfo {
     VOID *destructorAddr;
     UINTPTR destructorSize;
 #endif
-#if defined(LOSCFG_DYNLOAD_REL_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#if defined(LOSCFG_DYNLOAD_REL_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
     UINTPTR codeSegmentsAddr;
     UINTPTR dataSegmentsAddr;
     UINTPTR codeSegmentsSize;
@@ -251,7 +250,7 @@ typedef struct DynModuleInfo {
     CHAR *moduleFileName;
     SymbolManage symManage;
 #if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || \
-    defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+    defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)
     struct DynModuleInfo *apDlNeeded[N_MAX_MODULES];
     LDHashInfo hashInfo;
 #endif
@@ -272,7 +271,7 @@ typedef struct {
 
     UINTPTR loadStart;
     UINTPTR loadBias;
-#if defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC) || defined(LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC)
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     UINTPTR loadCodeStart;
     UINTPTR loadCodeBias;
     UINTPTR loadDataStart;

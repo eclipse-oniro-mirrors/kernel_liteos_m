@@ -30,7 +30,7 @@
 
 #ifndef SYSCALLS_NUM_H
 #define SYSCALLS_NUM_H
-#define LOSCFG_SYSCALL_NUM  163
+#define LOSCFG_SYSCALL_NUM  164
 
 #define SYSCALL_NUM_TASK_USR_EXIT  36
 
@@ -94,6 +94,7 @@
 #define SYSCALL_NUM_TASK_DETACH              16
 #define SYSCALL_NUM_TASK_JOIN                17
 #define SYSCALL_NUM_TASK_RES_RECYCLE         18
+#define SYSCALL_NUM_TASK_OS_DELETE           19
 
 #define SYSCALL_NUM_MUX_CREATE     75
 #define SYSCALL_NUM_MUX_DELETE     76
@@ -117,5 +118,6 @@
 #define SYSCALL_NUM_UDELAY               160
 #define SYSCALL_NUM_SYSCYCLEGET          161
 #define SYSCALL_NUM_CYCLEPERTICKGET      162
+#define SYSCALL_NUM_MUX_SETATTR          163
 
 #endif

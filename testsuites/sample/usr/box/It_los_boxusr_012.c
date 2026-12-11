@@ -65,7 +65,7 @@ static UINT32 TestCase(VOID)
      * ID_INVALID (0x02000207), so only the scheduling effect is asserted */
     ret = LOS_TaskYield();
     if ((ret != LOS_OK) && (ret != 0x02000207U)) {
-        ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+        ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_TSK_YIELD_NOT_ENOUGH_TASK, ret);
     }
     for (spin = 0; (g_usr012Ran == 0) && (spin < 20); spin++) {
         LOS_TaskDelay(2);

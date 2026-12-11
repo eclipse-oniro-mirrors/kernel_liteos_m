@@ -104,9 +104,13 @@ static UINT32 Testcase(VOID)
         tsPast.tv_sec = now.tv_sec - 1;
     }
     ret = pthread_mutex_timedlock(&mux, &tsPast);
+#ifdef LOSCFG_BOX
+    ICUNIT_GOTO_EQUAL(ret, ETIMEDOUT, ret, EXIT);
+#else
     /* POSIX 语义应为 ETIMEDOUT; timeoutNs(UINT64) 回绕缺陷下实际获取成功 */
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     /* 佐证锁确被本任务获取: ERRORCHECK 型 unlock 应成功 */
+#endif
     ret = pthread_mutex_unlock(&mux);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 

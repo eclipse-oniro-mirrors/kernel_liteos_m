@@ -40,14 +40,35 @@ kernel_module(module_name) {
   ]
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 
-  if (defined(LOSCFG_POSIX_THREAD_API)) {
-    sources += [
-      "src/pthread.c",
-      "src/pthread_attr.c",
-      "src/pthread_cond.c",
-      "src/pthread_mutex.c",
-      "src/pthread_rwlock.c",
+  if (defined(LOSCFG_BOX)) {
+    include_dirs = [
+      "src",
+      "src/include",
+      "src/mq",
+      "src/box/pthread",
+      "../../compat",
+      "$LITEOSTOPDIR/arch/arm/cortex_m/box/include/usr",
     ]
+  }
+
+  if (defined(LOSCFG_POSIX_THREAD_API)) {
+    if (defined(LOSCFG_BOX)) {
+      sources += [
+        "src/box/pthread/pthread.c",
+        "src/box/pthread/pthread_cond.c",
+        "src/box/pthread/pthread_mutex.c",
+        #"src/box/pthread/pthread_attr.c",
+        "src/pthread_attr.c",
+      ]
+    } else {
+      sources += [
+        "src/pthread.c",
+        "src/pthread_attr.c",
+        "src/pthread_cond.c",
+        "src/pthread_mutex.c",
+        "src/pthread_rwlock.c",
+      ]
+    }
   }
 
   if (defined(LOSCFG_POSIX_CLOCK_API)) {
@@ -62,11 +83,17 @@ kernel_module(module_name) {
       ]
     }
   }
-
+  
   if (defined(LOSCFG_POSIX_SEM_API)) {
-    sources += [
-      "src/semaphore.c",
-    ]
+    if (defined(LOSCFG_BOX)) {
+      sources += [
+        "src/box/pthread/semaphore.c",
+      ]
+    } else {
+      sources += [
+        "src/semaphore.c",
+      ]
+    }
   }
 
   if (defined(LOSCFG_POSIX_MQUEUE_API)) {

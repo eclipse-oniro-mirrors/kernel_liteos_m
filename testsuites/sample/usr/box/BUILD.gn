@@ -171,7 +171,11 @@ source_set("test_box_usr") {
   # SYS_ code instead (user-mode entry faults). The compile-time self
   # check in the case files (#error on the LOS_TaskCreate macro) guards
   # this route.
-  include_dirs = [ "$LITEOSTOPDIR/testsuites/include" ]
+  include_dirs = [
+    "$LITEOSTOPDIR/testsuites/include",
+    # pthread.h for the user-mode POSIX cases (pthread/).
+    "$LITEOSTOPDIR/lib/posix/include",
+  ]
 
   # usr-world include root: "syscalls.h" resolves to the usr prototypes
   # (plain LOS_xxx + the #undef guard), and boxes_conf.h/boxes_res_conf.h

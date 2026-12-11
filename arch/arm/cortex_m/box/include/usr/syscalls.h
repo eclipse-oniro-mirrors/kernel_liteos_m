@@ -41,6 +41,7 @@
 #undef LOS_TaskLock
 #undef LOS_TaskUnlock
 #undef LOS_TaskDelete
+#undef OsTaskDelete
 #undef LOS_TaskResume
 #undef LOS_TaskSuspend
 #undef LOS_TaskPriSet
@@ -54,6 +55,7 @@
 #undef LOS_MuxPend
 #undef LOS_MuxPost
 #undef LOS_MuxHeld
+#undef OsMuxSetAttr
 #undef LOS_MuxCreate
 #undef LOS_TaskCreateStatic
 #undef LOS_TaskCreateOnlyStatic

@@ -1946,7 +1946,6 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_CurTaskPriSet(UINT16 taskPrio)
 LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskYield(VOID)
 {
     UINT32 intSave;
-    LosTaskCB *runTask = NULL;
     UINT32 ret;
 
     if (OS_INT_ACTIVE) {
@@ -1957,11 +1956,12 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskYield(VOID)
         return LOS_ERRNO_TSK_YIELD_IN_LOCK;
     }
 
-    runTask = OsCurrTaskGet();
+#ifndef LOSCFG_BOX
+    LosTaskCB *runTask = OsCurrTaskGet();
     if (runTask->taskId >= g_taskMaxNum) {
         return LOS_ERRNO_TSK_ID_INVALID;
     }
-
+#endif
     SCHEDULER_LOCK(intSave);
     ret = OsSchedYield();
     if (ret == LOS_OK) {

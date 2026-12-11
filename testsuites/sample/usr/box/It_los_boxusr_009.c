@@ -32,25 +32,35 @@
 /* ItLosBoxUsr009 - usr-world static-stack creation: LOS_TaskCreateStatic and
  * LOS_TaskCreateOnlyStatic with a caller-provided stack in box static data.
  *
- * The stack arrays below are 8-byte aligned and live in this *boxA*.o object,
- * which boxes.ld routes into the boxA data section (same shape as the demo's
- * g_boxaStaticStack). */
+ * The two creates below use the suite's shared caller stack
+ * (g_boxUsrStaticStack in It_los_boxA_usr.c): 8-byte aligned and routed into
+ * the boxA data section (same shape as the demo's g_boxaStaticStack). They run
+ * one after the other, so each child must be gone before the buffer is reused.
+ */
 
 #include "osTest.h"
 #include "syscalls.h"
+#include "It_los_boxA_usr.h"
 
 #ifdef LOS_TaskCreate
 #error "usr test TU compiled under the kernel rename root"
 #endif
-
-static UINT64 g_usr009StackDyn[128] __attribute__((aligned(8)));
-static UINT64 g_usr009StackOnly[128] __attribute__((aligned(8)));
 
 static volatile UINT32 g_usr009Ran = 0;
 
 static VOID Usr009Child(VOID)
 {
     g_usr009Ran++;
+}
+
+static VOID Usr009WaitTaskGone(UINT32 taskId)
+{
+    UINT32 status = 0;
+    UINT32 spin;
+
+    for (spin = 0; (LOS_TaskStatusGet(taskId, &status) == LOS_OK) && (spin < 20); spin++) {
+        LOS_TaskDelay(1);
+    }
 }
 
 static UINT32 TestCase(VOID)
@@ -62,25 +72,26 @@ static UINT32 TestCase(VOID)
     TSK_INIT_PARAM_S param = {0};
 
     param.pfnTaskEntry = (TSK_ENTRY_FUNC)Usr009Child;
-    param.uwStackSize = sizeof(g_usr009StackDyn);
+    param.uwStackSize = sizeof(g_boxUsrStaticStack);
     param.pcName = "Usr009Static";
     param.usTaskPrio = 5;
 
     g_usr009Ran = 0;
-    ret = LOS_TaskCreateStatic(&taskId, &param, (VOID *)g_usr009StackDyn);
+    ret = LOS_TaskCreateStatic(&taskId, &param, (VOID *)g_boxUsrStaticStack);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     for (spin = 0; (g_usr009Ran == 0) && (spin < 20); spin++) {
         LOS_TaskDelay(2);
     }
     ICUNIT_ASSERT_EQUAL(g_usr009Ran, 1, g_usr009Ran);
+    Usr009WaitTaskGone(taskId);
 
     /* static create without resume: child must not run until resumed */
     param.pfnTaskEntry = (TSK_ENTRY_FUNC)Usr009Child;
-    param.uwStackSize = sizeof(g_usr009StackOnly);
+    param.uwStackSize = sizeof(g_boxUsrStaticStack);
     param.pcName = "Usr009Only";
     param.usTaskPrio = 5;
-    ret = LOS_TaskCreateOnlyStatic(&taskId2, &param, (VOID *)g_usr009StackOnly);
+    ret = LOS_TaskCreateOnlyStatic(&taskId2, &param, (VOID *)g_boxUsrStaticStack);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ICUNIT_ASSERT_EQUAL(g_usr009Ran, 1, g_usr009Ran);
 
@@ -91,6 +102,7 @@ static UINT32 TestCase(VOID)
         LOS_TaskDelay(2);
     }
     ICUNIT_ASSERT_EQUAL(g_usr009Ran, 2, g_usr009Ran);
+    Usr009WaitTaskGone(taskId2);
 
     LOS_TaskStackRecycle();
     return LOS_OK;

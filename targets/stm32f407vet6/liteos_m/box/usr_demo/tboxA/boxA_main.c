@@ -59,6 +59,23 @@
 #ifdef LOSCFG_SHELL
 #include "los_shell.h"
 #endif
+#include "los_perbox_var_pri.h"
+
+__attribute__((section(".boxA.bss"), used)) _pthread_data g_pthreadDataBoxA[LOSCFG_BOXA_TASK_LIMIT];
+__attribute__((section(".boxA.data"), used)) PerboxPthreadData g_pthreadDataCbBoxA = {
+    .pthreadNameNumber = 1,
+    .pthreadsDataMutex = PTHREAD_MUTEX_INITIALIZER,
+    .pthreadData = g_pthreadDataBoxA,
+};
+
+__attribute__((section(".boxA.data"), used)) PerboxPthreadKey g_threadKeyDataBoxA = {
+    .keyLock = PTHREAD_MUTEX_INITIALIZER,
+};
+__attribute__((section(".boxA.data"), used)) PerboxData g_boxAData = {
+    .boxId = LOS_BOXA_ID,
+    .pthreadDataCb = &g_pthreadDataCbBoxA,
+    .pthreadKey = &g_threadKeyDataBoxA,
+};
 
 LOS_TASK_STACK_ALIGN UINT8 g_boxaStack[LOS_BOXA_STACK_SIZE]
     __attribute__((section(".boxA.bss"), used));

@@ -107,13 +107,21 @@ extern "C" {
  *   The report showed 33 of 37 boxA cases and none of boxB's - not because
  *   anything was miscounted, but because the run was cut short.
  *
- * 600 x 2 = 1200 ticks gives ~2x headroom over the measured boxA cost, and the
- * finer 2-tick poll keeps the HUNG verdict prompt. A worst-case boxA (every
- * settle loop running to its full spin budget) would still exceed this - which
- * is correct: that is a genuinely stuck run and must be reported as HUNG rather
- * than silently truncated.
+ * 600 x 2 = 1200 ticks gave ~2x headroom over the measured boxA cost, and the
+ * finer 2-tick poll keeps the HUNG verdict prompt. Two things have since eaten
+ * that margin: the mem/task groups grew (create/exit/recycle rounds plus the
+ * static-stack and starvation cases), and a LOS_TaskDelay(2) poll can return
+ * after one tick instead of two, so the budget shrinks by half. Measured boxA
+ * cost is now ~1400-1600 ticks, and the loop consumed 580-655 polls, i.e.
+ * anything from 1.2 to 2.4 ticks per poll. 1200 polls therefore sat on the
+ * edge (a run that polls at 1 tick each times out while boxA is still going).
+ * 3000 x 2 gave at least 3000 ticks, ~2x the then-current suite. The POSIX
+ * pthread/mutex suites (139 cases) plus the sec/misc groups have since been
+ * added to boxA, which pushed a full run past that budget, so the cap is now
+ * 8000 polls (>= 8000 ticks, ~1.5x the measured ~5000-tick run). A genuine
+ * hang is still reported rather than silently truncated, just later.
  */
-#define UTS_USR_TIMEOUT_POLLS 1800
+#define UTS_USR_TIMEOUT_POLLS 8000
 #define UTS_USR_POLL_TICKS    2
 
 extern volatile UINT32 g_utsPhase;

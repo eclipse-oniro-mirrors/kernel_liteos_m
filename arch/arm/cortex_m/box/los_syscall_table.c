@@ -119,11 +119,10 @@ UINT32 LOS_TaskUsrExit(UINT32 ret)
 {
     LosTaskCB *taskCB = OsCurrTaskGet();
 
-    (VOID)ret;
     if (taskCB == NULL) {
         return LOS_NOK;
     }
-    return LOS_TaskDelete(taskCB->taskId);
+    return OsTaskDelete(taskCB->taskId, (UINTPTR)ret);
 }
 
 #ifdef __cplusplus

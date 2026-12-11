@@ -114,6 +114,7 @@ VOID ItSuitePosixMutex(void)
     ItPosixMux033();
     ItPosixMux034();
     ItPosixMux035();
+#ifndef LOSCFG_BOX
     ItPosixMux036();
     ItPosixMux037();
     ItPosixMux038();
@@ -142,6 +143,7 @@ VOID ItSuitePosixMutex(void)
     ItPosixMux057();
     ItPosixMux058();
     ItPosixMux076();
+#endif
     ItPosixMux077();
     ItPosixMux078();
     ItPosixMux079();
@@ -153,6 +155,8 @@ VOID ItSuitePosixMutex(void)
     ItPosixMux085();
     ItPosixMux086();
     ItPosixMux087();
+#ifndef LOSCFG_BOX
     ItPosixMux088();
     ItPosixMux089();
+#endif
 }

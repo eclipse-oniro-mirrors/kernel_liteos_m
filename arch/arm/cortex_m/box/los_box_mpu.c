@@ -33,6 +33,7 @@
 #include "los_common_interrupt.h"
 #include "los_box_pri.h"
 #include "asm/memmap_config.h"
+#include "los_perbox_var_pri.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -74,6 +75,8 @@ VOID BoxMpuSwitch(const LosBoxCB *boxCB)
         MpuRegionSet(MPU_REGION_R4_BOX_DATA, boxCB->layout[0].boxDataStartAddr,
                      MPU_RASR_BOX_DATA);
     }
+    g_curPerBoxData = (boxCB == NULL) ? 0 : boxCB->perboxData;
+
     __DSB();
     __ISB();
 

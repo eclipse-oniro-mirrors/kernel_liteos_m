@@ -73,7 +73,7 @@ static UINT32 Testcase(VOID)
 {
     pthread_t signalerThread;
     int ret;
-
+    g_cond034 = (pthread_cond_t)PTHREAD_COND_INITIALIZER;
     g_cond034Ready = 0;
 
     ret = pthread_mutex_init(&g_mtx034, NULL);

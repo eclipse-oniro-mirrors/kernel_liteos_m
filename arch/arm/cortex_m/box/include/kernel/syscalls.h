@@ -67,6 +67,7 @@ extern "C" {
 #define LOS_TaskStatusGet             PREFIX(LOS_TaskStatusGet)
 #define LOS_CurTaskIDGet              PREFIX(LOS_CurTaskIDGet)
 #define LOS_TaskResRecycle            PREFIX(LOS_TaskResRecycle)
+#define OsTaskDelete                  PREFIX(OsTaskDelete)
 #ifdef LOSCFG_TASK_JOINABLE
 #define LOS_TaskDetach                PREFIX(LOS_TaskDetach)
 #define LOS_TaskJoin                  PREFIX(LOS_TaskJoin)
@@ -95,6 +96,7 @@ extern VOID LOS_GetCpuCycle(UINT32 *highCnt, UINT32 *lowCnt);
 extern UINT32 LOS_MS2Tick(UINT32 millisec);
 extern UINT32 LOS_Tick2MS(UINT32 tick);
 extern UINT64 LOS_TickCountGet(VOID);
+
 #define LOS_Msleep                     PREFIX(LOS_Msleep)
 #define LOS_MDelay                     PREFIX(LOS_MDelay)
 #define LOS_UDelay                     PREFIX(LOS_UDelay)
@@ -131,6 +133,7 @@ extern UINT32 LOS_CyclePerTickGet(VOID);
 #define LOS_MuxPend                   PREFIX(LOS_MuxPend)
 #define LOS_MuxPost                   PREFIX(LOS_MuxPost)
 #define LOS_MuxHeld                   PREFIX(LOS_MuxHeld)
+#define OsMuxSetAttr                  PREFIX(OsMuxSetAttr)
 #define LOS_MuxCreate                 PREFIX(LOS_MuxCreate)
 #endif
 

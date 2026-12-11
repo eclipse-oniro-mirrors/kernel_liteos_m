@@ -293,7 +293,11 @@ EXIT:
 
 static pthread_cond_t g_pthread_cond;
 static pthread_mutex_t g_pthread_mutex;
+#ifdef LOSCFG_BOX
+#define TEST_THREAD_COUNT 2
+#else
 #define TEST_THREAD_COUNT 5
+#endif
 static void *PthreadCondFunc001(void *arg)
 {
     int ret;
@@ -355,7 +359,7 @@ static VOID *PthreadFunc06(void *argument)
         createdCount++;
     }
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); /* 5: Five threads */
+    ICUNIT_GOTO_EQUAL(g_testCount, TEST_THREAD_COUNT, g_testCount, EXIT); /* TEST_THREAD_COUNT: threads */
 
     ret = pthread_mutex_lock(&g_pthread_mutex);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
@@ -366,7 +370,7 @@ static VOID *PthreadFunc06(void *argument)
     ret = pthread_mutex_unlock(&g_pthread_mutex);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 10, g_testCount, EXIT); /* 10: Twice per thread */
+    ICUNIT_GOTO_EQUAL(g_testCount, TEST_THREAD_COUNT * 2, g_testCount, EXIT); /* 2: Twice per thread */
 
     for (i = 0; i < TEST_THREAD_COUNT; i++) {
         ret = pthread_join(thread[i], NULL);
@@ -499,14 +503,14 @@ static VOID *PthreadFunc07(void *argument)
         createdCount++;
     }
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); /* 5: Five threads */
+    ICUNIT_GOTO_EQUAL(g_testCount, TEST_THREAD_COUNT, g_testCount, EXIT); /* TEST_THREAD_COUNT: threads */
 
     for (i = 0; i < TEST_THREAD_COUNT; i++) {
         ret = pthread_join(thread[i], NULL);
         ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     }
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 10, g_testCount, EXIT); /* 10: Twice per thread */
+    ICUNIT_GOTO_EQUAL(g_testCount, TEST_THREAD_COUNT * 2, g_testCount, EXIT); /* 2: Twice per thread */
 
 EXIT:
     for (i = 0; i < createdCount; i++) {

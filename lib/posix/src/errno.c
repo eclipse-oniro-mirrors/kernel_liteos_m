@@ -32,10 +32,37 @@
 #include <errno.h>
 #include "los_interrupt.h"
 #include "los_task_pri.h"
+#ifdef LOSCFG_BOX
+#include "pprivate.h"
+#endif
 
 /* the specific errno get or set in interrupt service routine */
 static int g_isrErrno;
 
+#ifdef LOSCFG_BOX
+int *__errno_location(void)
+{
+    LosTaskCB *runTask = NULL;
+
+    if (OS_INT_ACTIVE) {
+        return &g_isrErrno;
+    }
+    if (OS_IN_KER_STATE) {
+        runTask = OsCurrTaskGet();
+        if (runTask != NULL) {
+            return &runTask->errorNo;
+        }
+    }
+    _pthread_data *data = pthread_get_self_data();
+    if (data == NULL) {
+        PRINT_ERR("data is NULL\n");
+        while (1) {
+            ;
+        }
+    }
+    return &data->threadErrno;
+}
+#else
 int *__errno_location(void)
 {
     LosTaskCB *runTask = NULL;
@@ -48,6 +75,7 @@ int *__errno_location(void)
     }
     return &g_isrErrno;
 }
+#endif
 
 void set_errno(int errCode)
 {

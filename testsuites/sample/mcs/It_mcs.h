@@ -122,7 +122,8 @@ static inline void ItMcsNetCfgAutoneg(netConfig *cfg)
  * ethertype 0x88AB test protocol), len must be 14..1514 */
 static inline void ItMcsNetFillFrame(uint8_t *frame, uint32_t len)
 {
-    /* ethernet frame header template (IEEE 802.3, 14 bytes):
+    /**
+     * ethernet frame header template (IEEE 802.3, 14 bytes):
      * dst MAC = FF:FF:FF:FF:FF:FF: all-ones broadcast address, exercises
      * the driver broadcast rx/tx path;
      * src MAC = 02:11:22:33:44:55: locally administered test address, the
@@ -131,7 +132,8 @@ static inline void ItMcsNetFillFrame(uint8_t *frame, uint32_t len)
      * EtherType = 0x88AB: test-defined private protocol number (big endian),
      * distinct from real traffic.
      * the header is copied in as one template block to avoid per-byte
-     * index magic numbers */
+     * index magic numbers
+     */
     static const uint8_t ethHdr[] = {
         0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, /* 目的 MAC：广播地址 */
         0x02, 0x11, 0x22, 0x33, 0x44, 0x55, /* 源 MAC：本地管理测试地址 */
@@ -143,7 +145,6 @@ static inline void ItMcsNetFillFrame(uint8_t *frame, uint32_t len)
     }
     if (memcpy_s(frame, len, ethHdr, sizeof(ethHdr)) != EOK) {
         dprintf("[mcs] ItMcsNetFillFrame: memcpy_s copy eth header failed\n");
-        return;
     }
 }
 #endif

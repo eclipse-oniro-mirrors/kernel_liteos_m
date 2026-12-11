@@ -74,6 +74,8 @@ g_mcause:
 .extern HalHwiInterruptDone
 .extern OsSchedProcSchedFlag
 .global HalTrapVector
+.global TrapVector
+.set    TrapVector, HalTrapVector
 .align 6
 HalTrapVector:
     PUSH_CALLER_REG
@@ -210,8 +212,5 @@ HalNmiEntry:
     csrw  mepc, t0
     POP_ALL_REG_IN_EXCPTION
     mret
-
-    .global TrapVector
-    .set    TrapVector, HalTrapVector
 
 #endif /* _LOS_TRAP_S */

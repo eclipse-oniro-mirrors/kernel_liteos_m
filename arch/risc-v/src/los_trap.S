@@ -43,6 +43,8 @@
 .extern HalHwiInterruptDone
 .extern OsSchedProcSchedFlag
 .global HalTrapVector
+.global TrapVector
+.set    TrapVector, HalTrapVector
 .align 6
 
 HalTrapVector:

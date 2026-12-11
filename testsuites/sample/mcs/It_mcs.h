@@ -139,8 +139,7 @@ static inline void ItMcsNetFillFrame(uint8_t *frame, uint32_t len)
         0x02, 0x11, 0x22, 0x33, 0x44, 0x55, /* 源 MAC：本地管理测试地址 */
         0x88, 0xAB,                         /* EtherType：测试私有协议 */
     };
-    uint32_t i;
-    for (i = 0; i < len; i++) {
+    for (uint32_t i = 0; i < len; i++) {
         frame[i] = (uint8_t)(i + 1);
     }
     if (memcpy_s(frame, len, ethHdr, sizeof(ethHdr)) != EOK) {

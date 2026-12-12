@@ -163,6 +163,9 @@ STATIC INT32 OsDmesgRead(CHAR *buf, UINT32 len)
                 return -1;
             }
             g_dmesgInfo->logHead += readLen;
+            if (g_dmesgInfo->logHead > BUF_MAX_INDEX) {
+                g_dmesgInfo->logHead = 0;
+            }
             g_dmesgInfo->logSize -= readLen;
         } else {
             ret = memcpy_s(buf, len, logBuf + head, g_logBufSize - head);

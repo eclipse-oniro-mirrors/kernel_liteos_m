@@ -120,6 +120,7 @@ VOID ItSuiteLosMux(void);
 VOID ItLosMux020(void);
 VOID ItLosMux301(VOID);
 #endif
+VOID ItLosMux302(VOID);
 
 #ifdef __cplusplus
 #if __cplusplus

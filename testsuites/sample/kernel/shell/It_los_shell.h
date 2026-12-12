@@ -84,6 +84,22 @@ VOID ItLosShell029(VOID);
 VOID ItLosShell030(VOID);
 VOID ItLosShell031(VOID);
 VOID ItLosShell032(VOID);
+VOID ItLosShell033(VOID);
+VOID ItLosShell034(VOID);
+VOID ItLosShell035(VOID);
+VOID ItLosShell036(VOID);
+VOID ItLosShell037(VOID);
+VOID ItLosShell038(VOID);
+VOID ItLosShell039(VOID);
+VOID ItLosShell040(VOID);
+VOID ItLosShell041(VOID);
+VOID ItLosShell042(VOID);
+VOID ItLosShell043(VOID);
+VOID ItLosShell044(VOID);
+VOID ItLosShell045(VOID);
+VOID ItLosShell046(VOID);
+VOID ItLosShell047(VOID);
+VOID ItLosShell048(VOID);
 
 #ifdef __cplusplus
 #if __cplusplus

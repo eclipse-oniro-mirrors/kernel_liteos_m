@@ -64,6 +64,22 @@ static_library("test_shell") {
     "It_los_shell_030.c",
     "It_los_shell_031.c",
     "It_los_shell_032.c",
+    "It_los_shell_033.c",
+    "It_los_shell_034.c",
+    "It_los_shell_035.c",
+    "It_los_shell_036.c",
+    "It_los_shell_037.c",
+    "It_los_shell_038.c",
+    "It_los_shell_039.c",
+    "It_los_shell_040.c",
+    "It_los_shell_041.c",
+    "It_los_shell_042.c",
+    "It_los_shell_043.c",
+    "It_los_shell_044.c",
+    "It_los_shell_045.c",
+    "It_los_shell_046.c",
+    "It_los_shell_047.c",
+    "It_los_shell_048.c",
   ]
 
   configs += [ "$LITEOSTOPDIR/testsuites:include" ]

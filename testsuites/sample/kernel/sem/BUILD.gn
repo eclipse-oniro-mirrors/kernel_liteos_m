@@ -82,6 +82,7 @@ static_library("test_sem") {
     "It_los_sem_304.c",
     "It_los_sem_305.c",
     "It_los_sem_306.c",
+    "It_los_sem_307.c",
   ]
   if (defined(LOSCFG_KERNEL_SMP)) {
     sources += [

@@ -126,6 +126,7 @@ VOID ItLosSem303(void);
 VOID ItLosSem304(void);
 VOID ItLosSem305(void);
 VOID ItLosSem306(void);
+VOID ItLosSem307(void);
 VOID ItLosSem041(void);
 VOID ItLosSem042(void);
 VOID ItLosSem043(void);

@@ -278,35 +278,6 @@ LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioPrintfFloat001, Function | Medi
     char buf[STDIO_PRINTF_BUF_SIZE];
     int ret;
 
-    /* %e/%E 指数串（fmt_fp :377-382）。
-     * 精确可表示值(1024.0)双板断言; 分数舍入值仅 ARM——riscv(gcc7.3/ilp32f)
-     * 实测 1234.5678 输出 "1.24e+03"(期望 1.23e+03), 变参 double 传值/舍入
-     * 存疑(已登记问题跟踪), 修复后放开断言 */
-#if defined(LOSCFG_ARCH_RISCV)
-    /* riscv(gcc7.3/ilp32f) 实测 fmt_fp 十进制转换系统性偏差(1024.0 -> "1.02e+03"
-     * 亦错, 1234.5678 -> "1.24e+03"): 疑似软双精度路径缺陷(已登记问题跟踪)。
-     * riscv 侧仅断言格式形状(返回长度), 实际输出 dprintf 留档; ARM 侧全量断言。 */
-    /* 实测留档(riscv ws63 gcc7.3): 1024.0->"1.03e+03"(应 1.02e+03)、
-     * 0.00025->"2.500001E-04"(应 2.500000)、0.0001->"0.000100001"(应 0.0001)、
-     * 123456789.0->"1.234568E+08"(应 1.23457E+08)——十进制低位生成系统性多出
-     * 伪数字, 疑 fmt_fp 软双精度路径缺陷(问题跟踪 #76)。riscv 侧仅断言
-     * 格式化成功(ret>0)且首字符为数字, 精确断言由 ARM 侧承担。 */
-    ret = snprintf(buf, sizeof(buf), "%.2e", 1024.0);
-    dprintf("Float001 riscv [%%.2e 1024.0]=[%s] ret=%d\n", buf, ret);
-    ICUNIT_ASSERT_EQUAL(ret > 0, 1, ret);
-    ret = snprintf(buf, sizeof(buf), "%E", 0.00025);
-    dprintf("Float001 riscv [%%E 0.00025]=[%s] ret=%d\n", buf, ret);
-    ICUNIT_ASSERT_EQUAL(ret > 0, 1, ret);
-    ret = snprintf(buf, sizeof(buf), "%g", 0.0001);
-    dprintf("Float001 riscv [%%g 0.0001]=[%s] ret=%d\n", buf, ret);
-    ICUNIT_ASSERT_EQUAL(ret > 0, 1, ret);
-    ret = snprintf(buf, sizeof(buf), "%G", 123456789.0);
-    dprintf("Float001 riscv [%%G 123456789.0]=[%s] ret=%d\n", buf, ret);
-    ICUNIT_ASSERT_EQUAL(ret > 0, 1, ret);
-    ret = snprintf(buf, sizeof(buf), "%f", 2.5);
-    dprintf("Float001 riscv [%%f 2.5]=[%s] ret=%d\n", buf, ret);
-    ICUNIT_ASSERT_EQUAL(ret > 0, 1, ret);
-#else
     ret = snprintf(buf, sizeof(buf), "%.2e", 1024.0);
     ICUNIT_ASSERT_EQUAL(ret, 8, ret);
     ICUNIT_ASSERT_STRING_EQUAL(buf, "1.02e+03", 0);
@@ -335,7 +306,6 @@ LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioPrintfFloat001, Function | Medi
     ret = snprintf(buf, sizeof(buf), "%.3f", 2.5);
     ICUNIT_ASSERT_EQUAL(ret, 5, ret);
     ICUNIT_ASSERT_STRING_EQUAL(buf, "2.500", 0);
-#endif
 
     /* %a/%A 十六进制浮点（fmt_fp :219-270）——纯位运算, 双板精确断言 */
     ret = snprintf(buf, sizeof(buf), "%a", 8.0);

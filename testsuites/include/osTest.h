@@ -87,11 +87,31 @@ extern "C" {
 #define LOS_KERNEL_ATOMIC_TEST 1
 #endif
 #define LOS_KERNEL_CORE_TASK_TEST 1
+#ifdef LOSCFG_BASE_IPC_MUX
 #define LOS_KERNEL_IPC_MUX_TEST 1
+#else
+#define LOS_KERNEL_IPC_MUX_TEST 0
+#endif
+#ifdef LOSCFG_BASE_IPC_SEM
 #define LOS_KERNEL_IPC_SEM_TEST 1
+#else
+#define LOS_KERNEL_IPC_SEM_TEST 0
+#endif
+#ifdef LOSCFG_BASE_IPC_EVENT
 #define LOS_KERNEL_IPC_EVENT_TEST 1
+#else
+#define LOS_KERNEL_IPC_EVENT_TEST 0
+#endif
+#ifdef LOSCFG_BASE_IPC_QUEUE
 #define LOS_KERNEL_IPC_QUEUE_TEST 1
+#else
+#define LOS_KERNEL_IPC_QUEUE_TEST 0
+#endif
+#ifdef LOSCFG_BASE_CORE_SWTMR
 #define LOS_KERNEL_CORE_SWTMR_TEST 1
+#else
+#define LOS_KERNEL_CORE_SWTMR_TEST 0
+#endif
 #ifndef LOS_KERNEL_HWI_TEST
 #define LOS_KERNEL_HWI_TEST 1
 #endif
@@ -407,7 +427,16 @@ extern EVENT_CB_S g_exampleEvent;
 #define LOS_MS_PER_TICK (LOS_SYS_MS_PER_SECOND / LOSCFG_BASE_CORE_TICK_PER_SECOND)
 
 #ifdef __RISC_V__
+#ifdef LOSCFG_SUPPORT_LONG_DOUBLE
+/*
+ * Enabling 113-bit long double on RISC-V requires supporting 113-bit binary
+ * significand precision, which greatly increases the stack usage of floating-point
+ * formatting and exceeds the 0x2000 stack space.
+ */
+#define OS_TSK_TEST_STACK_SIZE 0x4000
+#else
 #define OS_TSK_TEST_STACK_SIZE 0x2000
+#endif
 #elif  __XTENSA_LX6__
 #define OS_TSK_TEST_STACK_SIZE 0x800
 #elif defined(__aarch64__)

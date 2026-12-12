@@ -21,7 +21,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: 【BUG_11 缺陷暴露用例(仅 tickless 板隔离)】
+/* 用例简要描述:
  * PM 对外接口深覆盖(全部经 dummy 节点回调模拟, CPU 不真正休眠):
  * 1) F-Inv: LOS_PmModeSet(LIGHT) 且 device 未注册 → LOS_ERRNO_PM_DEVICE_NULL
  *    (先注册再注销自身 device 以清空 pm->device, 结束前恢复注册);
@@ -57,9 +57,6 @@ extern "C" {
  * 【修复方向】OsPmTickTimerStop 对 expireTime <= currTime 容错: 参照同函数
  *            sleepCycle == 0 既有分支, 置 pm->sysMode = LOS_SYS_NORMAL_SLEEP
  *            并 return FALSE(本次不睡), 消除断言挂死与 release 下溢。
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_11_PM_TICKTIMER_ASSERT 置 1,
- *            聚合注册点(It_los_pm.c)恢复调用, 用例恢复执行,
- *            作为回归看护用例常跑。
  * 【关联】    BUG_11 / question_record 问题 #(完整复现日志/插桩定位数据/复现
  *            方法见 question_artifacts 对应目录)。孪生缺陷 BUG_12(周期 tick
  *            板 sleepCycle 恒 0 停表链失效)见 It_los_pm_006.c。 */

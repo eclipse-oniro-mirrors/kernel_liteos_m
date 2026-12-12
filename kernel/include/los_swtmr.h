@@ -438,52 +438,6 @@ extern UINT32 LOS_SwtmrCreate(UINT32 interval,
  */
 extern UINT32 LOS_SwtmrDelete(UINT32 swtmrID);
 
-/**
- * @ingroup los_swtmr
- * @brief Initialization software timer.
- *
- * @par Description:
- * <ul>
- * <li>This API is used to initialization software.</li>
- * </ul>
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  None.
- *
- * @retval None.
- * @par Dependency:
- * <ul><li>los_swtmr.h: the header file that contains the API declaration.</li></ul>
- * @see None.
- */
-extern UINT32 OsSwtmrInit(VOID);
-
-/**
- * @ingroup los_swtmr
- * @brief Get next timeout.
- *
- * @par Description:
- * <ul>
- * <li>This API is used to get next timeout.</li>
- * </ul>
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  None.
- *
- * @retval None.
- * @par Dependency:
- * <ul><li>los_swtmr.h: the header file that contains the API declaration.</li></ul>
- * @see None.
- */
-extern UINT32 OsSwtmrGetNextTimeout(VOID);
-
-extern VOID OsSwtmrResponseTimeReset(VOID);
-
 #ifdef __cplusplus
 #if __cplusplus
 }

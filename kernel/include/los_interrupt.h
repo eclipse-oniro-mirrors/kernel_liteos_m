@@ -446,11 +446,6 @@ extern VOID LOS_HwiPostHookReg(HWI_PROC_HOOK intPostHook);
 /* stack protector */
 extern UINT32 __stack_chk_guard;
 extern VOID __stack_chk_fail(VOID);
-#ifdef LOSCFG_DEBUG_TOOLS
-extern UINT32 OsGetHwiFormCnt(UINT32 index);
-extern CHAR *OsGetHwiFormName(UINT32 index);
-extern BOOL OsHwiIsCreated(UINT32 index);
-#endif
 
 /**
  * @ingroup  los_interrupt

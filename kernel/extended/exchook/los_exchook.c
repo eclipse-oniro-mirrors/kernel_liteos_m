@@ -31,6 +31,7 @@
 
 #include "los_exchook.h"
 #include "los_context.h"
+#include "los_debug_pri.h"
 
 #ifndef LOSCFG_BASE_EXC_HOOK_LIMIT
 #define LOSCFG_BASE_EXC_HOOK_LIMIT  16

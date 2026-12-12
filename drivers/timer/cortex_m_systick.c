@@ -30,6 +30,7 @@
 #include "los_interrupt.h"
 #include "los_debug.h"
 #include "los_tick.h"
+#include "los_tick_pri.h"
 
 #if defined(LOSCFG_ARCH_CORTEX_M3) || defined(LOSCFG_ARCH_CORTEX_M4) || \
     defined(LOSCFG_ARCH_CORTEX_M7) || defined(LOSCFG_ARCH_CORTEX_M55)

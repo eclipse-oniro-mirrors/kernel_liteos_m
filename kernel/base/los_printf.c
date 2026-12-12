@@ -36,6 +36,7 @@
 #include "unistd.h"
 #endif
 #include "los_debug.h"
+#include "los_debug_pri.h"
 #include "los_memory.h"
 
 #ifdef LOSCFG_SHELL_DMESG

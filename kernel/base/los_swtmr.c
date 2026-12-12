@@ -240,14 +240,6 @@ LITE_OS_SEC_TEXT VOID OsSwtmrTask(VOID)
     LosSwtmrCB *swtmr = NULL;
     UINT32 intSave;
 
-#if defined(LOSCFG_TRUSTZONE) && defined(LOSCFG_SWTMR_ACCESS_SECURE)
-    UINT32 ret = LOS_TaskAllocSecureContext(OsPercpuGet()->swtmrTaskId, LOSCFG_TSK_SWTMR_SECURE_STACK_SIZE);
-    if (ret != LOS_OK) {
-        PRINT_ERR("OsSwtmrTask alloc secure stack failed!\n");
-        return;
-    }
-#endif
-
     intSave = LOS_IntLock();
 
     for (;;) {

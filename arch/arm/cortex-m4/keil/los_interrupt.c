@@ -35,13 +35,16 @@
 #include "los_arch_interrupt.h"
 #include "los_hook.h"
 #include "los_task_pri.h"
+#include "los_debug_pri.h"
 #include "los_sched.h"
 #include "los_sched_pri.h"
 #include "los_memory.h"
 #include "los_membox.h"
+#include "los_membox_pri.h"
 #include "los_hwi_pri.h"
 #ifdef LOSCFG_SHELL_EXCINFO_DUMP
 #include "los_exc_pri.h"
+#include "los_memory_pri.h"
 #endif
 
 #define FAULT_STATUS_REG_BIT            32

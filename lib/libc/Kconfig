@@ -47,3 +47,10 @@ config LIBC_ICCARM
     select LIB_LIBC
 
 endchoice
+
+config SUPPORT_LONG_DOUBLE
+    bool "Support Long Double Float Type"
+    default n
+    depends on LIB_LIBC
+    help
+      Answer Y to enable LiteOS support long double float type.

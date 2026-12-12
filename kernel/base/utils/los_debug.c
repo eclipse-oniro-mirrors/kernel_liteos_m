@@ -30,6 +30,7 @@
  */
 
 #include "los_debug.h"
+#include "los_debug_pri.h"
 #include "stdarg.h"
 #include "los_interrupt.h"
 #include "los_task.h"

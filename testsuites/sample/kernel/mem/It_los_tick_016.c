@@ -12,6 +12,7 @@
 
 #include "It_los_mem.h"
 #include "los_tick.h"
+#include "los_tick_pri.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -19,7 +20,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: OsCpuTick2MS / OsCpuTick2US(los_tick.h 对外声明)直测。
+/* 用例简要描述: OsCpuTick2MS / OsCpuTick2US(los_tick_pri.h 私有声明)直测。
  * 1) F-Inv: cpuTick/msHi/msLo 任一为 NULL → LOS_ERRNO_SYS_PTR_NULL(两接口全排列);
  * 2) F-Pos: cntHi=0, cntLo = N * LOS_CyclePerTickGet()(N 个 tick 的周期数),
  *    换算毫秒 = N * (1000 / LOSCFG_BASE_CORE_TICK_PER_SECOND), 微秒为其 1000 倍,

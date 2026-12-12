@@ -36,6 +36,7 @@
 #include "los_timer.h"
 #include "los_task.h"
 #include "los_tick.h"
+#include "los_tick_pri.h"
 #include "los_event.h"
 #include "los_sched.h"
 #include "los_sched_pri.h"

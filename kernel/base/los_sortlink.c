@@ -34,6 +34,7 @@
 #include "los_exc.h"
 #include "los_percpu_pri.h"
 #include "los_tick.h"
+#include "los_tick_pri.h"
 
 STATIC VOID OsCheckSortLink(const LOS_DL_LIST *listHead, const LOS_DL_LIST *listNode)
 {

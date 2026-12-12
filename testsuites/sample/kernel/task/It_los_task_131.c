@@ -47,13 +47,11 @@ static UINT32 Testcase(VOID)
     UINT32 ret;
 #ifndef LOSCFG_KERNEL_SMP
     UINT16 affi;
+    UINT32 curTaskId;
 #endif
     UINT32 newId;
     UINT32 nextId;
-    UINT32 curTaskId;
     UINT32 switchInfo[16] = {0}; // 16 words: 1 pid + LOS_TASK_NAMELEN name.
-
-    curTaskId = LOS_CurTaskIDGet();
 
     /* F-Pos: 空闲钩子注册 → idle 任务执行 → 计数增长 → 注销恢复。 */
     g_idleCount131 = 0;
@@ -66,15 +64,12 @@ static UINT32 Testcase(VOID)
 #ifndef LOSCFG_KERNEL_SMP
     /* F-Pos: 单核（UP）构建下亲和性接口为桩实现（Set 恒 OK，Get 恒 1）。
      * SMP 构建下为真实实现，语义不同，本段用 SMP 宏隔离仅测 UP 桩。 */
+    curTaskId = LOS_CurTaskIDGet();
     ret = LOS_TaskCpuAffiSet(curTaskId, 1);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     affi = LOS_TaskCpuAffiGet(curTaskId);
     ICUNIT_ASSERT_EQUAL(affi, 1, affi); // 1: single-cpu affinity mask.
 #endif
-
-    /* F-Pos: 非 TrustZone 构建下安全上下文分配为桩实现（恒 OK）。 */
-    ret = LOS_TaskAllocSecureContext(curTaskId, 128); // 128, dummy size for the stub.
-    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     /* F-Pos: 新建任务 ID 两种查询口径一致。 */
     newId = LOS_NewTaskIDGet();

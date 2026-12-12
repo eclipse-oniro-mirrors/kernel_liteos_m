@@ -36,6 +36,7 @@
 #include "los_task_pri.h"
 #include "los_sched_debug_pri.h"
 #include "los_tick.h"
+#include "los_tick_pri.h"
 #include "los_swtmr.h"
 #include "los_swtmr_pri.h"
 #include "los_trace.h"

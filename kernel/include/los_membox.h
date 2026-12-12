@@ -93,10 +93,6 @@ typedef struct LOS_MEMBOX_INFO {
 
 typedef LOS_MEMBOX_INFO OS_MEMBOX_S;
 
-#if (LOSCFG_PLATFORM_EXC == 1)
-UINT32 OsMemboxExcInfoGet(UINT32 memNumMax, MemInfoCB *memExcInfo);
-#endif
-
 
 /**
  * @ingroup los_membox

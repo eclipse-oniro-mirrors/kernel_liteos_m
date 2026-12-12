@@ -36,6 +36,7 @@
 #include "los_arch_context.h"
 #include "los_hwi_pri.h"
 #include "los_task_pri.h"
+#include "los_debug_pri.h"
 #include "los_sched.h"
 #include "los_sched_pri.h"
 #include "los_debug.h"

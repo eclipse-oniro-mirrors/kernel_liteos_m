@@ -30,6 +30,7 @@
  */
 
 #include "los_tick.h"
+#include "los_tick_pri.h"
 #include "los_init.h"
 #include "securec.h"
 #include "los_config.h"
@@ -395,7 +396,13 @@ Return      : milliseconds
 *****************************************************************************/
 LITE_OS_SEC_TEXT_MINOR UINT32 LOS_Tick2MS(UINT32 ticks)
 {
-    return ((UINT64)ticks * OS_SYS_MS_PER_SECOND) / LOSCFG_BASE_CORE_TICK_PER_SECOND;
+    UINT64 delayMs = ((UINT64)ticks * OS_SYS_MS_PER_SECOND) / KERNEL_TICK_PER_SECOND;
+
+    /* Returns UINT32_MAX if flipping occurs */
+    if (delayMs > UINT32_MAX) {
+        return UINT32_MAX;
+    }
+    return (UINT32)delayMs;
 }
 
 /*****************************************************************************

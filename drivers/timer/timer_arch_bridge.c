@@ -30,6 +30,7 @@
 #include "los_interrupt.h"
 #include "asm/interrupt_config.h"
 #include "hal_timer.h"
+#include "los_tick_pri.h"
 
 #ifdef LOSCFG_TIMER_ARCH_BRIDGE
 

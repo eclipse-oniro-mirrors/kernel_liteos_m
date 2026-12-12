@@ -39,6 +39,7 @@
 #include "los_sched_pri.h"
 #include "los_interrupt.h"
 #include "los_debug.h"
+#include "los_task_pri.h"
 
 /* ****************************************************************************
  Function    : ArchInit

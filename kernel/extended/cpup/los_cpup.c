@@ -35,6 +35,7 @@
 #include "los_debug.h"
 #include "los_tick.h"
 #include "los_percpu_pri.h"
+#include "los_task_pri.h"
 
 #ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"

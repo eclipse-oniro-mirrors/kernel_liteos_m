@@ -40,6 +40,7 @@
 #include "los_multipledlinkhead_pri.h"
 #include "los_slab_pri.h"
 #include "los_task_pri.h"
+#include "los_debug_pri.h"
 #include "los_exc.h"
 #include "los_spinlock.h"
 #include "los_trace.h"

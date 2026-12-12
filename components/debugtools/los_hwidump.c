@@ -35,6 +35,7 @@
 #include "los_arch.h"
 #include "los_interrupt.h"
 #include "los_arch_interrupt.h"
+#include "los_hwi_pri.h"
 
 #ifdef LOSCFG_DEBUG_TOOLS
 

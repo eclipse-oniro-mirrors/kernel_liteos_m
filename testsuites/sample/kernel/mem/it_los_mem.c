@@ -399,6 +399,7 @@ VOID ItSuiteLosMem(void)
     ItLosTick015(); /* LOS_SleepTicksGet 安全版(规避问题13的延时态任务删除) */
     ItLosTick016(); /* OsCpuTick2MS/OsCpuTick2US NULL 拒绝 + 换算契约 */
     ItLosTick017(); /* LOS_TickTimerRegister 参数校验分支 */
+    ItLosTick018(); /* LOS_Tick2MS 结果超 32 位时饱和返回 UINT32_MAX */
     ItLosMem301();
     ItLosMem310(); /* LOS_Membox Alloc/Free lifecycle + StatisticsGet (membox) */
     ItLosMem311(); /* LOS_MemboxClr (membox) */

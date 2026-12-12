@@ -47,10 +47,6 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-#if (LOSCFG_PLATFORM_EXC == 1)
-UINT32 OsMemExcInfoGet(UINT32 memNumMax, MemInfoCB *memExcInfo);
-#endif
-
 /**
  * @ingroup los_memory
  * Starting address of the memory.

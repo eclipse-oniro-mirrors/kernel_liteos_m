@@ -41,6 +41,7 @@
 #include "los_arch_timer.h"
 #include "los_timer.h"
 #include "los_debug.h"
+#include "los_task_pri.h"
 
 LITE_OS_SEC_BSS LosTaskCB *g_runTask = NULL;
 LITE_OS_SEC_BSS LosTaskCB *g_oldTask = NULL;

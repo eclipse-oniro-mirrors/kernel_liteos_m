@@ -42,8 +42,10 @@
 #include "los_context.h"
 #include "los_arch_interrupt.h"
 #include "los_task_pri.h"
+#include "los_debug_pri.h"
 #include "los_memory.h"
 #include "los_membox.h"
+#include "los_membox_pri.h"
 #ifdef LOSCFG_SHELL_EXCINFO_DUMP
 #include "los_exc_pri.h"
 #endif
@@ -51,6 +53,7 @@
 #include "los_arch.h"
 #ifdef LOSCFG_KERNEL_HPL
 #include "los_hpl_pri.h"
+#include "los_memory_pri.h"
 #endif
 
 #define ARM_EXCEPTION_SYSTICK      15

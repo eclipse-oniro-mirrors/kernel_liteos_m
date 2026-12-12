@@ -76,10 +76,7 @@ VOID ItSuiteLosShell(VOID)
     ItLosShell004();
     ItLosShell005();
     ItLosShell006(); /* osCmdReg 运行时注册+OsCmdExec 触发回调+help 直调 */
-#if defined(KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE) && KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItLosShell007(); /* ExecCmdline 解析分发链: 带参/空行容错/command not found */
-#endif
     ItLosShell009();
 #endif
 #if defined(LOSCFG_SHELL_LK) && defined(LOSCFG_SHELL_DMESG)
@@ -137,10 +134,7 @@ VOID ItSuiteLosShell(VOID)
     ItLosShell019(); /* dmesg 命令全选项 + 环形缓冲块写路径 */
 #endif
 #ifdef LOSCFG_SHELL
-#if defined(KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE) && KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItLosShell020(); /* 框架辅助接口(OsCmdKeyShift/OsCmdParse/OsShellKey*) */
-#endif
     ItLosShell021(); /* task 命令单参任务号分支(合法回溯/非数字/越界/掩码/双参) */
     ItLosShell022(); /* systeminfo 命令(无参打印资源用量/带参返回-1) */
     ItLosShell023(); /* md/mw 命令(内存读写往返一致性/无参防御) */

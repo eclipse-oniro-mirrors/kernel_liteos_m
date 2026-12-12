@@ -157,6 +157,12 @@ extern UINT32 OsHwiBottomHalfInit(VOID);
  */
 extern VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm);
 
+#ifdef LOSCFG_DEBUG_TOOLS
+extern UINT32 OsGetHwiFormCnt(UINT32 index);
+extern CHAR *OsGetHwiFormName(UINT32 index);
+extern BOOL OsHwiIsCreated(UINT32 index);
+#endif
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

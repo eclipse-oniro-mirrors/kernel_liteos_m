@@ -42,14 +42,17 @@
 #include "los_context.h"
 #include "los_arch_interrupt.h"
 #include "los_task_pri.h"
+#include "los_debug_pri.h"
 #include "los_memory.h"
 #include "los_membox.h"
+#include "los_membox_pri.h"
 #ifdef LOSCFG_SHELL_EXCINFO_DUMP
 #include "los_exc_pri.h"
 #endif
 #include "los_hwi_pri.h"
 #include "los_arch.h"
 #include "los_hpl_pri.h"
+#include "los_memory_pri.h"
 
 /* ArchIntLocked: read PRIMASK to report whether interrupts are masked.
  * The NVIC interrupt controller driver (HwiControllerOps, HalInterrupt,

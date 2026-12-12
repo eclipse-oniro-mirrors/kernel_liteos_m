@@ -149,15 +149,29 @@ group("testsuites") {
     # order mirrors the original flat dep list so an all-defaults build
     # keeps the exact same dep-graph order (archive members / layout).
     if (defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
+      if (defined(LOSCFG_BASE_IPC_EVENT)) {
+        deps += [ "sample/kernel/event:test_event" ]
+      }
       deps += [
-        "sample/kernel/event:test_event",
         "sample/kernel/hwi:test_hwi",
         "sample/kernel/mem:test_mem",
-        "sample/kernel/mux:test_mux",
-        "sample/kernel/queue:test_queue",
-        "sample/kernel/sem:test_sem",
-        "sample/kernel/rwsem:test_rwsem",
-        "sample/kernel/swtmr:test_swtmr",
+      ]
+      if (defined(LOSCFG_BASE_IPC_MUX)) {
+        deps += [ "sample/kernel/mux:test_mux" ]
+      }
+      if (defined(LOSCFG_BASE_IPC_QUEUE)) {
+        deps += [ "sample/kernel/queue:test_queue" ]
+      }
+      if (defined(LOSCFG_BASE_IPC_SEM)) {
+        deps += [ "sample/kernel/sem:test_sem" ]
+      }
+      if (defined(LOSCFG_BASE_IPC_RWSEM)) {
+        deps += [ "sample/kernel/rwsem:test_rwsem" ]
+      }
+      if (defined(LOSCFG_BASE_CORE_SWTMR)) {
+        deps += [ "sample/kernel/swtmr:test_swtmr" ]
+      }
+      deps += [
         "sample/kernel/task:test_task",
         "sample/kernel/misc:test_misc",
         "sample/kernel/tcb_verify:test_tcb_verify",

@@ -92,6 +92,7 @@ static_library("test_mem") {
     "It_los_tick_015.c",
     "It_los_tick_016.c",
     "It_los_tick_017.c",
+    "It_los_tick_018.c",
     "It_los_mem_301.c",
     "It_los_mem_310.c",
     "It_los_mem_311.c",

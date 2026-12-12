@@ -36,12 +36,15 @@
 #include "los_debug.h"
 #include "los_hook.h"
 #include "los_task_pri.h"
+#include "los_debug_pri.h"
 #include "los_sched.h"
 #include "los_sched_pri.h"
 #include "los_memory.h"
 #include "los_membox.h"
+#include "los_membox_pri.h"
 #include "los_arch_regs.h"
 #include "los_hwi_pri.h"
+#include "los_memory_pri.h"
 
 /* *
  * @ingroup los_hwi

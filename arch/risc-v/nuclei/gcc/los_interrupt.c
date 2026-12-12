@@ -38,6 +38,7 @@
 #include "los_task.h"
 #include "los_debug.h"
 #include "nuclei_sdk_hal.h"
+#include "los_task_pri.h"
 
 STATIC UINT32 HwiUnmask(HWI_HANDLE_T hwiNum)
 {

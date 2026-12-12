@@ -39,6 +39,7 @@
 #include "los_interrupt.h"
 #include "los_timer.h"
 #include "los_debug.h"
+#include "los_task_pri.h"
 
 
 /* ****************************************************************************

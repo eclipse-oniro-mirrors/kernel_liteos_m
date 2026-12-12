@@ -36,6 +36,7 @@
 #include "los_arch_interrupt.h"
 #include "los_arch_timer.h"
 #include "los_debug.h"
+#include "los_tick_pri.h"
 
 STATIC UINT32 SysTickStart(HWI_PROC_FUNC handler);
 STATIC UINT64 SysTickReload(UINT64 nextResponseTime);

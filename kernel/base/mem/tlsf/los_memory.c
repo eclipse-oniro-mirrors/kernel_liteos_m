@@ -37,6 +37,7 @@
 #include "los_config.h"
 #include "los_trace.h"
 #include "los_debug.h"
+#include "los_debug_pri.h"
 #include "los_hook.h"
 #include "los_interrupt.h"
 #include "los_task_pri.h"

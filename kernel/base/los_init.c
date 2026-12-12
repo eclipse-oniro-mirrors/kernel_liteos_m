@@ -41,6 +41,7 @@
 #include "los_sem.h"
 #include "los_sem_pri.h"
 #include "los_rwsem_pri.h"
+#include "los_task_pri.h"
 #include "los_init.h"
 #include "los_printf_pri.h"
 #include "los_sched.h"
@@ -48,6 +49,7 @@
 
 #ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
+#include "los_swtmr_pri.h"
 #endif
 
 #ifdef LOSCFG_BASE_CORE_CPUP
@@ -112,6 +114,32 @@ __attribute__((section(".data.init"))) UINTPTR g_sys_mem_addr_end;
 
 /* temp task blocks for booting procedure */
 LITE_OS_SEC_BSS LosTaskCB                g_mainTask[LOSCFG_KERNEL_CORE_NUM];
+
+/*
+ * Kernel resource control blocks are kept in static storage instead of the system heap.
+ * They are placed in .bss and zeroed by the startup code before LOS_KernelInit(), so no
+ * explicit memset is needed. OsRegister() binds them to the module pointers.
+ */
+LITE_OS_SEC_BSS STATIC LosTaskCB g_taskCBArray[KERNEL_TSK_LIMIT + 1];
+#ifdef LOSCFG_BASE_IPC_QUEUE
+LITE_OS_SEC_BSS STATIC LosQueueCB g_allQueue[LOSCFG_BASE_IPC_QUEUE_LIMIT];
+#endif
+#ifdef LOSCFG_BASE_IPC_MUX
+LITE_OS_SEC_BSS STATIC LosMuxCB g_allMux[LOSCFG_BASE_IPC_MUX_LIMIT];
+#endif
+#ifdef LOSCFG_BASE_IPC_SEM
+LITE_OS_SEC_BSS STATIC LosSemCB g_allSem[LOSCFG_BASE_IPC_SEM_LIMIT];
+#endif
+#ifdef LOSCFG_BASE_IPC_RWSEM
+LITE_OS_SEC_BSS STATIC OsRwsemCB g_allRwsem[LOSCFG_BASE_IPC_RWSEM_LIMIT];
+#endif
+#ifdef LOSCFG_BASE_CORE_SWTMR
+LITE_OS_SEC_BSS STATIC LosSwtmrCB g_swtmrCBArray[LOSCFG_BASE_CORE_SWTMR_LIMIT];
+#if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
+LITE_OS_SEC_BSS STATIC UINT8 g_swtmrTaskStack[LOSCFG_KERNEL_CORE_NUM][LOSCFG_BASE_CORE_TSK_SWTMR_STACK_SIZE]
+    LITE_OS_ATTR_ALIGN(LOSCFG_STACK_POINT_ALIGN_SIZE);
+#endif
+#endif
 
 VOID *OsGetMainTask(VOID)
 {
@@ -190,8 +218,35 @@ TaskMemUsedInfo g_taskMemstats[LOSCFG_BASE_CORE_TSK_LIMIT + 1] = {0};
 
 LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsRegister(VOID)
 {
+#ifdef LOSCFG_BASE_CORE_SWTMR
+#if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
+    UINT32 index;
+#endif
+#endif
+
 #ifdef LOSCFG_MEM_TASK_STAT
     g_osTaskMemstats = g_taskMemstats;
+#endif
+    g_osTaskCBArray = g_taskCBArray;
+#ifdef LOSCFG_BASE_IPC_QUEUE
+    g_osAllQueue = g_allQueue;
+#endif
+#ifdef LOSCFG_BASE_IPC_MUX
+    g_osAllMux = g_allMux;
+#endif
+#ifdef LOSCFG_BASE_IPC_SEM
+    g_osAllSem = g_allSem;
+#endif
+#ifdef LOSCFG_BASE_IPC_RWSEM
+    g_osAllRwsem = g_allRwsem;
+#endif
+#ifdef LOSCFG_BASE_CORE_SWTMR
+    g_osSwtmrCBArray = g_swtmrCBArray;
+#if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
+    for (index = 0; index < LOSCFG_KERNEL_CORE_NUM; index++) {
+        g_osSwtmrTaskStack[index] = g_swtmrTaskStack[index];
+    }
+#endif
 #endif
     return LOS_OK;
 }

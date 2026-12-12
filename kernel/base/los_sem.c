@@ -34,7 +34,6 @@
 #include "los_task_pri.h"
 #include "los_spinlock.h"
 #include "los_interrupt.h"
-#include "los_memory.h"
 #include "los_sched_pri.h"
 #include "los_mp_pri.h"
 #include "los_percpu_pri.h"
@@ -60,11 +59,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsSemInit(VOID)
 
     if (LOSCFG_BASE_IPC_SEM_LIMIT == 0) {
         return LOS_ERRNO_SEM_MAXNUM_ZERO;
-    }
-
-    g_osAllSem = (LosSemCB *)LOS_MemAlloc(m_aucSysMem0, (LOSCFG_BASE_IPC_SEM_LIMIT * sizeof(LosSemCB)));
-    if (g_osAllSem == NULL) {
-        return LOS_ERRNO_SEM_NO_MEMORY;
     }
 
     LOS_ListInit(&g_unusedSemList);

@@ -110,6 +110,12 @@ extern VOID ItLosEvent041(VOID);
 extern VOID ItLosEvent042(VOID);
 extern VOID ItLosEvent043(VOID);
 extern VOID ItLosEvent044(VOID);
+extern VOID ItLosEvent045(VOID);
+extern VOID ItLosEvent046(VOID);
+extern VOID ItLosEvent047(VOID);
+extern VOID ItLosEvent048(VOID);
+extern VOID ItLosEvent049(VOID);
+extern VOID ItLosEvent050(VOID);
 #ifdef LOSCFG_KERNEL_SMP
 extern VOID ItSmpLosEvent001(VOID);
 extern VOID ItSmpLosEvent002(VOID);

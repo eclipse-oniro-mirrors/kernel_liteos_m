@@ -90,5 +90,6 @@ VOID ItSuiteLosSem(void)
     ItLosSem304();
     ItLosSem305();
     ItLosSem306(); /* swtmr 系统任务 Pend 拒绝分支 */
+    ItLosSem307(); /* 空闲(系统)任务 Pend 拒绝分支 */
 #endif
 }

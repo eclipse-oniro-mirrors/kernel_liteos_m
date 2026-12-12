@@ -66,6 +66,7 @@ static_library("test_mux") {
     "It_los_mutex_035.c",
     "It_los_mutex_036.c",
     "It_los_mutex_301.c",
+    "It_los_mutex_302.c",
     "It_los_mux.c",
   ]
   if (defined(LOSCFG_KERNEL_SMP)) {

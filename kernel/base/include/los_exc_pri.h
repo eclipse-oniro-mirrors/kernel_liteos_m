@@ -84,6 +84,10 @@ extern VOID WriteExcBufVa(const CHAR *format, va_list arglist);
 extern VOID WriteExcInfoToBuf(const CHAR *format, ...);
 #endif
 
+extern UINT32 HalIrqMaskGet(UINT32 hwiNum, UINT8 *isMask);
+extern UINT32 HalIrqPendingGet(UINT32 hwiNum, UINT8 *isPending);
+extern size_t OsIrqNestingCntGet(VOID);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

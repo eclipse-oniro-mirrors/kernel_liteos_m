@@ -46,6 +46,9 @@
 #ifdef LOSCFG_SHELL_EXCINFO_DUMP
 #include "los_exc_pri.h"
 #endif
+#if defined(LOSCFG_ARCH_LINX_M) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
+#include "arch/cpu.h"
+#endif
 
 LosExcInfo g_excInfo;
 
@@ -115,11 +118,29 @@ const CHAR g_excInformation[RISCV_EXC_TYPE_NUM][50] = {
 
 LITE_OS_SEC_BSS UINT32 g_hwiFormCnt[OS_HWI_MAX_NUM];
 
+#if defined(LOSCFG_ARCH_LINX_M) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
+STATIC VOID HalIrqEntry(VOID)
+{
+    HalHwiInterruptDone((HWI_HANDLE_T)(READ_CSR(mcause) & MCAUSE_MASK_INT_NUM));
+}
+#endif
+
 LITE_OS_SEC_TEXT_INIT VOID HalHwiInit(VOID)
 {
     /* Point mtvec at the arch trap entry (HalTrapVector, los_trap.S).
      * mtvec is CPU-level trap configuration — an arch concern. */
     WRITE_CSR(mtvec, (UINT32)(UINTPTR)HalTrapVector);
+#if defined(LOSCFG_ARCH_LINX_M) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
+    /* Every vector-table slot points at the same entry handler. */
+    /* Reached through the controller ops so the arch layer stays driver-agnostic. */
+    HwiControllerOps *ops = HwiControllerOpsGet();
+    if ((ops != NULL) && (ops->setIrqHandler != NULL)) {
+        UINT32 index;
+        for (index = 0; index < OS_HWI_MAX_NUM; index++) {
+            (VOID)ops->setIrqHandler(index, (HWI_PROC_FUNC)HalIrqEntry);
+        }
+    }
+#endif
 }
 
 typedef VOID (*HwiProcFunc)(VOID *arg);

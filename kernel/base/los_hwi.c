@@ -68,6 +68,11 @@ size_t IntActive(VOID)
     return (size_t)intCount;
 }
 
+size_t OsIrqNestingCntGet(VOID)
+{
+    return g_intCount[ArchCurrCpuid()];
+}
+
 /* Handler forms by delivered argument count (0/1/2), for the dispatch below. */
 typedef VOID (*HWI_PROC_FUNC0)(VOID);
 typedef VOID (*HWI_PROC_FUNC1)(VOID *pDevId);
@@ -317,6 +322,29 @@ STATIC INLINE VOID OsIntPost(HWI_HANDLE_T hwiNum)
 }
 #endif
 
+
+STATIC INLINE VOID OsIrqNestingActive(HWI_HANDLE_T hwiNum)
+{
+#if defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION) && !defined(LOSCFG_ARCH_LINXCORE_131)
+    if (hwiNum != OS_TICK_INT_NUM) {
+        (VOID)LOS_IntUnLock();
+    }
+#else
+    (VOID)hwiNum;
+#endif
+}
+
+STATIC INLINE VOID OsIrqNestingInactive(HWI_HANDLE_T hwiNum)
+{
+#if defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION) && !defined(LOSCFG_ARCH_LINXCORE_131)
+    if (hwiNum != OS_TICK_INT_NUM) {
+        (VOID)LOS_IntLock();
+    }
+#else
+    (VOID)hwiNum;
+#endif
+}
+
 /* ===========================================================================
  * Kernel-level interrupt dispatch.
  *
@@ -337,15 +365,11 @@ STATIC INLINE VOID OsIntPost(HWI_HANDLE_T hwiNum)
 VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
 {
     (void)hwiNum;
-
-    UINT32 intSave;
     if (handleForm == NULL) {
         return;
     }
 
-    intSave = LOS_IntLock();
     OS_INT_COUNT()++;
-    LOS_IntRestore(intSave);
 
 #ifdef LOSCFG_DEBUG_SCHED_STATISTICS
     OsSchedStatPause();
@@ -364,6 +388,7 @@ VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
 #endif
     /* Dispatch the IRQ handler. */
     if (handleForm->hook != NULL) {
+        OsIrqNestingActive(hwiNum);
 #ifdef LOSCFG_HWI_WITH_ARG
         if (handleForm->registerInfo != (HWI_ARG_T)NULL) {
 #ifdef LOSCFG_HWI_ARG_TWO
@@ -378,6 +403,7 @@ VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
 #else
         handleForm->hook();
 #endif
+        OsIrqNestingInactive(hwiNum);
     }
 
 #ifdef LOSCFG_HWI_PRE_POST_PROCESS
@@ -391,9 +417,7 @@ VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
     OsSchedStatResume();
 #endif
 
-    intSave = LOS_IntLock();
     OS_INT_COUNT()--;
-    LOS_IntRestore(intSave);
 }
 
 #ifdef LOSCFG_IRQ_RESP_COUNT

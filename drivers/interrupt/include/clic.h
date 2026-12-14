@@ -34,6 +34,8 @@
 
 #include "los_typedef.h"
 
+#include "los_interrupt.h"
+
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
@@ -81,6 +83,9 @@ struct ClicRegs {
 extern VOID HalIrqInit(VOID);
 /* Raw per-IRQ clicintattr[i] write; compose from the CLIC_ATTR_* macros. */
 extern UINT32 HalIrqSetClicIntAttr(UINT32 hwiNum, UINT8 clicintattr);
+
+/* Point vector-table slot hwiNum at handler. */
+extern UINT32 HalIrqSetHandler(UINT32 hwiNum, HWI_PROC_FUNC handler);
 
 #ifdef __cplusplus
 #if __cplusplus

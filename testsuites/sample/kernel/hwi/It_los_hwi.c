@@ -137,6 +137,19 @@ VOID ItSuiteLosHwi()
 #endif
     /* 058: LOS_IntUnLock 返回值三架构分叉契约 + 解锁后 tick 恢复投递, 全板 */
     ItLosHwi058();
+#if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_LCMP_CLIC) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
+    /* 060-064: 中断嵌套(高优先级抢占/同低优先级不嵌套/多个中断同时挂起/tick 抢占与不可被抢占/中断栈水位),
+     * 仅 hi3322(LCMP CLIC) */
+    ItLosHwi060();
+    ItLosHwi061();
+    ItLosHwi064();
+#ifdef LOSCFG_HWI_PRE_POST_PROCESS
+    ItLosHwi062();
+#endif
+#ifdef LOSCFG_PLATFORM_HI3322
+    ItLosHwi063();
+#endif
+#endif
 #if defined(LOSCFG_ARM_GIC_V3) && defined(LOSCFG_MCS)
     /* 054-057: GICD MMU 访问开关(AMP 中断隔离), 仅 rk3568 AMP slave.
      * 054: 状态机往返/ALREADY 语义/压力循环; 055: 锁定期间中断投递独立性;

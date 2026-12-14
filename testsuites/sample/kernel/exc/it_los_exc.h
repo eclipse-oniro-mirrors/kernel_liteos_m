@@ -60,6 +60,7 @@ VOID ItLosExc012(VOID);
 VOID ItLosExc013(VOID);
 VOID ItLosExc014(VOID);
 VOID ItLosExc015(VOID);
+VOID ItLosExc016(VOID);
 
 #ifdef __cplusplus
 #if __cplusplus

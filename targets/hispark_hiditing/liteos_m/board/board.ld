@@ -163,7 +163,7 @@ SECTIONS
 
     .irq_stack (NOLOAD) : ALIGN(8) {
         __int_stack_start = .;
-        . = . + 0x800;
+        . = . + 0x1800;
         __int_stack_end = .;
         __irq_stack_top = .;
     } > DTCM

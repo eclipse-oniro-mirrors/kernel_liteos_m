@@ -187,12 +187,18 @@ LITE_OS_SEC_TEXT_MINOR VOID OsSchedProcSchedFlag(VOID)
 {
     Percpu *percpu = NULL;
 
+#ifndef LOSCFG_KERNEL_SMP
     OsTaskProcSignal();
+#endif
 
     /* check if needs to schedule */
     percpu = OsPercpuGet();
 
+#ifndef LOSCFG_KERNEL_SMP
+    if (OsPreemptableInSched()) {
+#else
     if (OsPreemptable()) {
+#endif
         if (percpu->schedFlag == INT_PEND_RESCH) {
             OsSetSchedFlag(INT_NO_RESCH);
             OsSchedPreempt();

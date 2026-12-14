@@ -255,7 +255,8 @@ group("testsuites") {
   if (defined(LOSCFG_KERNEL_LMK) && defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
     deps += [ "sample/kernel/lmk:test_lmk" ]
   }
-  if (defined(LOSCFG_KERNEL_SIGNAL) && defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
+  if (defined(LOSCFG_KERNEL_SIGNAL) && defined(LOSCFG_ARCH_ARM_CORTEX_M) &&
+      defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
     deps += [ "sample/kernel/signal:test_signal" ]
   }
   if (defined(LOSCFG_KERNEL_PM) && defined(LOSCFG_TEST_ICUNIT_KERNEL)) {

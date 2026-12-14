@@ -38,6 +38,7 @@
         EXPORT  ArchTaskSchedule
         EXPORT  HalPendSV
         IMPORT  OsSchedTaskSwitch
+        IMPORT  OsSignalTaskContextRestore
         IMPORT  g_losTask
 
 OS_NVIC_INT_CTRL            EQU     0xE000ED04
@@ -49,6 +50,18 @@ OS_TASK_STATUS_RUNNING      EQU     0x0010
     AREA  |.text|, CODE, READONLY
     THUMB
     REQUIRE8
+
+    MACRO
+    SIGNAL_CONTEXT_RESTORE
+    PUSH    {R12, LR}
+    ; BLX     OsSignalTaskContextRestore
+    LDR     R0, =OsSignalTaskContextRestore
+    BLX     R0
+    POP     {R12, LR}
+    CMP     R0, #0
+    MOV     R1, R0
+    BNE     SignalContextRestore
+    MEND
 
 HalStartToRun
     LDR     R4, =OS_NVIC_SYSPRI2
@@ -104,6 +117,7 @@ HalPendSV
     CPSID   I
 
 HalTaskSwitch
+    SIGNAL_CONTEXT_RESTORE
     PUSH    {R12, LR}
     BL      OsSchedTaskSwitch
     POP     {R12, LR}
@@ -128,6 +142,7 @@ TaskContextSwitch
     STR     R0, [R5]
 
     LDR     R1,   [R0]
+SignalContextRestore
     ;VLDMIA  R1!, {D8-D15}
     LDMFD   R1!, {R4-R12}
     MSR     PSP,  R1

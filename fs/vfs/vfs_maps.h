@@ -58,6 +58,7 @@ struct FsMap {
 
 int OsFsRegister(const char *fsType, const struct MountOps *fsMops,
                  const struct FileOps *fsFops, const struct FsManagement *fsMgt);
+int OsFsUnregister(const char *fsType);
 struct FsMap *VfsFsMapGet(const char *fsType);
 
 #ifdef __cplusplus

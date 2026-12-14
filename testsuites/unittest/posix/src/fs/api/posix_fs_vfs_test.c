@@ -402,8 +402,8 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRegister, Function | MediumTest | 
 {
     int ret;
 
-    /* 循环重入(2026-11-25): fs 注册表无注销 API, 轮 1 已注册 testfs,
-     * r2+ 返回 -1/EINVAL(与下方"重复注册"断言同语义), 幂等放行 */
+    /* testfs 已由套件入口 PosixFsVfsTest() 预注册(共享夹具, 理由见该函数注释),
+     * 此处的注册幂等放行, 顺带覆盖"重复注册返回 EINVAL"契约 */
     ret = LOS_FsRegister("testfs", &g_vfsTsMops, &g_vfsTsFops, NULL);
     if (ret != 0) {
         ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
@@ -421,6 +421,41 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRegister, Function | MediumTest | 
 
     /* 空操作表: EINVAL */
     ret = LOS_FsRegister("badfs", NULL, NULL, NULL);
+    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+
+    /* issue #1234 回归: 注册-注销往返必须不残留内存, 且同类型可再次注册
+     * ("同一镜像内反复注册自定义文件系统"可持续的直接证据) */
+    ret = LOS_FsRegister("rtfs", &g_vfsTsMops, &g_vfsTsFops, NULL);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ret = LOS_FsUnregister("rtfs");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+    ret = LOS_FsRegister("rtfs", &g_vfsTsMops, &g_vfsTsFops, NULL);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+    /* 仍有挂载点时必须拒绝注销(EBUSY): 否则挂载中的 fs 会失去操作表 */
+    ret = mount(NULL, "/vfsBusy", "rtfs", 0, NULL);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    errno = 0;
+    ret = LOS_FsUnregister("rtfs");
+    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
+
+    ret = umount("/vfsBusy");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ret = LOS_FsUnregister("rtfs");
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+    /* 注销未注册的类型: ENOENT */
+    errno = 0;
+    ret = LOS_FsUnregister("nofs_such_type");
+    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(errno, ENOENT, errno);
+
+    /* 注销空类型: EINVAL */
+    errno = 0;
+    ret = LOS_FsUnregister(NULL);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
@@ -1114,8 +1149,8 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsPreadErr, Function | MediumTest | 
 }
 
 /* 用例简要描述: umount空操作自定义fs卸载返回失败
- * 【预期残留】套件内一次性 ResLeak(+120B): /vfsN 因 umount 操作为 NULL 无法卸载, 挂载点
- *             无注销 API, 属既有夹具形态(先例 /vfsK), 非缺陷
+ * 【残留】已消除(issue #1234): 用例末尾把 nullumnt 的表换成可卸载表摘除 /vfsN,
+ *         再 LOS_FsUnregister 注销注册项, ResLeak 归零
  */
 /* *
  * @tc.number   SUB_KERNEL_FS_VFS_UMOUNT_NULL_OP
@@ -1126,16 +1161,16 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmountNullOp, Function | MediumTes
 {
     int ret;
 
-    /* 注册 mount 正常而 umount=NULL 的自定义 fs; 循环重入(2026-11-25):
-     * 注册表无注销 API, r2+ EEXIST 幂等放行 */
+    /* 注册 mount 正常而 umount=NULL 的自定义 fs; 用例末尾注销(issue #1234),
+     * 故 r2+ 可正常重新注册, 幂等分支仅防御夹具被外部预注册 */
     ret = LOS_FsRegister("nullumnt", &g_vfsNullUmountMops, &g_vfsNullUmountFops, NULL);
     if (ret != 0) {
         ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
     }
 
     /* 挂载成功且无任何打开文件(mRefs==0); umount 为 NULL 无法卸载,
-     * 上轮 /vfsN 挂载永久残留, EBUSY 幂等放行, 后续 umount 失败断言
-     * 对已挂载点等价验证 */
+     * 挂载点由用例末尾的夹具清理摘除(issue #1234), 故 r2+ 不再命中 EBUSY,
+     * 幂等分支仅防御夹具异常残留 */
     ret = mount(NULL, "/vfsN", "nullumnt", 0, NULL);
     if (ret != 0) {
         ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
@@ -1149,8 +1184,17 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmountNullOp, Function | MediumTes
     ret = umount2("/vfsN", MNT_FORCE);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
 
-    /* 该挂载点无法卸载, 保留至测试结束(先例 /vfsK); 注册表无注销接口,
-     * fsType 名称唯一不污染后续用例 */
+    /* 清理夹具(issue #1234): 上面的断言已全部完成。nullumnt 的 umount/umount2
+     * 必须为 NULL 才能覆盖失败分支, 代价是 /vfsN 卸不掉、fsRefs 停在 1, 注册项
+     * 也随之无法注销(EBUSY)。这里把表换成可卸载的 g_vfsTsMops 再 umount, 只为
+     * 释放夹具, 不再触碰被测路径; 随后注销 "nullumnt" 让注册内存归零。 */
+    struct FsMap *nullFs = VfsFsMapGet("nullumnt");
+    if (nullFs != NULL) {
+        nullFs->fsMops = &g_vfsTsMops;
+        (VOID)umount("/vfsN");
+    }
+    (VOID)LOS_FsUnregister("nullumnt");
+
     return POSIX_FS_NO_ERROR;
 }
 
@@ -1172,7 +1216,8 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmountNullOp, Function | MediumTes
  *           mRefs 减到 0(真实文件系统不会如此), 否则 umount2 在 mRefs != 0 处直接 EBUSY。
  *           被回收的只有 VFS 侧资源(fd 槽/fullPath/mRefs); fs 自己的打开句柄由 fs 的
  *           umount2 负责(fatfs 不释放 FIL, 详见 vfs_mount.c 中 CloseFdsInMp 的注释)
- * 【预期残留】套件内一次性 ResLeak(+76B): forcefs 注册项(注册表无注销 API), 非缺陷
+ * 【残留】已消除(issue #1234): 挂载点正常卸载后 LOS_FsUnregister 注销 forcefs,
+ *         注册内存不再计入本条用例的 ResLeak
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmount2Force, Function | MediumTest | Level0)
 {
@@ -1180,8 +1225,8 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmount2Force, Function | MediumTes
     int fd;
     int i;
 
-    /* 注册 umount2+close 均实现的自定义 fs; 循环重入(2026-11-25): 注册
-     * 表无注销 API, r2+ EEXIST 幂等放行; 挂载残留(EBUSY)同款容错 */
+    /* 注册 umount2+close 均实现的自定义 fs; 用例末尾注销(issue #1234),
+     * 故 r2+ 可正常重新注册, 幂等分支仅防御夹具被外部预注册 */
     ret = LOS_FsRegister("forcefs", &g_vfsForceMops, &g_vfsForceFops, NULL);
     if (ret != 0) {
         ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
@@ -1253,6 +1298,9 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmount2Force, Function | MediumTes
     ret = umount("/vfsForce");
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
+    /* issue #1234: 挂载点已清空(fsRefs==0), 注销测试专用 fs 释放注册内存 */
+    (VOID)LOS_FsUnregister("forcefs");
+
     return POSIX_FS_NO_ERROR;
 }
 
@@ -1268,8 +1316,8 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFdiskCustom, Function | MediumTest
     int lengthArray[1] = { VFS_TEST_BUF_LEN }; /* 1: 单分区长度 */
     int addrArray[1] = { 0 };                  /* 1: 单分区地址 */
 
-    /* 注册含 fdisk 的 FsManagement; 循环重入(2026-11-25): 注册表无注销
-     * API, r2+ EEXIST 幂等放行(fdisk 分支不注册设备, 重复调用不受影响) */
+    /* 注册含 fdisk 的 FsManagement; 用例末尾注销(issue #1234), 故 r2+ 可正常
+     * 重新注册, 幂等分支仅防御夹具被外部预注册(fdisk 分支不注册设备) */
     ret = LOS_FsRegister("fdiskfs", &g_vfsFdiskMops, &g_vfsFdiskFops, &g_vfsFdiskMgt);
     if (ret != 0) {
         ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
@@ -1290,6 +1338,9 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFdiskCustom, Function | MediumTest
     ret = LOS_DiskPartition("fdiskdev", "fdiskfs", lengthArray, addrArray, 1);
     ICUNIT_ASSERT_EQUAL(ret, 0x1234, ret);
     ICUNIT_ASSERT_EQUAL(g_vfsFdiskCnt, 2, g_vfsFdiskCnt);
+
+    /* issue #1234: fdisk 分支不注册设备, 本用例无挂载点, 直接注销释放注册内存 */
+    (VOID)LOS_FsUnregister("fdiskfs");
     return POSIX_FS_NO_ERROR;
 }
 
@@ -1337,6 +1388,14 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsSocketFd, Function | MediumTest | 
 
 void PosixFsVfsTest(void)
 {
+    /* issue #1234: "testfs" 是本文件多数用例共享的夹具(FileOps/RdonlyMp/Enfile/
+     * RemountStatfs 等直接 mount "testfs", 不自行注册), 因此不能在 TestFsVfsRegister
+     * 用例末尾注销 —— 那会让其后所有用例 ENODEV。ResLeak 按用例窗口比对前后内存,
+     * 夹具无论在哪条用例内注册都会记成该用例的泄漏, 故由套件入口统一注册一次,
+     * 各用例不再为共享夹具付费; 用例私有的 fs(nullumnt/forcefs/fdiskfs)仍由
+     * 各自用例注册并在末尾 LOS_FsUnregister 注销。 */
+    (void)LOS_FsRegister("testfs", &g_vfsTsMops, &g_vfsTsFops, NULL);
+
 #ifdef LOSCFG_NET_LWIP_SACK
     RUN_ONE_TESTCASE_M(TestFsVfsSocketFd, TEST_FN_FS_VFS);
 #endif

@@ -37,6 +37,9 @@ kernel_module(module_name) {
 
   # linker script template expansion must run before the final link
   deps = [ ":gen_liteos_ld" ]
+  if (defined(LOSCFG_BOX)) {
+    deps += [ ":gen_boxes_ld" ]
+  }
 
   cflags = [
     "-include",
@@ -67,19 +70,33 @@ kernel_module(module_name) {
   }
 }
 
-# GNU ld does not preprocess linker scripts, so gen_liteos_ld.py expands
-# liteos.ld.in into the plain .ld linked below.
-action("gen_liteos_ld") {
-  script = "//kernel/liteos_m/tools/gen_liteos_ld.py"
-  inputs = [ "liteos.ld.in", "//kernel/liteos_m/tools/gen_liteos_ld.py" ]
-  outputs = [ "$target_out_dir/liteos.ld" ]
-  args = [
-    rebase_path("liteos.ld.in"),
-    rebase_path("$target_out_dir/liteos.ld"),
-  ]
-  if (defined(LOSCFG_TEST_KERNEL_COVERAGE)) {
-    args += [ "--cov" ]
+
+template("gen_ld_script") {
+  action(target_name) {
+    script = "//kernel/liteos_m/tools/gen_liteos_ld.py"
+    inputs = [
+      invoker.template,
+      "//kernel/liteos_m/tools/gen_liteos_ld.py",
+    ]
+    outputs = [ invoker.output ]
+    args = [
+      "--cpp",
+      rebase_path(invoker.template),
+      rebase_path(invoker.output),
+      "--include-dir",
+      rebase_path("$root_out_dir"),
+    ]
   }
+}
+
+gen_ld_script("gen_liteos_ld") {
+  template = "liteos.ld.in"
+  output = "$target_out_dir/liteos.ld"
+}
+
+gen_ld_script("gen_boxes_ld") {
+  template = "../box/boxes_cfg/boxes.ld.in"
+  output = "$target_out_dir/boxes.ld"
 }
 
 config("public") {
@@ -98,7 +115,8 @@ config("public") {
   ]
 
   if (defined(LOSCFG_BOX)) {
-    ldflags += [ "-Wl,-T" + rebase_path("../box/boxes_cfg/boxes.ld") ]
+    _boxes_ld = rebase_path(get_label_info(":gen_boxes_ld", "target_out_dir") + "/boxes.ld")
+    ldflags += [ "-Wl,-T" + _boxes_ld ]
   }
 
   libs = [

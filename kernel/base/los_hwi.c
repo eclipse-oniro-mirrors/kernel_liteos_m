@@ -39,7 +39,9 @@
 #include "los_cpup_pri.h"
 #endif
 #include "los_init.h"
-
+#ifdef LOSCFG_BOX
+#include "los_builddef_target.h"
+#endif
 #include "los_sched_debug_pri.h"
 #if (LOSCFG_HWI_BOTTOM_HALF == 1)
 #include "los_task.h"
@@ -54,11 +56,19 @@ LITE_OS_SEC_BSS SPIN_LOCK_INIT(g_hwiBottomHalfSpin);
 #endif
 #endif
 
-UINT32 g_intCount[LOSCFG_KERNEL_CORE_NUM] = {0};
-#define OS_INT_COUNT()  g_intCount[ArchCurrCpuid()]
-
 LITE_OS_SEC_BSS SPIN_LOCK_INIT(g_hwiSpin);
 
+#ifdef LOSCFG_BOX
+LITE_OS_SEC_RODATA_USRSPACE UINT32 g_intCount[LOSCFG_KERNEL_CORE_NUM] = {0};
+#define OS_INT_COUNT()  g_intCount[ArchCurrCpuid()]
+LITE_OS_SEC_BOX_COMMSPACE size_t IntActive(VOID)
+{
+    UINT32 intCount = OS_INT_COUNT();
+    return (size_t)intCount;
+}
+#else
+UINT32 g_intCount[LOSCFG_KERNEL_CORE_NUM] = {0};
+#define OS_INT_COUNT()  g_intCount[ArchCurrCpuid()]
 size_t IntActive(VOID)
 {
     UINT32 intSave = LOS_IntLock();
@@ -66,7 +76,7 @@ size_t IntActive(VOID)
     LOS_IntRestore(intSave);
     return (size_t)intCount;
 }
-
+#endif
 /* ===========================================================================
  * Kernel-level LOS_Hwi* APIs.
  *

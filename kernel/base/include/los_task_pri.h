@@ -64,6 +64,8 @@ extern "C" {
 #include "los_box_pri.h"    /* OS_BOX_GET_BID/GET_ID/SET_ID (no cycle: it only
                              * pulls the public los_task.h) */
 #define OS_TASK_ID_IS_KER(taskId)                       ((((taskId) >> 16) & (UINT32)0xFFFF) == (UINT32)0)
+#define OS_IN_KER_STATE \
+    ((OS_TASK_ID_IS_KER(LOS_CurTaskIDGet()) && (g_curBoxId == (UINT8)OS_KERNEL_BOX)) || (OS_INT_ACTIVE))
 extern LosTaskCB *g_boxTaskCBArray[LOSCFG_BASE_BOX_MAX_LIMIT];
 extern BOOL OsBoxTaskIdCheckInvalid(UINT32 taskId);
 /* permission check: an untrusted (box user-mode) caller may reach only its
@@ -88,6 +90,7 @@ extern VOID OsTaskTCBRecycle(LosTaskCB *taskCB, UINT32 taskId);
  * LOS_TaskCreateOnlyStatic entry (los_task.c) routes a box context here. */
 extern UINT32 OsTaskCreateStaticDo(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *topStack);
 extern BOOL OsTaskBoxDelRunDefer(LosTaskCB *taskCB);
+extern VOID OsTaskPriModify(LosTaskCB *taskCB, UINT16 priority);
 /* task pools owned by los_task.c - the hooks route TCBs into them */
 extern LOS_DL_LIST g_losFreeTask;
 extern LOS_DL_LIST g_taskRecycleList;

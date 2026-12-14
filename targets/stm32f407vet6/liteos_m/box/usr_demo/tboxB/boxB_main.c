@@ -40,6 +40,23 @@
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
 #include "los_swtmr_usr_pri.h"   /* LosSwtmrCB / BoxSwtmrInit wiring */
 #endif
+#include "los_perbox_var_pri.h"
+
+__attribute__((section(".boxB.bss"), used)) _pthread_data g_pthreadDataBoxB[LOSCFG_BOXB_TASK_LIMIT];
+__attribute__((section(".boxB.data"), used)) PerboxPthreadData g_pthreadDataCbBoxB = {
+    .pthreadNameNumber = 1,
+    .pthreadsDataMutex = PTHREAD_MUTEX_INITIALIZER,
+    .pthreadData = g_pthreadDataBoxB,
+};
+
+__attribute__((section(".boxB.data"), used)) PerboxPthreadKey g_threadKeyDataBoxB = {
+    .keyLock = PTHREAD_MUTEX_INITIALIZER,
+};
+__attribute__((section(".boxB.data"), used)) PerboxData g_boxBData = {
+    .boxId = LOS_BOXB_ID,
+    .pthreadDataCb = &g_pthreadDataCbBoxB,
+    .pthreadKey = &g_threadKeyDataBoxB,
+};
 
 LOS_TASK_STACK_ALIGN UINT8 g_boxbStack[LOS_BOXB_STACK_SIZE]
     __attribute__((section(".boxB.bss"), used));

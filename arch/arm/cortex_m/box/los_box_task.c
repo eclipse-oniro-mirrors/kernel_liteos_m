@@ -101,7 +101,11 @@ VOID *OsBoxTskUserStackInit(LosTaskCB *taskCB, VOID *userStackBase, UINT32 userS
                    BOX_USRCTX_FP_GAP + sizeof(TaskContext) + BOX_USRCTX_FP_TAIL);
 
     userCtx->uwPriMask = 0;
-    userCtx->uwR0 = taskCB->taskId;
+#ifdef LOSCFG_KERNEL_TASK_ENTRY_VOID_PTR
+    userCtx->uwR0 = (UINT32)(UINTPTR)taskCB->args;
+#else
+    userCtx->uwR0 = taskCB->arg;
+#endif
     userCtx->uwLR = (UINT32)(UINTPTR)OsUsrTaskExit | 1;
     userCtx->uwPC = (UINT32)(UINTPTR)taskCB->taskEntry;
     userCtx->uwxPSR = 0x01000000U;           /* thumb */

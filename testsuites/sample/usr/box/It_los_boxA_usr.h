@@ -43,6 +43,10 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
+#define BOX_USR_STATIC_STACK_SIZE   0x400U
+
+extern UINT8 g_boxUsrStaticStack[BOX_USR_STATIC_STACK_SIZE];
+
 /* Module-subdir functional cases (task/sem/condvar/queue/event/swtmr):
  * ids follow the file names, same convention as the mem cases. */
 VOID ItLosBoxUsrTask001(VOID);
@@ -69,6 +73,11 @@ VOID ItLosBoxUsr014(VOID);
 VOID ItLosBoxUsr015(VOID);
 VOID ItLosBoxUsr016(VOID);
 VOID ItLosBoxUsr017(VOID);
+
+/* POSIX pthread cases (pthread/): the POSIX bodies run unprivileged in the
+ * box, so the same API is exercised from user mode. */
+VOID ItLosBoxUsrPthread001(VOID);
+VOID ItLosBoxUsrPthread002(VOID);
 
 /* Security checks (sec/): user-address validation, task-id and IPC delete permission. */
 VOID ItLosBoxUsrSecQueue001(VOID);

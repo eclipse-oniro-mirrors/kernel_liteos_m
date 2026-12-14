@@ -474,6 +474,9 @@ iUINT32 ICunitRunF(void)
                 psubCaseArray->errLine, psubCaseArray->retCode);
         }
         OsResLeakCheckEnd(psubCaseArray->pcCaseID);
+#ifdef LOSCFG_BOX
+        LOS_TaskStackRecycle();
+#endif
     }
 
     return (iUINT32)ICUNIT_SUCCESS;

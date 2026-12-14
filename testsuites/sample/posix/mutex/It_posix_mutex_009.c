@@ -64,6 +64,7 @@ static UINT32 Testcase(VOID)
     ret = pthread_create(&newTh, &attr, TaskF01, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
+    LOS_TaskDelay(2); // 2: Delay 2 ticks.
     ret = pthread_mutex_unlock(&g_mutex049);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     pthread_mutex_destroy(&g_mutex049);

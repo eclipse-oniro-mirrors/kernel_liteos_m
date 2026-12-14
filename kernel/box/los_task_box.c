@@ -36,6 +36,7 @@
 #include "los_sec_pri.h"
 #include "los_err.h"
 #include "los_printf.h"
+#include "los_priqueue_pri.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -454,6 +455,25 @@ VOID OsTaskDestroy(LosBoxCB *boxCB)
             boxCB->taskCBList.pstNext == &delTask->boxTaskList) {
             LOS_Panic("BOX: task teardown made no progress");
         }
+    }
+}
+
+LITE_OS_SEC_TEXT_MINOR VOID OsTaskPriModify(LosTaskCB *taskCB, UINT16 priority)
+{
+    if (taskCB == NULL) {
+        return;
+    }
+    
+    if (taskCB->priority == priority) {
+        return;
+    }
+
+    if ((taskCB->taskStatus & OS_TASK_STATUS_READY) != 0) {
+        OsPriQueueDequeue(&taskCB->pendList);
+        taskCB->priority = priority;
+        OsPriQueueEnqueue(&taskCB->pendList, taskCB->priority, PRI_QUEUE_TAIL);
+    } else {
+        taskCB->priority = priority;
     }
 }
 

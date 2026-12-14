@@ -33,15 +33,16 @@
 #include "los_tick.h"
 #include "los_memory.h"
 #include "los_box_pri.h"
+#include "los_mux_pri.h"
+#include "los_tick.h"
+#include "los_memory.h"
+#include "los_box_pri.h"
 #include "syscalls.h"
 #include <stdarg.h>
 
 /* [0] is the current box's pool */
 extern UINTPTR g_boxLocalPool[];
 
-
-#define OS_MUX_PROT_PRIO_INHERIT   0x1U
-#define OS_MUX_TYPE_RECURSIVE      0x2U
 
 LITE_OS_SEC_TEXT_USRSPACE __attribute__((noinline, used))
 UINT32 LOS_MS2Tick(UINT32 millisec)
@@ -94,8 +95,12 @@ UINT32 LOS_TaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam)
         return LOS_ERRNO_TSK_PTR_NULL;
     }
 
-    pool = g_boxLocalPool[0];
-
+    if (OS_IN_KER_STATE) {
+        return OsTaskCreateOnly(taskId, initParam, NULL, FALSE, NULL);
+    } else {
+        pool = g_boxLocalPool[0];
+    }
+    
     stackSize = ALIGN(initParam->uwStackSize, LOSCFG_STACK_POINT_ALIGN_SIZE);
     stack = LOS_MemAllocAlign((VOID *)pool, stackSize,
                               LOSCFG_STACK_POINT_ALIGN_SIZE);

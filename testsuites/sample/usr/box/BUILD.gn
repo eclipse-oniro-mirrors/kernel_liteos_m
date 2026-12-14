@@ -68,7 +68,6 @@ source_set("test_box_usr") {
     "It_los_boxusr_015.c",
     "It_los_boxusr_016.c",
     "It_los_boxusr_017.c",
-    "dynload/It_los_boxusr_dynload_001.c",
     "mem/It_los_boxusr_mem_util.c",
     "mem/It_los_boxusr_mem_001.c",
     "mem/It_los_boxusr_mem_002.c",
@@ -165,6 +164,13 @@ source_set("test_box_usr") {
     ]
   }
 
+  # Dynload case (dynload/): its types (LD_MEM_CFG_S, DYNLOAD_BOXA_DATA_*)
+  # and syscalls only exist under LOSCFG_DYNLOAD_MEM_PROT_ENABLE, and
+  # It_los_boxA_usr.c's call is #if'd out by the same macro.
+  if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
+    sources += [ "dynload/It_los_boxusr_dynload_001.c" ]
+  }
+
   # Raw include dir, NOT the testsuites ":include" config: that config
   # chains the kernel rename root (box_syscalls - LOS_xxx -> SYS_LOS_xxx).
   # usr test TUs must call the PLAIN names so they link the COMMON_TEXT
@@ -172,7 +178,11 @@ source_set("test_box_usr") {
   # SYS_ code instead (user-mode entry faults). The compile-time self
   # check in the case files (#error on the LOS_TaskCreate macro) guards
   # this route.
-  include_dirs = [ "$LITEOSTOPDIR/testsuites/include" ]
+  include_dirs = [
+    "$LITEOSTOPDIR/testsuites/include",
+    # pthread.h for the user-mode POSIX cases (pthread/).
+    "$LITEOSTOPDIR/lib/posix/include",
+  ]
 
   # usr-world include root: "syscalls.h" resolves to the usr prototypes
   # (plain LOS_xxx + the #undef guard), and boxes_conf.h/boxes_res_conf.h

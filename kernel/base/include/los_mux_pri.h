@@ -38,6 +38,19 @@
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
+#ifdef LOSCFG_BOX
+typedef struct {
+    union {
+        UINT32 value;
+        struct {
+            UINT8 protocol;
+            UINT8 prioceiling;
+            UINT8 type;
+            UINT8 reserved;
+        };
+    };
+} MuxAttr;
+#endif
 
 #define MUX_SCHEDULE    0x01
 #define MUX_NO_SCHEDULE 0x02
@@ -51,6 +64,9 @@ struct LosMuxCB {
     UINT16 priority;     /* D23: keep for POSIX pthread PRIO_PROTECT/INHERIT */
 #ifdef LOSCFG_BASE_IPC_MUX_CREATOR
     UINTPTR creator;     /* Mutex creator address */
+#endif
+#ifdef LOSCFG_BOX
+    MuxAttr muxAttr;
 #endif
 };
 
@@ -104,22 +120,65 @@ extern UINT32 OsBoxMuxListInit(UINT16 boxId);
 extern VOID OsGetMuxFreeList(const LosBoxCB *boxCB, LOS_DL_LIST **freeList);
 extern UINT32 OsMuxCreate(UINT32 *sId, UINT32 attr);
 extern UINT32 OsMuxGetCB(UINT32 sId, LosMuxCB **muxCreated);
+extern UINT32 OsMuxSetAttr(UINT32 sId, UINT32 proType, UINT32 propValue);
+
 /* refs' self-locking wrapper (the caller-locked OsMuxGetCB is the other
  * spelling). The condvar needs this one: OsCondVarWait resolves the mutex
  * outside its own lock hold. */
 extern UINT32 OsMuxGetCBLocked(UINT32 sId, LosMuxCB **muxCreated);
 extern UINT32 LOS_MuxHeld(UINT32 sId);
 
-/* refs los_mux_pri.h has two spellings of this: the real one reads
- * muxCB->muxAttr.type under LOSCFG_COMPAT_POSIX, the fallback returns FALSE.
- * This tree has no muxAttr at all (OsMuxCreate ignores its attr argument -
- * the core is recursive + priority-inherit by construction), so the fallback
- * is the only possible form. Consequence, same as refs in this configuration:
- * OsCondVarWait's "caller must own the mutex" test short-circuits to off. */
+#ifndef LOS_ERRNO_MUX_INVAL_ATTR
+#define LOS_ERRNO_MUX_INVAL_ATTR   LOS_ERRNO_MUX_INVALID
+#endif
+
+enum {
+    OS_MUX_PROP_MUX_TYPE = 0,
+    OS_MUX_PROP_MUX_PRIO = 1,
+    OS_MUX_PROP_MUX_PROTOCOL = 2,
+    OS_MUX_PROP_TYPE_MAX = 3,
+};
+
+enum {
+    MUX_PROT_NONE = 0,
+    MUX_PROT_PRIO_INHERIT = 1,
+    MUX_PROT_PRIO_PROTECT = 2,
+    MUX_PROT_VAL_MAX = 3,
+};
+
+#define OS_MUX_PROT_PRIO_NONE   MUX_PROT_NONE
+#define OS_MUX_PROT_PRIO_INHERIT MUX_PROT_PRIO_INHERIT
+#define OS_MUX_PROT_PRIO_PROTECT MUX_PROT_PRIO_PROTECT
+
+enum {
+    MUX_TYPE_NORMAL = 0,
+    MUX_TYPE_RECURSIVE = 1,
+    MUX_TYPE_ERRORCHECK = 2,
+    MUX_TYPE_VAL_MAX = 3,
+};
+
+#define OS_MUX_TYPE_NORMAL  ((UINT32)MUX_TYPE_NORNAL << 16)
+#define OS_MUX_TYPE_RECURSIVE ((UINT32)MUX_TYPE_RECURSIVE << 16)
+#define OS_MUX_TYPE_ERRORCHECK ((UINT32)MUX_TYPE_ERRORCHECK << 16)
+
 LITE_OS_SEC_TEXT STATIC INLINE BOOL OsMuxErrorCheckFlag(const LosMuxCB *muxCB)
 {
-    (VOID)muxCB;
-    return FALSE;
+    return (muxCB->muxAttr.type == (UINT8)MUX_TYPE_ERRORCHECK) ? TRUE : FALSE;
+}
+
+LITE_OS_SEC_TEXT STATIC INLINE BOOL OsMuxRecursiveFlag(const LosMuxCB *muxCB)
+{
+    return (muxCB->muxAttr.type == (UINT8)MUX_TYPE_RECURSIVE) ? TRUE : FALSE;
+}
+
+LITE_OS_SEC_TEXT STATIC INLINE BOOL OsMuxPrioProtectFlag(const LosMuxCB *muxCB)
+{
+    return (muxCB->muxAttr.protocol == (UINT8)MUX_PROT_PRIO_PROTECT) ? TRUE : FALSE;
+}
+
+LITE_OS_SEC_TEXT STATIC INLINE BOOL OsMuxPrioInheritFlag(const LosMuxCB *muxCB)
+{
+    return (muxCB->muxAttr.protocol == (UINT8)MUX_PROT_PRIO_INHERIT) ? TRUE : FALSE;
 }
 #endif
 

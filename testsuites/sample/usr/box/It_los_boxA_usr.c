@@ -36,6 +36,10 @@
 #include "osTest.h"
 #include "It_los_boxA_usr.h"
 
+
+LOS_TASK_STACK_ALIGN UINT8 g_boxUsrStaticStack[BOX_USR_STATIC_STACK_SIZE]
+    __attribute__((section(".boxA.bss"), used));
+
 VOID ItSuiteLosBoxUsr(VOID)
 {
 
@@ -172,5 +176,12 @@ VOID ItSuiteLosBoxUsr(VOID)
     ItLosBoxUsrMisc003();
     ItLosBoxUsrMisc004();
     ItLosBoxUsrMisc005();
+
+#ifdef LOSCFG_TEST_POSIX_PTHREAD
+    ItSuitePosixPthread();
+#endif
+#ifdef LOSCFG_TEST_POSIX_MUTEX
+    ItSuitePosixMutex();
+#endif
 
 }

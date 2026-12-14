@@ -48,8 +48,13 @@ source_set("test_boxB_usr") {
     "It_los_boxusr_util.c",
     # Security check: boxB must not be able to delete boxA's IPC resources.
     "It_los_boxB_usr_sec_001.c",
-    "dynload/It_los_boxB_usr_dynload_001.c",
   ]
+
+  # Dynload case (dynload/): its types (LD_MEM_CFG_S, DYNLOAD_BOXB_DATA_*)
+  # and syscalls only exist under LOSCFG_DYNLOAD_MEM_PROT_ENABLE.
+  if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
+    sources += [ "dynload/It_los_boxB_usr_dynload_001.c" ]
+  }
 
   # Raw include dir, NOT the testsuites ":include" config: that config chains
   # the kernel rename root (LOS_xxx -> SYS_LOS_xxx). usr test TUs must call the

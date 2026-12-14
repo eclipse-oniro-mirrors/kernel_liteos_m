@@ -94,8 +94,6 @@ extern "C" {
 #define OS_BOX_GET_ID(id)               ((id) & (UINT32)0xFFFF)
 #define OS_BOX_SET_ID(boxId, id)        (((UINT32)((boxId) + (UINT32)1) << 16) | (id & (UINT32)0xFFFF))
 #define OS_TASK_ID_IS_KER(taskId)       ((((taskId) >> 16) & (UINT32)0xFFFF) == (UINT32)0)
-#define OS_IN_KER_STATE \
-    ((OS_TASK_ID_IS_KER(LOS_CurTaskIDGet()) && (g_curBoxId == (UINT8)OS_KERNEL_BOX)) || (OS_INT_ACTIVE))
 
 #ifndef LITE_OS_SEC_USER_RO_DATA
 #define LITE_OS_SEC_USER_RO_DATA        __attribute__((section(".USER_READONLY_DATA")))
@@ -237,6 +235,7 @@ typedef struct LosBoxCBtag {
     UINTPTR boxResSwtQueue;
     UINT32 boxResSwtNum;
     UINT32 boxResSwtQueueLen;
+    UINTPTR perboxData;
 #ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     BoxDlInfo dlInfo;
 #endif

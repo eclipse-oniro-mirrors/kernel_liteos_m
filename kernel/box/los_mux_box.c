@@ -141,6 +141,9 @@ LITE_OS_SEC_TEXT UINT32 OsMuxCreate(UINT32 *sId, UINT32 attr)
     muxCreated->muxStat = LOS_USED;
     muxCreated->owner = NULL;
     muxCreated->priority = 0;
+#ifdef LOSCFG_BOX
+    muxCreated->muxAttr.value = attr;
+#endif
     LOS_ListInit(&muxCreated->muxList);
 
     ret = OsSIdGenObj(LOS_SID_TYPE_MUX, muxCreated->muxId, (VOID *)muxCreated, &newSId);
@@ -182,6 +185,58 @@ LITE_OS_SEC_TEXT UINT32 LOS_MuxHeld(UINT32 sId)
     held = ((ret == LOS_OK) && (muxCB->owner != NULL)) ? 1U : 0U;
     SCHEDULER_UNLOCK(intSave);
     return held;
+}
+
+STATIC MuxAttr g_posixMuxAttr[LOSCFG_BASE_IPC_MUX_LIMIT];
+
+LITE_OS_SEC_TEXT UINT32 OsMuxSetAttr(UINT32 sId, UINT32 proType, UINT32 propValue)
+{
+    UINT32 ret = LOS_OK;
+    UINT32 intSave;
+    LosMuxCB *muxCB = NULL;
+    MuxAttr *muxAttr = NULL;
+    UINT32 idx = OS_GET_SID_ARRIDX(sId);
+
+    SCHEDULER_LOCK(intSave);
+    ret = OsSIdGetDataCB(sId, (UINT32)LOS_SID_TYPE_MUX, (VOID **)(UINTPTR)(&muxCB));
+    if (ret != LOS_OK) {
+        goto OUT;
+    }
+    if (idx >= (UINT32)LOSCFG_BASE_IPC_MUX_LIMIT) {
+        ret = LOS_ERRNO_MUX_INVAL_ATTR;
+        goto OUT;
+    }
+
+    muxAttr = &g_posixMuxAttr[idx];
+    switch (proType) {
+        case OS_MUX_PROP_MUX_PRIO:
+            if (propValue > LOS_TASK_PRIORITY_LOWEST) {
+                ret = LOS_ERRNO_MUX_INVAL_ATTR;
+                goto OUT;
+            }
+            muxAttr->prioceiling = (UINT8)propValue;
+            break;
+        case OS_MUX_PROP_MUX_TYPE:
+            if (propValue >= (UINT32)MUX_TYPE_VAL_MAX) {
+                ret = LOS_ERRNO_MUX_INVAL_ATTR;
+                goto OUT;
+            }
+            muxAttr->type = (UINT8)propValue;
+            break;
+        case OS_MUX_PROP_MUX_PROTOCOL:
+            if (propValue >= (UINT32)MUX_PROT_VAL_MAX) {
+                ret = LOS_ERRNO_MUX_INVAL_ATTR;
+                goto OUT;
+            }
+            muxAttr->protocol = (UINT8)propValue;
+            break;
+        default:
+            ret = LOS_ERRNO_MUX_INVAL_ATTR;
+            break;
+    }
+OUT:
+    SCHEDULER_UNLOCK(intSave);
+    return ret;
 }
 
 #endif /* (LOSCFG_BASE_IPC_MUX == 1) && LOSCFG_BOX */

@@ -114,14 +114,7 @@ LITE_OS_SEC_TEXT UINT32 OsMuxInit(VOID)
 LITE_OS_SEC_TEXT UINT32 LOS_MuxCreate(UINT32 *muxHandle)
 {
 #ifdef LOSCFG_BOX
-    /* Single create core for every context (refs shape): OsMuxCreate picks the
-     * pool from OsGetCurBoxCB() itself, so the kernel table serves kernel
-     * callers and each box its own pool, and the CB's pool always matches the
-     * SID slot owner. attr 0 - the core is recursive + priority-inherit by
-     * construction, the same value the usr-world wrapper (los_usr_api.c)
-     * passes. LOSCFG_BASE_IPC_MUX_CREATOR is off in this build and refs'
-     * OsMuxCreate does not carry it either. */
-    return OsMuxCreate(muxHandle, 0);
+    return OsMuxCreate(muxHandle, (UINT32)OS_MUX_PROT_PRIO_INHERIT | OS_MUX_TYPE_RECURSIVE);
 #else
     UINT32 intSave;
     LosMuxCB *muxCreated = NULL;
@@ -440,6 +433,93 @@ LITE_OS_SEC_TEXT UINT32 OsMuxPendOp(LosTaskCB *runTask, MuxBaseCB *muxPended, UI
     return ret;
 }
 
+#ifdef LOSCFG_BOX
+LITE_OS_SEC_TEXT STATIC INLINE VOID OsMuxPrioProtectSet(const LosMuxCB *muxPended, LosTaskCB *runTask)
+{
+    if (OsMuxPrioProtectFlag(muxPended) == FALSE) {
+        return;
+    }
+    if (runTask->priority > muxPended->muxAttr.prioceiling) {
+        LOS_BitmapSet(&runTask->priBitMap, runTask->priority);
+        OsTaskPriModify(runTask, muxPended->muxAttr.prioceiling);
+    }
+}
+
+LITE_OS_SEC_TEXT STATIC UINT32  OsMuxPendCheck(UINT32 timeout)
+{
+    if (timeout == 0) {
+        return LOS_ERRNO_MUX_UNAVAILABLE;
+    }
+
+    if (!OsPreemptableInSched()) {
+        PRINT_ERR("!!!LOS_ERRNO_MUX_PEND_IN_LOCK!!!\n");
+        return LOS_ERRNO_MUX_PEND_IN_LOCK;
+    }
+    return LOS_OK;
+}
+
+LITE_OS_SEC_TEXT STATIC UINT32 OsMuxPend(LosMuxCB *muxPended, UINT32 timeout)
+{
+    UINT32 ret = LOS_OK;
+    UINT32 intSave;
+    LosTaskCB *runTask = NULL;
+
+    if (OS_INT_ACTIVE) {
+        return LOS_ERRNO_MUX_PEND_INTERR;
+    }
+
+    runTask = OsCurrTaskGet();
+    if ((runTask->taskFlags & OS_TASK_FLAG_SYSTEM) != 0) {
+        PRINT_DEBUG("Warning: DO NOT recommend to use %s in system tasks.\n", __FUNCTION__);
+    }
+
+    SCHEDULER_LOCK(intSave);
+    if (muxPended->muxStat == LOS_UNUSED) {
+        ret = LOS_ERRNO_MUX_INVALID;
+        goto OUT_UNLOCK;
+    }
+
+    if (muxPended->muxCount == 0) {
+        muxPended->muxCount++;
+        muxPended->owner = runTask;
+        muxPended->priority = runTask->priority;
+        OsMuxPrioProtectSet(muxPended, runTask);
+        goto OUT_UNLOCK;
+    }
+
+    if (muxPended->owner == runTask) {
+        if (OsMuxRecursiveFlag(muxPended) == TRUE) {
+            muxPended->muxCount++;
+        } else {
+            if (timeout == 0) {
+                ret = LOS_ERRNO_MUX_UNAVAILABLE;
+            } else if (OsMuxErrorCheckFlag(muxPended)) {
+                ret = LOS_ERRNO_MUX_DEAD_LOCK;
+            } else {
+                goto TRY_PEND;
+            }
+        }
+        goto OUT_UNLOCK;
+    }
+
+TRY_PEND:
+    ret = OsMuxPendCheck(timeout);
+    if (ret != LOS_OK) {
+        goto OUT_UNLOCK;
+    }
+
+    OsMuxBitmapSet(runTask, (MuxBaseCB *)muxPended);
+    ret = OsMuxPendOp(runTask, (MuxBaseCB *)muxPended, timeout);
+    if (ret != LOS_OK) {
+        goto OUT_UNLOCK;
+    }
+
+OUT_UNLOCK:
+    SCHEDULER_UNLOCK(intSave);
+    return ret;
+}
+#endif
+
 LITE_OS_SEC_TEXT UINT32 LOS_MuxPend(UINT32 muxHandle, UINT32 timeout)
 {
     UINT32 ret, intSave;
@@ -447,7 +527,8 @@ LITE_OS_SEC_TEXT UINT32 LOS_MuxPend(UINT32 muxHandle, UINT32 timeout)
     LosTaskCB *runTask = NULL;
 
 #ifdef LOSCFG_BOX
-    /* Box seam: this entry owns the lock; a failed resolve returns here. */
+    (VOID)ret;
+    (VOID)runTask;
     SCHEDULER_LOCK(intSave);
     if (OsMuxGetCB(muxHandle, &muxPended) != LOS_OK) {
         SCHEDULER_UNLOCK(intSave);
@@ -456,6 +537,9 @@ LITE_OS_SEC_TEXT UINT32 LOS_MuxPend(UINT32 muxHandle, UINT32 timeout)
 
     LOS_TRACE(MUX_PEND, muxHandle, muxPended->muxCount,
         ((muxPended->owner == NULL) ? 0xFFFFFFFF : GET_MUX_OWNER(muxPended)->taskId), timeout);
+    ret = OsMuxPend(muxPended, timeout);
+    SCHEDULER_UNLOCK(intSave);
+    return ret;
 #else
     if (GET_MUX_INDEX(muxHandle) >= (UINT32)LOSCFG_BASE_IPC_MUX_LIMIT) {
         return LOS_ERRNO_MUX_INVALID;
@@ -467,7 +551,6 @@ LITE_OS_SEC_TEXT UINT32 LOS_MuxPend(UINT32 muxHandle, UINT32 timeout)
         ((muxPended->owner == NULL) ? 0xFFFFFFFF : GET_MUX_OWNER(muxPended)->taskId), timeout);
 
     SCHEDULER_LOCK(intSave);
-#endif
 
     ret = OsMuxParaCheck(muxPended, muxHandle);
     if (ret != LOS_OK) {
@@ -515,6 +598,7 @@ OUT_UNLOCK:
         OsHookCall(LOS_HOOK_TYPE_MUX_PEND, muxPended, timeout);
     }
     return ret;
+#endif
 }
 
 LITE_OS_SEC_TEXT VOID OsMuxPostOpSub(LosTaskCB *runTask, MuxBaseCB *muxPosted)
@@ -612,7 +696,13 @@ LITE_OS_SEC_TEXT UINT32 LOS_MuxPost(UINT32 muxHandle)
     if (--muxPosted->muxCount != 0) {
         goto OUT_UNLOCK;
     }
-
+#ifdef LOSCFG_BOX
+    if (OsMuxPrioProtectFlag(muxPosted) &&
+        (runTask->priority != muxPosted->priority)) {
+        LOS_BitmapClr(&runTask->priBitMap, muxPosted->priority);
+        (VOID)OsSchedPrioModify(runTask, muxPosted->priority);
+    }
+#endif
     ret = OsMuxPostOp(runTask, (MuxBaseCB *)muxPosted);
     SCHEDULER_UNLOCK(intSave);
     if (ret == MUX_SCHEDULE) {

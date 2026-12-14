@@ -99,7 +99,7 @@
     .thumb_func
     .fnstart
 OsUsrTaskExit:
-    movs    r0, #0                     /* exit code */
+
     push    {r0-r3}
     mov     r0, sp                     /* r0 = args pointer */
     svc     SYSCALL_NUM_TASK_USR_EXIT

@@ -72,13 +72,7 @@
  * ========================================================================== */
 
 #include "It_los_boxA_usr_mem_util.h"
-
-/* Caller-provided user stack. LOS_TASK_STACK_ALIGN keeps the 8-byte alignment
- * the kernel demands; `used` stops the compiler from dropping it. The section
- * attribute puts it in the box's own RAM slot - without it the address would
- * land outside the box data window and the create would be refused. */
-LOS_TASK_STACK_ALIGN static UINT8 g_t5StaticStack[BOX_MEM_TSK_STACK_SIZE]
-    __attribute__((section(".boxA.bss"), used));
+#include "../It_los_boxA_usr.h"
 
 static volatile UINT32 g_t5Ran;
 static volatile UINT32 g_t5Alive;
@@ -86,7 +80,7 @@ static volatile UINT32 g_t5Alive;
 static VOID MemTsk005Entry(VOID)
 {
     /* Touch the provided stack so it is provably usable, then leave. */
-    (VOID)BoxMemPatternCheck(g_t5StaticStack, 64U, 0x5A5A0005U);
+    (VOID)BoxMemPatternCheck(g_boxUsrStaticStack, 64U, 0x5A5A0005U);
     g_t5Ran = 1;
     g_t5Alive--;
 }
@@ -109,7 +103,7 @@ static UINT32 MemTsk005Case(VOID)
     }
     dprintf("[MEM] MEM-TSK-005: static user stack at %p (%u bytes, .boxA.bss) "
             "- the heap must not move at all\n",
-            (VOID *)g_t5StaticStack, (UINT32)sizeof(g_t5StaticStack));
+            (VOID *)g_boxUsrStaticStack, (UINT32)sizeof(g_boxUsrStaticStack));
 
     /* ---- 2) create with the caller-provided stack ---- */
     g_t5Ran = 0;
@@ -119,14 +113,14 @@ static UINT32 MemTsk005Case(VOID)
 
         (VOID)memset_s(&param, sizeof(param), 0, sizeof(param));
         param.pfnTaskEntry = (TSK_ENTRY_FUNC)MemTsk005Entry;
-        param.uwStackSize  = BOX_MEM_TSK_STACK_SIZE;
+        param.uwStackSize  = (UINT32)sizeof(g_boxUsrStaticStack);
         param.pcName       = "memTsk005";
         param.usTaskPrio   = BOX_MEM_TSK_PRIO;
         param.uwResved     = 0;
 
         /* LOS_TaskCreateStatic both creates and resumes, exactly like
          * LOS_TaskCreate - the only difference is where the stack comes from. */
-        ret = LOS_TaskCreateStatic(&taskId, &param, (VOID *)g_t5StaticStack);
+        ret = LOS_TaskCreateStatic(&taskId, &param, (VOID *)g_boxUsrStaticStack);
     }
     if (ret != LOS_OK) {
         g_t5Alive = 0;

@@ -28,6 +28,8 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include "config.h"
+
 /*
  * STM32F407VET6 kernel/user MPU isolation layout.
  * Custom sections use UPPERCASE_WITH_UNDERSCORES; standard ELF names stay.
@@ -55,8 +57,10 @@ OUTPUT_ARCH(arm)
 ENTRY(Vector_Table)
 
 SVC_IRQ_STACK_SIZE  = 4K;
+#ifdef LOSCFG_KERNEL_DYNLOAD
 KERNEL_DYNLOAD_TEXT_SIZE = 1K;
 KERNEL_DYNLOAD_DATA_SIZE = 1K;
+#endif
 
 MEMORY
 {
@@ -115,17 +119,17 @@ SECTIONS
      * matches. libc mem/str primitives and libgcc float/64-bit helpers are
      * excluded so they land in .COMMON_TEXT: box code executes them, and a
      * kernel-flash landing is a user-mode MemManage fault. */
-    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libmusl-c.mem*.o *libsec.mem*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_addsubdf3.o *_arm_addsubsf3.o *_arm_cmpdf2.o *_arm_fixdfsi.o *_arm_fixunsdfsi.o *_arm_muldf3.o *_arm_muldivdf3.o *_arm_mulsf3.o *_arm_truncdfsf2.o *_aeabi_ldivmod.o *_aeabi_uldivmod.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp.o *libmusl-m.frexpl.o) .text.*)
-    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libmusl-c.mem*.o *libsec.mem*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_addsubdf3.o *_arm_addsubsf3.o *_arm_cmpdf2.o *_arm_fixdfsi.o *_arm_fixunsdfsi.o *_arm_muldf3.o *_arm_muldivdf3.o *_arm_mulsf3.o *_arm_truncdfsf2.o *_aeabi_ldivmod.o *_aeabi_uldivmod.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp.o *libmusl-m.frexpl.o) .text)
+    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_addsubdf3.o *_arm_addsubsf3.o *_arm_cmpdf2.o *_arm_fixdfsi.o *_arm_fixunsdfsi.o *_arm_muldf3.o *_arm_muldivdf3.o *_arm_mulsf3.o *_arm_truncdfsf2.o *_aeabi_ldivmod.o *_aeabi_uldivmod.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp.o *libmusl-m.frexpl.o,*.usr.test*) .text.*)
+    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_addsubdf3.o *_arm_addsubsf3.o *_arm_cmpdf2.o *_arm_fixdfsi.o *_arm_fixunsdfsi.o *_arm_muldf3.o *_arm_muldivdf3.o *_arm_mulsf3.o *_arm_truncdfsf2.o *_aeabi_ldivmod.o *_aeabi_uldivmod.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp.o *libmusl-m.frexpl.o) .text)
     /* los_builddef_target.h routes LITE_OS_SEC_TEXT* here; the ITCM variant
      * falls back to normal flash (STM32F407 has no ITCM). */
     *(.kernel.text .kernel.text.*)
     *(.itcm.kernel.text)
     . = ALIGN(0x4);
     _etext = .;
-    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o) .rodata.*)
-    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o) .gnu.linkonce.r.*)
-    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o) .rodata)
+    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .rodata.*)
+    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .gnu.linkonce.r.*)
+    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .rodata)
     *(.rodata1)
     . = ALIGN(0x4);
     __kernel_text_end = .;
@@ -140,9 +144,9 @@ SECTIONS
 
   .data : ALIGN(0x4) {
     __data_start = .;
-    *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o) .data.*)
-    *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o) .gnu.linkonce.d.*)
-    *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o) .data)
+    *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .data.*)
+    *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .gnu.linkonce.d.*)
+    *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .data)
     *(.kernel.data .kernel.data.*)
 
     __init_array_start = .;
@@ -182,9 +186,9 @@ SECTIONS
   .bss : ALIGN(0x4) {
    __bss_start = .;
    *(.dynbss)
-   *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o) .bss.*)
-   *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o) .gnu.linkonce.b.*)
-   *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o) .bss)
+   *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .bss.*)
+   *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .gnu.linkonce.b.*)
+   *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .bss)
    *(.kernel.bss .kernel.bss.*)
    *(COMMON)
    . = ALIGN(0x4);
@@ -200,7 +204,7 @@ SECTIONS
     _estack = .;
   } > KERNEL_RAM
 
-  /* Kernel-world dynload regions (executable SRAM; CCM is D-bus only and raises IBUSERR on fetch). */
+#ifdef LOSCFG_KERNEL_DYNLOAD
   .kernel.dynload.text (NOLOAD) : ALIGN(0x400) {
     __kernel_dynload_text_start = .;
     . += KERNEL_DYNLOAD_TEXT_SIZE;
@@ -214,6 +218,7 @@ SECTIONS
     __kernel_dynload_data_end = .;
   } > KERNEL_RAM
   __kernel_dynload_data_size = __kernel_dynload_data_end - __kernel_dynload_data_start;
+#endif
 
   .HEAP (NOLOAD): ALIGN(0x40) {
     __heap_start = .;
@@ -237,14 +242,24 @@ SECTIONS
     KEEP(*(.usrtcm.text))
     /* Whole shared bestfit allocator object; KEEP because box code executes
      * it - any fragment left in kernel-only flash faults from user mode. */
-    KEEP(*box_usr_mem.*(.text .text.*))
+    *box_usr_mem.*(.text .text.*)
     /* Whole shared iCunit runner object: same runner and state for the kernel
      * test task and the boxA test entry. */
-    KEEP(*box_usr_test.*(.text .text.*))
+    *box_usr_test.*(.text .text.*)
     /* BoxSwtmrTask runs unprivileged inside the owning box and reads its own
      * rodata, so the whole object belongs in COMMON. */
-    KEEP(*los_usr_swtmr_task*.o(.text .text.*))
-
+    *los_usr_swtmr_task*.o(.text .text.*)
+#ifdef LOSCFG_POSIX_API
+    *libtest_posix.*.o(.text .text.* .rodata .rodata.* .gnu.linkonce.t.* .gnu.linkonce.r.*)
+    *libposix_*.o(.text .text.* .rodata .rodata.*)
+    *posix.pthread*.o(.rodata)
+    *posix.pthread*.o(.text .text.* .rodata.*)
+    *posix.semaphore*.o(.text .text.* .rodata .rodata.*)
+    *posix.time*.o(.text .text.* .rodata .rodata.*)
+    *posix.sched*.o(.text .text.* .rodata .rodata.*)
+    *posix.errno*.o(.text .text.* .rodata .rodata.*)
+#endif
+    *(*.usr.text*)
     *It_los*.o(.text .text.*)
     *LLt_los*.o(.text .text.*)
     *Llt_los*.o(.text .text.*)
@@ -258,6 +273,7 @@ SECTIONS
     *(.text.strcat .text.strchr .text.__strchrnul .text.strcmp .text.strcpy
       .text.strcspn .text.strncat .text.strncmp .text.strncpy .text.strnlen
       .text.strrchr .text.strspn .text.strstr .text.twoway_strstr)
+    *libsec*.o(.text .text.*)
     /* libgcc float / 64-bit arithmetic helpers and musl frexp: bare .text,
      * no data, shared with the box world. The three unwinder members stay
      * kernel-only (they read __exidx / call abort). MAINTAIN THIS LIST - a
@@ -283,14 +299,14 @@ SECTIONS
     /* __stack_chk_fail rodata is read in user mode, so it must sit in COMMON. */
     KEEP(*los_usr_init*.o(.rodata .rodata.*))
     KEEP(*box_usr_mem.*(.rodata .rodata.*))
-    KEEP(*box_usr_test.*(.rodata .rodata.*))
+    *box_usr_test.*(.rodata .rodata.*)
     KEEP(*los_usr_swtmr_task*.o(.rodata .rodata.*))
     *It_los*.o(.rodata .rodata.*)
     *LLt_los*.o(.rodata .rodata.*)
     *Llt_los*.o(.rodata .rodata.*)
     *it_los*.o(.rodata .rodata.*)
     KEEP(*(.COMMON_RODATA .COMMON_RODATA.*))
-    KEEP(*(.usr.ro.data))
+    *libsec*.o(.rodata .rodata.*)
     . = ALIGN(0x4);
     __common_rodata_end = .;
     __common_text_end = .;
@@ -309,6 +325,16 @@ SECTIONS
      * in .COMMON_BSS per the NOBITS note above). */
     *box_usr_test.*(.data .data.*)
     *los_usr_swtmr_task*.o(.data .data.*)
+#ifdef LOSCFG_POSIX_API
+    /* POSIX test archive, POSIX wrappers and the kernel-side test runner:
+     * boxA executes them, so their initialized data must be reachable from
+     * user mode. */
+    *libtest_posix.*(.data .data.* .gnu.linkonce.d.*)
+    *test_init.*.o(.data .data.* .gnu.linkonce.d.*)
+    *posix.time*.o(.data .data.*)
+    *posix.errno*.o(.data .data.*)
+#endif
+    *libsec*.o(.data .data.*)
     . = ALIGN(0x4);
     __common_data_end = .;
   } > COMMON_RAM AT> KERNEL_FLASH
@@ -323,6 +349,13 @@ SECTIONS
     /* UTS runner zero-initialized state and the two-phase flag g_utsPhase. */
     *box_usr_test.*(.bss .bss.* COMMON)
     *los_usr_swtmr_task*.o(.bss .bss.* COMMON)
+    *test_init.*.o(.bss .bss.* .gnu.linkonce.b.* COMMON)
+#ifdef LOSCFG_POSIX_API
+    *libtest_posix.*(.bss .bss.* .gnu.linkonce.b.* COMMON)
+    *posix.time*.o(.bss .bss.* COMMON)
+    *posix.errno*.o(.bss .bss.* COMMON)
+#endif
+    *libsec*.o(.bss .bss.* COMMON)
     . = ALIGN(0x4);
     __common_bss_end = .;
   } > COMMON_RAM
@@ -334,6 +367,7 @@ SECTIONS
     /* Box resource tables (.box.res): link-time initialized, kernel-owned;
      * KEEP because gc-sections would drop them (no code reference). */
     KEEP(*(.box.res .box.res.*))
+    KEEP(*(.usr.ro.data))
     . = ALIGN(0x4);
     __user_readonly_data_end = .;
   } > USER_READONLY_RAM AT> KERNEL_FLASH

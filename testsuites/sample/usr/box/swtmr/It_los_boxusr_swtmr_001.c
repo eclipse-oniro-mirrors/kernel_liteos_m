@@ -51,6 +51,9 @@
 #endif
 
 #define USR_SWT_INTERVAL 2U
+/* Mirrors OS_SWTMR_MAX_TIMERID in los_swtmr.c (private to the kernel TU). */
+#define USR_SWTMR_MAX_TIMERID \
+    ((0xFFFFFFFFU / (UINT32)LOSCFG_BASE_CORE_SWTMR_LIMIT) * (UINT32)LOSCFG_BASE_CORE_SWTMR_LIMIT)
 
 STATIC volatile UINT32 g_usrSwtGetCnt = 0;
 
@@ -130,8 +133,11 @@ static UINT32 TestCase(VOID)
         LOS_PrintStr("usr swtmr timeget decode-id FAIL\n");
     }
     /* At/above OS_SWTMR_MAX_TIMERID the raw guard rejects before any
-     * pool walk. */
-    ret = LOS_SwtmrTimeGet(0xFFFFFFF0U, &tick);
+     * pool walk. The ceiling follows the timer-pool size
+     * ((0xFFFFFFFF / LIMIT) * LIMIT), so it must be derived, not hard-coded:
+     * with the 8-slot pool used here it is 0xFFFFFFF8, which makes the old
+     * literal 0xFFFFFFF0 a still-decodable id instead of an invalid one. */
+    ret = LOS_SwtmrTimeGet(USR_SWTMR_MAX_TIMERID, &tick);
     if (ret != LOS_ERRNO_SWTMR_ID_INVALID) {
         fails++;
         LOS_PrintStr("usr swtmr timeget raw-id FAIL\n");

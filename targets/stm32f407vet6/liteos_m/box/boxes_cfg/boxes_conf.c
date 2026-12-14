@@ -34,6 +34,7 @@
 #endif
 #include "boxes_res_conf.h"
 #include "los_box_pri.h"
+#include "los_perbox_var_pri.h"
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
 #include "los_swtmr.h"           /* LosSwtmrCB types via the public header */
 #include "los_swtmr_usr_pri.h"
@@ -59,6 +60,9 @@ SysMemLayout g_sysMemLayoutArr[OS_BOX_MEM_LAYOUT_NUM] = {
         .sysUsrDataEndAddr = SYS_USR_DATA_END
     }    
 };
+
+extern PerboxData g_boxAData;
+extern PerboxData g_boxBData;
 
 LosBoxCB g_userBoxCBArr[LOSCFG_BASE_BOX_MAX_LIMIT] = {
 

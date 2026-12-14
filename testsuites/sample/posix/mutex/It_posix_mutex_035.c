@@ -89,6 +89,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     TestExtraTaskDelay(1);
+    LOS_TaskDelay(2); // 2: Delay 2 ticks.
     ICUNIT_ASSERT_EQUAL(g_testCount, 2, g_testCount); // 2, Assert that g_testCount.
 
     ret = pthread_mutex_lock(&g_mutex077);

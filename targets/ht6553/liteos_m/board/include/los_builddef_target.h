@@ -91,6 +91,11 @@ extern "C" {
 #define LITE_OS_SEC_BOX_RESSPACE                __attribute__((section(".box.res")))
 #endif
 
+#ifndef LITE_OS_SEC_BOX_COMMSPACE
+#define LITE_OS_SEC_BOX_COMMSPACE              __attribute__((section(".usr.text")))
+
+#endif
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

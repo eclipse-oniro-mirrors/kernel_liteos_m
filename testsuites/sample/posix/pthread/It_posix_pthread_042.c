@@ -89,6 +89,8 @@ static UINT32 Testcase(VOID)
     g_pthread042Done = 0;
     g_pthread042WaitRet = -1;
     g_pthread042UnlockRet = -1;
+    g_mux042 = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
+    g_cond042 = (pthread_cond_t)PTHREAD_COND_INITIALIZER;
 
     ret = pthread_create(&waiter, NULL, Pthread042Waiter, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);

@@ -35,31 +35,51 @@
  * 由 osTest.c 分别按目录开关调用。
  */
 
+#if defined(LOSCFG_TEST_POSIX_PTHREAD)
 extern int PthreadFuncTestSuite(void);
 extern void ItSuitePosixPthread(void);
+#endif
+#if defined(LOSCFG_TEST_POSIX_MUTEX)
 extern void ItSuitePosixMutex(void);
+#endif
+#if defined(LOSCFG_TEST_POSIX_RWLOCK)
 extern void ItSuitePosixRwlock(void);
+#endif
+#if defined(LOSCFG_TEST_POSIX_QUEUE)
 extern void ItSuitePosixMqueue(void);
+#endif
+#if defined(LOSCFG_TEST_POSIX_TIME)
 extern void ItSuitePosixTime(void);
-#if defined(LOSCFG_POSIX_PIPE_API)
+#endif
+#if defined(LOSCFG_TEST_POSIX_PIPE)
 extern void ItSuitePosixIo(void);
 #endif
-#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_POSIX_SIGNAL_API)
+#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_TEST_POSIX_SIGNAL)
 extern void ItSuitePosixSignal(void);
 #endif
 
 void ItSuitePosixSample(void)
 {
+#if defined(LOSCFG_TEST_POSIX_PTHREAD)
     PthreadFuncTestSuite();
     ItSuitePosixPthread();
+#endif
+#if defined(LOSCFG_TEST_POSIX_MUTEX)
     ItSuitePosixMutex();
+#endif
+#if defined(LOSCFG_TEST_POSIX_RWLOCK)
     ItSuitePosixRwlock();
+#endif
+#if defined(LOSCFG_TEST_POSIX_QUEUE)
     ItSuitePosixMqueue();
+#endif
+#if defined(LOSCFG_TEST_POSIX_TIME)
     ItSuitePosixTime();
-#if defined(LOSCFG_POSIX_PIPE_API)
+#endif
+#if defined(LOSCFG_TEST_POSIX_PIPE)
     ItSuitePosixIo();
 #endif
-#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_POSIX_SIGNAL_API)
+#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_TEST_POSIX_SIGNAL)
     ItSuitePosixSignal();
 #endif
 }

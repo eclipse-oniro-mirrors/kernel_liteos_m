@@ -37,14 +37,11 @@
 
 #include "osTest.h"
 #include "syscalls.h"
+#include "It_los_boxA_usr.h"
 
 #ifdef LOS_TaskCreate
 #error "usr test TU compiled under the kernel rename root"
 #endif
-
-/* >= LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE (1024) so the size check passes
- * before the alignment / window checks are exercised */
-static UINT64 g_usr017Stack[256] __attribute__((aligned(8)));
 
 static VOID Usr017Child(VOID)
 {
@@ -57,12 +54,12 @@ static UINT32 TestCase(VOID)
     TSK_INIT_PARAM_S param = {0};
 
     param.pfnTaskEntry = (TSK_ENTRY_FUNC)Usr017Child;
-    param.uwStackSize = sizeof(g_usr017Stack);
+    param.uwStackSize = sizeof(g_boxUsrStaticStack);
     param.pcName = "Usr017Child";
     param.usTaskPrio = 5;
 
     /* 1) stack top not aligned */
-    ret = LOS_TaskCreateStatic(&taskId, &param, (VOID *)((UINTPTR)g_usr017Stack + 4));
+    ret = LOS_TaskCreateStatic(&taskId, &param, (VOID *)((UINTPTR)g_boxUsrStaticStack + 4));
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_TSK_STKSZ_NOT_ALIGN, ret);
 
     /* 2) stack top outside the box data window */
@@ -70,7 +67,7 @@ static UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_TSK_ID_INVALID, ret);
 
     /* the legal stack still works: the rejected creates left no residue */
-    ret = LOS_TaskCreateOnlyStatic(&taskId, &param, (VOID *)g_usr017Stack);
+    ret = LOS_TaskCreateOnlyStatic(&taskId, &param, (VOID *)g_boxUsrStaticStack);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_TaskDelete(taskId);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);

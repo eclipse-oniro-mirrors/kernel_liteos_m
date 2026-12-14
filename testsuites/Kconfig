@@ -217,6 +217,64 @@ config TEST_ICUNIT_POSIX
     bool "testsuites/sample/posix"
     default y
 
+config TEST_POSIX_RWLOCK
+    bool "testsuites/sample/posix rwlock suite"
+    default n
+    depends on TEST_ICUNIT_POSIX
+    help
+      Compile and run the POSIX rwlock test cases (rwlock/It_posix_rwlock*.c).
+      Answer N to skip both compiling the cases and calling ItSuitePosixRwlock
+      from the sample/posix suite entry.
+
+config TEST_POSIX_PTHREAD
+    bool "testsuites/sample/posix pthread suite"
+    default n
+    depends on TEST_ICUNIT_POSIX
+    help
+      Compile and run the POSIX pthread test cases (pthread/It_posix_pthread*.c
+      and pthread_func_test.c). Answer N to skip both compiling the cases and
+      calling ItSuitePosixPthread / PthreadFuncTestSuite.
+
+config TEST_POSIX_MUTEX
+    bool "testsuites/sample/posix mutex suite"
+    default n
+    depends on TEST_ICUNIT_POSIX
+    help
+      Compile and run the POSIX mutex test cases (mutex/It_posix_mutex*.c).
+      Answer N to skip both compiling the cases and calling ItSuitePosixMutex.
+
+config TEST_POSIX_QUEUE
+    bool "testsuites/sample/posix mqueue suite"
+    default n
+    depends on TEST_ICUNIT_POSIX
+    help
+      Compile and run the POSIX mqueue test cases (mqueue/It_posix_queue*.c).
+      Answer N to skip both compiling the cases and calling ItSuitePosixMqueue.
+
+config TEST_POSIX_TIME
+    bool "testsuites/sample/posix time suite"
+    default n
+    depends on TEST_ICUNIT_POSIX
+    help
+      Compile and run the POSIX time test cases (time/It_posix_time*.c).
+      Answer N to skip both compiling the cases and calling ItSuitePosixTime.
+
+config TEST_POSIX_PIPE
+    bool "testsuites/sample/posix pipe/io suite"
+    default n
+    depends on TEST_ICUNIT_POSIX
+    help
+      Compile and run the POSIX pipe/io test cases (io/It_posix_pipe*.c).
+      Answer N to skip both compiling the cases and calling ItSuitePosixIo.
+
+config TEST_POSIX_SIGNAL
+    bool "testsuites/sample/posix signal suite"
+    default n
+    depends on TEST_ICUNIT_POSIX
+    help
+      Compile and run the POSIX signal test cases (signal/It_posix_signal*.c).
+      Answer N to skip both compiling the cases and calling ItSuitePosixSignal.
+
 config TEST_UNI_POSIX
     bool "testsuites/unittest/posix"
     default y

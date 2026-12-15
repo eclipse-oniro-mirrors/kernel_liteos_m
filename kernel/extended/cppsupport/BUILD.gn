@@ -35,7 +35,3 @@ kernel_module(module_name) {
   sources = [ "los_cppsupport.c" ]
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 }
-
-config("public") {
-  include_dirs = [ "." ]
-}

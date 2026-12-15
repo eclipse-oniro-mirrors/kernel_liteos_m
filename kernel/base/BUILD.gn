@@ -51,10 +51,7 @@ kernel_module(module_name) {
     "utils/los_hook.c",
   ]
 
-  include_dirs = [
-    "include",
-    "../extended/backtrace",
-    "../extended/trace" ]
+  include_dirs = []
 
   if (defined(LOSCFG_ARCH_INTERRUPT_TAKEOVER)) {
     sources += [ "los_hwi.c" ]

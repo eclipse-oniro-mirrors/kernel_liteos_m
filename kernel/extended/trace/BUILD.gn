@@ -37,11 +37,6 @@ kernel_module(module_name) {
   ]
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 
-  include_dirs = [
-    ".",
-    "pipeline",
-  ]
-
   if (defined(LOSCFG_RECORDER_MODE_OFFLINE)) {
     sources += [ "trace_offline.c" ]
   }

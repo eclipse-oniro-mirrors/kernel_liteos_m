@@ -195,7 +195,6 @@ set(PUBLIC_HEADER
     ${EVOLVE_TOP_DIR}/kernel/include
     ${EVOLVE_TOP_DIR}/kernel/base/include
     ${EVOLVE_TOP_DIR}/kernel/base/mem/bestfit
-    ${EVOLVE_TOP_DIR}/kernel/extended/backtrace
     ${EVOLVE_TOP_DIR}/kernel/extended/trace
     ${EVOLVE_TOP_DIR}/kernel/extended/trace/cnv
     ${EVOLVE_TOP_DIR}/kernel/extended/cpup
@@ -284,7 +283,6 @@ if(LOSCFG_LIBC_MUSL AND EVOLVE_MUSL_SOURCES)
         ${EVOLVE_TOP_DIR}/kernel/include
         ${EVOLVE_TOP_DIR}/kernel/base/include
         ${EVOLVE_TOP_DIR}/kernel/base/mem/bestfit
-        ${EVOLVE_TOP_DIR}/kernel/extended/backtrace
         ${EVOLVE_TOP_DIR}/kernel/extended/trace
         ${EVOLVE_TOP_DIR}/kernel/extended/trace/cnv
         ${EVOLVE_TOP_DIR}/kernel/extended/cpup
@@ -297,7 +295,6 @@ if(LOSCFG_LIBC_MUSL AND EVOLVE_MUSL_SOURCES)
         ${EVOLVE_TOP_DIR}/drivers/interrupt/include
         ${EVOLVE_TOP_DIR}/drivers/timer/include
         ${EVOLVE_TOP_DIR}/lib/posix/include
-        ${EVOLVE_TOP_DIR}/kernel/extended/signal
         ${EVOLVE_TOP_DIR}/kernel/extended/include
         ${_PORT}/include
         ${_PORT}/kernel/include

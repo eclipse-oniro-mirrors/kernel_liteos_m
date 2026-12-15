@@ -31,6 +31,16 @@
 #include <stdint.h>
 #include <stddef.h>
 
+/* 打印路由（板无关铁律）：测试框架惯例同款（osTest.h `#ifndef dprintf ->
+ * #define dprintf PRINTK`）。引擎源文件不含 osTest.h，若不路由，newlib 板
+ * （qemu）会把 dprintf 链接到 newlib 的 int dprintf(int fd, ...) →
+ * _write_r → _write（ecall 半主机桩）→ "ecall form M-mode" 异常挂死；
+ * musl 板（WS63/hi3322）恰好无此坑故未暴露。宏展开发生在使用点，
+ * PRINTK（los_debug.h）届时已定义。 */
+#ifndef dprintf
+#define dprintf PRINTK
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif

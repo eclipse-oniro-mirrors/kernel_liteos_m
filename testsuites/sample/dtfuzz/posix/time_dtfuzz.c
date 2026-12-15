@@ -9,6 +9,10 @@
  * CLOCK_REALTIME+SIGEV_THREAD（porting 约束，MONOTONIC/SIGEV_NONE → EINVAL）。 */
 
 /* _GNU_SOURCE 须先于一切系统头（CPU_* 宏门控，同旧套件惯例） */
+/* POSIX 目标依赖 musl+POSIX 适配面（LOSCFG_POSIX_API，WS63/hi3322=y）；
+ * newlib kernel-only 板（qemu：libc.a 无 pthread 符号）不编译本组目标，
+ * 同标准套件 TEST_ICUNIT_POSIX 的排除口径（见 testsuites/BUILD.gn 注释）。 */
+#ifdef LOSCFG_POSIX_API
 #define _GNU_SOURCE 1
 #include "dtfuzz.h"
 #include "osTest.h"
@@ -110,3 +114,4 @@ VOID ItSuiteDtfuzzPosixTime(VOID)
     ItDtfuzzPosixSched();
     ItDtfuzzPosixTimer();
 }
+#endif /* LOSCFG_POSIX_API */

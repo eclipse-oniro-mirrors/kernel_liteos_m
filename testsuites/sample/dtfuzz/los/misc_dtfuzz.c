@@ -80,7 +80,9 @@ static const DtfuzzTarget kIntLock = {
 };
 DTFUZZ_CASE(ItDtfuzzLosIntLock, "ItDtfuzzLosIntLock", kIntLock, TEST_LOS, TEST_FN_KERNEL_IRQ)
 
-/* ---- rwsem_family: 读写 pend/post + 低频降级段 + 超限错误分支 ---- */
+/* ---- rwsem_family: 读写 pend/post + 低频降级段 + 超限错误分支 ----
+ * BASE_IPC_RWSEM 门控（同 osTest.h/标准 rwsem 套件口径，qemu 基线未开） */
+#ifdef LOSCFG_BASE_IPC_RWSEM
 static int RwsemFamilyOneInput(const uint8_t *data, size_t size)
 {
     if (size < 5) { return 0; }
@@ -111,6 +113,7 @@ static const DtfuzzTarget kRwsem = {
     "rwsem_family", RwsemFamilyOneInput, kRwsemSeed, sizeof(kRwsemSeed), 0, 0,
 };
 DTFUZZ_CASE(ItDtfuzzLosRwsem, "ItDtfuzzLosRwsem", kRwsem, TEST_LOS, TEST_FN_KERNEL_RWSEM)
+#endif /* LOSCFG_BASE_IPC_RWSEM */
 
 /* ---- tick_family: 换算参数变异 + 低频忙延时 ---- */
 static int TickFamilyOneInput(const uint8_t *data, size_t size)
@@ -142,6 +145,8 @@ VOID ItSuiteDtfuzzLosMisc(VOID)
     ItDtfuzzLosAtomic();
     ItDtfuzzLosHwi();
     ItDtfuzzLosIntLock();
+#ifdef LOSCFG_BASE_IPC_RWSEM
     ItDtfuzzLosRwsem();
+#endif
     ItDtfuzzLosTickTime();
 }

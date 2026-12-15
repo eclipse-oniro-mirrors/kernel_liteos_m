@@ -108,12 +108,6 @@ STATIC INLINE BOOL OsTickTryUnfreeze(LosTaskCB *taskCB, UINT64 savedTime)
     return FALSE;
 }
 
-STATIC VOID OsSchedSetNextExpireTime(UINT32 responseID, UINT64 taskEndTime)
-{
-    (void)responseID;
-    (void)taskEndTime;
-}
-
 VOID OsSchedUpdateExpireTime(VOID)
 {
     return;
@@ -176,13 +170,13 @@ STATIC INLINE BOOL OsTickTryUnfreeze(LosTaskCB *taskCB, UINT64 savedTime)
     return FALSE;
 }
 
-STATIC VOID OsSchedSetNextExpireTime(UINT32 responseID, UINT64 taskEndTime)
+/* currTime is provided by the caller; no self-read here. */
+STATIC VOID OsSchedSetNextExpireTime(UINT32 responseID, UINT64 taskEndTime, UINT64 currTime)
 {
     UINT64 nextResponseTime;
     BOOL isTimeSlice = FALSE;
     Percpu *percpu = OsPercpuGet();
 
-    UINT64 currTime = OsGetCurrSchedTimeCycle();
 #ifdef LOSCFG_BASE_CORE_SWTMR
     UINT64 nextRollSum = OsGetNextRollSum(&percpu->taskSortLink, &percpu->swtmrSortLink);
 #else
@@ -248,7 +242,7 @@ VOID OsSchedUpdateExpireTime(VOID)
     } else {
         endTime = OS_SCHED_MAX_RESPONSE_TIME - g_tickResponsePrecision;
     }
-    OsSchedSetNextExpireTime(runTask->taskId, endTime);
+    OsSchedSetNextExpireTime(runTask->taskId, endTime, OsGetCurrSchedTimeCycle());
 }
 
 UINT64 OsSchedGetNextExpireTime(UINT64 startTime)
@@ -280,14 +274,13 @@ STATIC INLINE UINT32 OsTickRollSumToTicks(UINT64 rollSum)
     return (rollSum == OS_SORT_LINK_UINT64_MAX) ? OS_INVALID : (UINT32)OS_SYS_CYCLE_TO_TICK(rollSum);
 }
 
-#endif /* Tick Mode Abstraction */
-
 /*
  * Expire-time bookkeeping after a scheduling decision: computes the next
  * task's slice end (or the idle fallback), invalidates a response armed
- * for runTask, and arms the next timer.
+ * for runTask, and arms the next timer. Timed form: currTime comes from
+ * the caller's shared read.
  */
-VOID OsSchedExpireTimeUpdate(LosTaskCB *newTask, LosTaskCB *runTask)
+VOID OsSchedExpireTimeUpdateTimed(LosTaskCB *newTask, LosTaskCB *runTask, UINT64 currTime)
 {
     UINT64 endTime;
 
@@ -300,8 +293,15 @@ VOID OsSchedExpireTimeUpdate(LosTaskCB *newTask, LosTaskCB *runTask)
     if (g_schedResponseID == runTask->taskId) {
         g_schedResponseTime = OS_SCHED_MAX_RESPONSE_TIME;
     }
-    OsSchedSetNextExpireTime(newTask->taskId, endTime);
+    OsSchedSetNextExpireTime(newTask->taskId, endTime, currTime);
 }
+
+// Old entry for existing callers: fresh self-read in tickless mode, none in periodic mode (stub body).
+VOID OsSchedExpireTimeUpdate(LosTaskCB *newTask, LosTaskCB *runTask)
+{
+    OsSchedExpireTimeUpdateTimed(newTask, runTask, OsGetCurrSchedTimeCycle());
+}
+#endif /* Tick Mode Abstraction */
 
 /*
  * Returns TRUE when the task still holds time slice (queue at head);

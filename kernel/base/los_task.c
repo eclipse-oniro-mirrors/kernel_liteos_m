@@ -1826,7 +1826,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskYield(VOID)
     }
 
     SCHEDULER_LOCK(intSave);
-    ret = OsSchedYield();
+    ret = OsSchedYield(runTask);
     if (ret == LOS_OK) {
         OsSchedResched();
     }

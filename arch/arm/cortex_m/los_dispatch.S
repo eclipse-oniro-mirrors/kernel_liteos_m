@@ -71,7 +71,9 @@
     EQUAL OS_TASK_FLAG_USER_TASK,      0x0200
 #endif
 
+#ifdef LOSCFG_KERNEL_SIGNAL
     EXTERNAL OsSignalTaskContextRestore
+#endif
     EXTERNAL g_runTask
     EXTERNAL g_oldTask
 
@@ -199,9 +201,9 @@ HalPendSV:
     mrs     r12, primask
     cpsid   i
 
+#ifdef LOSCFG_KERNEL_SIGNAL
 HalTaskSwitch:
-    /* SIGNAL_CONTEXT_RESTORE, expanded: R0 != 0 = switch to that saved
-     * context instead of the run task. */
+    /* SIGNAL_CONTEXT_RESTORE: R0 != 0 = switch to that saved context. */
     push    {r12, lr}
     blx     OsSignalTaskContextRestore
     pop     {r12, lr}
@@ -221,6 +223,7 @@ HalTaskSwitch:
     b       SignalContextRestore
 
 SignalRestoreNotNeeded:
+#endif
 #endif
 
     /* Check if actual switch needed: g_runTask != g_oldTask */

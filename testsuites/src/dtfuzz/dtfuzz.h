@@ -58,13 +58,13 @@ extern "C" {
 #define DTFUZZ_MAP_SIZE         (1u << DTFUZZ_MAP_BITS)
 #define DTFUZZ_CORPUS_SLOTS     64    /* RAM corpus capacity */
 #define DTFUZZ_EXECS_PER_TARGET 10000000 /* default exec budget per target (正式轮: 一千万次) */
-/* 正式轮时间预算: 每目标物理 1 小时。注意 WS63 板级 tick 物理周期是声明值的
- * 2 倍（上游 targets/ws63_m 声明 OS_SYS_CLOCK=80M + TICK=100/s 即 10ms/tick，
- * 实测物理 20ms/tick；根因修复需改板级代码，红线禁改），故声明值取 1800s:
- * 1800s x 100 tick/s = 180000 tick x 20ms = 3600s 物理实跑 = 1 实小时。
- * 实证: 2026-12-14 dtfuzz_ws63 正式轮 task_join/backtrace/sem_pend 三个
- * 时间预算型目标各精确跑 1:59:59.6（=声明 3600s 的 2 倍物理时长）。 */
-#define DTFUZZ_SECS_PER_TARGET  1800     /* declared secs; physical = x2 on ws63 (whichever first) */
+/* 正式轮时间预算: 每目标物理 1 小时（声明值）。tick 准确板（hi3322/qemu）声明=物理；
+ * WS63 板级 tick 物理周期是声明值 2 倍（上游 targets/ws63_m 声明 OS_SYS_CLOCK=80M +
+ * TICK=100/s 即 10ms/tick，实测物理 20ms/tick；根因在板级代码，红线禁改），由引擎在
+ * dtfuzz_engine.c 按 LOSCFG_PLATFORM_WS63_M 将 tick 预算折半补偿（声明 3600s → 物理 3600s）。
+ * 实证: 2026-12-14 dtfuzz_ws63 正式轮 task_join/backtrace/sem_pend 三个时间预算型目标
+ * 各精确跑 1:59:59.6（=声明 3600s 的 2 倍物理时长）；hi3322/qemu 同引擎精确 3600s 截断。 */
+#define DTFUZZ_SECS_PER_TARGET  3600     /* declared secs, physical on ws63 compensated in engine */
 #define DTFUZZ_HEARTBEAT_EVERY  4096  /* UART stats period (printing is costly) */
 #define DTFUZZ_YIELD_EVERY      256   /* LOS_TaskDelay(1) period: let idle task
                                        * reclaim terminated-thread stacks etc. */

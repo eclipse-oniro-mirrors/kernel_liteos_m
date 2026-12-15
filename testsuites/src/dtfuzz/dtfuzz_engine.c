@@ -159,6 +159,11 @@ int DtfuzzRunTarget(const DtfuzzTarget *t)
     uint32_t maxSecs = (t->maxSecs != 0) ? t->maxSecs : DTFUZZ_SECS_PER_TARGET;
     uint64_t startTick = LOS_TickCountGet();
     uint64_t budgetTicks = (uint64_t)maxSecs * LOSCFG_BASE_CORE_TICK_PER_SECOND;
+#ifdef LOSCFG_PLATFORM_WS63_M
+    /* WS63 板级 tick 物理周期 2 倍慢（上游声明 80M/实际 mtime 40MHz，板级代码禁改）：
+     * tick 预算折半，使声明秒数 = 物理墙钟。tick 准确板（hi3322/qemu）不受影响。 */
+    budgetTicks /= 2;
+#endif
 
     while ((execs < maxExecs) &&
            ((LOS_TickCountGet() - startTick) < budgetTicks)) {

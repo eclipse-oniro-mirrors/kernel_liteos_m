@@ -732,6 +732,12 @@ extern VOID OsCpupStop(VOID);
 extern VOID ItSuiteFuzzAll(VOID);
 #endif
 
+/* dtfuzz suite (KERNEL_DTFUZZ build): coverage-guided engine entry --
+ * see sample/dtfuzz/it_dtfuzz.c */
+#ifdef LOSCFG_KERNEL_DTFUZZ
+extern VOID ItSuiteDtfuzzAll(VOID);
+#endif
+
 #ifdef LOSCFG_TEST_KERNEL_FLASH_STAT
 extern VOID LosFlashLinkRef(VOID);
 #endif

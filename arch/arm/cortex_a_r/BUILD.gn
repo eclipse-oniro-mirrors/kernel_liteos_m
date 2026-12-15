@@ -44,8 +44,5 @@ kernel_module(module_name) {
 }
 
 config("public") {
-  include_dirs = [
-    ".",
-    "//kernel/liteos_m/kernel/extended/backtrace",
-  ]
+  include_dirs = [ "." ]
 }

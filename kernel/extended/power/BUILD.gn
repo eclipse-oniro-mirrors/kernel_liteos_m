@@ -42,14 +42,19 @@ kernel_module(module_name) {
   if (defined(LOSCFG_KERNEL_PM_DEBUG)) {
     sources += [ "debug/los_pm_debug.c" ]
   }
+
+  # los_arch_pm.h exists only in the Cortex-M arch port and is needed by the
+  # deepsleep / runstop sources only.
+  if (defined(LOSCFG_KERNEL_RUNSTOP) || defined(LOSCFG_KERNEL_DEEPSLEEP_RETENTION)) {
+    configs += [ ":arch_pm_inc" ]
+  }
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 }
 
+config("arch_pm_inc") {
+  include_dirs = [ "//kernel/liteos_m/arch/arm/cortex_m" ]
+}
+
 config("public") {
-  include_dirs = [
-    ".",
-    "../include/lowpower",
-    "//kernel/liteos_m/drivers/interrupt/include",
-    "//kernel/liteos_m/arch/arm/cortex_m",
-  ]
+  include_dirs = [ "../include/lowpower" ]
 }

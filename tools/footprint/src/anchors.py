@@ -995,7 +995,6 @@ PROBE_INCLUDES = [
     "kernel/base/include",
     "kernel/base/mem/tlsf",
     "kernel/extended/cpup",
-    "kernel/extended/backtrace",
     "kernel/extended/trace",
     "kernel/extended/trace/cnv",
 ]

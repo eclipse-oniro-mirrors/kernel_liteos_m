@@ -141,11 +141,8 @@ VOID ItSuiteLosLms(void)
     LMS_FEED_WDT();
     ItLosLms039();
     LMS_FEED_WDT();
-#if defined(KERNEL_BUG_10_LMS_ADDPOOL_DEADNODE) && KERNEL_BUG_10_LMS_ADDPOOL_DEADNODE == 1
-    /* BUG_10 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItLosLms040();
     LMS_FEED_WDT();
-#endif
 
     /* 循环重入(2026-11-25): 套件池 g_testLmsPool 注册进内核 multipool 链后必须
      * 注销——否则下一轮 mem 套件的 LOS_MulPoolAlloc 走链(自 g_poolHead->nextPool

@@ -11,10 +11,10 @@
  */
 
 #include "osTest.h"
-#include "los_backtrace.h"
 #include "los_hwi.h"
 
 #ifdef LOSCFG_KERNEL_BACKTRACE
+#include "los_backtrace_pri.h"
 
 #ifdef __cplusplus
 #if __cplusplus

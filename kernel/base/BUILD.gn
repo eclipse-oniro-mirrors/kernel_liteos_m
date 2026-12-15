@@ -148,5 +148,22 @@ kernel_module(module_name) {
     ]
   }
 
+  # los_backtrace_pri.h and los_signal_pri.h belong to the backtrace / signal modules and
+  # are included by los_init.c, los_task.c and sched/sched_sq/los_sched.c. This module adds
+  # their directories for itself; they are not exported through config("public").
+  if (defined(LOSCFG_KERNEL_BACKTRACE)) {
+    configs += [ ":backtrace_pri_inc" ]
+  }
+  if (defined(LOSCFG_KERNEL_SIGNAL)) {
+    configs += [ ":signal_pri_inc" ]
+  }
   configs += [ "$LITEOSTOPDIR:warn_config" ]
+}
+
+config("backtrace_pri_inc") {
+  include_dirs = [ "//kernel/liteos_m/kernel/extended/backtrace" ]
+}
+
+config("signal_pri_inc") {
+  include_dirs = [ "//kernel/liteos_m/kernel/extended/signal" ]
 }

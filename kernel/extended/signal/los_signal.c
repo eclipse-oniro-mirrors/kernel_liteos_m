@@ -28,7 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "los_signal.h"
+#include "los_signal_pri.h"
 #include "securec.h"
 #include "los_config.h"
 #include "los_interrupt.h"

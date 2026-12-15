@@ -234,49 +234,6 @@ typedef struct {
 
 /**
  * @ingroup los_pm
- * @brief Initialize system low-power frame.
- *
- * @par Description:
- * This API is used to initialize the system low-power frame.
- *
- * @attention None.
- *
- * @param  None.
- *
- * @retval error code, LOS_OK means success.
- * @par Dependency:
- * <ul><li>los_pm.h: the header file that contains the API declaration.</li></ul>
- * @see
- */
-UINT32 OsPmInit(VOID);
-
-/**
- * @ingroup los_pm
- * @brief Whether the low-power consumption condition is met.
- *
- * @par Description:
- * This API is used to check whether low-power consumption is met.
- *
- * @attention None.
- *
- * @param  None.
- *
- * @retval TRUE or FALSE.
- * @par Dependency:
- * <ul><li>los_pm.h: the header file that contains the API declaration.</li></ul>
- * @see
- */
-#ifdef LOSCFG_KERNEL_PM
-BOOL OsIsPmMode(VOID);
-#else
-STATIC INLINE BOOL OsIsPmMode(VOID)
-{
-    return FALSE;
-}
-#endif
-
-/**
- * @ingroup los_pm
  * @brief Register a power management node.
  *
  * @par Description:

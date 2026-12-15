@@ -34,6 +34,10 @@
 #include "los_box_pri.h"
 #include "asm/memmap_config.h"
 #include "los_perbox_var_pri.h"
+#ifdef LOSCFG_BASE_IPC_SHMEM
+#include "arch/mpu.h"       /* MPU_REGION_NUMBER7 */
+#include "los_shmem_pri.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -57,6 +61,58 @@ STATIC INLINE VOID MpuRegionDisable(UINT32 region)
     MPU->RNR = region;
     MPU->RASR = 0;
 }
+
+#ifdef LOSCFG_BASE_IPC_SHMEM
+/* R7: the shared memory mapped by the running task; R5/R6 belong to dynload memory protection. */
+#define MPU_REGION_R7_SHMEM      MPU_REGION_NUMBER7
+#define MPU_RASR_SHMEM           (MPU_RASR_BOX_DATA & ~(0x1FUL << 1))
+
+STATIC INLINE UINT32 OsShmRegionSizeEncode(UINT32 size)
+{
+    UINT32 encoded = 0U;
+
+    /* RASR SIZE = log2(size) - 1; size is a power of two >= 32. */
+    while ((size & 1U) == 0U) {
+        encoded++;
+        size >>= 1U;
+    }
+    return (encoded - 1U) << 1U;
+}
+
+STATIC INLINE VOID MpuShmRegionSet(UINTPTR startAddr, UINT32 size)
+{
+    MpuRegionSet(MPU_REGION_R7_SHMEM, startAddr, MPU_RASR_SHMEM | OsShmRegionSizeEncode(size));
+    __DSB();
+    __ISB();
+}
+
+STATIC INLINE VOID MpuShmRegionClear(VOID)
+{
+    MpuRegionDisable(MPU_REGION_R7_SHMEM);
+    __DSB();
+    __ISB();
+}
+
+VOID OsSetShMemRegion(UINTPTR startAddr, UINTPTR endAddr)
+{
+    MpuShmRegionSet(startAddr, (UINT32)(endAddr - startAddr));
+}
+
+VOID OsResetShMemRegion(VOID)
+{
+    MpuShmRegionClear();
+}
+
+/* Task switch: R7 follows the mapping of the task about to run (two tasks of one box may differ). */
+VOID BoxShmRegionSwitch(const LosTaskCB *taskCB)
+{
+    if ((taskCB != NULL) && (taskCB->shmEndAddr > taskCB->shmStartAddr)) {
+        MpuShmRegionSet(taskCB->shmStartAddr, (UINT32)(taskCB->shmEndAddr - taskCB->shmStartAddr));
+    } else {
+        MpuShmRegionClear();
+    }
+}
+#endif
 
 STATIC const LosBoxCB *g_mpuBoxCB = NULL;
 
@@ -94,6 +150,9 @@ VOID MpuLayoutInit(VOID)
     MpuRegionSet(MPU_REGION_R2_USER_READONLY, USER_READONLY_RAM_BASE, MPU_RASR_USER_READONLY);
     MpuRegionDisable(MPU_REGION_R3_BOX_CODE);
     MpuRegionDisable(MPU_REGION_R4_BOX_DATA);
+#ifdef LOSCFG_BASE_IPC_SHMEM
+    MpuRegionDisable(MPU_REGION_R7_SHMEM);
+#endif
 
     __DSB();
     __ISB();

@@ -89,6 +89,14 @@ VOID ItLosBoxUsrSecIpc001(VOID);
 VOID ItLosBoxUsrSecTick001(VOID);
 VOID ItLosBoxUsrSecPrint001(VOID);
 
+#ifdef LOSCFG_TEST_BOX_USR_IPC_SHMEM
+/* Shared-memory cases (shm/): cross-box exchange with boxB, API argument and error paths. */
+VOID ItLosBoxUsrShm001(VOID);
+VOID ItLosBoxUsrShm002(VOID);
+VOID ItLosBoxUsrShm003(VOID);
+VOID ItLosBoxUsrShm004(VOID);
+#endif
+
 VOID ItLosBoxUsrMem001(VOID);
 VOID ItLosBoxUsrMem002(VOID);
 VOID ItLosBoxUsrMem003(VOID);

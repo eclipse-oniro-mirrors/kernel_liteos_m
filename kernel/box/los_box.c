@@ -56,6 +56,9 @@
 #include "los_sem_pri.h"
 #include "los_queue_pri.h"
 #endif
+#ifdef LOSCFG_BASE_IPC_SHMEM
+#include "los_shmem_pri.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -614,8 +617,22 @@ STATIC UINT32 OsBoxResSemInit(const LosBoxCB *box)
 #ifdef LOSCFG_BASE_IPC_SHMEM
 STATIC UINT32 OsBoxResShmInit(const LosBoxCB *box)
 {
-    (VOID)box;
-    return LOS_OK;
+    if (box->boxResShmNum == 0) {
+        return LOS_OK;
+    }
+    if (OsBoxResAddrCheck((UINTPTR)(box->boxResShmList), sizeof(LosShMemCB) * box->boxResShmNum,
+        box->boxResStartAddr, box->boxResEndAddr) != LOS_OK) {
+        return LOS_ERRNO_BOX_INVALID_ADDR;
+    }
+    if (OsBoxResAddrCheck((UINTPTR)(box->boxResShmEntityList), sizeof(EntityObj) * box->boxResShmNum,
+        box->boxResStartAddr, box->boxResEndAddr) != LOS_OK) {
+        return LOS_ERRNO_BOX_INVALID_ADDR;
+    }
+    (VOID)OsShMemListInit(box->boxId);
+    (VOID)memset(box->boxResShmList, 0, sizeof(LosShMemCB) * box->boxResShmNum);
+    (VOID)memset(box->boxResShmEntityList, 0, sizeof(EntityObj) * box->boxResShmNum);
+    return OsShMemInit((EntityObj *)box->boxResShmEntityList, (LosShMemCB *)box->boxResShmList,
+                       box->boxResShmNum, box->boxId);
 }
 #endif
 
@@ -800,7 +817,7 @@ VOID OsSIdBoxResDestroy(const LosBoxCB *boxCB)
             continue;
         }
         SCHEDULER_LOCK(intSave);
-        (VOID)OsSIdObjDel(sIdObj->sId);
+        OsSIdObjDelDo(sIdObj, boxCB->boxId, boxCB, OsSIdRecycleByDestroy);
         SCHEDULER_UNLOCK(intSave);
     }
 }

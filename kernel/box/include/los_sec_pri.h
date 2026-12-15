@@ -35,6 +35,7 @@
 #include "los_list.h"
 #include "los_singly_list_pri.h"
 #include "los_error.h"
+#include <string.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -94,6 +95,18 @@ extern "C" {
  */
 #define LOS_ERRNO_SEC_INVALID_SIDMODULE  LOS_ERRNO_OS_ERROR(LOS_MOD_SEC, 0x04)
 
+
+/**
+ * @ingroup los_sec
+ * SID error code: The permission operation is not allowed for this module.
+ * Grant/DeGrant needs a managed module; GrantAll refuses a private module.
+ *
+ * Value: 0x02002B05
+ *
+ * Solution: Grant only resources of a managed module, and keep private ones to their owner.
+ */
+#define LOS_ERRNO_SEC_INVALID_PERM_OP    LOS_ERRNO_OS_ERROR(LOS_MOD_SEC, 0x05)
+
 /**
  * @ingroup los_sec
  * SID error code: No entity is bound to the SId (resource not found).
@@ -103,6 +116,20 @@ extern "C" {
  * Solution: Create the resource first, or re-check the SId.
  */
 #define LOS_ERRNO_SEC_RESOURCE_NONE      LOS_ERRNO_OS_ERROR(LOS_MOD_SEC, 0x09)
+
+#ifdef LOSCFG_BASE_IPC_PERM
+#define OS_PUBLIC_RESOURCE               0U
+#define OS_PRIVATE_RESOURCE              1U
+#define OS_MANAGED_RESOURCE              2U
+
+#define OS_BITMAP_SIZE                   8U
+#define OS_SID_IS_PERMITTED(entityObj, boxId) ((entityObj)->permList[(boxId) / OS_BITMAP_SIZE] & \
+    ((UINT8)1 << ((boxId) % OS_BITMAP_SIZE)))
+#define OS_SID_GRANT(entityObj, boxId)  ((entityObj)->permList[(boxId) / OS_BITMAP_SIZE] |= \
+    (UINT8)((UINT8)1 << ((boxId) % OS_BITMAP_SIZE)))
+#define OS_SID_DEGRANT(entityObj, boxId) ((entityObj)->permList[(boxId) / OS_BITMAP_SIZE] &= \
+    (UINT8)(~(UINT8)((UINT8)1 << ((boxId) % OS_BITMAP_SIZE))))
+#endif
 
 enum {
 #ifdef LOSCFG_BASE_IPC_MUX
@@ -119,6 +146,9 @@ enum {
 #endif
 #ifdef LOSCFG_BASE_IPC_CONDVAR
     LOS_SID_TYPE_COND,
+#endif
+#ifdef LOSCFG_BASE_IPC_SHMEM
+    LOS_SID_TYPE_SHM,
 #endif
     LOS_SID_MOD_NUM
 };
@@ -169,9 +199,14 @@ enum {
 #else
 #define OS_KSID_COND_LIMIT              0U
 #endif
+#ifdef LOSCFG_BASE_IPC_SHMEM
+#define OS_KSID_SHM_LIMIT               ((UINT32)LOSCFG_BASE_IPC_SHMEM_LIMIT)
+#else
+#define OS_KSID_SHM_LIMIT               0U
+#endif
 #define LOSCFG_KERNEL_SID_LIMIT         (OS_KSID_MUX_LIMIT + OS_KSID_SEM_LIMIT + \
                                          OS_KSID_QUE_LIMIT + OS_KSID_EVT_LIMIT + \
-                                         OS_KSID_COND_LIMIT)
+                                         OS_KSID_COND_LIMIT + OS_KSID_SHM_LIMIT)
 
 #define LOSCFG_USR_THREAD_KERNEL_STACK_SIZE 0x400
 #define LOS_TASK_STACK_ALIGN __attribute__((aligned(8)))
@@ -186,6 +221,9 @@ typedef struct {
     OS_SL_LIST userSIdList;
     CHAR regName[OS_SID_NAME_MAX_LEN];
     UINT16 owner;
+#ifdef LOSCFG_BASE_IPC_PERM
+    UINT8 permList[OS_SID_BITMAP_SIZE];
+#endif
     VOID *moduleData;
 } EntityObj;
 
@@ -205,6 +243,9 @@ typedef struct {
 } SIdModuleHandle;
 
 typedef struct {
+#ifdef LOSCFG_BASE_IPC_PERM
+    UINT32 permType;
+#endif
     SIdModuleHandle cbHdl;
     EntityObj *moduleEntityArr;
     UINT32 listSize;
@@ -224,6 +265,7 @@ extern UINT32 OsSIdKernelResIntCheck(UINT32 sId);
 extern UINT32 OsSIdOwnerAndTypeCheck(UINT32 sId, UINT32 moduleType);
 extern UINT32 OsEntityOwnerCheck(const EntityObj *entityObj);
 extern UINT32 OsEntityOwnerCheckbySId(UINT32 sId);
+extern UINT32 OsEntityOwnerGetBySid(UINT32 sId);
 extern UINT32 OsSIdBind(UINT32 type, SIdObj *sIdObj, UINT32 dataCBIdx, VOID *dataCB);
 extern UINT32 OsSIdGenObj(UINT32 type, UINT32 dataCBIdx, VOID *dataCB, UINT32 *sId);
 extern UINT32 OsSIdObjGet(UINT32 sId, SIdObj **outSIdObj);
@@ -238,14 +280,15 @@ extern UINT32 OsQueueSecCreateOut(UINT32 *queueID, VOID *cb, VOID *queueMem,
 #endif
 extern VOID OsSIdRecycle(const EntityObj *entityObj, VOID *recoverCB);
 extern UINT32 OsSIdObjDel(UINT32 sId);
-extern UINT32 OsEntityOwnerGetBySid(UINT32 sId);
+UINT32 OsSIdRecycleByDestroy(SIdObj *sIdObj, UINT16 boxId, const VOID *boxCB);
+extern VOID OsSIdObjDelDo(SIdObj *sIdObj, UINT16 boxId, const VOID *boxCB,
+    UINT32 (*recycleCb)(SIdObj *, UINT16, const VOID *));
+#ifdef LOSCFG_BASE_IPC_PERM
+/* Seeds the permission bitmap of a freshly bound entity from the module's permission mode. */
+extern UINT32 OsSIdObjSetPerm(EntityObj *entityObj, UINT16 boxId, UINT32 permType);
+#endif
 
-STATIC INLINE VOID OsSIdRegModuleHandle(UINT32 type, UINT16 boxId, const SIdModuleHandle *handle)
-{
-    (VOID)type;
-    (VOID)boxId;
-    (VOID)handle;
-}
+extern VOID OsSIdRegModuleHandle(UINT32 type, UINT16 boxId, const SIdModuleHandle *handle);
 
 #ifdef __cplusplus
 }

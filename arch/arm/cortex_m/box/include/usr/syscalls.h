@@ -119,6 +119,18 @@
 #undef LOS_FindSymByName
 #undef LOS_ModuleUnload
 #endif
+#ifdef LOSCFG_BASE_IPC_SHMEM
+#undef LOS_ShmCreate
+#undef LOS_ShmGet
+#undef LOS_ShmSetAccessFlag
+#undef LOS_ShmAttach
+#undef LOS_ShmDetach
+#undef LOS_ShmDelete
+#undef LOS_SIdGrant
+#undef LOS_SIdDeGrant
+#undef LOS_SIdCheckGranted
+#undef LOS_SIdCheckBoxGranted
+#endif
 
 #ifdef __cplusplus
 extern "C" {

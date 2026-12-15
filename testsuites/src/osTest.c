@@ -45,6 +45,9 @@
 #include "los_sem.h"
 #include "los_queue.h"
 #include "los_event_sid.h"
+#ifdef LOSCFG_TEST_BOX_USR_IPC_SHMEM
+#include "los_shmem_pri.h"
+#endif
 #ifdef LOSCFG_TEST_BOX_FAULT
 #include <string.h>
 #include "los_arch_interrupt.h"
@@ -520,6 +523,99 @@ VOID UtsKernelIpcDestroy(VOID)
 }
 #endif /* LOSCFG_BOX */
 
+#ifdef LOSCFG_TEST_BOX_USR_IPC_SHMEM
+
+STATIC UINT32 UtsShmRecycleCountLive(VOID)
+{
+    LosBoxCB *boxCB = NULL;
+    LosShMemCB *shmCB = NULL;
+    UINT32 box;
+    UINT32 idx;
+    UINT32 live = 0;
+
+    for (box = 0; box < (UINT32)LOSCFG_BASE_BOX_MAX_LIMIT; box++) {
+        boxCB = &g_userBoxCBArr[box];
+        shmCB = (LosShMemCB *)boxCB->boxResShmList;
+        for (idx = 0; (shmCB != NULL) && (idx < boxCB->boxResShmNum); idx++) {
+            if (shmCB[idx].shMem != NULL) {
+                live++;
+            }
+        }
+    }
+    return live;
+}
+
+STATIC VOID UtsShmRecycleCheck(VOID)
+{
+    LosBoxCB *boxCB = NULL;
+    LosShMemCB *shmCB = NULL;
+    SIdObj *sIdObj = NULL;
+    UINT32 box;
+    UINT32 idx;
+    UINT32 word;
+    UINT32 used;
+    UINT32 firstShm;
+    UINT32 fails = 0;
+    UINT32 liveBefore;
+
+    liveBefore = UtsShmRecycleCountLive();
+    if ((liveBefore == 0U) || (g_utsShmSid == 0U)) {
+        dprintf("[UTS] shm recycle: FAIL - no live region to reclaim (live=%u sid=0x%x)\n",
+                liveBefore, g_utsShmSid);
+        return;
+    }
+
+    /* The last box to exit triggers the reclaim. */
+    for (box = 0; box < (UINT32)LOSCFG_BASE_BOX_MAX_LIMIT; box++) {
+        OsBoxDestroy((UINT16)box);
+    }
+
+    /* Every control block must be back to its never-used state. */
+    for (box = 0; box < (UINT32)LOSCFG_BASE_BOX_MAX_LIMIT; box++) {
+        boxCB = &g_userBoxCBArr[box];
+        shmCB = (LosShMemCB *)boxCB->boxResShmList;
+        for (idx = 0; (shmCB != NULL) && (idx < boxCB->boxResShmNum); idx++) {
+            if ((shmCB[idx].shMem != NULL) || (shmCB[idx].shmSize != 0U) ||
+                (shmCB[idx].accessFlag != 0U)) {
+                dprintf("[UTS] shm recycle: FAIL - box %u cb %u: mem=0x%x size=%u flag=%u\n", box, idx,
+                        (UINT32)(UINTPTR)shmCB[idx].shMem, shmCB[idx].shmSize, shmCB[idx].accessFlag);
+                fails++;
+            }
+            for (word = 0; word < SH_MEM_BITMAP_SIZE; word++) {
+                if (shmCB[idx].attachBitMap[word] != 0U) {
+                    dprintf("[UTS] shm recycle: FAIL - box %u cb %u: attach bitmap word %u = 0x%x\n",
+                            box, idx, word, shmCB[idx].attachBitMap[word]);
+                    fails++;
+                }
+            }
+        }
+        /* Only the SHM module is under test: other IPC types legitimately keep their owner SId allocated. */
+        /* Nothing on the usr side can call LOS_SIdDelete, so a non-empty pool is not a leak; a surviving SHM SId is. */
+        if (boxCB->boxSIdPool != NULL) {
+            used = 0;
+            firstShm = 0;
+            for (idx = 0; idx < boxCB->boxSIdPoolSize; idx++) {
+                sIdObj = &boxCB->boxSIdPool[idx];
+                if ((sIdObj->sId != 0) && (OS_GET_SID_TYPE(sIdObj->sId) == LOS_SID_TYPE_SHM)) {
+                    if (used == 0U) {
+                        firstShm = sIdObj->sId;
+                    }
+                    used++;
+                }
+            }
+            if (used != 0U) {
+                dprintf("[UTS] shm recycle: FAIL - box %u still holds %u SHM sId(s), first=0x%x\n",
+                        box, used, firstShm);
+                fails++;
+            }
+        }
+    }
+
+    dprintf("[UTS] shm recycle after box destroy: %s (%u region(s) were live)\n",
+            (fails == 0U) ? "PASS" : "FAIL", liveBefore);
+}
+#endif /* LOSCFG_TEST_BOX_USR_IPC_SHMEM */
+
 VOID TestTaskEntry(VOID)
 {
 #ifdef LOSCFG_TEST_BOX_FAULT
@@ -694,6 +790,9 @@ VOID TestTaskEntry(VOID)
 #endif
 #ifdef LOSCFG_BOX
         UtsKernelIpcDestroy();
+#endif
+#ifdef LOSCFG_TEST_BOX_USR_IPC_SHMEM
+        UtsShmRecycleCheck();
 #endif
     }
 #endif

@@ -40,6 +40,11 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
+#ifdef LOSCFG_BOX
+/* Owning box of a task; the full definition lives in los_box_pri.h. */
+struct LosBoxCBtag;
+#endif
+
 /**
  * @ingroup los_task
  * Flag that indicates the task or task control block status.
@@ -240,7 +245,7 @@ typedef struct LosTaskCB {
     LOSCFG_TASK_STRUCT_EXTENSION;                         /**< Task extension field */
 #endif
 #ifdef LOSCFG_BOX
-    VOID                        *boxCB;                   /**< Owning box, NULL for kernel tasks */
+    struct LosBoxCBtag          *boxCB;                   /**< Owning box, NULL for kernel tasks */
     VOID                        *userStackPointer;        /**< User-mode stack pointer (dual-stack) */
     UINT32                       syscallNestCnt;           /**< Syscall nesting count */
     UINT8                        curBoxId;                 /**< Running box id, OS_KERNEL_BOX for kernel tasks */
@@ -251,6 +256,13 @@ typedef struct LosTaskCB {
     UINT32                       userStackSize;            /**< User stack size in bytes */
     UINT8                        staticStack;              /**< 1: static user stack, 0: dynamic */
     LOS_DL_LIST                  boxTaskList;              /**< Link in LosBoxCB.taskCBList */
+#endif
+#ifdef LOSCFG_BASE_IPC_SHMEM
+    /* Shared memory this task maps: at most one at a time. */
+    UINT32                       shmSId;                   /**< sId of the mapped shared memory, 0 when none */
+    UINTPTR                      shmStartAddr;             /**< Start address of the mapping */
+    UINTPTR                      shmEndAddr;               /**< End address of the mapping */
+    LOS_DL_LIST                  shmUseList;               /**< Link in LosShMemCB.shmList */
 #endif
 } LosTaskCB;
 

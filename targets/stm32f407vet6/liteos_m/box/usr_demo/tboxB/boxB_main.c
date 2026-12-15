@@ -67,6 +67,10 @@ LITE_OS_SEC_BOX_RESSPACE UINTPTR       g_boxbRecycleStack[LOSCFG_BOXB_TASK_LIMIT
 LITE_OS_SEC_BOX_RESSPACE LosMuxCB      g_boxbMuxCB[LOSCFG_BOXB_MUX_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE EntityObj     g_boxbMuxEntity[LOSCFG_BOXB_MUX_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE SIdObj        g_boxbSIdPool[LOSCFG_BOXB_SID_LIMIT];
+#ifdef LOSCFG_BASE_IPC_SHMEM
+LITE_OS_SEC_BOX_RESSPACE LosShMemCB    g_boxbShmCB[LOSCFG_BOXB_SHM_LIMIT];
+LITE_OS_SEC_BOX_RESSPACE EntityObj     g_boxbShmEntity[LOSCFG_BOXB_SHM_LIMIT];
+#endif
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
 /* This box's timer pool and deferred-callback ring (2 words per item). */
 LITE_OS_SEC_BOX_RESSPACE LosSwtmrCB    g_boxbSwtCB[LOSCFG_BOXB_SWT_LIMIT];

@@ -43,6 +43,14 @@ LOS_TASK_STACK_ALIGN UINT8 g_boxUsrStaticStack[BOX_USR_STATIC_STACK_SIZE]
 VOID ItSuiteLosBoxUsr(VOID)
 {
 
+#ifdef LOSCFG_TEST_BOX_USR_IPC_SHMEM
+    /* First, while the heap is at its cleanest: boxB's shared-memory cases wait for these. */
+    ItLosBoxUsrShm001();
+    ItLosBoxUsrShm002();
+    ItLosBoxUsrShm003();
+    ItLosBoxUsrShm004();
+#endif
+
     /* Memory cases (mem/). Baseline first for the cleanest numbers (it does
      * not require a pristine pool - only the accounting identity is
      * asserted); the API groups follow the behaviour groups. */

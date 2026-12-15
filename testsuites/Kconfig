@@ -208,6 +208,15 @@ config TEST_BOX_USR
       task, so boxes stay down and the run reports the kernel-phase results
       only.
 
+config TEST_BOX_USR_IPC_SHMEM
+    bool "box usr shared-memory cases"
+    default n
+    depends on TEST_BOX_USR && BASE_IPC_SHMEM
+    help
+      Build the box user-mode shared-memory cases (ItLosBoxUsrShm001,
+      ItLosBoxBUsrShm001) and run them in the UTS usr phase. The kernel
+      shared-memory module itself is enabled by BASE_IPC_SHMEM.
+
 config TEST_ICUNIT_CMSIS
     bool "testsuites/sample/cmsis"
     default y

@@ -866,6 +866,25 @@ config COND_PERM_MODE
       0 for public mode, 1 for private mode and 2 for managing mode.
 endif # BASE_IPC_CONDVAR
 
+menuconfig BASE_IPC_SHMEM
+    bool "Enable Shared Memory"
+    default n
+    depends on BOX
+    depends on !BASE_IPC_RECOVER
+    select BASE_IPC_PERM
+    help
+      Enable the BOX shared-memory module
+
+if BASE_IPC_SHMEM
+config BASE_IPC_SHMEM_LIMIT
+    int "Max Shared Memory Number"
+    default 4
+    help
+      This represents the maximum number of kernel-side shared-memory
+      control blocks.
+
+endif # BASE_IPC_SHMEM
+
 menuconfig BASE_IPC_RWSEM
     bool "Enable Rwsem"
     default n

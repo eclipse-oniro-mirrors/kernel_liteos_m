@@ -275,6 +275,9 @@ extern UINT32 OsBoxInit(LosBoxCB * const userBoxArr, SysMemLayout * const sysMem
 extern LosBoxCB *OsGetCurBoxCB(VOID);
 extern VOID MpuLayoutInit(VOID);
 extern VOID BoxMpuSwitch(const LosBoxCB *boxCB);
+#ifdef LOSCFG_BASE_IPC_SHMEM
+extern VOID BoxShmRegionSwitch(const LosTaskCB *taskCB);
+#endif
 extern VOID *OsBoxTskUserStackInit(LosTaskCB *taskCB, VOID *userStackBase, UINT32 userStackSize);
 extern VOID OsExcSvcCall(VOID);
 

@@ -56,6 +56,15 @@ source_set("test_boxB_usr") {
     sources += [ "dynload/It_los_boxB_usr_dynload_001.c" ]
   }
 
+  # Shared-memory acceptance cases: the attaching side of the cross-box
+  # exchange (paired with boxA's It_los_boxA_usr_shm_001).
+  if (defined(LOSCFG_TEST_BOX_USR_IPC_SHMEM)) {
+    sources += [
+      "It_los_boxB_usr_shm_001.c",
+      "It_los_boxB_usr_shm_002.c",
+    ]
+  }
+
   # Raw include dir, NOT the testsuites ":include" config: that config chains
   # the kernel rename root (LOS_xxx -> SYS_LOS_xxx). usr test TUs must call the
   # PLAIN names so they link the COMMON_TEXT user wrappers; the rename would

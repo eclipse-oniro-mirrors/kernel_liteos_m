@@ -37,6 +37,9 @@
 #include "los_err.h"
 #include "los_printf.h"
 #include "los_priqueue_pri.h"
+#ifdef LOSCFG_BASE_IPC_SHMEM
+#include "los_shmem_pri.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -206,6 +209,12 @@ VOID OsTaskResRelease(LosTaskCB *taskCB, UINT32 taskId)
     if (taskCB->staticStack == 0) {
         OsBoxUserStackRecycle(taskCB);
     }
+#ifdef LOSCFG_BASE_IPC_SHMEM
+    /* Drop the mapping while boxCB is still valid; the MPU region follows on the next task switch. */
+    if (taskCB->shmSId != 0) {
+        (VOID)OsShmDetach(taskCB);
+    }
+#endif
     taskCB->userTopOfStack = 0;
     taskCB->userStackSize = 0;
     taskCB->userStackPointer = NULL;

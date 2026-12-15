@@ -63,6 +63,19 @@ config KERNEL_FUZZ
       call paths follow the same single-choice rule (LOSCFG_KERNEL_TEST
       vs LOSCFG_KERNEL_FUZZ).
 
+config KERNEL_DTFUZZ
+    bool "Enable Kernel DTFuzz (coverage-guided fuzzing, libFuzzer-style)"
+    select TEST
+    depends on !KERNEL_RAM_PRESET
+    help
+      DTFuzz-only build: real coverage-guided fuzzing on target.  The
+      kernel base module is instrumented with GCC -fsanitize-coverage=
+      trace-pc; an on-target engine (testsuites/src/dtfuzz) runs havoc
+      byte mutation with AFL-style edge feedback over RAM corpus, and
+      targets use the DTFuzz/libFuzzer standard LLVMFuzzerTestOneInput
+      entry (testsuites/sample/dtfuzz).  Mutually exclusive with
+      KERNEL_TEST / KERNEL_FUZZ (same single-choice rule).
+
 config TEST_KERNEL_FLASH_STAT
     bool "Enable Kernel Flash Stat"
     select TEST

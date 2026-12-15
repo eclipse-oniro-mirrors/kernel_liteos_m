@@ -240,7 +240,7 @@ extern const UINT8 __boxB_dynload_data_size;
  * region 128K covers the measured 96K instrumented use at the new base,
  * box region 32K matches the 32K slots. */
 #define MPU_RASR_COMMON_TEXT        0x03020023UL   /* 128K AP=011 RO/RO, executable, WT */
-#define MPU_RASR_BOX_CODE           0x0302001FUL   /* 32K  AP=011 RO/RO, executable, WT */
+#define MPU_RASR_BOX_CODE           0x0302001DUL   /* 32K  AP=011 RO/RO, executable, WT */
 #ifdef LOSCFG_TEST_KERNEL_COVERAGE
 #define MPU_RASR_COMMON_DATA        0x1303001BUL   /* 16K  AP=011 RW/RW, XN, WBWA */
 #define MPU_RASR_USER_READONLY      0x1203001BUL   /* 16K  AP=010 kernel RW / user RO, XN */

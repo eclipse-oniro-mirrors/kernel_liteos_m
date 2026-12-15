@@ -45,8 +45,15 @@
 #ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
 
 LITE_OS_SEC_BSS BoxDlInfo g_kernelDlInfo = {
+#ifndef LOSCFG_DYNLOAD_SPLIT_LOAD
     .bgRegionStart = DYNLOAD_KERNEL_DATA_START,
     .bgRegionSize = DYNLOAD_KERNEL_DATA_SIZE,
+#else
+    .bgCodeStart = DYNLOAD_KERNEL_TEXT_START,
+    .bgCodeSize = DYNLOAD_KERNEL_TEXT_SIZE,
+    .bgDataStart = DYNLOAD_KERNEL_DATA_START,
+    .bgDataSize = DYNLOAD_KERNEL_DATA_SIZE,
+#endif
 };
 
 STATIC INLINE BoxDlInfo *DlMpuOwnerGet(LosTaskCB *runTask)
@@ -73,8 +80,10 @@ STATIC UINT32 LD_CheckCfg(const BoxDlInfo *dlInfo, const LD_MEM_CFG_S *cfg)
 {
     LD_MEM_CFG_S memCfg;
     const LD_MEM_CFG_S *pCfg = cfg;
-    UINTPTR bgEnd;
     UINT32 idx;
+#ifndef LOSCFG_DYNLOAD_SPLIT_LOAD
+    UINTPTR bgEnd;
+#endif
 
     if (cfg == NULL) {
         return LOS_OK;
@@ -85,6 +94,28 @@ STATIC UINT32 LD_CheckCfg(const BoxDlInfo *dlInfo, const LD_MEM_CFG_S *cfg)
         }
         pCfg = &memCfg;
     }
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+    if ((dlInfo->bgCodeStart == 0) || (dlInfo->bgDataStart == 0)) {
+        return LOS_OK;
+    }
+    if (pCfg->regionList[0].type != LD_MEM_TYPE_ALL) {
+        for (idx = 0; (idx < LD_MEM_TYPE_MAX) && (idx < pCfg->regionNum); idx++) {
+            UINTPTR rgnStart = (pCfg->regionList[idx].type == LD_MEM_TYPE_TEXT) ?
+                               dlInfo->bgCodeStart : dlInfo->bgDataStart;
+            UINTPTR rgnSize = (pCfg->regionList[idx].type == LD_MEM_TYPE_TEXT) ?
+                              (UINTPTR)dlInfo->bgCodeSize : (UINTPTR)dlInfo->bgDataSize;
+            if ((pCfg->regionList[idx].size == 0) ||
+                LD_UpperBoundCheck(pCfg->regionList[idx].address, pCfg->regionList[idx].size) ||
+                (pCfg->regionList[idx].address < rgnStart) ||
+                ((pCfg->regionList[idx].address + pCfg->regionList[idx].size) > (rgnStart + rgnSize))) {
+                PRINT_ERR("the cfg area exceeds the split region.\n");
+                return LOS_NOK;
+            }
+        }
+        return LOS_OK;
+    }
+    return LOS_NOK;
+#else
     if ((dlInfo->bgRegionStart == 0) || (dlInfo->bgRegionSize == 0)) {
         return LOS_OK;
     }
@@ -101,6 +132,7 @@ STATIC UINT32 LD_CheckCfg(const BoxDlInfo *dlInfo, const LD_MEM_CFG_S *cfg)
         }
     }
     return LOS_OK;
+#endif /* LOSCFG_DYNLOAD_SPLIT_LOAD */
 }
 
 /* NOT_LOADED: both off; LOADING: both RW over bg; LOADED: code RX / data RW */
@@ -111,9 +143,13 @@ STATIC UINT32 LD_MemprotConfigByDlInfo(const BoxDlInfo *dlInfo)
         ArchDlRegionConfig(DATA, 0, 0, DL_PERM_RW);
         return LOS_OK;
     } else if (dlInfo->status == DL_STATUS_LOADING) {
-        /* LOADING: arm both regions RW over the bg region so copy/reloc can write. */
+#ifndef LOSCFG_DYNLOAD_SPLIT_LOAD
         ArchDlRegionConfig(CODE, dlInfo->bgRegionStart, dlInfo->bgRegionSize, DL_PERM_RW);
         ArchDlRegionConfig(DATA, dlInfo->bgRegionStart, dlInfo->bgRegionSize, DL_PERM_RW);
+#else
+        ArchDlRegionConfig(CODE, dlInfo->bgCodeStart, dlInfo->bgCodeSize, DL_PERM_RW);
+        ArchDlRegionConfig(DATA, dlInfo->bgDataStart, dlInfo->bgDataSize, DL_PERM_RW);
+#endif
         return LOS_OK;
     }
 
@@ -183,19 +219,46 @@ STATIC UINT32 OsCheckValidDlAddr(const DynModuleInfo *moduleHandle)
     if ((runTask == NULL) || (runTask->boxCB == NULL)) {
         return LOS_OK;
     }
-    info = &((LosBoxCB *)runTask->boxCB)->dlInfo;
-    if (LD_UpperBoundCheck(info->bgRegionStart, info->bgRegionSize)) {
-        return LOS_NOK;
-    }
     pool = g_dynloadHeap[GET_MEM_POOL_ID];
     poolStart = (UINTPTR)pool;
     poolEnd = poolStart + ((pool != NULL) ? LOS_MemPoolSizeGet(pool) : 0U);
+    info = &((LosBoxCB *)runTask->boxCB)->dlInfo;
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+    UINTPTR codeEnd = moduleHandle->codeSegmentsAddr + moduleHandle->codeSegmentsSize;
+    UINTPTR dataEnd = moduleHandle->dataSegmentsAddr + moduleHandle->dataSegmentsSize;
+
+    if (LD_UpperBoundCheck(moduleHandle->codeSegmentsAddr, moduleHandle->codeSegmentsSize) ||
+        LD_UpperBoundCheck(moduleHandle->dataSegmentsAddr, moduleHandle->dataSegmentsSize)) {
+        return LOS_NOK;
+    }
+#ifdef LOSCFG_DYNLOAD_XIP
+    if ((moduleHandle->codeSegmentsAddr >= (UINTPTR)COMMON_FLASH_BASE) &&
+        (codeEnd <= (UINTPTR)(COMMON_FLASH_BASE + COMMON_FLASH_SIZE)) &&
+        (moduleHandle->dataSegmentsAddr >= info->bgDataStart) &&
+        (dataEnd <= info->bgDataStart + info->bgDataSize)) {
+        return LOS_OK;
+    }
+#else
+    if ((moduleHandle->codeSegmentsAddr >= info->bgCodeStart) && (codeEnd <= info->bgCodeStart + info->bgCodeSize) &&
+        (moduleHandle->dataSegmentsAddr >= info->bgDataStart) && (dataEnd <= info->bgDataStart + info->bgDataSize)) {
+        return LOS_OK;
+    }
+#endif
+    if (CheckLoadRegion(moduleHandle, poolStart, poolEnd) == LOS_OK) {
+        return LOS_OK;
+    }
+    return LOS_NOK;
+#else
+    if (LD_UpperBoundCheck(info->bgRegionStart, info->bgRegionSize)) {
+        return LOS_NOK;
+    }
     if ((CheckLoadRegion(moduleHandle, info->bgRegionStart,
                          info->bgRegionStart + info->bgRegionSize) != LOS_OK) &&
         (CheckLoadRegion(moduleHandle, poolStart, poolEnd) != LOS_OK)) {
         return LOS_NOK;
     }
     return LOS_OK;
+#endif
 }
 
 STATIC UINT32 DlRegionAlign(DynModuleInfo *moduleHandle)
@@ -209,13 +272,19 @@ STATIC UINT32 DlRegionAlign(DynModuleInfo *moduleHandle)
         return LOS_ERRNO_LD_INVALID_ARG;
     }
 
-    ret = ArchDlRegionAlign(moduleHandle->codeSegmentsAddr, (UINT32)moduleHandle->codeSegmentsSize,
-                            &alignStart, &alignSize);
-    if (ret == LOS_OK) {
-        dlInfo->codeStart = alignStart;
-        dlInfo->codeSize = alignSize;
+    if ((moduleHandle->codeSegmentsAddr >= (UINTPTR)COMMON_FLASH_BASE) &&
+        (moduleHandle->codeSegmentsAddr < (UINTPTR)(COMMON_FLASH_BASE + COMMON_FLASH_SIZE))) {
+        dlInfo->codeStart = 0;
+        dlInfo->codeSize = 0;
     } else {
-        goto END;
+        ret = ArchDlRegionAlign(moduleHandle->codeSegmentsAddr, (UINT32)moduleHandle->codeSegmentsSize,
+                                &alignStart, &alignSize);
+        if (ret == LOS_OK) {
+            dlInfo->codeStart = alignStart;
+            dlInfo->codeSize = alignSize;
+        } else {
+            goto END;
+        }
     }
 
     ret = ArchDlRegionAlign(moduleHandle->dataSegmentsAddr, (UINT32)moduleHandle->dataSegmentsSize,
@@ -281,6 +350,9 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_BoxMemProtReset(DynModuleInfo *moduleHandle)
     ownerDl->codeSize = 0;
     ownerDl->dataStart = 0;
     ownerDl->dataSize = 0;
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+    ownerDl->gotBase = 0;
+#endif
     ownerDl->status = DL_STATUS_NOT_LOADED;
     (VOID)LD_MemprotConfigByDlInfo(ownerDl);
     LOS_IntRestore(intSave);
@@ -304,4 +376,31 @@ LITE_OS_SEC_TEXT_MINOR VOID OsDlMemProtSwitch(VOID)
     LOS_IntRestore(intSave);
 }
 
-#endif /* LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC || LOSCFG_DYNLOAD_DYN_FROM_FS_STATIC */
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+/* Loader-side: record the module's GOT base into the current BoxDlInfo. */
+LITE_OS_SEC_TEXT_MINOR VOID LD_DlGotBaseSet(UINTPTR gotBase)
+{
+    BoxDlInfo *dlInfo = DlMpuOwnerGet(OsCurrTaskGet());
+    UINT32 intSave = LOS_IntLock();
+
+    dlInfo->gotBase = gotBase;
+    LOS_IntRestore(intSave);
+}
+
+LITE_OS_SEC_TEXT_MINOR UINTPTR LD_DlGotBaseGet(VOID)
+{
+    return DlMpuOwnerGet(OsCurrTaskGet())->gotBase;
+}
+
+/* Unload path: drop the world's GOT base (r9 goes stale; next load re-arms). */
+LITE_OS_SEC_TEXT_MINOR VOID LD_DlGotBaseClear(VOID)
+{
+    BoxDlInfo *dlInfo = DlMpuOwnerGet(OsCurrTaskGet());
+    UINT32 intSave = LOS_IntLock();
+
+    dlInfo->gotBase = 0;
+    LOS_IntRestore(intSave);
+}
+#endif
+
+#endif /* LOSCFG_DYNLOAD_MEM_PROT_ENABLE */

@@ -70,7 +70,11 @@
 
 #include "It_los_boxA_usr_mem_util.h"
 
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#define BOX_MEM_C006_MAX  19U
+#else
 #define BOX_MEM_C006_MAX  16U
+#endif
 
 static UINT32 g_c006Mux[BOX_MEM_C006_MAX];
 

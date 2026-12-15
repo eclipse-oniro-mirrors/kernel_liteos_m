@@ -261,6 +261,24 @@ config DYNLOAD_MEM_PROT_ENABLE
       status-driven W^X programming at load time. The two STATIC load
       modes require this feature to be enabled.
 
+config DYNLOAD_SPLIT_LOAD
+    bool "Enable dynamic module split load"
+    default n
+    help
+      Split load mode: the code segment goes to the planned dynload
+      text region and the data segment to the data region.
+
+config DYNLOAD_XIP
+    bool "BOX user dynload keeps the code in flash"
+    depends on DYNLOAD_SPLIT_LOAD
+    default n
+    help
+      Temporary flash-resident mode for the BOX user dynload: the payload
+      .so is linked AT its COMMON-flash slot, so the code segment stays
+      where it is (no RAM copy, no planned box text region - the planned
+      text RAM is returned to the box heap). Only the data segment is
+      placed into the box's dynload data region.
+
 endmenu
 
 config KERNEL_DYNLOAD_REL

@@ -36,6 +36,9 @@
 #include "los_debug.h"
 #include "los_box_pri.h"
 #include "los_box_param.h"
+#ifdef LOSCFG_DYNLOAD_XIP
+#include "asm/memmap_config.h"
+#endif
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
 #include "los_swtmr.h"
 #include "los_swtmr_usr_pri.h"
@@ -354,6 +357,13 @@ UINT32 OsCheckValidRodataAddr(UINTPTR address, UINT32 len)
     if (OsCheckValidRodataWithBox(address, len, boxCB) == LOS_OK) {
         return LOS_OK;
     }
+#ifdef LOSCFG_DYNLOAD_XIP
+    if ((address >= (UINTPTR)COMMON_FLASH_BASE) &&
+        (address < (UINTPTR)(COMMON_FLASH_BASE + COMMON_FLASH_SIZE)) &&
+        (len <= (UINTPTR)(COMMON_FLASH_BASE + COMMON_FLASH_SIZE) - address)) {
+        return LOS_OK;
+    }
+#endif
     return LOS_NOK;
 }
 

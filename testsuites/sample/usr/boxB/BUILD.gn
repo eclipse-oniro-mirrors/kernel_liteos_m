@@ -61,6 +61,12 @@ source_set("test_boxB_usr") {
   # the call gate in It_los_boxB_usr.c.
   if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
     sources += [ "dynload/It_los_boxB_usr_dynload_001.c" ]
+    if (defined(LOSCFG_DYNLOAD_SPLIT_LOAD)) {
+      sources += [
+        "dynload/It_los_boxB_usr_dynload_002.c",
+        "dynload/It_los_boxB_usr_dynload_003.c",
+      ]
+    }
   }
   }
 

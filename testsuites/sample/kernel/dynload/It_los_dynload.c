@@ -31,6 +31,21 @@
 #include "los_ld_initlib_pri.h"
 #include "It_los_dynload.h"
 
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+INT32 LOS_DlModuleCall(INT32 (*pFun)(INT32, INT32), UINTPTR gotBase, INT32 arg0, INT32 arg1)
+{
+    INT32 ret;
+
+    __asm volatile ("mov r9, %0\n"
+                    :
+                    : "r"(gotBase)
+                    : "r9", "memory");
+    ret = pFun(arg0, arg1);
+    __asm volatile ("" : : "r"(ret));
+    return ret;
+}
+#endif
+
 /* Board hooks to ensure/release the test FS volume (weak default: mounted at boot). */
 extern int TestFsVolumeEnsure(void);
 extern int TestFsVolumeRelease(void);
@@ -99,8 +114,14 @@ VOID ItSuiteLosDynload(VOID)
 #endif
 
 #ifdef LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC
+#ifndef LOSCFG_DYNLOAD_SPLIT_LOAD
     ItLosDynload019();
     ItLosDynload020();
+#else
+    ItLosDynload021();
+    ItLosDynload022();
+    ItLosDynload023();
+#endif
 #endif
 
 #if defined(LOSCFG_DYNLOAD_DYN_FROM_FS) || defined(LOSCFG_DYNLOAD_REL_FROM_FS)

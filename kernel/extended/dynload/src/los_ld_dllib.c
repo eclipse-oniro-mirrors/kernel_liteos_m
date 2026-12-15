@@ -346,6 +346,10 @@ STATIC UINT32 LD_CheckConfigAddress(DlInfo *dlInfo, UINTPTR align)
         return LOS_NOK;
     }
 
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+    align = (align > DYNLOAD_ALIGN_SIZE) ? align : DYNLOAD_ALIGN_SIZE;
+#endif
+
     /* Address should be aligned. */
     for (UINT32 idx = 0; idx < dlInfo->memCfg->regionNum; idx++) {
         if ((dlInfo->memCfg->regionList[idx].address & (align - 1)) != 0) {
@@ -357,7 +361,8 @@ STATIC UINT32 LD_CheckConfigAddress(DlInfo *dlInfo, UINTPTR align)
 #endif
 
 /* Reserve a virtual address range big enough to hold all loadable segments of a program header table. */
-LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlReserveAddressSpace(const LD_ELF_PHDR *phdrTbl, DlInfo *dlInfo)
+LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlReserveAddressSpace(const LD_ELF_PHDR *phdrTbl, DlInfo *dlInfo,
+                                                             const SrcInfo *srcInfo)
 {
     VOID *moduleAddr = NULL;
     PhdrLoadSizeInfo loadSizeRet;
@@ -366,6 +371,9 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlReserveAddressSpace(const LD_ELF_PHDR *
     UINTPTR loadBias = 0;
     UINTPTR segmentsAddr = 0;
     BOOL memFromUser = FALSE;
+#ifndef LOSCFG_DYNLOAD_XIP
+    (VOID)srcInfo;
+#endif
 #ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
     UINTPTR loadCodeSize = 0;
     UINTPTR loadDataSize = 0;
@@ -419,13 +427,20 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlReserveAddressSpace(const LD_ELF_PHDR *
     } else {
         for (UINT32 idx = 0; idx < dlInfo->memCfg->regionNum; idx++) {
             if (dlInfo->memCfg->regionList[idx].type == LD_MEM_TYPE_TEXT) {
-                loadCodeBias = (UINTPTR)dlInfo->memCfg->regionList[idx].address;
+                loadCodeBias = (UINTPTR)dlInfo->memCfg->regionList[idx].address - dlInfo->minCodeVaddr;
                 codeSegmentsAddr = (UINTPTR)dlInfo->memCfg->regionList[idx].address;
             } else {
-                loadDataBias = (UINTPTR)dlInfo->memCfg->regionList[idx].address;
+                loadDataBias = (UINTPTR)dlInfo->memCfg->regionList[idx].address - dlInfo->minDataVaddr;
                 dataSegmentsAddr = (UINTPTR)dlInfo->memCfg->regionList[idx].address;
             }
         }
+#ifdef LOSCFG_DYNLOAD_XIP
+        if ((srcInfo == NULL) || (srcInfo->fileBuf == NULL)) {
+            return LOS_NOK;
+        }
+        loadCodeBias = (UINTPTR)srcInfo->fileBuf - dlInfo->minCodeVaddr;
+        codeSegmentsAddr = (UINTPTR)srcInfo->fileBuf + dlInfo->minCodeVaddr;
+#endif
         memFromUser = TRUE;
 #endif
     }
@@ -496,6 +511,10 @@ LITE_OS_SEC_TEXT_INIT STATIC INT32 LD_DlLoadSegments(const LD_ELF_PHDR *phdrTbl,
         destInfo.buf = vaddr;
         destInfo.bufSize = bufSize;
         destInfo.needSize = (UINT32)phdr->fileSize;
+        if ((srcInfo->fd < 0) &&
+            ((UINTPTR)destInfo.buf == (UINTPTR)srcInfo->fileBuf + (UINTPTR)srcInfo->offset)) {
+            continue;
+        }
         if (LD_DlDoRead(srcInfo, &destInfo) != LOS_OK) {
             return LOS_NOK;
         }
@@ -718,17 +737,17 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlReadDynamicCheckPltRel(DlInfo *dlInfo, 
 
 LITE_OS_SEC_TEXT_MINOR STATIC INLINE VOID LD_DlSetHashInfo(DlInfo *dlInfo, const LD_ELF_DYN *dyn)
 {
-    dlInfo->moduleHandle->hashInfo.bucketSize = ((UINT32 *)(dlInfo->loadBias + dyn->dyn.ptr))[0];
-    dlInfo->moduleHandle->hashInfo.chainSize  = ((UINT32 *)(dlInfo->loadBias + dyn->dyn.ptr))[1];
+    UINT32 *hash = (UINT32 *)LD_VirtAddrToPhyAddr(dlInfo, dyn->dyn.ptr);
+    dlInfo->moduleHandle->hashInfo.bucketSize = hash[0];
+    dlInfo->moduleHandle->hashInfo.chainSize  = hash[1];
     /* 2: the number of "bucketSize" and "chainSize" */
-    dlInfo->moduleHandle->hashInfo.bucket = (UINT32 *)(dlInfo->loadBias + dyn->dyn.ptr + 2 * sizeof(UINT32));
-    dlInfo->moduleHandle->hashInfo.chain  = (UINT32 *)((UINTPTR)dlInfo->moduleHandle->hashInfo.bucket +
-                                                       dlInfo->moduleHandle->hashInfo.bucketSize * sizeof(UINT32));
+    dlInfo->moduleHandle->hashInfo.bucket = hash + 2;
+    dlInfo->moduleHandle->hashInfo.chain  = hash + 2 + dlInfo->moduleHandle->hashInfo.bucketSize;
 }
 
 LITE_OS_SEC_TEXT_MINOR STATIC INLINE VOID LD_DlSetSymNum(DlInfo *dlInfo, const LD_ELF_DYN *dyn)
 {
-    dlInfo->symNum = ((UINT32 *)(dlInfo->loadBias + dyn->dyn.ptr))[1];
+    dlInfo->symNum = ((UINT32 *)LD_VirtAddrToPhyAddr(dlInfo, dyn->dyn.ptr))[1];
 }
 
 LITE_OS_SEC_TEXT_MINOR STATIC VOID LD_DlSetSymInfo(DlInfo *dlInfo, const LD_ELF_DYN *dyn, BOOL hash)
@@ -751,19 +770,19 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_DlReadDynamic(DlInfo *dlInfo, BOOL hash)
                 LD_DlSetSymInfo(dlInfo, dyn, hash);
                 break;
             case LD_DT_STRTAB:
-                dlInfo->strTab = (CHAR *)(dlInfo->loadBias + dyn->dyn.ptr);
+                dlInfo->strTab = (CHAR *)LD_VirtAddrToPhyAddr(dlInfo, dyn->dyn.ptr);
                 break;
             case LD_DT_STRSZ:
                 dlInfo->strTabSize = dyn->dyn.val;
                 break;
             case LD_DT_SYMTAB:
-                dlInfo->symTab = (LD_ELF_SYM *)(dlInfo->loadBias + dyn->dyn.ptr);
+                dlInfo->symTab = (LD_ELF_SYM *)LD_VirtAddrToPhyAddr(dlInfo, dyn->dyn.ptr);
                 break;
             case LD_DT_SYMENT:
                 ret = LD_DlReadDynamicCheckSymEnt(dyn);
                 break;
             case LD_DT_REL:
-                dlInfo->relocation.relocations.rel.relTable = dlInfo->loadBias + dyn->dyn.ptr;
+                dlInfo->relocation.relocations.rel.relTable = LD_VirtAddrToPhyAddr(dlInfo, dyn->dyn.ptr);
                 break;
             case LD_DT_RELSZ:
                 dlInfo->relocation.relocations.rel.relTableSize = dyn->dyn.val;
@@ -772,7 +791,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_DlReadDynamic(DlInfo *dlInfo, BOOL hash)
                 ret = LD_DlReadDynamicSetRelEnt(dlInfo, dyn);
                 break;
             case LD_DT_RELA:
-                dlInfo->relocation.relocations.rela.relTable = dlInfo->loadBias + dyn->dyn.ptr;
+                dlInfo->relocation.relocations.rela.relTable = LD_VirtAddrToPhyAddr(dlInfo, dyn->dyn.ptr);
                 break;
             case LD_DT_RELASZ:
                 dlInfo->relocation.relocations.rela.relTableSize = dyn->dyn.val;
@@ -781,7 +800,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_DlReadDynamic(DlInfo *dlInfo, BOOL hash)
                 ret = LD_DlReadDynamicSetRelaEnt(dlInfo, dyn);
                 break;
             case LD_DT_JMPREL:
-                dlInfo->relocation.relocations.jmpRel.relTable = dlInfo->loadBias + dyn->dyn.ptr;
+                dlInfo->relocation.relocations.jmpRel.relTable = LD_VirtAddrToPhyAddr(dlInfo, dyn->dyn.ptr);
                 break;
             case LD_DT_PLTRELSZ:
                 dlInfo->relocation.relocations.jmpRel.relTableSize = dyn->dyn.val;
@@ -793,6 +812,24 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_DlReadDynamic(DlInfo *dlInfo, BOOL hash)
                 break;
         }
     }
+
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+    /* SPLIT images link .got at the head of the RW segment (see
+     * gen_static_ld.py), so that segment's resident address IS the r9 GOT
+     * base. These images carry no DT_PLTGOT: -mlong-calls removes every PLT
+     * entry, hence the linker emits no .got.plt */
+    if (LD_DlGotBaseGet() == 0) {
+        const LD_ELF_PHDR *phdr = NULL;
+        UINT32 idx;
+        for (idx = 0; idx < dlInfo->phNum; ++idx) {
+            phdr = &dlInfo->phdrTbl[idx];
+            if ((phdr->type == LD_PT_LOAD) && (phdr->flags == (LD_PF_R | LD_PF_W))) {
+                LD_DlGotBaseSet(LD_VirtAddrToPhyAddr(dlInfo, phdr->vAddr));
+                break;
+            }
+        }
+    }
+#endif
 
     return ret;
 }
@@ -884,7 +921,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlLoadImp(const LD_ELF_PHDR *phdrTbl, DlI
                                                  SrcInfo *srcInfo, BOOL useHash)
 {
     /* Reserve space for loadable segment */
-    if (LD_DlReserveAddressSpace(phdrTbl, dlInfo) != LOS_OK) {
+    if (LD_DlReserveAddressSpace(phdrTbl, dlInfo, srcInfo) != LOS_OK) {
         return LOS_NOK;
     }
 
@@ -1314,14 +1351,20 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DlSegRelocSetRelParam(const DlInfo *dlInf
         relocParam->addend = rela->addend;
     }
 
-    relocParam->position = rela->offset + dlInfo->loadBias;
+    relocParam->position = LD_VirtAddrToPhyAddr(dlInfo, rela->offset);
     if (LD_SymLoadAddrGet(dlInfo, LD_ELF_R_SYM(rela->info), &relocParam->symAdd) != LOS_OK) {
         PRINT_ERR("cannot relocate symbol \"%s\"\n",
                   (dlInfo->strTab + dlInfo->symTab[LD_ELF_R_SYM(rela->info)].stName));
         return LOS_NOK;
     }
     relocParam->relocType = LD_ELF_R_TYPE(rela->info);
-    relocParam->baseSegment = dlInfo->loadBias;
+    if (LoadTypeGet(dlInfo->memCfg) == MEM_CFG_SPLIT) {
+        UINTPTR target = (relocParam->shType == LD_SHT_RELA) ? (UINTPTR)rela->addend :
+                         *(UINT32 *)(UINTPTR)relocParam->position;
+        relocParam->baseSegment = LD_VirtAddrToPhyAddr(dlInfo, target) - target;
+    } else {
+        relocParam->baseSegment = dlInfo->loadBias;
+    }
     return  LOS_OK;
 }
 

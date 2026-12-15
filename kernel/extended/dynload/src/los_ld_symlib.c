@@ -329,11 +329,8 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_SymLoadAddrGet(const DlInfo *dlInfo, UINT32 sym
                 bias = dlInfo->loadBias;
 #ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
             } else {
-                if ((symbol->stInfo & LD_STT_OBJECT) != 0) {
-                    bias = dlInfo->loadDataBias;
-                } else {
-                    bias = dlInfo->loadCodeBias;
-                }
+                *loadAddr = LD_VirtAddrToPhyAddr(dlInfo, symbol->stValue);
+                return LOS_OK;
 #endif
             }
         }

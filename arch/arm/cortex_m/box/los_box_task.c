@@ -36,6 +36,9 @@
 #include "los_offsets.h"
 #include "securec.h"
 #include "los_box_pri.h"
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+#include "los_ld_macro_pri.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -116,6 +119,20 @@ VOID *OsBoxTskUserStackInit(LosTaskCB *taskCB, VOID *userStackBase, UINT32 userS
 
     return (VOID *)((UINT8 *)userCtx - BOX_USRCTX_FP_GAP);
 }
+
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+VOID OsBoxTskSetRegByGot(VOID *usrStackSP, UINTPTR gotBase)
+{
+    /* PendSV restores the first-dispatch register block from the saved SP
+     * itself: ldmia {r4-r12} reads it from stackPointer + TASK_CTX_R4 */
+    UINT32 *r9 = (UINT32 *)((UINT8 *)usrStackSP +
+                            (LOS_OFF_SET_OF(TaskContext, uwR9) - LOS_OFF_SET_OF(TaskContext, uwR4)));
+
+    if (usrStackSP != NULL) {
+        *r9 = (UINT32)gotBase;
+    }
+}
+#endif
 
 #ifdef __cplusplus
 }

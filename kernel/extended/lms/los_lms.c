@@ -236,6 +236,10 @@ WEAK VOID OsLmsKeepaliveHook(VOID)
 
 STATIC INLINE UINT32 OsLmsMem2Shadow(LmsMemListNode *node, UINTPTR memAddr, UINTPTR *shadowAddr, UINT32 *shadowOffset)
 {
+    if (node == NULL) {
+        PRINT_ERR("[LMS]memAddr node is NULL\n");
+        return LOS_NOK;
+    }
     if ((memAddr < node->poolAddr) || (memAddr >= node->poolAddr + node->poolSize)) { /* check ptr valid */
         PRINT_ERR("[LMS]memAddr %p is not in pool region [%p, %p)\n", memAddr, node->poolAddr,
             node->poolAddr + node->poolSize);

@@ -104,10 +104,6 @@ extern UINT32 OsDynloadInit(VOID);
 #include "vfs_operations.h"
 #endif
 
-#ifdef LOSCFG_KERNEL_TRACE
-#include "los_trace_pri.h"
-#endif
-
 __attribute__((section(".data.init"))) UINTPTR g_sys_mem_addr_end;
 
 /* temp task blocks for booting procedure */

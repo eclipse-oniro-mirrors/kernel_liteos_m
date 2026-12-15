@@ -34,7 +34,3 @@ kernel_module(module_name) {
   sources = [ "los_signal.c" ]
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 }
-
-config("public") {
-  include_dirs = [ "." ]
-}

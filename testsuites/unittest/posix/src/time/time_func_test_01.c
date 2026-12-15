@@ -210,22 +210,22 @@ LITE_TEST_CASE(PosixTimeFuncTestSuite, testTimeGmtime001, Function | MediumTest 
 
     time1 = LONG_MAX;
     timePtr = gmtime(&time1);
-    LOG("\n LONG_MAX = %lld, cvt result : %s", time1, TmToStr(timePtr, timeStr, TIME_STR_LEN));
+    LOG("\n LONG_MAX = %lld, cvt result : %s", (long long)time1, TmToStr(timePtr, timeStr, TIME_STR_LEN));
     ICUNIT_ASSERT_STRING_EQUAL("2038/1/19 03:14:07 WEEK(2)", TmToStr(timePtr, timeStr, TIME_STR_LEN), 0);
 
     time1 = LONG_MAX - 1;
     timePtr = gmtime(&time1);
-    LOG("\n LONG_MAX - 1 = %lld, cvt result : %s", time1, TmToStr(timePtr, timeStr, TIME_STR_LEN));
+    LOG("\n LONG_MAX - 1 = %lld, cvt result : %s", (long long)time1, TmToStr(timePtr, timeStr, TIME_STR_LEN));
     ICUNIT_ASSERT_STRING_EQUAL("2038/1/19 03:14:06 WEEK(2)", TmToStr(timePtr, timeStr, TIME_STR_LEN), 0);
 
     time1 = LONG_MIN;
     timePtr = gmtime(&time1);
-    LOG("\n LONG_MIN  = %lld, cvt result : %s", time1, TmToStr(timePtr, timeStr, TIME_STR_LEN));
+    LOG("\n LONG_MIN  = %lld, cvt result : %s", (long long)time1, TmToStr(timePtr, timeStr, TIME_STR_LEN));
     ICUNIT_ASSERT_STRING_EQUAL("1901/12/13 20:45:52 WEEK(5)", TmToStr(timePtr, timeStr, TIME_STR_LEN), 0);
 
     time1 = LONG_MIN + 1;
     timePtr = gmtime(&time1);
-    LOG("\n LONG_MIN + 1  = %lld, cvt result : %s", time1, TmToStr(timePtr, timeStr, TIME_STR_LEN));
+    LOG("\n LONG_MIN + 1  = %lld, cvt result : %s", (long long)time1, TmToStr(timePtr, timeStr, TIME_STR_LEN));
     ICUNIT_ASSERT_STRING_EQUAL("1901/12/13 20:45:53 WEEK(5)", TmToStr(timePtr, timeStr, TIME_STR_LEN), 0);
     return 0;
 };

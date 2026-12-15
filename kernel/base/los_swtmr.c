@@ -62,8 +62,6 @@ LITE_OS_SEC_BSS UINT8 g_swtmrPeak;
 LITE_OS_SEC_BSS LosSwtmrCB *g_osSwtmrCBArray = NULL;        /* First address in Timer memory space */
 #ifndef LOSCFG_BASE_CORE_SWTMR_IN_ISR
 LITE_OS_SEC_BSS UINT8 *g_osSwtmrTaskStack[LOSCFG_KERNEL_CORE_NUM];
-
-LITE_OS_SEC_BSS STATIC UINTPTR g_swtmrExpiryBuf[LOSCFG_KERNEL_CORE_NUM][LOSCFG_BASE_CORE_SWTMR_LIMIT];
 #endif
 LITE_OS_SEC_BSS LOS_DL_LIST     g_swtmrFreeList;            /* Free list of Software Timer */
 
@@ -326,7 +324,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsSwtmrInit(VOID)
     }
 
 #if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR)
-    OsPercpuGet()->expiryList.buf = g_swtmrExpiryBuf[cpuid];
     OsPercpuGet()->expiryList.free = LOSCFG_BASE_CORE_SWTMR_LIMIT;
 
     ret = OsSwtmrTaskCreate();

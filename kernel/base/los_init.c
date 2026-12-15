@@ -135,6 +135,9 @@ LITE_OS_SEC_BSS STATIC OsRwsemCB g_allRwsem[LOSCFG_BASE_IPC_RWSEM_LIMIT];
 #endif
 #ifdef LOSCFG_BASE_CORE_SWTMR
 LITE_OS_SEC_BSS STATIC LosSwtmrCB g_swtmrCBArray[LOSCFG_BASE_CORE_SWTMR_LIMIT];
+#ifndef LOSCFG_BASE_CORE_SWTMR_IN_ISR
+LITE_OS_SEC_BSS STATIC UINTPTR g_swtmrExpiryBuf[LOSCFG_KERNEL_CORE_NUM][LOSCFG_BASE_CORE_SWTMR_LIMIT];
+#endif
 #if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
 LITE_OS_SEC_BSS STATIC UINT8 g_swtmrTaskStack[LOSCFG_KERNEL_CORE_NUM][LOSCFG_BASE_CORE_TSK_SWTMR_STACK_SIZE]
     LITE_OS_ATTR_ALIGN(LOSCFG_STACK_POINT_ALIGN_SIZE);
@@ -219,7 +222,7 @@ TaskMemUsedInfo g_taskMemstats[LOSCFG_BASE_CORE_TSK_LIMIT + 1] = {0};
 LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsRegister(VOID)
 {
 #ifdef LOSCFG_BASE_CORE_SWTMR
-#if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
+#ifndef LOSCFG_BASE_CORE_SWTMR_IN_ISR
     UINT32 index;
 #endif
 #endif
@@ -242,6 +245,11 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsRegister(VOID)
 #endif
 #ifdef LOSCFG_BASE_CORE_SWTMR
     g_osSwtmrCBArray = g_swtmrCBArray;
+#ifndef LOSCFG_BASE_CORE_SWTMR_IN_ISR
+    for (index = 0; index < LOSCFG_KERNEL_CORE_NUM; index++) {
+        g_percpu[index].expiryList.buf = g_swtmrExpiryBuf[index];
+    }
+#endif
 #if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
     for (index = 0; index < LOSCFG_KERNEL_CORE_NUM; index++) {
         g_osSwtmrTaskStack[index] = g_swtmrTaskStack[index];

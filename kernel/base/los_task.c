@@ -51,7 +51,7 @@
 #include "los_sem_pri.h"
 #include "los_timer.h"
 #ifdef LOSCFG_KERNEL_SIGNAL
-#include "los_signal.h"
+#include "los_signal_pri.h"
 #endif
 #ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"

@@ -64,11 +64,11 @@
 #endif
 
 #if (LOSCFG_BACKTRACE_TYPE != 0)
-#include "los_backtrace.h"
+#include "los_backtrace_pri.h"
 #endif
 
 #ifdef LOSCFG_KERNEL_PM
-#include "los_pm.h"
+#include "los_pm_pri.h"
 #endif
 
 #if (LOSCFG_DYNLINK == 1)
@@ -92,7 +92,7 @@ extern UINT32 OsDynloadInit(VOID);
 #endif
 
 #ifdef LOSCFG_KERNEL_SIGNAL
-#include "los_signal.h"
+#include "los_signal_pri.h"
 #endif
 
 #ifdef LOSCFG_SECURE

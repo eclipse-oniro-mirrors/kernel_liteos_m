@@ -38,7 +38,7 @@
 #include "los_debug.h"
 #include "los_hook.h"
 #ifdef LOSCFG_KERNEL_PM
-#include "los_pm.h"
+#include "los_pm_pri.h"
 #endif
 #ifdef LOSCFG_KERNEL_SIGNAL
 #include "los_signal.h"

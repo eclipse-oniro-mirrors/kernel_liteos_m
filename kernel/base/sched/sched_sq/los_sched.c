@@ -42,7 +42,7 @@
 #include "los_debug.h"
 #include "los_hook.h"
 #ifdef LOSCFG_KERNEL_PM
-#include "los_pm.h"
+#include "los_pm_pri.h"
 #endif
 #ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"
@@ -51,7 +51,7 @@
 #include "los_debugtools.h"
 #endif
 #ifdef LOSCFG_KERNEL_SIGNAL
-#include "los_signal.h"
+#include "los_signal_pri.h"
 #endif
 
 #define OS_TASK_BLOCKED_STATUS (OS_TASK_STATUS_PEND | OS_TASK_STATUS_SUSPEND | \

@@ -129,31 +129,6 @@ _Static_assert((LOS_ERRNO_SIGNAL_INVALID > LOS_SIGNAL_SUPPORT_MAX) &&
  */
 typedef VOID (*SIG_HANDLER)(INT32 sigNo);
 
-typedef struct {
-    sigset_t     sigSetFlag;                              /**< installing signals */
-    sigset_t     sigPendFlag;                             /**< pending signals */
-    sigset_t     sigWaitFlag;                             /**< waiting signals */
-    siginfo_t    sigInfo;                                 /**< signal info */
-    SIG_HANDLER  sigHandlers[LOS_SIGNAL_SUPPORT_MAX + 1]; /**< signal handler */
-    LOS_DL_LIST  sigInfoList;                             /**< signal info list */
-    VOID         *sigSaveSP;                              /**< save stack pointer */
-    VOID         *sigRestoreSP;                           /**< restore stack pointer */
-    UINT32       sigStatus;                               /**< status of signal */
-} OsSigCB;
-
-typedef struct {
-    LOS_DL_LIST node;
-    siginfo_t info;
-} OsSigInfoNode;
-
-#define OS_SIGNAL_STATUS_WAIT            0x0001
-#define OS_SIGNAL_VALID(sigNo)           (((sigNo) > 0) && ((sigNo) <= LOS_SIGNAL_SUPPORT_MAX))
-
-UINT32 OsSignalInit(VOID);
-UINTPTR OsSignalTaskContextRestore(VOID);
-BOOL OsSignalRestorePending(VOID);
-VOID OsSignalTaskDelete(VOID *task);
-
 /**
  * @ingroup los_signal
  * @brief Register the handler for the specified signal.

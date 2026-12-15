@@ -92,6 +92,16 @@ kernel_module(module_name) {
   if (defined(LOSCFG_POSIX_MALLOC_API)) {
     sources += [ "src/malloc.c" ]
   }
+
+  # src/signal.c includes los_signal_pri.h of the signal module. This module adds that
+  # directory for itself; it is not exported through config("public").
+  if (defined(LOSCFG_KERNEL_SIGNAL)) {
+    configs += [ ":signal_pri_inc" ]
+  }
+}
+
+config("signal_pri_inc") {
+  include_dirs = [ "//kernel/liteos_m/kernel/extended/signal" ]
 }
 
 config("public") {

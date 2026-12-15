@@ -32,7 +32,7 @@
 #include <errno.h>
 #include <pthread.h>
 #include "los_config.h"
-#include "los_signal.h"
+#include "los_signal_pri.h"
 #include "los_task.h"
 #include "los_tick.h"
 

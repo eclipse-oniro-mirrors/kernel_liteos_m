@@ -151,13 +151,19 @@ UINT32 LOS_LmsAddCheckPool(const VOID *pool, UINT32 size)
         LOS_ListDelete(&(lmsPoolNode->node));
     }
 
+    realSize = OsLmsPoolResize(size);
+    if (realSize == 0) {
+        PRINT_DEBUG("[LMS]the pool is too small to check, keep it unprotected !\n");
+        LMS_UNLOCK(intSave);
+        return 0;
+    }
+
     lmsPoolNode = OsLmsCheckPoolCreate();
     if (lmsPoolNode == NULL) {
         PRINT_DEBUG("[LMS]the num of lms check pool is max already !\n");
         LMS_UNLOCK(intSave);
         return 0;
     }
-    realSize = OsLmsPoolResize(size);
 
     lmsPoolNode->poolAddr = poolAddr;
     lmsPoolNode->poolSize = realSize;

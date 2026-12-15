@@ -90,9 +90,6 @@ VOID ItLosLms036(void);
 VOID ItLosLms037(void);
 VOID ItLosLms038(void);
 VOID ItLosLms039(void);
-/* BUG_10 缺陷回归看护用例(默认隔离): 隔离点在 It_los_lms.c 聚合注册点,
- * 宏 KERNEL_BUG_10_LMS_ADDPOOL_DEADNODE 统一定义在 bug_isolate.h,
- * 见 It_los_lms_040.c 头注释 */
 VOID ItLosLms040(void);
 
 #if defined(LOSCFG_PLATFORM_WS63_M) && defined(LOSCFG_KERNEL_LMS)

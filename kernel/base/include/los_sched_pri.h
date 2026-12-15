@@ -37,6 +37,7 @@
 #include "los_percpu_pri.h"
 #include "los_interrupt.h"
 #include "los_context.h"
+#include "los_priqueue_pri.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -146,7 +147,25 @@ VOID OsSchedUpdateExpireTime(VOID);
 
 UINT64 OsSchedGetNextExpireTime(UINT64 startTime);
 
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
 VOID OsSchedExpireTimeUpdate(LosTaskCB *newTask, LosTaskCB *runTask);
+
+VOID OsSchedExpireTimeUpdateTimed(LosTaskCB *newTask, LosTaskCB *runTask, UINT64 currTime);
+
+#else
+STATIC INLINE VOID OsSchedExpireTimeUpdate(LosTaskCB *newTask, LosTaskCB *runTask)
+{
+    (void)newTask;
+    (void)runTask;
+}
+
+STATIC INLINE VOID OsSchedExpireTimeUpdateTimed(LosTaskCB *newTask, LosTaskCB *runTask, UINT64 currTime)
+{
+    (void)newTask;
+    (void)runTask;
+    (void)currTime;
+}
+#endif
 
 VOID SchedTimeBaseInit(VOID);
 
@@ -191,7 +210,16 @@ VOID OsSchedWake(LosTaskCB *resumedTask);
 BOOL OsSchedPrioModify(LosTaskCB *taskCB, UINT16 priority);
 
 
-UINT32 OsSchedYield(VOID);
+STATIC INLINE UINT32 OsSchedYield(LosTaskCB *runTask)
+{
+    runTask->timeSlice = 0;
+    if (OsPriQueueIsEmpty(runTask->priority)) {
+        return LOS_ERRNO_TSK_YIELD_NOT_ENOUGH_TASK;
+    }
+
+    OsSchedTaskEnQueue(runTask);
+    return LOS_OK;
+}
 
 
 UINT32 OsSchedSuspend(LosTaskCB *taskCB);

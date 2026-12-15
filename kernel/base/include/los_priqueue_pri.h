@@ -63,7 +63,12 @@ extern VOID OsPriQueueEnqueue(LOS_DL_LIST *priqueueItem, UINT32 priority, PriQue
 /*
  * This API is used to get whether the priority queue is empty.
  */
-extern BOOL OsPriQueueIsEmpty(UINT32 priority);
+extern UINT32 g_priQueueBitmap;
+
+STATIC INLINE BOOL OsPriQueueIsEmpty(UINT32 priority)
+{
+    return ((g_priQueueBitmap & (PRIQUEUE_PRIOR0_BIT >> priority)) == 0);
+}
 
 /*
  * These two functions are protect version of OsPriQueueEnqueue and OsPriQueueDequeue.

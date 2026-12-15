@@ -71,6 +71,7 @@ VOID OsSchedResched(VOID)
 {
     LosTaskCB *runTask = NULL;
     LosTaskCB *newTask = NULL;
+    UINT64 sharedCurrTime = 0;
 
     LOS_ASSERT(LOS_SpinHeld(&g_taskSpin));
 
@@ -89,46 +90,55 @@ VOID OsSchedResched(VOID)
     }
 #endif
 
-    OsTimeSliceUpdate(runTask, OsGetCurrSchedTimeCycle());
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
+    sharedCurrTime = OsGetCurrSchedTimeCycle();
+    OsTimeSliceUpdate(runTask, sharedCurrTime);
+#endif
+
 
     newTask = OsGetTopTask();
     LOS_ASSERT(newTask != NULL);
 
     OsSchedTaskDeQueue(newTask);
 
-    if (runTask != newTask) {
-        runTask->taskStatus &= ~OS_TASK_STATUS_RUNNING;
-        newTask->taskStatus |= OS_TASK_STATUS_RUNNING;
-        newTask->startTime = runTask->startTime;
+    if (runTask == newTask) {
+        OsSchedExpireTimeUpdateTimed(newTask, runTask, sharedCurrTime);
+        return;
+    }
+
+    runTask->taskStatus &= ~OS_TASK_STATUS_RUNNING;
+    newTask->taskStatus |= OS_TASK_STATUS_RUNNING;
+    newTask->startTime = runTask->startTime;
+
 #ifdef LOSCFG_KERNEL_SMP
-        runTask->lastCpu = runTask->currCpu;
-        newTask->currCpu = ArchCurrCpuid();
+    runTask->lastCpu = runTask->currCpu;
+    newTask->currCpu = ArchCurrCpuid();
 #endif
 
 #ifdef LOSCFG_BASE_CORE_TSK_MONITOR
-        OsTaskSwitchCheck(runTask, newTask);
+    OsTaskSwitchCheck(runTask, newTask);
 #endif
-        if (g_pfnUsrTskSwitchHook != NULL) {
-            g_pfnUsrTskSwitchHook(runTask->taskId, newTask->taskId);
-        }
-        OsHookCall(LOS_HOOK_TYPE_TASK_SWITCHEDIN);
-        LOS_TRACE(TASK_SWITCH, newTask->taskId, runTask->priority, runTask->taskStatus,
-            newTask->priority, newTask->taskStatus);
+
+    if (g_pfnUsrTskSwitchHook != NULL) {
+        g_pfnUsrTskSwitchHook(runTask->taskId, newTask->taskId);
+    }
+    OsHookCall(LOS_HOOK_TYPE_TASK_SWITCHEDIN);
+    LOS_TRACE(TASK_SWITCH, newTask->taskId, runTask->priority, runTask->taskStatus,
+        newTask->priority, newTask->taskStatus);
+
 #ifdef LOSCFG_DEBUG_TOOLS
-        OsSchedTraceRecord(newTask, runTask);
+    OsSchedTraceRecord(newTask, runTask);
 #endif
+
 #ifdef LOSCFG_DEBUG_SCHED_STATISTICS
-        OsSchedStat(runTask, newTask);
+    OsSchedStat(runTask, newTask);
 #endif
-        OsCurrTaskSet(newTask);
-    }
 
-    OsSchedExpireTimeUpdate(newTask, runTask);
+    OsCurrTaskSet(newTask);
 
-    if (runTask != newTask) {
-        OsSetSchedFlag(INT_NO_RESCH);
-        ArchTaskSchedule(newTask, runTask);
-    }
+    OsSchedExpireTimeUpdateTimed(newTask, runTask, sharedCurrTime);
+
+    ArchTaskSchedule(newTask, runTask);
 }
 
 /*
@@ -141,11 +151,12 @@ VOID OsSchedPreempt(VOID)
     LosTaskCB *runTask = NULL;
     UINT32 intSave;
 
-    if (!OsPreemptable()) {
+    SCHEDULER_LOCK(intSave);
+
+    if (!OsPreemptableInSched()) {
+        SCHEDULER_UNLOCK(intSave);
         return;
     }
-
-    SCHEDULER_LOCK(intSave);
 
     /* add run task back to ready queue */
     runTask = OsCurrTaskGet();
@@ -155,7 +166,9 @@ VOID OsSchedPreempt(VOID)
      * the correct timeSlice for head/tail decision. OsSchedResched will
      * call it again, but the second call has incTime ~= 0 (harmless).
      */
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
     OsTimeSliceUpdate(runTask, OsGetCurrSchedTimeCycle());
+#endif
 
     OsSchedTaskEnQueue(runTask);
 
@@ -351,19 +364,6 @@ VOID OsSchedTaskDeQueue(LosTaskCB *taskCB)
 
         taskCB->taskStatus &= ~OS_TASK_STATUS_READY;
     }
-}
-
-UINT32 OsSchedYield(VOID)
-{
-    LosTaskCB *runTask = OsCurrTaskGet();
-
-    runTask->timeSlice = 0;
-    if (OsPriQueueIsEmpty(runTask->priority)) {
-        return LOS_ERRNO_TSK_YIELD_NOT_ENOUGH_TASK;
-    }
-
-    OsSchedTaskEnQueue(runTask);
-    return LOS_OK;
 }
 
 VOID OsSchedResume(LosTaskCB *taskCB, UINT32 intSave)

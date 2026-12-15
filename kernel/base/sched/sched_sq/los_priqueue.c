@@ -34,7 +34,7 @@
 #include "los_bitmap.h"
 
 LITE_OS_SEC_BSS LOS_DL_LIST g_priQueueList[OS_PRIORITY_QUEUE_NUM];
-LITE_OS_SEC_BSS STATIC UINT32 g_priQueueBitmap;
+LITE_OS_SEC_BSS UINT32 g_priQueueBitmap;
 
 VOID OsPriQueueInit(VOID)
 {
@@ -85,11 +85,6 @@ LOS_DL_LIST *OsPriQueueTop(VOID)
     }
 
     return NULL;
-}
-
-BOOL OsPriQueueIsEmpty(UINT32 priority)
-{
-    return ((g_priQueueBitmap & (PRIQUEUE_PRIOR0_BIT >> priority)) == 0);
 }
 
 LosTaskCB *OsGetTopTask(VOID)

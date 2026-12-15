@@ -271,10 +271,6 @@ LITE_OS_SEC_TEXT_MINOR VOID OsTaskCycleEndStart(const LosTaskCB *newTask)
         return;
     }
 
-    if (newTask == NULL) {
-        return;
-    }
-
     taskID = OsCurrTaskGet()->taskId;
     cpuTime = CpupTimeUsGet();
 

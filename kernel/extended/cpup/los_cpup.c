@@ -416,13 +416,9 @@ LITE_OS_SEC_TEXT_MINOR VOID OsCpupStartToRun(UINT32 taskId)
 LITE_OS_SEC_TEXT_MINOR VOID OsTaskCycleEndStart(const LosTaskCB *newTask)
 {
     UINT64 cpuCycle;
-    LosTaskCB *runTask = NULL;
-    OsCpupCB *cpup = NULL;
+    LosTaskCB *runTask;
+    OsCpupCB *cpup;
     UINT32 cpuId = ArchCurrCpuid();
-
-    if (newTask == NULL) {
-        return;
-    }
 
     LOS_SpinLock(&g_cpupTaskSpin);
     if (g_cpupStatus == CPUP_STATUS_STARTED) {

@@ -50,6 +50,8 @@ extern VOID ItSuiteDtfuzzCmsisMq(VOID);
 extern VOID ItSuiteDtfuzzCmsisEvflag(VOID);
 extern VOID ItSuiteDtfuzzCmsisTimer(VOID);
 extern VOID ItSuiteDtfuzzCmsisKernel(VOID);
+/* posix 组：LOSCFG_POSIX_API 板（WS63/hi3322）才编译（qemu newlib 无 pthread 面） */
+#ifdef LOSCFG_POSIX_API
 extern VOID ItSuiteDtfuzzPosixPthread(VOID);
 extern VOID ItSuiteDtfuzzPosixSem(VOID);
 extern VOID ItSuiteDtfuzzPosixMqueue(VOID);
@@ -58,6 +60,7 @@ extern VOID ItSuiteDtfuzzPosixCond(VOID);
 extern VOID ItSuiteDtfuzzPosixRwlock(VOID);
 extern VOID ItSuiteDtfuzzPosixAttr(VOID);
 extern VOID ItSuiteDtfuzzPosixTime(VOID);
+#endif
 
 VOID ItSuiteDtfuzzAll(VOID)
 {
@@ -82,6 +85,7 @@ VOID ItSuiteDtfuzzAll(VOID)
     ItSuiteDtfuzzCmsisEvflag();
     ItSuiteDtfuzzCmsisTimer();
     ItSuiteDtfuzzCmsisKernel();
+#ifdef LOSCFG_POSIX_API
     ItSuiteDtfuzzPosixPthread();
     ItSuiteDtfuzzPosixSem();
     ItSuiteDtfuzzPosixMqueue();
@@ -90,5 +94,6 @@ VOID ItSuiteDtfuzzAll(VOID)
     ItSuiteDtfuzzPosixRwlock();
     ItSuiteDtfuzzPosixAttr();
     ItSuiteDtfuzzPosixTime();
+#endif
     DtfuzzStatsPrint();
 }

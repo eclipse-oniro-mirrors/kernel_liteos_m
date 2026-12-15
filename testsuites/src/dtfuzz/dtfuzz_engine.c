@@ -50,7 +50,9 @@
 #include "los_task.h"
 #include "los_printf.h"
 #include "los_debug.h"
+#ifdef LOSCFG_PLATFORM_EXC
 #include "los_exchook.h"
+#endif
 #include <string.h>
 
 typedef struct {
@@ -69,6 +71,9 @@ static uint32_t g_hookRegistered;
 static uint32_t g_totalExecs;
 static uint32_t g_totalNewInputs;
 
+/* 异常钩子仅在 LOSCFG_PLATFORM_EXC 板上注册（qemu 等未开 EXC 的板无 exchook
+ * 模块，守卫防链接缺符号；无钩子时崩溃输入由串口日志最后心跳兜底定位）。 */
+#ifdef LOSCFG_PLATFORM_EXC
 static void DtfuzzExcHook(EXC_TYPE excType)
 {
     /* 异常上下文：仅打印，不调度不申请资源。输入 hex 即复现序列。 */
@@ -79,6 +84,7 @@ static void DtfuzzExcHook(EXC_TYPE excType)
     }
     dprintf("\n");
 }
+#endif
 
 static void CorpusAdd(const uint8_t *data, size_t len)
 {
@@ -128,9 +134,11 @@ int DtfuzzRunTarget(const DtfuzzTarget *t)
 {
     if (t == NULL || t->entry == NULL) { return 0; }
     if (g_hookRegistered == 0) {
+#ifdef LOSCFG_PLATFORM_EXC
         for (int et = EXC_REBOOT; et < EXC_TYPE_END; et++) {
             (VOID)LOS_RegExcHook((EXC_TYPE)et, DtfuzzExcHook);
         }
+#endif
         g_hookRegistered = 1;
     }
     g_curTarget = t->name;

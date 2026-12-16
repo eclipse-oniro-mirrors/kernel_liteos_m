@@ -140,6 +140,29 @@ int LOS_FsRegister(const char *fsType, const struct MountOps *fsMops,
                    const struct FileOps *fsFops, const struct FsManagement *fsMgt);
 
 /*
+ * @brief new file system callbacks unregister.
+ * Undo a LOS_FsRegister: remove the fsType from the vfs map and release the
+ * memory allocated for it, so that registering a custom file system again
+ * (for example in a test suite or after reconfiguration) does not accumulate
+ * permanently.
+ *
+ * The fsType must have no mount point left, that is every mount() of it must
+ * have been undone by umount()/umount2(). Unregistering a fs that is still
+ * mounted is refused with EBUSY: dropping its operation tables would leave the
+ * live mount points pointing at freed callbacks.
+ *
+ * @param fsType file system type previously passed to LOS_FsRegister.
+ *
+ * @return Return LOS_OK if success.
+ *         Return LOS_NOK if error.
+ *         errno EINVAL: fsType is NULL.
+ *         errno ENOENT: fsType is not registered.
+ *         errno EBUSY: the fsType still has mounted mount points.
+ *
+ */
+int LOS_FsUnregister(const char *fsType);
+
+/*
  * @brief Lock the whole filesystem to forbid filesystem access.
  *
  * @return Return LOS_NOK if error. Return LOS_OK if seccess.

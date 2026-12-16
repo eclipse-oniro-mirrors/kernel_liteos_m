@@ -266,6 +266,9 @@ group("testsuites") {
   if (defined(LOSCFG_KERNEL_TRACE) && defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
     deps += [ "sample/kernel/trace:test_trace" ]
   }
+  if (defined(LOSCFG_KERNEL_PERF) && defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
+    deps += [ "sample/kernel/perf:test_perf" ]
+  }
   if (defined(LOSCFG_KERNEL_LMK) && defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
     deps += [ "sample/kernel/lmk:test_lmk" ]
   }

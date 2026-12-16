@@ -178,6 +178,12 @@ extern "C" {
 #define LOS_KERNEL_TRACE_TEST 0
 #endif
 
+#ifdef LOSCFG_KERNEL_PERF
+#define LOS_KERNEL_PERF_TEST 1
+#else
+#define LOS_KERNEL_PERF_TEST 0
+#endif
+
 #if (defined(LOSCFG_SHELL_EXCINFO_DUMP) || (LOSCFG_BACKTRACE_TYPE != 0))
 /* AArch64 exclusion lifted: the destructive fault-injection cases are
  * now gated by LOS_KERNEL_TEST_MANUAL; what remains (backtrace walks,
@@ -651,6 +657,7 @@ extern VOID ItSuiteSmpCpup(void);
 extern VOID ItSuiteLosHwi(void);
 extern VOID ItSuiteLosMem(void);
 extern VOID ItSuiteLosTrace(void);
+extern VOID ItSuiteLosPerf(void);
 extern VOID ItSuiteLosCpup(void);
 extern VOID ItSuiteLosCpupObsolete(void);
 extern VOID ItSuiteLosDynlink(void);

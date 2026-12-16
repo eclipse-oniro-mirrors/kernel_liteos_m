@@ -152,6 +152,7 @@ ICUNIT_MOD(TEST_FN_COMPAT_IAR)  /* IAR 工具链适配 */
 /* ---- KernelExt ---- */
 ICUNIT_MOD(TEST_FN_KERNELEXT_LMK)  /* LMK 低内存杀手 */
 ICUNIT_MOD(TEST_FN_KERNELEXT_SANDBOX)  /* 安全沙箱 */
+ICUNIT_MOD(TEST_FN_KERNELEXT_PERF)  /* 性能采样 */
 /* ---- Compat ---- */
 ICUNIT_MOD(TEST_FN_COMPAT_NEWLIB)  /* newlib 适配 */
 /* ---- BSP ---- */

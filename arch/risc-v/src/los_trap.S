@@ -43,6 +43,9 @@
 .extern HalHwiInterruptDone
 .extern OsSchedProcSchedFlag
 .extern OsExcHwiLose
+#ifdef LOSCFG_KERNEL_PERF
+.extern OsPerfSetIrqRegs
+#endif
 .global HalTrapVector
 .global TrapVector
 .set    TrapVector, HalTrapVector
@@ -50,6 +53,11 @@
 
 HalTrapVector:
     PUSH_CALLER_REG
+#ifdef LOSCFG_KERNEL_PERF
+    csrr    a0, MEPC
+    mv      a1, s0
+    call    OsPerfSetIrqRegs
+#endif
     csrr  a0, mcause
     li    a1, MCAUSE_MASK_INT_BIT
     li    a2, MCAUSE_MASK_INT_NUM

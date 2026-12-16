@@ -265,6 +265,10 @@ void TestKernel(void)
     ItSuiteLosTrace();
 #endif
 
+#if (LOS_KERNEL_PERF_TEST == 1)
+    ItSuiteLosPerf();
+#endif
+
 #if (LOS_KERNEL_EXC_TEST == 1)
     ItSuiteLosExc();
 #endif

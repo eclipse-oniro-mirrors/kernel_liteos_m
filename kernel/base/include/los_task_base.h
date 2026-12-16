@@ -197,6 +197,10 @@ typedef struct LosTaskCB {
                                                            * By the cur task invoking LOS_TaskJoin func */
     VOID                        *taskRetval;              /* Task join exit status */
 #endif
+#ifdef LOSCFG_KERNEL_PERF
+    UINTPTR                     pc;
+    UINTPTR                     fp;
+#endif
 #ifdef LOSCFG_BASE_IPC_EVENT
     EVENT_CB_S                  event;
     UINT32                      eventMask;                /* Event mask */

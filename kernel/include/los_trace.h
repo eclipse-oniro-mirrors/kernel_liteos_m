@@ -38,6 +38,7 @@
 #define _LOS_TRACE_H
 
 #include "los_task.h"
+#include "los_perf.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -410,12 +411,15 @@ extern TRACE_EVENT_HOOK g_traceEventHook;
     do {                                                                           \
         UINTPTR _inner[] = {0, TYPE##_PARAMS((UINTPTR)IDENTITY, ##__VA_ARGS__)};   \
         UINTPTR _n = sizeof(_inner) / sizeof(UINTPTR);                             \
+        LOS_PERF(TYPE);                                                            \
         if ((_n > 1) && (g_traceEventHook != NULL)) {                              \
             g_traceEventHook(TYPE, _inner[1], _n > 2 ? &_inner[2] : NULL, _n - 2); \
         }                                                                          \
     } while (0)
 #else
-#define LOS_TRACE(TYPE, ...)
+#ifndef LOS_TRACE
+#define LOS_TRACE(TYPE, ...)   LOS_PERF(TYPE)
+#endif
 #endif
 
 #ifdef LOSCFG_KERNEL_TRACE

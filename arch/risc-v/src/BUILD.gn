@@ -24,7 +24,7 @@
 # OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
-# Kernel -march/-mabi are composed from the Kconfig ISA symbols
+# Native kernel -march/-mabi are composed from the Kconfig ISA symbols
 # (ARCH_RISCV_ISA_*/RV32IMC/LCMP_*/TES) and emitted from :public, which lands
 # after the toolchain-level -march baseline (last one wins).
 
@@ -123,7 +123,10 @@ config("public") {
     "../include/arch",
   ]
 
-  if (RISCV_MARCH != "") {
+  if (defined(liteos_external_abi) && liteos_external_abi) {
+    # The product supplies the final ISA and calling convention for all objects.
+    not_needed([ "RISCV_MARCH", "RISCV_MABI" ])
+  } else if (RISCV_MARCH != "") {
     cflags = [
       "-march=$RISCV_MARCH",
       "-mabi=$RISCV_MABI",

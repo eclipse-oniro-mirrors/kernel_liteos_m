@@ -1304,6 +1304,61 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmount2Force, Function | MediumTes
     return POSIX_FS_NO_ERROR;
 }
 
+/*
+ * 用例简要描述: VFS 0 长度边界, writev/readv/write/read 均返回 0 且不设置 errno。
+ */
+/* *
+ * @tc.number   SUB_KERNEL_FS_VFS_VEC_LEN0
+ * @tc.name     VfsVecLen0
+ * @tc.desc     readv/writev 总长 0 与 read/write 0 长度均返回 0
+ */
+LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsVecLen0, Function | MediumTest | Level1)
+{
+    int ret;
+    int fd;
+    char buf[8] = { 0 }; /* 8 字节缓冲 */
+    struct iovec iov[1] = {0}; /* 1 个总长 0 的 iov */
+
+    fd = open(TEST_ROOT "/vec0", O_CREAT | O_TRUNC | O_RDWR, 0666);
+    ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
+
+    /* writev: 总长 0 返回 0 */
+    iov[0].iov_base = buf;
+    iov[0].iov_len = 0;
+    errno = 0;
+    ret = writev(fd, iov, 1);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ICUNIT_ASSERT_EQUAL(errno, 0, errno); /* 成功路径不得设置 errno */
+
+    /* readv: 总长 0 返回 0 */
+    errno = 0;
+    ret = readv(fd, iov, 1);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ICUNIT_ASSERT_EQUAL(errno, 0, errno);
+
+    /* write: 0 长度返回 0 */
+    errno = 0;
+    ret = write(fd, buf, 0);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ICUNIT_ASSERT_EQUAL(errno, 0, errno);
+
+    /* read: 0 长度返回 0 */
+    errno = 0;
+    ret = read(fd, buf, 0);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+
+    /* 非法参数仍返回 -1 */
+    ret = writev(fd, NULL, 1);
+    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ret = writev(fd, iov, 0);
+    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+
+    ret = close(fd);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    (void)unlink(TEST_ROOT "/vec0");
+    return POSIX_FS_NO_ERROR;
+}
+
 /* 用例简要描述: 自定义fdisk回调被DiskPartition透传调用 */
 /* *
  * @tc.number   SUB_KERNEL_FS_VFS_FDISK_CUSTOM
@@ -1433,4 +1488,8 @@ void PosixFsVfsTest(void)
     RUN_ONE_TESTCASE_M(TestFsVfsUmount2Force, TEST_FN_FS_VFS);
 #endif
     RUN_ONE_TESTCASE_M(TestFsVfsFdiskCustom, TEST_FN_FS_VFS);
+#if defined(POSIX_BUG_34_VFS_VEC_LEN0) && POSIX_BUG_34_VFS_VEC_LEN0 == 1
+    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
+    RUN_ONE_TESTCASE_M(TestFsVfsVecLen0, TEST_FN_FS_VFS);
+#endif
 }

@@ -75,9 +75,11 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsWriteEINVAL, Function | MediumTest | 
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
+    /* POSIX: 0 长度写入是成功的空操作, 返回 0 */
+    errno = 0;
     ret = write(fd, writeBuf2, 0);
-    ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
-    ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ICUNIT_ASSERT_EQUAL(errno, 0, errno);
 
     ret = close(fd);
     ICUNIT_ASSERT_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);

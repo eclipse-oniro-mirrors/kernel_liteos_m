@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,16 +39,6 @@
  * @tc.coverage branch: los_swtmr.c 五埋点 + ONCE 自动清理无 DELETE 帧(审计白名单)
  */
 
-/* 用例简要描述: 软件定时器生命周期语义审计：单次(ONCE)模式到期自动清理只发 SWTMR_EXPIRED 不发 SWTMR_DELETE 帧（审计白名单语义），PERIOD 链 START→STOP→DELETE 完整、NO_SELFDELETE 到期回 CREATED 态可删，三链配对==显式删除数
- * 1) 归一(mask=SWTMR 0x80);
- * 2) 周期 T2: Create(PERIOD, interval=1000 挡住到期)→Start→Stop→Delete;
- * 3) NO_SELFDELETE T3: Create(interval=2)→Start→等待到期(≥3 tick)→Delete(到期回 CREATED 态可删);
- * 4) 单次 T1: Create(ONCE, interval=2)→Start→等待到期(≥3 tick)→StatusGet 确认自动回收(非 LOS_OK);
- * 5) Stop→遍历: T2 链 CREATE+START+STOP+DELETE 各 1; T3 链 CREATE+START+EXPIRED≥1+DELETE;
- *    T1 链 CREATE+START+EXPIRED≥1 且 DELETE 0 条(自动清理纯资源回收无埋点);
- * 6) 总 CREATE==3、显式 DELETE==2(配对==显式删除数, T1 唯一豁免);
- * 7) 清理。 */
-
 static VOID Scn017SwtmrHandler(UINTPTR arg)
 {
     (VOID)arg;
@@ -66,10 +56,7 @@ static UINT32 Testcase(VOID)
     INT32 idx;
 
     /* 步骤1: 归一 */
-    LOS_TraceEventMaskSet(TRACE_SWTMR_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_SWTMR_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 周期 T2(interval=1000 挡住到期) */
@@ -145,9 +132,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SWTMR_DELETE, TRACE_SCN_ID_ANY), 2, 2, EXIT);
 
 EXIT:
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,21 +39,10 @@
  * @tc.coverage branch: los_task.c OsTaskEntry 自动删除 TASK_DELETE + 挂起态他删 TASK_DELETE
  */
 
-/* 用例简要描述: 任务族生命周期审计：DETACHED 任务（默认任务模型）入口函数自然退出触发的自动删除也发 TASK_DELETE 帧（与挂起态他删帧同路径同型），TASK_CREATE/TASK_DELETE 帧配对、identity 两两对账无孤儿
- * 1) 归一(mask=TASK 0x40)+创建初值 0 同步信号量;
- * 2) 任务 A(优先级高于本任务, 抢占运行): 入口 Post 同步信号量后立即 return→自动删除路径;
- *    本任务 pend 命中 A 留下的余量(Pend 不阻塞, 保证 A 完全退出后才继续);
- * 3) 任务 B(优先级低于本任务, 就绪驻留不运行): LOS_TaskSuspend(B)→LOS_TaskDelete(B) 他删路径;
- * 4) Stop→遍历仅按 TASK_CREATE/TASK_DELETE 统计(TASK_SWITCH 洪泛不计数);
- * 5) 断言: CREATE 2 条(identity==A/B)、DELETE 2 条(A 自删帧+B 他删帧)、配对无孤儿;
- * 6) 清理。 */
-
-static UINT32 g_scn016Sem;
-
 static UINT32 Scn016TaskA(UINT32 arg)
 {
     (VOID)arg;
-    (VOID)LOS_SemPost(g_scn016Sem); /* 唤醒/预留给本任务, A 自身继续走自然退出 */
+    (VOID)LOS_SemPost(g_traceSem[0]); /* 唤醒/预留给本任务, A 自身继续走自然退出 */
     return 0; /* DETACHED 入口 return→OsTaskEntry 自动调 OsTaskDelete(自删帧) */
 }
 
@@ -69,40 +58,30 @@ static UINT32 Testcase(VOID)
     UINT32 ret;
     UINT32 aTid = (UINT32)-1;
     UINT32 bTid = (UINT32)-1;
-    TSK_INIT_PARAM_S taskParam = {0};
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
     INT32 idx;
     INT32 idxDel;
 
-    ret = LOS_SemCreate(0, &g_scn016Sem);
+    ret = LOS_SemCreate(0, &g_traceSem[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤1: 归一 */
-    LOS_TraceEventMaskSet(TRACE_TASK_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 任务 A(20, 高于本任务)——创建即抢占, Post 后 return 触发自动删除, 本任务恢复 */
-    taskParam.uwStackSize = TASK_STACK_SIZE_TEST;
-    taskParam.uwResved = LOS_TASK_STATUS_DETACHED;
-    taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn016TaskA;
-    taskParam.usTaskPrio = TASK_PRIO_TEST - 5; /* 5: A 抢占本任务 */
-    taskParam.pcName = "scn016A";
-    ret = LOS_TaskCreate(&aTid, &taskParam);
+    ret = TraceScnTaskCreate("scn016A", (TSK_ENTRY_FUNC)Scn016TaskA, (TASK_PRIO_TEST - 5),
+                             (TASK_STACK_SIZE_TEST), &aTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     /* A 已 Post(余量 1)并完全退出(自动删除)后才回到本任务 */
-    ret = LOS_SemPend(g_scn016Sem, 50); /* 50: 命中余量不阻塞 */
+    ret = LOS_SemPend(g_traceSem[0], 50); /* 50: 命中余量不阻塞 */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤3: 任务 B(26, 低于本任务, 就绪驻留)→Suspend→Delete 他删路径 */
-    taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn016TaskB;
-    taskParam.usTaskPrio = TASK_PRIO_TEST + 1; /* 26: 低于本任务不抢占 */
-    taskParam.pcName = "scn016B";
-    ret = LOS_TaskCreate(&bTid, &taskParam);
+    ret = TraceScnTaskCreate("scn016B", (TSK_ENTRY_FUNC)Scn016TaskB, (TASK_PRIO_TEST + 1),
+                             (TASK_STACK_SIZE_TEST), &bTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_TaskSuspend(bTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -131,11 +110,17 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TASK_DELETE, TRACE_SCN_ID_ANY), 2, 2, EXIT);
     idx = TraceScnIndex(frames, frameCnt, TASK_DELETE, TRACE_SCN_ID_ANY, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idx].curTask), aTid, TRACE_SCN_TID_OF(frames[idx].curTask), EXIT); /* 自动删除路径 */
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idx].curTask),
+                      aTid,
+                      TRACE_SCN_TID_OF(frames[idx].curTask),
+                      EXIT  /* 自动删除路径 */);
     idxDel = idx;
     idx = TraceScnIndex(frames, frameCnt, TASK_DELETE, TRACE_SCN_ID_ANY, 1);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idx].curTask), LOS_CurTaskIDGet(), TRACE_SCN_TID_OF(frames[idx].curTask), EXIT); /* 他删执行者 */
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idx].curTask),
+                      LOS_CurTaskIDGet(),
+                      TRACE_SCN_TID_OF(frames[idx].curTask),
+                      EXIT  /* 他删执行者 */);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxDel], &frames[idx]), TRUE, 0, EXIT);
     /* 挂起帧先于 B 他删帧 */
     ret = (UINT32)TraceScnIndex(frames, frameCnt, TASK_SUSPEND, bTid, 0);
@@ -145,10 +130,8 @@ static UINT32 Testcase(VOID)
 EXIT:
     (VOID)LOS_TaskDelete(aTid);
     (VOID)LOS_TaskDelete(bTid);
-    (VOID)LOS_SemDelete(g_scn016Sem);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    (VOID)LOS_SemDelete(g_traceSem[0]);
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

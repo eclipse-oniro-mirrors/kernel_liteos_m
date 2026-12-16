@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -48,17 +48,10 @@
  * @tc.coverage branch: los_hwi.c OsIntHandle IN/OUT 单发(去重回归) + 响应层 identity 双语义并存
  */
 
-/* 用例简要描述: HWI_RESPONSE_IN/OUT 配对率与去重：M=8 次软触发各恰 8 条、IN 先于 OUT 对间不交叉，帧上下文 curTask=被打断任务且 hwiActive=1，响应层 identity=vector 槽号（外部号+16）与 API 层帧（外部号）两级标识并存——旧版 cnv 双发缺陷1 回归（单发）
- * 1) mask=HWI(0x20); 创建+使能测试中断一次;
- * 2) 循环 M=8 次: LOS_HwiTrigger+TaskDelay(1);
- * 3) TestHwiDelete→Stop→遍历: TRIGGER 恰 8 条(外部号, hwiActive=0);
- *    IN/OUT 各恰 8 条(vector 槽号)——配对率 100% 单发; 第 k 对 IN_k<OUT_k<IN_{k+1};
- *    每条 IN/OUT curTask==本任务且 hwiActive==1;
- * 4) 清理。 */
-
 static VOID Scn040HwiHandler(VOID *parm)
 {
     (VOID)parm;
+    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 static UINT32 Testcase(VOID)
@@ -72,10 +65,7 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
 
     /* 步骤1: 归一(HWI) */
-    LOS_TraceEventMaskSet(TRACE_HWI_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_HWI_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn040HwiHandler, NULL); /* 2: 中断优先级 */
@@ -85,7 +75,7 @@ static UINT32 Testcase(VOID)
 
     /* 步骤2: 软触发 M=8 次 */
     for (k = 0; k < trigTimes; k++) {
-        LOS_HwiTrigger(HWI_NUM_TEST);
+        TestHwiTrigger(HWI_NUM_TEST);
         LOS_TaskDelay(1); /* 1: 间隔(触发即入 ISR, 帧序确定) */
     }
     (VOID)TestHwiDelete(HWI_NUM_TEST);
@@ -97,9 +87,10 @@ static UINT32 Testcase(VOID)
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 3-1 API 层帧: CREATE(+SHARE)/ENABLE 各 1(外部号); TRIGGER 恰 8(hwiActive=0) */
+    /* 3-1 API 层帧: CREATE(+SHARE)/ENABLE 至少各 1(外部号, ENABLE 帧数按注入通道 1~9:
+     * 用例自身 1 次恒有, qemu NVIC 通道 TestHwiTrigger 每轮前置使能会叠加); TRIGGER 恰 8(hwiActive=0) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_CREATE, HWI_NUM_TEST), 1, 1, EXIT);
-    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_ENABLE, HWI_NUM_TEST), 1, 1, EXIT);
+    ICUNIT_GOTO_NOT_EQUAL(TraceScnCount(frames, frameCnt, HWI_ENABLE, HWI_NUM_TEST), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_TRIGGER, HWI_NUM_TEST), trigTimes, trigTimes, EXIT);
     for (k = 0; k < frameCnt; k++) {
         if ((frames[k].eventType == HWI_TRIGGER) && (frames[k].identity == HWI_NUM_TEST)) {
@@ -117,8 +108,14 @@ static UINT32 Testcase(VOID)
         INT32 idxOut = TraceScnIndex(frames, frameCnt, HWI_RESPONSE_OUT, vecId, k);
         ICUNIT_GOTO_NOT_EQUAL(idxIn, -1, idxIn, EXIT);
         ICUNIT_GOTO_NOT_EQUAL(idxOut, -1, idxOut, EXIT);
-        ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxIn].curTask), LOS_CurTaskIDGet(), TRACE_SCN_TID_OF(frames[idxIn].curTask), EXIT);
-        ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxOut].curTask), LOS_CurTaskIDGet(), TRACE_SCN_TID_OF(frames[idxOut].curTask), EXIT);
+        ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxIn].curTask),
+                          LOS_CurTaskIDGet(),
+                          TRACE_SCN_TID_OF(frames[idxIn].curTask),
+                          EXIT);
+        ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxOut].curTask),
+                          LOS_CurTaskIDGet(),
+                          TRACE_SCN_TID_OF(frames[idxOut].curTask),
+                          EXIT);
         ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxIn], 1), TRUE, 0, EXIT);
         ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxOut], 1), TRUE, 0, EXIT);
         ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxIn], &frames[idxOut]), TRUE, k, EXIT);
@@ -130,9 +127,7 @@ static UINT32 Testcase(VOID)
 
 EXIT:
     (VOID)TestHwiDelete(HWI_NUM_TEST);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

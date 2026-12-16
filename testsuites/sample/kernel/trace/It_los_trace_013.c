@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,27 +39,15 @@
  * @tc.coverage branch: trace_offline.c OsTraceReset 帧区清零 + 多会话隔离/追加续写
  */
 
-/* 用例简要描述: 会话边界-reset 清窗与多会话叙事隔离：reset 后帧区全零，会话 2 与会话 1 帧隔离，不 reset 时同缓冲追加续写
- * 1) 归一化(TASK 掩码); 会话 1: 创建 E1(置 g_e1 后停车)→Stop→断言 E1 完整帧链(CREATE<RESUME<SW<DELAY);
- * 2) Stop 态调 LOS_TraceReset→遍历断言帧区全零(全部槽位 eventType/curTime/eventCount/params 全零)且头仍非空;
- * 3) 会话 2: Start→创建 E2→Stop→断言 E2 在窗且 E1 帧不存在(会话叙事隔离);
- * 4) 追加语义(不 reset): Start→创建 E3→Stop→断言 E2 与 E3 帧按 eventCount 序同窗共存(同缓冲续写);
- * 5) 用户侧对账 g_e1==g_e2==g_e3==1(三次负载均真实发生, 隔离的只是记录窗);
- * 6) 通用清理恢复。 */
-
-static volatile UINT32 g_scn013E1;
-static volatile UINT32 g_scn013E2;
-static volatile UINT32 g_scn013E3;
-
 static UINT32 Scn013TaskE(UINT32 arg)
 {
     (VOID)arg;
     if (arg == 1) {
-        g_scn013E1 = 1;
+        g_traceFlag[0] = 1;
     } else if (arg == 2) { /* 2: E2 */
-        g_scn013E2 = 1;
+        g_traceFlag[1] = 1;
     } else {
-        g_scn013E3 = 1;
+        g_traceFlag[2] = 1;
     }
     LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
     return 0;
@@ -95,15 +83,12 @@ static UINT32 Testcase(VOID)
     UINT32 i;
     INT32 idx;
 
-    g_scn013E1 = 0;
-    g_scn013E2 = 0;
-    g_scn013E3 = 0;
+    g_traceFlag[0] = 0;
+    g_traceFlag[1] = 0;
+    g_traceFlag[2] = 0;
 
     /* 步骤1: 归一化+会话 1(E1 帧链在窗) */
-    LOS_TraceEventMaskSet(TRACE_TASK_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     e1Tid = Scn013CreateE(1, "scn013E1");
     ICUNIT_GOTO_NOT_EQUAL(e1Tid, (UINT32)-1, e1Tid, EXIT);
@@ -172,17 +157,15 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idx], &frames[ret]), TRUE, 0, EXIT); /* E2 先于 E3(追加续写) */
 
     /* 步骤5: 用户侧对账 */
-    ICUNIT_GOTO_EQUAL(g_scn013E1, 1, g_scn013E1, EXIT);
-    ICUNIT_GOTO_EQUAL(g_scn013E2, 1, g_scn013E2, EXIT);
-    ICUNIT_GOTO_EQUAL(g_scn013E3, 1, g_scn013E3, EXIT);
+    ICUNIT_GOTO_EQUAL(g_traceFlag[0], 1, g_traceFlag[0], EXIT);
+    ICUNIT_GOTO_EQUAL(g_traceFlag[1], 1, g_traceFlag[1], EXIT);
+    ICUNIT_GOTO_EQUAL(g_traceFlag[2], 1, g_traceFlag[2], EXIT);
 
 EXIT:
     (VOID)LOS_TaskDelete(e1Tid);
     (VOID)LOS_TaskDelete(e2Tid);
     (VOID)LOS_TaskDelete(e3Tid);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

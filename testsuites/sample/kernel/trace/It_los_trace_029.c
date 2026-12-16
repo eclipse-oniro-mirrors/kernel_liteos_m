@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -38,13 +38,6 @@
  * @tc.desc      掩码口径：默认 0x60/十进制陷阱/显式 0x100。
  * @tc.coverage branch: LOS_TraceEventMaskSet(mask & EVENT_MASK) 过滤语义(十进制陷阱具象)
  */
-
-/* 用例简要描述: 掩码口径：默认 0x60 与十进制 100（=0x60）下 MEM 负载+重启 start 均零 MEM 帧（含无基线帧），显式 0x100 后基线+负载帧出现，0x1FF0 全模块下 MEM 类帧同 0x100——十进制陷阱的用户影响在审计场景具象
- * 1) 默认 0x60: Reset→stop→start→系统池 Alloc/Free 负载→stop→遍历: MEM 类帧==0(无基线帧);
- * 2) 十进制陷阱 MaskSet(100)(=0x64→过滤后 0x60): 同负载→MEM 类帧==0;
- * 3) 显式 0x100: 同负载→基线恰 1+ALLOC 恰 1+FREE 恰 1(identity==系统池);
- * 4) 全模块 0x1FF0: 同负载→MEM 类帧计数与 3) 完全一致;
- * 5) 清理: 恢复默认 0x60+STARTED。 */
 
 static UINT32 Testcase(VOID)
 {
@@ -96,9 +89,7 @@ static UINT32 Testcase(VOID)
     }
 
 EXIT:
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

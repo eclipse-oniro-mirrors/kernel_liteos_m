@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
- * 2. Redistributions in binary form must reproduce the copy right notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,15 +39,6 @@
  * @tc.coverage branch: trace_offline.c OsTraceWriteOrSendEvent 环绕覆盖 + OfflineHead 元数据自洽(TP12 补差)
  */
 
-/* 用例简要描述: 灌满环绕旅程与窗口完整性：mask 放开 TASK 高频源持续灌入至帧缓冲环绕（>N 帧）后 stop 封窗，窗口内为最近 N 条且数据无损坏——帧区元数据自洽（frameOffset/frameSize/totalLen，TP12 补差 ItLosTrace001 未覆盖项）、非零帧数==容量、每帧结构完整、时间序==灌入序列的最近 N 条（最早 20 条被覆盖）
- * 1) 归一(TASK 掩码)→读 head 元数据: frameOffset==objOffset+objSize×OBJ_MAX_NUM, frameSize==sizeof(TraceEventFrame),
- *    推 N;
- * 2) 灌入 M=N+20 条 LOS_TRACE(TASK_DELAY, tid, 1)(每 10 条 TaskDelay(1) 让 TracePacker 落环);
- * 3) Stop→内存遍历: 非零帧数==N(环绕窗口满); 每帧 eventType∈合法事件集且 curTask 合法;
- *    TASK_DELAY 帧恰保留最近 N 条(最早 20 条被覆盖——时间序最近 N 条保留);
- * 4) LOS_TraceRecordDump(FALSE) 正常完成;
- * 5) 清理。 */
-
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -64,10 +55,7 @@ static UINT32 Testcase(VOID)
     testTid = LOS_CurTaskIDGet();
 
     /* 步骤1: 归一(TASK)+读元数据自洽 */
-    LOS_TraceEventMaskSet(TRACE_TASK_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -123,9 +111,7 @@ static UINT32 Testcase(VOID)
     LOS_TraceRecordDump(FALSE);
 
 EXIT:
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

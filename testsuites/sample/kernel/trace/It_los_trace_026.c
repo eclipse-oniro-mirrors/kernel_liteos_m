@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,19 +39,6 @@
  * @tc.coverage scenario: MEM_INFO 帧 params 与 LOS_MemInfoGet 同刻实测逐字段一致
  */
 
-/* 用例简要描述: 水位对账：基线-终态水位差与帧对账——MEM_INFO 帧 params 与用例同刻 LOS_MemInfoGet 实测逐字段相等、used+free 池内不变量、配平终态回落基线、泄漏态水位可定位
- * 1) mask=MEM 开窗;
- * 2) MemInit(P,0x1000) 后立即 LOS_MemInfoGet 实测 st1→基线帧 b1, 断言 b1.params==st1 逐字段;
- * 3) Alloc(P,256)后采样 s1+实测 st2: s1==st2 逐字段, s1.used−b1.used≥256(节点开销方向);
- *   [20261130 板级适配] 尺寸 96/64→256: SLAB_EXTENTION 板(hi3322/ws63)≤128B 小对象由池初始化预建
- *   slab 类供给, MEM_INFO 水位不随分配变化; >128B 走常规 bestfit 路径, TLSF/bestfit 口径一致
- * 4) Free 后采样 s2+实测 st3: s2==st3, s2.used==b1.used(配平回落);
- * 5) 再 Alloc(P,256) 保留(泄漏态)采样 s3+实测 st4: s3==st4, s3.used>b1.used(泄漏可定位);
- * 6) Stop→遍历: 四帧 used+free 两两相等(池容量不变量), identity 均==P;
- * 7) 清理(释放残留块+DeInit)。 */
-
-static UINT8 g_scn026Pool[0x1000] __attribute__((aligned(8)));
-
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -67,38 +54,35 @@ static UINT32 Testcase(VOID)
     INT32 idxB1, idxS1, idxS2, idxS3;
 
     /* 步骤1: 开窗 */
-    LOS_TraceEventMaskSet(TRACE_MEM_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_MEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 基线帧 b1 与同刻实测对账 */
-    ret = LOS_MemInit(g_scn026Pool, sizeof(g_scn026Pool));
+    ret = LOS_MemInit(g_tracePool, sizeof(g_tracePool));
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_MemInfoGet(g_scn026Pool, &st1);
+    ret = LOS_MemInfoGet(g_tracePool, &st1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤3: Alloc(P,256)→采样 s1+实测 st2 */
-    q = LOS_MemAlloc(g_scn026Pool, 256); /* 256: [20261130 板级适配] >128 绕开 SLAB 类(hi3322/ws63 水位口径), 泄漏定位基准块 */
+    q = LOS_MemAlloc(g_tracePool, 256); /* 256: [20261130 板级适配] >128 绕开 SLAB 类(hi3322/ws63 水位口径), 泄漏定位基准块 */
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)q, (UINTPTR)NULL, 0, EXIT);
-    LOS_TRACE(MEM_INFO_REQ, g_scn026Pool);
-    ret = LOS_MemInfoGet(g_scn026Pool, &st2);
+    LOS_TRACE(MEM_INFO_REQ, g_tracePool);
+    ret = LOS_MemInfoGet(g_tracePool, &st2);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤4: Free(q)→采样 s2+实测 st3 */
-    ret = LOS_MemFree(g_scn026Pool, q);
+    ret = LOS_MemFree(g_tracePool, q);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     q = NULL; /* 释放后置空: EXIT 兜底清理防成功路径重复 free(bestfit+MEM_DEBUG 板 PANIC) */
-    LOS_TRACE(MEM_INFO_REQ, g_scn026Pool);
-    ret = LOS_MemInfoGet(g_scn026Pool, &st3);
+    LOS_TRACE(MEM_INFO_REQ, g_tracePool);
+    ret = LOS_MemInfoGet(g_tracePool, &st3);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤5: Alloc(P,256) 保留泄漏态→采样 s3+实测 st4 */
-    leak = LOS_MemAlloc(g_scn026Pool, 256); /* 256: [20261130 板级适配] >128 绕开 SLAB 类, 保留不释放 */
+    leak = LOS_MemAlloc(g_tracePool, 256); /* 256: [20261130 板级适配] >128 绕开 SLAB 类, 保留不释放 */
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)leak, (UINTPTR)NULL, 0, EXIT);
-    LOS_TRACE(MEM_INFO_REQ, g_scn026Pool);
-    ret = LOS_MemInfoGet(g_scn026Pool, &st4);
+    LOS_TRACE(MEM_INFO_REQ, g_tracePool);
+    ret = LOS_MemInfoGet(g_tracePool, &st4);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤6: Stop 后遍历对账 */
@@ -108,10 +92,10 @@ static UINT32 Testcase(VOID)
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    idxB1 = TraceScnIndex(frames, frameCnt, MEM_INFO, (UINTPTR)g_scn026Pool, 0);
-    idxS1 = TraceScnIndex(frames, frameCnt, MEM_INFO, (UINTPTR)g_scn026Pool, 1);
-    idxS2 = TraceScnIndex(frames, frameCnt, MEM_INFO, (UINTPTR)g_scn026Pool, 2);
-    idxS3 = TraceScnIndex(frames, frameCnt, MEM_INFO, (UINTPTR)g_scn026Pool, 3);
+    idxB1 = TraceScnIndex(frames, frameCnt, MEM_INFO, (UINTPTR)g_tracePool, 0);
+    idxS1 = TraceScnIndex(frames, frameCnt, MEM_INFO, (UINTPTR)g_tracePool, 1);
+    idxS2 = TraceScnIndex(frames, frameCnt, MEM_INFO, (UINTPTR)g_tracePool, 2);
+    idxS3 = TraceScnIndex(frames, frameCnt, MEM_INFO, (UINTPTR)g_tracePool, 3);
     ICUNIT_GOTO_NOT_EQUAL(idxB1, -1, idxB1, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(idxS1, -1, idxS1, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(idxS2, -1, idxS2, EXIT);
@@ -142,12 +126,10 @@ static UINT32 Testcase(VOID)
                       frames[idxS3].params[0] + frames[idxS3].params[1], 0, EXIT);
 
 EXIT:
-    (VOID)LOS_MemFree(g_scn026Pool, q);
-    (VOID)LOS_MemFree(g_scn026Pool, leak);
-    (VOID)LOS_MemDeInit(g_scn026Pool);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    (VOID)LOS_MemFree(g_tracePool, q);
+    (VOID)LOS_MemFree(g_tracePool, leak);
+    (VOID)LOS_MemDeInit(g_tracePool);
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

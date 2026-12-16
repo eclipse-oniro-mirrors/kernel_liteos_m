@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,14 +39,6 @@
  * @tc.coverage scenario: EASY 标记在任意非零 mask 下恒可见 + 环绕只覆盖最旧
  */
 
-/* 用例简要描述: 环绕后取证有效性：环绕发生时注入 LOS_TRACE_EASY 标记事件，stop 后标记仍在窗内（未被错误覆盖）且顺序正确——EASY 事件在任意非零 mask 下恒可见（原 ItLosTrace008（旧编号）的标记落窗/存活/顺序断言由本例承载（该用例已于 20261130 归并裁撤））
- * 1) 归一(默认 mask 0x60 保持——验证 EASY 在默认 mask 下恒可见);
- * 2) 灌入 cap/2 条 TASK_DELAY 噪声→注入标记 A=EASY(0x5, 0x5A5A, 0x5A5A5A5A)→
- *    再灌入 cap−1 条噪声(标记后灌入<cap, 标记必在窗内);
- * 3) Stop→遍历: 标记帧仍在窗内(eventType==0xFFFFFFF5); params 精确回读
- *    (0x5A5A/0x5A5A5A5A——帧数据无损坏);
- * 4) 清理。 */
-
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -62,10 +54,7 @@ static UINT32 Testcase(VOID)
     testTid = LOS_CurTaskIDGet();
 
     /* 步骤1: 归一(保持默认 mask——EASY 恒可见口径) */
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_DEFAULT_MASK);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -95,9 +84,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idxMark].params[0], 0x5A5A5A5A, frames[idxMark].params[0], EXIT); /* 回读无损坏 */
 
 EXIT:
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

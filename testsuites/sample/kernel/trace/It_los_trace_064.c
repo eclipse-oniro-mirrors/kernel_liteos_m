@@ -3,28 +3,30 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS
- * OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
- * MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
- * THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
- * OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
- * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
- * TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
- * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include "osTest.h"
@@ -37,17 +39,6 @@
  * @tc.coverage branch: OsTraceEnqueue CORE_MSG(cpuId=ArchCurrCpuid 入队时刻取值, los_trace.c:143)
  */
 
-/* 用例简要描述: 双核亲和任务与用户事件的逐帧核归属（cpuId 逐帧正确、单核退化恒 0）
- * 1) 归一化会话: Stop→Reset→MaskSet(SEM, EASY 恒过且滤内核族帧)→Start;
- * 2) 双核: 创建绑核 0/1 的两发射任务(优先级高于本任务), 各发 30 条带参 EASY(0x7),
- *    identity 0xA000+i / 0xB000+i 双族可分流, 有界等双发完成;
- * 3) Stop 封窗→dump→帧遍历: 逐帧按 identity 族断言 cpuId(0 族==0/1 族==1),
- *    params[0] 与 identity 逐帧对账, 族计数各 30;
- * 4) 单核退化: 单助手发 30 条, 全帧 cpuId==0;
- * 5) 通用清理: 删停车任务→Reset→恢复默认掩码→Start。 */
-
-static volatile UINT32 g_scn064Done;
-
 static UINT32 Scn064FireA(UINT32 arg)
 {
     UINT32 i;
@@ -55,7 +46,7 @@ static UINT32 Scn064FireA(UINT32 arg)
     for (i = 0; i < 30; i++) { /* 30: 每族事件数 */
         LOS_TRACE_EASY(0x7, 0xA000 + i, i);
     }
-    g_scn064Done++;
+    g_traceFlag[0]++;
     LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
     return 0;
 }
@@ -68,7 +59,7 @@ static UINT32 Scn064FireB(UINT32 arg)
     for (i = 0; i < 30; i++) { /* 30: 每族事件数 */
         LOS_TRACE_EASY(0x7, 0xB000 + i, i);
     }
-    g_scn064Done++;
+    g_traceFlag[0]++;
     LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
     return 0;
 }
@@ -89,13 +80,10 @@ static UINT32 Testcase(VOID)
     UINT32 cntB = 0;
     UINT32 total;
 
-    g_scn064Done = 0;
+    g_traceFlag[0] = 0;
 
     /* 步骤1: 归一化会话(SEM 掩码: EASY 恒过且内核族帧/Start 基线帧全滤) */
-    LOS_TraceEventMaskSet(TRACE_SEM_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 创建发射任务(优先级 24 高于本任务 25, 创建即抢占起跑) */
@@ -120,16 +108,12 @@ static UINT32 Testcase(VOID)
 
     /* 有界等双发射完成(tick 上界自保护, C2) */
     startTick = LOS_TickCountGet();
-    while ((g_scn064Done < ((TRACE_SCN_SMP_DUALCORE != 0) ? 2 : 1)) &&
+    while ((g_traceFlag[0] < ((TRACE_SCN_SMP_DUALCORE != 0) ? 2 : 1)) &&
            ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
     }
 
     /* 步骤3: Stop 封窗(同步 flush lite 环)→dump→遍历 */
-    LOS_TraceStop();
-    LOS_TraceRecordDump(FALSE);
-    head = LOS_TraceRecordGet();
-    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
-    frames = TraceScnFrames(head, &frameCnt);
+    frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     total = (TRACE_SCN_SMP_DUALCORE != 0) ? 60 : 30; /* 60: 双族 30+30; 单核退化 30 */
@@ -169,9 +153,7 @@ static UINT32 Testcase(VOID)
 EXIT:
     (VOID)LOS_TaskDelete(aTid);
     (VOID)LOS_TaskDelete(bTid);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

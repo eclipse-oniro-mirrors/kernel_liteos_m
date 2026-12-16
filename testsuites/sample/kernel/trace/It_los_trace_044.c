@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,15 +39,6 @@
  * @tc.coverage branch: los_swtmr.c START 帧参数=创建参数 + 周期到期重挂 + STOP 后静默
  */
 
-/* 用例简要描述: SWTMR 周期模式时序链：START 帧参数=创建参数（mode/interval），N=3 个到期窗恰 3 条 EXPIRED（间隔≈interval tick、hwiActive=1 tick 上下文），STOP 帧后 0 条 EXPIRED（停后不再到期），帧序整链 CREATE→START→EXPIRED×3→STOP 可重建
- * 1) mask=0xA0; 创建周期定时器(interval=3)并 Start;
- * 2) delay(3*3+1) N=3 到期窗;
- * 3) Stop→delay(3) 静默窗;
- * 4) Stop trace→遍历: CREATE+START 各恰 1(START params==(PERIOD, 3));
- *    EXPIRED 恰 3 条(相邻 curTime 间隔≈interval); STOP 恰 1 且其后 0 条 EXPIRED;
- *    帧序 CREATE<START<EXPIRED×3<STOP;
- * 5) 清理。 */
-
 static VOID Scn044SwtmrHandler(UINTPTR arg)
 {
     (VOID)arg;
@@ -65,10 +56,7 @@ static UINT32 Testcase(VOID)
     INT32 idxExp[3]; /* 3: N 条 EXPIRED */
 
     /* 步骤1: 归一(0xA0 对齐用户习惯) */
-    LOS_TraceEventMaskSet(TRACE_HWI_FLAG | TRACE_SWTMR_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_HWI_FLAG | TRACE_SWTMR_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     ret = LOS_SWTMR_CREATE(3, LOS_SWTMR_MODE_PERIOD, Scn044SwtmrHandler, &swtmrId, 0); /* 3: interval */
@@ -127,9 +115,7 @@ static UINT32 Testcase(VOID)
 
 EXIT:
     (VOID)LOS_SwtmrDelete(swtmrId);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

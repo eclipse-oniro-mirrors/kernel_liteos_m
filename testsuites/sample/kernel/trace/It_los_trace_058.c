@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,43 +39,29 @@
  * @tc.coverage scenario: curTask=发射时刻上下文(入队时刻语义, 非打包时刻)——三上下文各归其主
  */
 
-/* 用例简要描述: 多上下文 curTask 归属：同一用户事件型分别在任务/软触发中断 ISR/软定时器回调三上下文发出，dump 帧 curTask 逐帧归属各自发射者而非 TracePacker（打包时刻假设被证伪——入队时刻语义），ISR 帧 hwiActive==1、任务/回调帧 hwiActive==0，三帧 curTask 互不相同
- * 1) 归一(默认 mask——用户事件经 M1 重叠仍放行)+清窗;
- * 2) 新建任务 T-A(发 EASY(0x5) 后置标志自退出);
- * 3) 创建+触发测试中断, ISR 内采样 g_isrTid 并发 EASY(0x6);
- * 4) 创建单次定时器(回调内采样 g_tmrTid 并发 EASY(0x7)), Start 后睡过到期;
- * 5) Stop→遍历: 三帧在窗, curTask 分别==T-A tid/被中断任务 tid(==g_isrTid)/回调采样 tid;
- *    ISR 帧 hwiActive==1, 任务/回调帧==0; 三帧 curTask 互不相同;
- * 6) 清理(任务/中断/定时器无条件删)。 */
-
-static volatile UINT32 g_scn058TaDone;
-static volatile UINT32 g_scn058IsrDone;
-static volatile UINT32 g_scn058TmrDone;
-static volatile UINT32 g_scn058IsrTid;
-static volatile UINT32 g_scn058TmrTid;
-
 static UINT32 Scn058TaskA(UINT32 arg)
 {
     (VOID)arg;
     LOS_TRACE_EASY(0x5, 0x55); /* 0x5: T-A 帧型号 */
-    g_scn058TaDone = 1;
+    g_traceFlag[0] = 1;
     return 0;
 }
 
 static VOID Scn058HwiHandler(VOID *parm)
 {
     (VOID)parm;
-    g_scn058IsrTid = LOS_CurTaskIDGet(); /* ISR 内=被打断任务 id */
+    g_traceRec[0] = LOS_CurTaskIDGet(); /* ISR 内=被打断任务 id */
     LOS_TRACE_EASY(0x6, 0x66); /* 0x6: ISR 帧型号 */
-    g_scn058IsrDone = 1;
+    g_traceFlag[1] = 1;
+    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 static VOID Scn058SwtmrHandler(UINTPTR arg)
 {
     (VOID)arg;
-    g_scn058TmrTid = LOS_CurTaskIDGet(); /* 回调内=Swt_Task id 对拍 */
+    g_traceRec[1] = LOS_CurTaskIDGet(); /* 回调内=Swt_Task id 对拍 */
     LOS_TRACE_EASY(0x7, 0x77); /* 0x7: 回调帧型号 */
-    g_scn058TmrDone = 1;
+    g_traceFlag[2] = 1;
 }
 
 static UINT32 Testcase(VOID)
@@ -85,37 +71,29 @@ static UINT32 Testcase(VOID)
     UINT32 taTid = (UINT32)-1;
     UINT32 swtmrId = (UINT32)-1;
     UINT32 i;
-    TSK_INIT_PARAM_S taskParam = {0};
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
     INT32 idxTa, idxIsr, idxTmr;
 
     testTid = LOS_CurTaskIDGet();
-    g_scn058TaDone = 0;
-    g_scn058IsrDone = 0;
-    g_scn058TmrDone = 0;
+    g_traceFlag[0] = 0;
+    g_traceFlag[1] = 0;
+    g_traceFlag[2] = 0;
 
     /* 步骤1: 归一(单 SEM flag 掩码)+清窗——用户事件经 M1(0xFFFFFFF0 与任意非零 mask 位
      * 重叠)恒放行, 而全量场景下默认 0x60 掩码会让 shell 任务周期唤醒/tick/packer 的
      * TASK/HWI 噪声帧灌入窗口, 曾把最老的用户帧(T-A)环绕挤出(20261127_150047 全量轮
      * 实证)——本用例只断言 3 条 EASY 帧与全局采样, 单 flag 掩码令窗口只含用户帧, 环绕
      * 不可能发生; "默认 0x60 下用户事件仍记录"的契约由 ItLosTrace059 阶段一承载, 此处不重复 */
-    LOS_TraceEventMaskSet(TRACE_SEM_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 任务上下文 T-A(高优先级, 发帧后自退出) */
-    taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn058TaskA;
-    taskParam.usTaskPrio = TASK_PRIO_TEST - 5; /* 5: T-A 抢占执行后退出 */
-    taskParam.pcName = "scn058A";
-    taskParam.uwStackSize = TASK_STACK_SIZE_TEST;
-    taskParam.uwResved = LOS_TASK_STATUS_DETACHED;
-    ret = LOS_TaskCreate(&taTid, &taskParam);
+    ret = TraceScnTaskCreate("scn058A", (TSK_ENTRY_FUNC)Scn058TaskA, (TASK_PRIO_TEST - 5),
+                             (TASK_STACK_SIZE_TEST), &taTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    for (i = 0; (g_scn058TaDone == 0) && (i < 100000); i++) { /* 有界等 T-A 完成 */
+    for (i = 0; (g_traceFlag[0] == 0) && (i < 100000); i++) { /* 有界等 T-A 完成 */
     }
 
     /* 步骤3: 中断上下文(软触发) */
@@ -123,10 +101,10 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_HwiTrigger(HWI_NUM_TEST);
-    for (i = 0; (g_scn058IsrDone == 0) && (i < 100000); i++) { /* 有界等 ISR 完成 */
+    TestHwiTrigger(HWI_NUM_TEST);
+    for (i = 0; (g_traceFlag[1] == 0) && (i < 100000); i++) { /* 有界等 ISR 完成 */
     }
-    ICUNIT_GOTO_EQUAL(g_scn058IsrDone, 1, g_scn058IsrDone, EXIT);
+    ICUNIT_GOTO_EQUAL(g_traceFlag[1], 1, g_traceFlag[1], EXIT);
 
     /* 步骤4: 定时器回调上下文(非 IN_ISR 模式=回调跑在 Swt_Task) */
     ret = LOS_SWTMR_CREATE(2, LOS_SWTMR_MODE_ONCE, Scn058SwtmrHandler, &swtmrId, 0); /* 2: interval */
@@ -134,15 +112,11 @@ static UINT32 Testcase(VOID)
     ret = LOS_SwtmrStart(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     LOS_TaskDelay(4); /* 4: 睡过到期+回调完成 */
-    ICUNIT_GOTO_EQUAL(g_scn058TmrDone, 1, g_scn058TmrDone, EXIT);
+    ICUNIT_GOTO_EQUAL(g_traceFlag[2], 1, g_traceFlag[2], EXIT);
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
     /* 步骤5: Stop 后遍历 */
-    LOS_TraceStop();
-    LOS_TraceRecordDump(FALSE);
-    head = LOS_TraceRecordGet();
-    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
-    frames = TraceScnFrames(head, &frameCnt);
+    frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     idxTa = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x5, 0x55, 0);
@@ -156,32 +130,45 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxTa].curTask), taTid, TRACE_SCN_TID_OF(frames[idxTa].curTask), EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxTa], 0), TRUE, 0, EXIT);
     /* 5-2 ISR 上下文: curTask==被中断任务(==g_isrTid==本任务)且 hwiActive==1 */
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxIsr].curTask), g_scn058IsrTid, TRACE_SCN_TID_OF(frames[idxIsr].curTask), EXIT);
-    ICUNIT_GOTO_EQUAL(g_scn058IsrTid, testTid, g_scn058IsrTid, EXIT); /* ISR 打断的是本任务 */
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxIsr].curTask),
+                      g_traceRec[0],
+                      TRACE_SCN_TID_OF(frames[idxIsr].curTask),
+                      EXIT);
+    ICUNIT_GOTO_EQUAL(g_traceRec[0], testTid, g_traceRec[0], EXIT); /* ISR 打断的是本任务 */
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxIsr], 1), TRUE, 0, EXIT);
     /* 5-3 回调上下文: curTask==回调采样 tid(发射时刻自洽); hwiActive 按板配置自适应——
      * qemu 板 target_config.h 硬定义 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(Kconfig 未设,
      * 批次问题记录 20261126_0003), 回调在 tick ISR 内联执行(hwiActive==1,
      * curTask==被打断任务); 任务模式板回调跑在 Swt_Task(hwiActive==0) */
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxTmr].curTask), g_scn058TmrTid, TRACE_SCN_TID_OF(frames[idxTmr].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxTmr].curTask),
+                      g_traceRec[1],
+                      TRACE_SCN_TID_OF(frames[idxTmr].curTask),
+                      EXIT);
 #if defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR)
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxTmr], 1), TRUE, 0, EXIT);
 #else
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxTmr], 0), TRUE, 0, EXIT);
-    ICUNIT_GOTO_NOT_EQUAL(g_scn058TmrTid, testTid, g_scn058TmrTid, EXIT); /* Swt_Task 上下文独立 */
+    ICUNIT_GOTO_NOT_EQUAL(g_traceRec[1], testTid, g_traceRec[1], EXIT); /* Swt_Task 上下文独立 */
 #endif
     /* 5-4 三帧 curTask 互不相同且均非打包任务(打包时刻假设被证伪) */
-    ICUNIT_GOTO_NOT_EQUAL(TRACE_SCN_TID_OF(frames[idxTa].curTask), TRACE_SCN_TID_OF(frames[idxIsr].curTask), TRACE_SCN_TID_OF(frames[idxTa].curTask), EXIT);
-    ICUNIT_GOTO_NOT_EQUAL(TRACE_SCN_TID_OF(frames[idxTa].curTask), TRACE_SCN_TID_OF(frames[idxTmr].curTask), TRACE_SCN_TID_OF(frames[idxTa].curTask), EXIT);
-    ICUNIT_GOTO_NOT_EQUAL(TRACE_SCN_TID_OF(frames[idxIsr].curTask), TRACE_SCN_TID_OF(frames[idxTmr].curTask), TRACE_SCN_TID_OF(frames[idxIsr].curTask), EXIT);
+    ICUNIT_GOTO_NOT_EQUAL(TRACE_SCN_TID_OF(frames[idxTa].curTask),
+                          TRACE_SCN_TID_OF(frames[idxIsr].curTask),
+                          TRACE_SCN_TID_OF(frames[idxTa].curTask),
+                          EXIT);
+    ICUNIT_GOTO_NOT_EQUAL(TRACE_SCN_TID_OF(frames[idxTa].curTask),
+                          TRACE_SCN_TID_OF(frames[idxTmr].curTask),
+                          TRACE_SCN_TID_OF(frames[idxTa].curTask),
+                          EXIT);
+    ICUNIT_GOTO_NOT_EQUAL(TRACE_SCN_TID_OF(frames[idxIsr].curTask),
+                          TRACE_SCN_TID_OF(frames[idxTmr].curTask),
+                          TRACE_SCN_TID_OF(frames[idxIsr].curTask),
+                          EXIT);
 
 EXIT:
     (VOID)TestHwiDelete(HWI_NUM_TEST);
     (VOID)LOS_SwtmrDelete(swtmrId);
     (VOID)LOS_TaskDelete(taTid);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

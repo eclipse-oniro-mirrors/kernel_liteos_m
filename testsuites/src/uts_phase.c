@@ -71,6 +71,19 @@ volatile UINT32 g_utsBoxAEvtSid = 0;
 volatile UINT32 g_utsBoxAResDone = 0;
 /* How many of them boxA could not release - i.e. destroyed from boxB. */
 volatile UINT32 g_utsBoxAResLost = 0;
+#ifdef LOSCFG_TEST_BOX_USR_IPC_SHMEM
+
+volatile UINT32 g_utsShmStep = 0;
+volatile UINT32 g_utsShmSid = 0;
+volatile UINT32 g_utsShmSize = 0;
+volatile UINT32 g_utsShmBoxBValue = 0;
+volatile UINT32 g_utsShmBoxBAttachRet = 0;
+volatile UINT32 g_utsShm2Step = 0;
+volatile UINT32 g_utsShm2Sid = 0;
+volatile UINT32 g_utsShm2Size = 0;
+volatile UINT32 g_utsShm2Value = 0;
+volatile UINT32 g_utsShm2BoxBFails = 0;
+#endif
 #ifdef LOSCFG_TEST_BOX_FAULT
 volatile UINT32 g_utsProbeState;
 volatile UINT32 g_utsProbeDestroyed;

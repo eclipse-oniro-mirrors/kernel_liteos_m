@@ -66,6 +66,12 @@
     str     r4, [r5]
 8\@:
 9\@:
+#ifdef LOSCFG_BASE_IPC_SHMEM
+    /* The shared-memory MPU region belongs to the task, not the box. */
+    push    {r0, r1, r2, r12, lr}
+    bl      BoxShmRegionSwitch
+    pop     {r0, r1, r2, r12, lr}
+#endif
     ldrh    r2, [r0, #TASK_CB_STATUS]
     mrs     r3, control
     bic     r3, r3, #1

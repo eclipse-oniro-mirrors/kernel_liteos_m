@@ -132,6 +132,19 @@ source_set("test_box_usr") {
     "sec/It_los_boxA_usr_sec_print_001.c",
   ]
 
+  if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
+    sources += [ "dynload/It_los_boxusr_dynload_001.c" ]
+  }
+
+  if (defined(LOSCFG_TEST_BOX_USR_IPC_SHMEM)) {
+    sources += [
+      "shm/It_los_boxA_usr_shm_001.c",
+      "shm/It_los_boxA_usr_shm_002.c",
+      "shm/It_los_boxA_usr_shm_003.c",
+      "shm/It_los_boxA_usr_shm_004.c",
+    ]
+  }
+
   # Mux cases (mux/): the usr-world successor of the kernel mux suite. The
   # cases exercise lifecycle, cross-task contention/timeout, ownership and
   # box-pool quota through the SID veneers. Same one-case-per-file and

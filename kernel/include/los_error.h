@@ -220,6 +220,7 @@ enum LOS_MODULE_ID {
     LOS_MOD_DYNLOAD          = 0x26,
     LOS_MOD_SHELL            = 0x31,
     LOS_MOD_SIGNAL           = 0x32,
+    LOS_MOD_SHMEM            = 0x33,
     LOS_MOD_BUTT
 };
 

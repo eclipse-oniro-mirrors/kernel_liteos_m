@@ -64,6 +64,12 @@ VOID ItSuiteLosBoxBUsr(VOID)
     * for this case (boxA releases them once boxB says it is done). */
     ItLosBoxBUsrSec001();
 
+#ifdef LOSCFG_TEST_BOX_USR_IPC_SHMEM
+    /* Pairs with boxA's ItLosBoxUsrShm001: both run early so neither box waits long for the other. */
+    ItLosBoxBUsrShm001();
+    ItLosBoxBUsrShm002();
+#endif
+
     ItLosBoxBUsr001();
     ItLosBoxBUsr002();
     ItLosBoxBUsr004();

@@ -102,6 +102,12 @@ kernel_module(module_name) {
   if (defined(LOSCFG_BASE_IPC_QUEUE)) {
     sources += [ "los_queue.c" ]
   }
+  if (defined(LOSCFG_BASE_IPC_SHMEM)) {
+    sources += [ "los_shmem.c" ]
+  }
+  if (defined(LOSCFG_BASE_IPC_PERM)) {
+    sources += [ "los_perm.c" ]
+  }
 
   if (defined(LOSCFG_BASE_IPC_RWSEM)) {
     sources += [ "los_rwsem.c" ]

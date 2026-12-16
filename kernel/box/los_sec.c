@@ -67,8 +67,6 @@ UINT32 OsSIdModuleInit(UINT32 moduleType, UINT8 permType,
     SIdModule *mod = NULL;
     UINT32 idx;
 
-    (VOID)permType;
-
     if ((entityList == NULL) || (listLen == 0) || (moduleType >= LOS_SID_MOD_NUM)) {
         return LOS_ERRNO_SEC_INVALID_SIDMODULE;
     }
@@ -76,6 +74,11 @@ UINT32 OsSIdModuleInit(UINT32 moduleType, UINT8 permType,
     if (mod == NULL) {
         return LOS_ERRNO_SEC_INVALID_BOXID;
     }
+#ifdef LOSCFG_BASE_IPC_PERM
+    mod->permType = permType;
+#else
+    (VOID)permType;
+#endif
     (VOID)memset(entityList, 0, sizeof(EntityObj) * listLen);
     for (idx = 0; idx < listLen; idx++) {
         OsSinglyListInit(&entityList[idx].userSIdList);
@@ -346,6 +349,9 @@ UINT32 OsSIdBind(UINT32 type, SIdObj *sIdObj, UINT32 dataCBIdx, VOID *dataCB)
     (VOID)memset(entityArr[dataCBIdx].regName, 0, sizeof(entityArr[dataCBIdx].regName));
     entityArr[dataCBIdx].owner = boxId;
     entityArr[dataCBIdx].moduleData = dataCB;
+#ifdef LOSCFG_BASE_IPC_PERM
+    (VOID)OsSIdObjSetPerm(&entityArr[dataCBIdx], boxId, module->permType);
+#endif
     sIdObj->entity = &entityArr[dataCBIdx];
     OsSinglyListAdd(&entityArr[dataCBIdx].userSIdList, &sIdObj->ipcList);
 
@@ -384,7 +390,27 @@ STATIC UINT32 OsSIdRecycleByDel(SIdObj *sIdObj, UINT16 boxId, const VOID *boxCB)
     return IS_CURRENT_BOX_RES;
 }
 
-STATIC VOID OsSIdObjDelDo(SIdObj *sIdObj, UINT16 boxId, const VOID *boxCB,
+UINT32 OsSIdRecycleByDestroy(SIdObj *sIdObj, UINT16 boxId, const VOID *boxCB)
+{
+    UINT32 type = OS_GET_SID_TYPE(sIdObj->sId);
+    const EntityObj *entityObj = sIdObj->entity;
+    const SIdModule *module = NULL;
+
+    if (entityObj->owner != boxId) {
+        OsSinglyListDelete(&sIdObj->ipcList);
+        sIdObj->entity = NULL;
+        OsSIdReset(sIdObj);
+        return IS_OTHRE_BOX_RES;
+    }
+
+    module = OsSIdModListGet(type, entityObj->owner);
+    if ((module != NULL) && (module->cbHdl.destroyCb != NULL)) {
+        (VOID)module->cbHdl.destroyCb(boxCB, (const VOID *)entityObj, NULL);
+    }
+    return IS_CURRENT_BOX_RES;
+}
+
+VOID OsSIdObjDelDo(SIdObj *sIdObj, UINT16 boxId, const VOID *boxCB,
                           UINT32 (*recycleCb)(SIdObj *, UINT16, const VOID *))
 {
     EntityObj *entityObj = NULL;
@@ -403,7 +429,6 @@ STATIC VOID OsSIdObjDelDo(SIdObj *sIdObj, UINT16 boxId, const VOID *boxCB,
     OsSinglyListInit(&entityObj->userSIdList);
 }
 
-/* caller holds the scheduler lock */
 UINT32 OsSIdObjDel(UINT32 sId)
 {
     UINT32 ret;
@@ -446,6 +471,15 @@ UINT32 OsSIdGetDataCB(UINT32 sId, UINT32 moduleType, VOID **dataCB)
     }
 
     entityObj = sIdObj->entity;
+#ifdef LOSCFG_BASE_IPC_PERM
+    {
+        const LosTaskCB *curTaskCB = OsCurrTaskGet();
+        if (!OS_INT_ACTIVE && (curTaskCB->boxCB != NULL) &&
+            (OS_SID_IS_PERMITTED(entityObj, curTaskCB->boxCB->boxId) == 0)) {
+            return LOS_ERRNO_SEC_PERM_DENIED;
+        }
+    }
+#endif
     *dataCB = entityObj->moduleData;
     return LOS_OK;
 }
@@ -558,6 +592,18 @@ UINT32 LOS_SIdDelete(UINT32 sId)
 OUT_UNLOCK:
     SCHEDULER_UNLOCK(intSave);
     return ret;
+}
+
+LITE_OS_SEC_TEXT VOID OsSIdRegModuleHandle(UINT32 type, UINT16 boxId, const SIdModuleHandle *handle)
+{
+    SIdModule *module = NULL;
+
+    if (type >= (UINT32)LOS_SID_MOD_NUM) {
+        return;
+    }
+
+    module = OsSIdModListGet(type, boxId);
+    (VOID)memcpy(&module->cbHdl, handle, sizeof(SIdModuleHandle));
 }
 
 #endif /* LOSCFG_BOX */

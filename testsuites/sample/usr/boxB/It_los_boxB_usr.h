@@ -55,6 +55,10 @@ VOID ItLosBoxBUsr003(VOID);
 VOID ItLosBoxBUsr004(VOID);
 VOID ItLosBoxBUsr005(VOID);
 VOID ItLosBoxBUsrSec001(VOID);
+#ifdef LOSCFG_TEST_BOX_USR_IPC_SHMEM
+VOID ItLosBoxBUsrShm001(VOID);
+VOID ItLosBoxBUsrShm002(VOID);
+#endif
 VOID ItLosBoxBUsrDynload001(VOID);
 
 #ifdef __cplusplus

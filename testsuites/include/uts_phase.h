@@ -148,6 +148,36 @@ extern volatile UINT32 g_utsBoxAQueSid;
 extern volatile UINT32 g_utsBoxAEvtSid;
 extern volatile UINT32 g_utsBoxAResDone;
 extern volatile UINT32 g_utsBoxAResLost;
+
+#ifdef LOSCFG_TEST_BOX_USR_IPC_SHMEM
+/* Shared-memory acceptance cases (definitions and ownership in uts_phase.c). */
+/* g_utsShmStep is the handshake: each box advances it after its own step and the other box waits for it. */
+#define UTS_SHM_STEP_CREATED    1U   /* boxA: region created and published */
+#define UTS_SHM_STEP_DENIED     2U   /* boxB: confirmed LOS_ShmGet is refused before the grant */
+#define UTS_SHM_STEP_GRANTED    3U   /* boxA: boxB granted, attach enabled, boxA attached */
+#define UTS_SHM_STEP_B_WROTE    4U   /* boxB: attached, read boxA's value, wrote its own */
+#define UTS_SHM_STEP_A_READ     5U   /* boxA: read boxB's value, wrote a second one */
+#define UTS_SHM_STEP_B_DONE     6U   /* boxB: read the second value and detached */
+extern volatile UINT32 g_utsShmStep;
+extern volatile UINT32 g_utsShmSid;           /* boxA writes: handle of the region */
+extern volatile UINT32 g_utsShmSize;          /* boxA writes: size returned by create */
+extern volatile UINT32 g_utsShmBoxBValue;     /* boxB writes: value it read back from the region */
+extern volatile UINT32 g_utsShmBoxBAttachRet; /* boxB writes: return value of LOS_ShmAttach */
+
+/* Handshake of the permission cases SHM-A-004 / SHM-B-002 (one box writes each variable). */
+#define UTS_SHM2_STEP_CREATED   1U   /* boxA: region created, SId published, boxB not granted */
+#define UTS_SHM2_STEP_CHECKED   2U   /* boxB: checked the refused access, done with the region */
+#define UTS_SHM2_STEP_GRANTED   3U   /* boxA: boxB granted, access flag set to ATTACH */
+#define UTS_SHM2_STEP_USED      4U   /* boxB: attached, read and wrote, detached */
+#define UTS_SHM2_STEP_DEGRANTED 5U   /* boxA: grant revoked, access flag set to DETACH */
+#define UTS_SHM2_STEP_DENIED    6U   /* boxB: confirmed the access is refused again */
+#define UTS_SHM2_STEP_DONE      7U   /* boxA: region deleted, handshake finished */
+extern volatile UINT32 g_utsShm2Step;
+extern volatile UINT32 g_utsShm2Sid;            /* boxA writes: handle of the region */
+extern volatile UINT32 g_utsShm2Size;           /* boxA writes: size returned by create */
+extern volatile UINT32 g_utsShm2Value;          /* both write: value exchanged through the region */
+extern volatile UINT32 g_utsShm2BoxBFails;      /* boxB writes: failure count of its checks */
+#endif
 #ifdef LOSCFG_BOX
 VOID UtsKernelIpcCreate(VOID);
 VOID UtsKernelIpcDestroy(VOID);

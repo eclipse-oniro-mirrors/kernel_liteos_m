@@ -173,6 +173,29 @@ extern VOID *LOS_FindSymByName(VOID *handle, CHAR *name);
 extern INT32 LOS_ModuleUnload(VOID *handle);
 #endif
 
+#ifdef LOSCFG_BASE_IPC_SHMEM
+#define LOS_ShmCreate                PREFIX(LOS_ShmCreate)
+#define LOS_ShmGet                   PREFIX(LOS_ShmGet)
+#define LOS_ShmSetAccessFlag         PREFIX(LOS_ShmSetAccessFlag)
+#define LOS_ShmAttach                PREFIX(LOS_ShmAttach)
+#define LOS_ShmDetach                PREFIX(LOS_ShmDetach)
+#define LOS_ShmDelete                PREFIX(LOS_ShmDelete)
+#define LOS_SIdGrant                 PREFIX(LOS_SIdGrant)
+#define LOS_SIdDeGrant               PREFIX(LOS_SIdDeGrant)
+#define LOS_SIdCheckGranted          PREFIX(LOS_SIdCheckGranted)
+#define LOS_SIdCheckBoxGranted       PREFIX(LOS_SIdCheckBoxGranted)
+extern VOID *LOS_ShmCreate(UINT32 *sId, UINT32 *shmSize);
+extern VOID *LOS_ShmGet(UINT32 sId, UINT32 *shmSize);
+extern UINT32 LOS_ShmSetAccessFlag(UINT32 sId, UINT32 accessFlag);
+extern UINT32 LOS_ShmAttach(UINT32 sId);
+extern UINT32 LOS_ShmDetach(VOID);
+extern UINT32 LOS_ShmDelete(UINT32 sId);
+extern UINT32 LOS_SIdGrant(UINT32 sId, UINT32 boxId);
+extern UINT32 LOS_SIdDeGrant(UINT32 sId, UINT32 boxId);
+extern UINT32 LOS_SIdCheckGranted(UINT32 sId);
+extern UINT32 LOS_SIdCheckBoxGranted(UINT32 sId, UINT32 boxId);
+#endif
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

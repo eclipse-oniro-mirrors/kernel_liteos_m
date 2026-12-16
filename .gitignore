@@ -19,3 +19,5 @@ targets/cortex-m7_nucleo_f767zi_gcc/build
 /config.h
 /.config
 /.config.old
+/build/gn/archive/__pycache__/
+/testsuites/sample/tools/gn_archive/__pycache__/

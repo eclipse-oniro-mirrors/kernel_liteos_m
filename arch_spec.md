@@ -4,6 +4,7 @@
 │   ├── arm                                                     --- ARM32 architecture
 │   │   ├── arm9                                                --- ARM9 architecture
 │   │   │   └── gcc                                             --- Implementation of the GCC toolchain
+│   │   ├── cortex-m0plus                                       --- Cortex-M0+ architecture
 │   │   ├── cortex-m3                                           --- Cortex-m3 architecture
 │   │   │   └── keil                                            --- Implementation of the keil toolchain
 │   │   ├── cortex-m33                                          --- Cortex-m33 architecture
@@ -13,9 +14,16 @@
 │   │   │   └── iar                                             --- Implementation of the IAR toolchain
 │   │   │       │── NTZ                                         --- Cortex-m33 Non-TrustZone architecture
 │   │   │       └── TZ                                          --- Cortex-m33 TrustZone architecture
-│   │   └── cortex-m4                                           --- Cortex-m4 architecture
+│   │   ├── cortex-m4                                           --- Cortex-m4 architecture
 │   │   │   │── gcc                                             --- Implementation of the GCC toolchain
 │   │   │   └── iar                                             --- Implementation of the IAR toolchain
+│   │   ├── cortex-m55                                          --- Cortex-m55 architecture
+│   │   │   │── gcc                                             --- Implementation of the GCC toolchain
+│   │   │   │   │── NTZ                                         --- Cortex-m55 Non-TrustZone architecture
+│   │   │   │   └── TZ                                          --- Cortex-m55 TrustZone architecture
+│   │   │   └── iar                                             --- Implementation of the IAR toolchain
+│   │   │       │── NTZ                                         --- Cortex-m55 Non-TrustZone architecture
+│   │   │       └── TZ                                          --- Cortex-m55 TrustZone architecture
 │   │   └── cortex-m7                                           --- Cortex-m7 architecture
 │   │       │── gcc                                             --- Implementation of the GCC toolchain
 │   │       └── iar                                             --- Implementation of the IAR toolchain
@@ -28,35 +36,21 @@
 │   ├── risc-v                                                  --- Risc-v architecture
 │   │   ├── nuclei                                              --- Nuclei architecture
 │   │   │   └── gcc                                             --- Implementation of the GCC toolchain
-│   │   └── riscv32                                             --- Riscv32 architecture
-│   │       └── gcc                                             --- Implementation of the GCC toolchain
+│   │   └── src                                                 --- General risc-v architecture
 │   └── include
-│       ├── los_arch.h                                          --- Arch initialization
-│       ├── los_atomic.h                                        --- Atomic operations
-│       ├── los_context.h                                       --- Context switch
-│       ├── los_interrupt.h                                     --- Interrupts
-│       ├── los_mpu.h                                           --- Memory protection unit operations
-│       └── los_timer.h                                         --- Timer operations
+│       └── los_interrupt.h                                     --- Interrupts
+├── compat                                                      --- Kernel Abstraction Layer, APIs exposed externally, including CMSIS APIs and part of POSIX APIs
+│   └── cmsis                                                   --- CMSIS
 ├── components                                                  --- Components available for porting and header files exposed externally
-│   ├── backtrace                                               --- Backtrace support
-│   ├── cppsupport                                              --- C++ support
-│   ├── cpup                                                    --- CPU percent (CPUP)
-│   ├── dynlink                                                 --- Dynamic loading and linking
-│   ├── exchook                                                 --- Exception hooks
-│   ├── fs                                                      --- File systems
-│   ├── lmk                                                     --- Low memory killer functions
-│   ├── lms                                                     --- Lite memory sanitizer functions
-│   ├── net                                                     --- Networking functions
-│   ├── power                                                   --- Power management
-│   ├── security                                                --- Security isolation
-│   ├── shell                                                   --- Shell function
-│   ├── signal                                                  --- Signal support
-│   ├── fs                                                      --- File systems
-│   └── trace                                                   --- Trace tool
-├── drivers                                                     --- driver Kconfig
-├── kal                                                         --- Kernel Abstraction Layer, APIs exposed externally, including CMSIS APIs and part of POSIX APIs
-│   ├── cmsis                                                   --- CMSIS
-│   └── posix                                                   --- POSIX
+│   ├── debugtools                                              --- Debugging tools
+│   ├── embedded_smart                                          --- Embedded smart applications
+│   ├── iar_tls                                                 --- IAR toolchain support
+│   └── net                                                     --- Networking functions
+├── docs                                                        --- Project documents
+├── drivers                                                     --- Driver framework, providing interrupt controller and timer drivers
+│   ├── interrupt                                               --- Interrupt controller drivers
+│   └── timer                                                   --- Timer drivers
+├── fs                                                          --- File systems
 ├── kernel                                                      --- Code for defining the minimum kernel function set
 │   ├── include
 │   │   ├── los_config.h                                        --- Configuration parameters
@@ -67,24 +61,45 @@
 │   │   ├── los_queue.h                                         --- Queue
 │   │   ├── los_sched.h                                         --- Scheduler
 │   │   ├── los_sem.h                                           --- Semaphores
-│   │   ├── los_sortlink.h                                      --- Sort link
-│   │   ├── los_swtmr.h                                         --- Timer
-│   │   ├── los_task.h                                          --- Tasks
-│   │   └── los_tick.h                                          --- Tick
-│   └── src
+│   │   ├── los_tick.h                                          --- Tick
+│   │   ├── los_arch.h                                          --- Arch initialization
+│   │   ├── los_atomic.h                                        --- Atomic operations
+│   │   ├── los_context.h                                       --- Context switch
+│   │   ├── los_mpu.h                                           --- Memory protection unit operations
+│   │   ├── los_timer.h                                         --- Timer operations
+│   │   ├── los_compiler.h                                      --- Compiler configuration
+│   │   ├── los_list.h                                          --- Doubly linked list
+│   │   ├── los_reg.h                                           --- Register macros
+│   │   ├── los_debug.h
+│   │   ├── los_error.h
+│   │   ├── los_hook.h
+│   │   └── arch_generic                                        --- Generic implementation independent of the CPU
+│   ├── base                                                    --- Source code of the minimum kernel function set
+│   │   └── utils
+│   │       ├── internal
+│   │       ├── BUILD.gn                                        --- Gn build config file
+│   │       ├── los_debug.c                                     --- Debugging facilities
+│   │       ├── los_error.c                                     --- Errors codes and definitions
+│   │       └── los_hook.c                                      --- Hook function facilities
+│   └── extended                                                --- Extended kernel components
+│       ├── backtrace                                           --- Backtrace support
+│       ├── cppsupport                                          --- C++ support
+│       ├── cpup                                                --- CPU percent (CPUP)
+│       ├── dynlink                                             --- Dynamic loading and linking
+│       ├── dynload                                             --- Dynamic loading
+│       ├── exchook                                             --- Exception hooks
+│       ├── hpl                                                 --- High-performance logging
+│       ├── lms                                                 --- Lite memory sanitizer functions
+│       ├── power                                               --- Power management
+│       ├── signal                                              --- Signal support
+│       └── trace                                               --- Trace tool
+├── lib                                                         --- Libraries
+│   ├── libc                                                    --- libc adaptation
+│   ├── libsec                                                  --- Secure function library
+│   ├── liteos_libc                                             --- libc stub functions
+│   └── posix                                                   --- POSIX
+├── shell                                                       --- Shell function
 ├── testsuites                                                 --- Kernel testsuites
-├── tools                                                      --- Kernel tools
-└── utils
-    ├── internal
-    ├── BUILD.gn                                               --- Gn build config file
-    ├── los_compiler.h                                         --- Compiler configuration
-    ├── los_debug.c                                            --- Debugging facilities
-    ├── los_debug.h
-    ├── los_error.c                                            --- Errors codes and definitions
-    ├── los_error.h
-    ├── los_hook.c                                             --- Hook function facilities
-    ├── los_hook.h
-    ├── los_list.h                                             --- Doubly linked list
-    └── los_reg.h                                              --- Register macros
+└── tools                                                      --- Kernel tools
 ```
 

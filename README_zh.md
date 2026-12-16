@@ -14,52 +14,55 @@ OpenHarmony LiteOS-M内核是面向IoT领域构建的轻量级物联网操作系
 **图 1**  OpenHarmony LiteOS-M核内核架构图<a name="fig0865152210223"></a>
 ![](figures/OpenHarmony-LiteOS-M核内核架构图.png "OpenHarmony-LiteOS-M核内核架构图")
 
+图中，驱动层（`drivers`）提供中断控制器和定时器驱动；架构层（`arch`）按处理器架构分类，覆盖 Cortex-M、ARM9、RISC-V、C-SKY 和 Xtensa。
+
 ## 目录<a name="section161941989596"></a>
 
 目录结构如下，详细目录请参考[arch_spec_zh.md](arch_spec_zh.md)。
 
 ```
 /kernel/liteos_m
-├── arch                 # 内核指令架构层目录
-│   ├── arm              # arm 架构代码
-│   │   ├── arm9         # arm9 架构代码
-│   │   ├── cortex-m3    # cortex-m3架构代码
-│   │   ├── cortex-m33   # cortex-m33架构代码
-│   │   ├── cortex-m4    # cortex-m4架构代码
-│   │   ├── cortex-m55   # cortex-m55架构代码
-│   │   ├── cortex-m7    # cortex-m7架构代码
-│   │   └── include      # arm架构公共头文件目录
-│   ├── csky             # csky架构代码
-│   │   └── v2           # csky v2架构代码
-│   ├── include          # 架构层对外接口存放目录
-│   ├── risc-v           # risc-v 架构
-│   │   ├── nuclei       # 芯来科技risc-v架构代码
-│   │   └── riscv32      # risc-v官方通用架构代码
-│   └── xtensa           # xtensa 架构代码
-│       └── lx6          # xtensa lx6架构代码
-├── components           # 可选组件
-│   ├── backtrace        # 栈回溯功能
-│   ├── cppsupport       # C++支持
-│   ├── cpup             # CPUP功能
-│   ├── dynlink          # 动态加载与链接
-│   ├── exchook          # 异常钩子
-│   ├── fs               # 文件系统
-│   ├── lmk              # Low memory killer 机制
-│   ├── lms              # Lite memory sanitizer 机制
-│   ├── net              # Network功能
-│   ├── power            # 低功耗管理
-│   ├── shell            # shell功能
-│   └── trace            # trace 工具
-├── drivers              # 驱动框架Kconfig
-├── kal                  # 内核抽象层
-│   ├── cmsis            # cmsis标准接口支持
-│   └── posix            # posix标准接口支持
-├── kernel               # 内核最小功能集支持
-│   ├── include          # 对外接口存放目录
-│   └── src              # 内核最小功能集源码
-├── testsuites           # 内核测试用例
-├── tools                # 内核工具
-├── utils                # 通用公共目录
+├── arch                  # 内核指令架构层目录
+│   ├── arm               # arm 架构代码
+│   │   ├── arm9          # arm9 架构代码
+│   │   ├── cortex-m0plus  # cortex-m0plus架构代码
+│   │   ├── cortex-m3     # cortex-m3架构代码
+│   │   ├── cortex-m33    # cortex-m33架构代码
+│   │   ├── cortex-m4     # cortex-m4架构代码
+│   │   ├── cortex-m55    # cortex-m55架构代码
+│   │   ├── cortex-m7     # cortex-m7架构代码
+│   │   └── include       # arm架构公共头文件目录
+│   ├── csky              # csky架构代码
+│   │   └── v2            # csky v2架构代码
+│   ├── include           # 架构层对外接口存放目录
+│   ├── risc-v            # risc-v 架构
+│   │   ├── nuclei        # 芯来科技risc-v架构代码
+│   │   └── src           # risc-v 通用架构代码
+│   └── xtensa            # xtensa 架构代码
+│       └── lx6           # xtensa lx6架构代码
+├── compat                # 内核抽象层
+│   └── cmsis             # cmsis标准接口支持
+├── components            # 可选组件
+│   ├── debugtools        # 调试工具
+│   ├── embedded_smart    # 嵌入式智能应用
+│   ├── iar_tls           # IAR 工具链支持
+│   └── net               # Network功能
+├── docs                  # 工程文档
+├── drivers               # 中断控制器与定时器驱动
+├── fs                    # 文件系统
+├── kernel                # 内核最小功能集支持
+│   ├── base              # 内核最小功能集代码
+│   │   └── utils         # 通用公共目录
+│   ├── extended          # 内核扩展组件
+│   └── include           # 对外接口存放目录
+├── lib                   # 库
+│   ├── libc              # libc 适配
+│   ├── libsec            # 安全函数库
+│   ├── liteos_libc       # libc 存根函数
+│   └── posix             # posix标准接口支持
+├── shell                 # shell功能
+├── testsuites            # 内核测试用例
+└── tools                 # 内核工具
 ```
 
 ## 约束<a name="section119744591305"></a>

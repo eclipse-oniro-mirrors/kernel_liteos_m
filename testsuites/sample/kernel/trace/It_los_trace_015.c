@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -38,16 +38,6 @@
  * @tc.desc      全家桶起停旅程配对审计（5 IPC 族）。
  * @tc.coverage branch: queue/sem/mux/event/swtmr 六对象族 CREATE/DELETE/使用帧审计
  */
-
-/* 用例简要描述: 全家桶起停旅程配对审计：一次旅程创建队列/信号量/互斥锁/事件/软件定时器 5 类对象→各执行一轮典型使用→全部删除→停止导出后按族 CREATE/DELETE 配对审计（配对率 100% 无孤儿）
- * 1) 归一: mask=QUE|EVENT|SEM|MUX|SWTMR(0x1E80)→Stop→Reset→Start(Reset 后有效帧==0);
- * 2) 依次创建队列(len=2,msgSize=8)/信号量(count=1)/互斥锁/事件/周期定时器(interval=1000 挡住到期);
- * 3) 各一轮典型使用: 队列 WriteCopy→ReadCopy, 信号量 Pend(NO_WAIT)→Post, 互斥锁 Pend→Post,
- *    事件 Write(0x1)→Read(OR,NO_WAIT), 定时器 Start→Stop;
- * 4) 全部删除(定时器 Stop 后 Delete)→Stop→帧遍历按族统计;
- * 5) 断言: 每族 CREATE==有效 DELETE==1(identity==句柄, SEM/EVENT ret==LOS_OK, QUEUE state==USED),
- *    使用类帧齐全且参数抽检正确, 有效帧总数==旅程预算 20(防回卷丢帧);
- * 6) 清理: 恢复默认 mask+STARTED。 */
 
 static VOID Scn015SwtmrHandler(UINTPTR arg)
 {
@@ -72,10 +62,7 @@ static UINT32 Testcase(VOID)
     (VOID)memset_s(&eventCb, sizeof(EVENT_CB_S), 0, sizeof(EVENT_CB_S));
 
     /* 步骤1: 归一(五族 mask 0x1E80) */
-    LOS_TraceEventMaskSet(TRACE_QUE_FLAG | TRACE_EVENT_FLAG | TRACE_SEM_FLAG | TRACE_MUX_FLAG | TRACE_SWTMR_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_QUE_FLAG | TRACE_EVENT_FLAG | TRACE_SEM_FLAG | TRACE_MUX_FLAG | TRACE_SWTMR_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     head = LOS_TraceRecordGet(); /* Reset 后未产帧, 校验空窗 */
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -210,9 +197,7 @@ EXIT:
     (VOID)LOS_MuxDelete(muxId);
     (VOID)LOS_SemDelete(semId);
     (VOID)LOS_QueueDelete(queueId);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

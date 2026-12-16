@@ -3,28 +3,30 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS
- * OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
- * MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
- * THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
- * OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
- * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
- * TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
- * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include "osTest.h"
@@ -41,18 +43,10 @@
  * @tc.coverage branch: OsTraceHwiFilter(LOS_MP_IPI_SCHEDULE/OS_TICK_INT_NUM 过滤项)
  */
 
-/* 用例简要描述: SMP 噪声过滤集：每核 tick 与调度 IPI 零响应帧、信噪分离（BUG_26 修复联动）
- * 1) 归一化会话: MaskSet(HWI)→Stop→Reset→Start;
- * 2) 信号面: 注册+使能+软触发测试中断 2 次(信噪分离的信——未过滤中断正常入帧);
- * 3) 噪声面(SMP): 唤醒绑核对端任务 2 轮制造调度 IPI 流(每轮跨核唤醒一任务);
- * 4) Stop 封窗→遍历: 测试中断 IN/OUT 帧各恰 2(信号在); SMP 下 IPI 向量
- *    (LOS_MP_IPI_WAKEUP/SCHEDULE)的响应帧恰 0 条(调度 IPI 被默认名单滤除);
- *    BUG_26 修复置 1 后追加断言每核 tick 向量零响应帧;
- * 5) 单核退化: 仅信号面断言(非 SMP 无 IPI 过滤编译); 通用清理。 */
-
 static VOID Scn066HwiHandler(VOID *parm)
 {
     (VOID)parm;
+    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 #if TRACE_SCN_SMP_DUALCORE
@@ -83,10 +77,7 @@ static UINT32 Testcase(VOID)
 #endif
 
     /* 步骤1: 归一化(HWI) */
-    LOS_TraceEventMaskSet(TRACE_HWI_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_HWI_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 信号面——注册+使能+软触发测试中断 2 次 */
@@ -95,7 +86,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     for (k = 0; k < 2; k++) { /* 2: 触发次数 */
-        LOS_HwiTrigger(HWI_NUM_TEST);
+        TestHwiTrigger(HWI_NUM_TEST);
         LOS_TaskDelay(1); /* 1: 间隔保逐次入 ISR */
     }
     (VOID)TestHwiDelete(HWI_NUM_TEST);
@@ -121,11 +112,7 @@ static UINT32 Testcase(VOID)
 #endif
 
     /* 步骤4: Stop 封窗→遍历 */
-    LOS_TraceStop();
-    LOS_TraceRecordDump(FALSE);
-    head = LOS_TraceRecordGet();
-    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
-    frames = TraceScnFrames(head, &frameCnt);
+    frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     /* 4-1 信号在: 测试中断 IN/OUT 各恰 2(未过滤中断正常入帧, 信噪分离的信) */
@@ -158,9 +145,7 @@ EXIT:
 #if TRACE_SCN_SMP_DUALCORE
     (VOID)LOS_TaskDelete(wakeTid);
 #endif
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

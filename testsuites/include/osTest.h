@@ -602,6 +602,15 @@ extern VOID TEST_HwiDeleteAll(VOID);
 extern VOID TestHwiTrigger(UINT32 hwiNum);
 extern VOID TestHwiSync(VOID);
 extern VOID TestHwiClear(UINT32 hwiNum);
+
+/* [软触发通道能力声明] 与 src/osTest.c TestHwiTrigger 派发链同口径镜像:
+ * RISC-V 且非 WS63(TIMER1 硬件通道)非 CLIC(hi3322 软触发)时, TestHwiTrigger 落到
+ * no-op 兜底桩(仅 HalIrqEnable, 无真中断注入; LOS_HwiTrigger 对应 triggerIrq op
+ * 亦为空), 依赖中断注入的用例(如 trace 039~066 注入链族)在该类板上不可执行,
+ * 注册点按本宏隔离——qemu_riscv(riscv_virt PLIC 无软触发)即此类板。 */
+#if defined(__RISC_V__) && !defined(LOSCFG_PLATFORM_WS63_M) && !defined(LOSCFG_RISCV_LCMP_CLIC)
+#define TEST_HWI_TRIG_NO_SOFTTRIG 1
+#endif
 #ifdef LOSCFG_KERNEL_SMP
 extern VOID TestDumpCpuid(VOID);
 extern UINT32 g_testPeriod;

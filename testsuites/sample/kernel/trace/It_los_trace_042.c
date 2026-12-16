@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -49,17 +49,10 @@
  * @tc.coverage branch: OsTraceHwiFilter 默认名单(真实中断流)+mask 门控(静默≠停摆)
  */
 
-/* 用例简要描述: tick/UART 默认过滤降噪与信噪分离：真实 tick 流 0 噪声帧（identity==OS_TICK_INT_NUM 的 IN/OUT 为 0）而未过滤中断正常入帧（信噪分离）；负向 mask 0x40 时 HWI/SWTMR 帧全静默但 TASK 类帧>0（trace 仍活，静默源于掩码非停摆）
- * 1) 窗一 mask=HWI(0x20): TaskDelay(10) 让真实 tick 流经 OsIntHandle→创建/触发/删除测试中断一次;
- * 2) Stop→遍历: identity==tick 的 IN/OUT 帧==0(默认名单降噪, 与 tick 实际 IRQ 次数解耦——tickless 按需触发);
- *    测试中断恰 1 对 IN/OUT(vector 槽号)+恰 1 条 TRIGGER(信);
- * 3) 窗二 mask=TASK(0x40): 重放 delay+触发+定时器跑 1 圈负载;
- * 4) Stop→遍历: HWI 类与 SWTMR 类帧数全 0(静默), 但 TASK_DELAY 与 TASK_SWITCH 类帧>0(trace 仍活);
- * 5) 清理。 */
-
 static VOID Scn042HwiHandler(VOID *parm)
 {
     (VOID)parm;
+    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 static VOID Scn042SwtmrHandler(UINTPTR arg)
@@ -80,10 +73,7 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
 
     /* 窗一: mask=HWI——真实 tick 流降噪验证 */
-    LOS_TraceEventMaskSet(TRACE_HWI_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_HWI_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     LOS_TaskDelay(10); /* 10: 真实 tick 中断流(经 OsIntHandle 产生 IN/OUT 即被默认过滤) */
@@ -91,7 +81,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_HwiTrigger(HWI_NUM_TEST);
+    TestHwiTrigger(HWI_NUM_TEST);
     LOS_TaskDelay(1); /* 1: 等 ISR 派发完成 */
     (VOID)TestHwiDelete(HWI_NUM_TEST);
     LOS_TraceStop();
@@ -117,10 +107,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(hwiFrameCnt >= 5, TRUE, hwiFrameCnt, EXIT); /* 5: CREATE+SHARE+ENABLE+TRIG+IN/OUT 至少 */
 
     /* 窗二: mask=0x40(仅 TASK)——HWI/SWTMR 静默但 trace 仍活 */
-    LOS_TraceEventMaskSet(TRACE_TASK_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SWTMR_CREATE(3, LOS_SWTMR_MODE_PERIOD, Scn042SwtmrHandler, &swtmrId, 0); /* 3: interval */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -130,7 +117,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_HwiTrigger(HWI_NUM_TEST);
+    TestHwiTrigger(HWI_NUM_TEST);
     LOS_TaskDelay(5); /* 5: 覆盖定时器到期+tick 流 */
     (VOID)TestHwiDelete(HWI_NUM_TEST);
     (VOID)LOS_SwtmrStop(swtmrId);
@@ -157,9 +144,7 @@ static UINT32 Testcase(VOID)
 EXIT:
     (VOID)TestHwiDelete(HWI_NUM_TEST);
     (VOID)LOS_SwtmrDelete(swtmrId);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

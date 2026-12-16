@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -38,15 +38,6 @@
  * @tc.desc      失败删除假帧全景与越界无帧。
  * @tc.coverage branch: 五族守卫在帧前提前 return 对比 + 失败帧行为分族核实
  */
-
-/* 用例简要描述: 失败删除假帧全景对照与越界无帧：任务族失败删除（已删任务重复删除）不产 TASK_DELETE 帧（埋点在全部守卫之后），越界句柄五族全 0 帧（守卫在帧前），SEM/MUX/QUEUE 重复删除产帧且 ret/state 参数可识别失败；SWTMR 重复删除按源码口径（SYS_RES_CHECK 下 id 轮换使校验在埋点前早退）不产帧——设计 153（旧编号）预期 4 的“SWTMR 又产 1 帧”按 178（旧编号）同批实核修正；TASK 族 CREATE==DELETE 严格配对无假帧
- * 1) 归一(mask=TASK|SWTMR|SEM|MUX|QUE 0x1AC0, 旅程无 delay 阻塞控制 SWITCH 帧量);
- * 2) 创建任务 T1(低优先级入口长 delay)+定时器/信号量/互斥锁/队列各 1;
- * 3) 越界删除五连(各族句柄越界)→均报错且 0 帧;
- * 4) 正常删除 5 对象(T1 为他删);
- * 5) 重复删除五连(同 id 再删)→均报错; TASK/SWTMR 0 帧(源码口径), SEM/MUX/QUEUE 各又产 1 帧;
- * 6) Stop→遍历: 越界全 0、成功 DELETE 各族恰 1、TASK 严格配对、SEM ret!=LOS_OK 可识别/MUX/QUEUE state==UNUSED 可识别;
- * 7) 清理。 */
 
 static VOID Scn020SwtmrHandler(UINTPTR arg)
 {
@@ -68,26 +59,18 @@ static UINT32 Testcase(VOID)
     UINT32 semId = (UINT32)-1;
     UINT32 muxId = (UINT32)-1;
     UINT32 queueId = (UINT32)-1;
-    TSK_INIT_PARAM_S taskParam = {0};
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
     INT32 idx;
 
     /* 步骤1: 归一 */
-    LOS_TraceEventMaskSet(TRACE_TASK_FLAG | TRACE_SWTMR_FLAG | TRACE_SEM_FLAG | TRACE_MUX_FLAG | TRACE_QUE_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_TASK_FLAG | TRACE_SWTMR_FLAG | TRACE_SEM_FLAG | TRACE_MUX_FLAG | TRACE_QUE_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 创建 5 对象(T1 低优先级不抢占, 就绪驻留) */
-    taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn020TaskT1;
-    taskParam.usTaskPrio = TASK_PRIO_TEST + 1; /* 26: 低于本任务不运行 */
-    taskParam.pcName = "scn020T1";
-    taskParam.uwStackSize = TASK_STACK_SIZE_TEST;
-    taskParam.uwResved = LOS_TASK_STATUS_DETACHED;
-    ret = LOS_TaskCreate(&t1Tid, &taskParam);
+    ret = TraceScnTaskCreate("scn020T1", (TSK_ENTRY_FUNC)Scn020TaskT1, (TASK_PRIO_TEST + 1),
+                             (TASK_STACK_SIZE_TEST), &t1Tid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SWTMR_CREATE(1000, LOS_SWTMR_MODE_PERIOD, Scn020SwtmrHandler, &swtmrId, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -185,9 +168,7 @@ EXIT:
     (VOID)LOS_SemDelete(semId);
     (VOID)LOS_MuxDelete(muxId);
     (VOID)LOS_QueueDelete(queueId);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

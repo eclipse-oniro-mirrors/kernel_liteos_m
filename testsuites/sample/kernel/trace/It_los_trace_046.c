@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -38,15 +38,6 @@
  * @tc.desc      trace_mask 解析陷阱与掩码效果（自动化直调 OsShellCmdTraceSetMask）。
  * @tc.coverage branch: los_trace.c strtoul 基 0 解析(十进制陷阱) + MEM 帧过滤效果
  */
-
-/* 用例简要描述: trace_mask 解析陷阱与掩码效果：十进制输入 100 等于 0x64 不含 MEM（用户以为开了 MEM 实际没开——串讲收尾三问第 3 问的帧级验证），0x 前缀 0x100 才命中 MEM 类；无参恢复默认 0x60 后 MEM 帧再度静默
- * 1) 清场后直调 OsShellCmdTraceSetMask(1, ["100"])——断言返回 LOS_OK(陷阱无声);
- * 2) Start→系统池 Alloc/Free 负载→Stop→遍历: MEM 类帧==0;
- * 3) 直调 OsShellCmdTraceSetMask(1, ["0x100"])→Start→同负载→Stop→遍历:
- *    MEM_ALLOC/MEM_FREE 各恰 1 且 ALLOC 帧 params 对位(pool, ptr, size);
- * 4) 直调 OsShellCmdTraceSetMask(0, NULL) 无参恢复默认→Start→同负载→Stop:
- *    MEM 类帧==0(掩码回到 0x60);
- * 5) 清理: 恢复默认掩码+STARTED。 */
 
 static UINT32 Testcase(VOID)
 {
@@ -108,9 +99,7 @@ static UINT32 Testcase(VOID)
     }
 
 EXIT:
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

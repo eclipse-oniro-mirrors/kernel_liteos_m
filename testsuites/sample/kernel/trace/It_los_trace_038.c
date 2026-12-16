@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -38,14 +38,6 @@
  * @tc.desc      掩码组合 0x1E00 一次全放开与负向静默。
  * @tc.coverage scenario: 四通道同窗齐备 + mask 未含通道静默(功能不受影响)
  */
-
-/* 用例简要描述: 掩码组合口径：0x1E00=QUE|EVENT|SEM|MUX 一次窗口全放开（四通道帧齐备）+ 负向 mask 未含通道静默（审计不误报、对应 API 返回仍 LOS_OK）
- * 1) 正向窗: mask=0x1E00→Reset→Start→创建队列/信号量/事件/互斥锁四对象→每通道操作一次
- *    (QueueWriteCopy/SemPost/EventWrite/MuxPend+MuxPost)→Stop→遍历: 四类帧同窗齐备;
- * 2) 负向窗: mask=0xA00(仅 QUE|SEM)→Reset→Start→重复同型四通道操作(API 均断言 LOS_OK)→Stop;
- * 3) 断言: 负向窗 EVENT 类帧数==0 且 MUX 类帧数==0(通道静默); QUEUE_RW/SEM_POST 帧数与操作数相等;
- *    mask 只过滤记录不拦截功能;
- * 4) 清理。 */
 
 static UINT32 Testcase(VOID)
 {
@@ -135,9 +127,7 @@ EXIT:
     (VOID)LOS_SemDelete(sem);
     (VOID)LOS_EventDestroy(&eventCb);
     (VOID)LOS_MuxDelete(mux);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

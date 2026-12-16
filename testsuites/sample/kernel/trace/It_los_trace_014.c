@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,14 +39,6 @@
  * @tc.coverage branch: los_trace.c OsTraceHook mask 过滤 + trace_offline.c 环形环绕覆盖
  */
 
-/* 用例简要描述: 负向与陷阱：mask 不含 TASK 时任务负载静默（对照恢复后可见）、清窗后空槽全零、事件数超容量时环形环绕覆盖且 eventCount 序时序一致
- * Part A mask 静默: MEM 掩码(0x100, 不含 TASK)下任务负载 F1 零 TASK 帧(允许 MEM_INFO 基线帧在);
- *   对照组恢复 TASK 掩码后同构负载 F2 帧恢复存在(静默由掩码引起而非丢事件);
- * Part B 空槽: 清窗后单条 PRIOSET 帧(事件数<容量)→存在全零空槽且空槽数==容量−有效帧数;
- * Part C 环绕: 清窗后翻转自身优先级 60 次(15↔16, 产 60 条 PRIOSET 帧>容量)→有效帧总数==容量
- *   (环绕覆盖最老帧)、PRIOSET(T) 帧数<60(截断丢失)、eventCount 严格递增且 curTime 单调非降;
- * 三段均 Reset 起窗互不污染; 清理: 先归还自身优先级再恢复默认态。 */
-
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -63,10 +55,7 @@ static UINT32 Testcase(VOID)
     testTid = LOS_CurTaskIDGet();
 
     /* Part A: mask=MEM(0x100)——任务负载静默 */
-    LOS_TraceStop();
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_MEM_FLAG);
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_MEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_CurTaskPriSet(TASK_PRIO_TEST - 5); /* 5: 任务负载(自改优先级) */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -175,9 +164,7 @@ static UINT32 Testcase(VOID)
 EXIT:
     /* 清理: 先归还自身优先级 25 再恢复默认态 */
     (VOID)LOS_CurTaskPriSet(TASK_PRIO_TEST);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

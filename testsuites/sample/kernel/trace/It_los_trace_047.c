@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -42,23 +42,6 @@
  * @tc.desc      shell 命令注册表可见性自动化（5 条 trace 命令）。
  * @tc.coverage scenario: g_shellcmdAll 静态表注册生效 + help 可见性 + 未注册命令派发失败
  */
-
-/* 用例简要描述: shell 命令注册表可见性自动化：OsShellInit 后遍历 cmdList 断言 5 条 trace 命令注册生效（各恰 1 条且 cmdType==CMD_TYPE_EX）、OsShellCmdHelp 直调可见、未注册命令 OsCmdExec 返回 OS_ERROR（command not found 路径的自动化等价物）
- * 【BUG_36 缺陷回归看护用例】trace shell 命令注册唯一性契约
- * 【现象】LOSCFG_KERNEL_TRACE=y 且 LOSCFG_SHELL=y 时每条 trace 命令注册 2 次，
- *   hitCnt==2 红灯（纯上游基座 qemu 实证 20261207，Errline:86 RetCode:0x2）
- * 【根因】kernel/extended/trace/los_trace.c(581-585) 与 shell/src/base/shcmd.c(119-123)
- *   同键 SHELLCMD_ENTRY 双注册（上游 7862d83a 与 ae40dd81 重叠遗留）
- * 【修复方向】los_trace.c 删除本套 5 条 SHELLCMD_ENTRY，以 shcmd.c 为唯一注册点
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_36_TRACE_SHELLCMD_DUP_REG 置 1
- *   （本仓已消解故已置 1；纯上游基座因宏缺失自动隔离）
- * 【关联】BUG_36 / 本地问题记录（问题记录/20261207_170318/问题.md）
- * 1) OsShellInit()(幂等, 确保命令表已建)断言 LOS_OK;
- * 2) OsCmdInfoGet() 遍历 cmdList: trace_start/trace_stop/trace_mask/trace_reset/trace_dump
- *    五键名各命中恰 1 条且 cmdType==CMD_TYPE_EX;
- * 3) OsShellCmdHelp(0, NULL) 直调返回 0;
- * 4) 构造 CmdParsed{CMD_TYPE_EX, "trace_nosuch"} 调 OsCmdExec——返回 OS_ERROR(未注册命令派发失败);
- * 5) 清理: 无副作用。 */
 
 static UINT32 Testcase(VOID)
 {

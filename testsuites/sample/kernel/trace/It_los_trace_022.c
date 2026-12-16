@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,15 +39,6 @@
  * @tc.coverage scenario: 多会话审计可重复 + reset 清空无残留(原 ItLosTrace007（旧编号）未验证项, 该用例已于 20261130 归并裁撤)
  */
 
-/* 用例简要描述: 多会话配对审计：LOS_TraceReset 清空后第二遍起停旅程（对象数做等价类变化）配对仍成立，且无第一遍残留帧——两遍审计结论一致、多会话可重复
- * 1) 归一(mask=SEM|QUE 0xA00);
- * 2) 第一遍旅程: 创建 sem+queue 各 1→使用(Pend/Post、Write/Read)→全删→Stop→遍历断言两族 CREATE==有效 DELETE==1;
- * 3) Reset(清空帧区与 lite 环)→Start;
- * 4) 第二遍旅程(等价类变化: 2 信号量+1 队列)→使用→全删→Stop→遍历;
- * 5) 断言: 第二遍 SEM_CREATE==2、QUEUE_CREATE==1 与各自有效 DELETE 相等;
- *    第二遍帧区无第一遍残留(identity 属第一遍对象的帧不存在);
- * 6) 清理: 恢复默认 mask 0x60→Start。 */
-
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -65,10 +56,7 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
 
     /* 步骤1: 归一 */
-    LOS_TraceEventMaskSet(TRACE_SEM_FLAG | TRACE_QUE_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG | TRACE_QUE_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 第一遍旅程(sem+queue 各 1) */
@@ -157,9 +145,7 @@ EXIT:
     (VOID)LOS_SemDelete(s2);
     (VOID)LOS_SemDelete(s3);
     (VOID)LOS_QueueDelete(q2);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

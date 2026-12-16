@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -38,12 +38,6 @@
  * @tc.desc      mask 过滤降噪窗口深度保护。
  * @tc.coverage scenario: 等价类对照——mask 挡在 lite 环外, 目标事件不被高频噪声冲掉
  */
-
-/* 用例简要描述: mask 过滤降噪窗口深度保护：同负载对照实验——全模块 mask 下目标事件被高频噪声冲掉（存活数<8），仅放开目标模块 mask 后 8 条 SEM_POST 全部存活、窗口内噪声帧=0（mask 挡在环外不占窗口深度——“只追踪我关心的”习惯达成，ItLosTrace005 补差）
- * 1) 对照组: mask=0x1FF0 全模块→灌入 4N 条 TASK 噪声+每 N/2 条噪声后 1 条 SEM_POST(共 8 条目标)→Stop→统计存活 SEM_POST;
- * 2) 实验组: Reset→mask=SEM(0x800)→同负载序列→Stop→统计;
- * 3) 断言: 对照组存活<8(噪声冲掉目标); 实验组 SEM_POST 全部存活==8 且窗口内 TASK 噪声帧==0;
- * 4) 清理。 */
 
 static UINT32 Testcase(VOID)
 {
@@ -67,10 +61,7 @@ static UINT32 Testcase(VOID)
     cap = (head->totalLen - head->frameOffset) / head->frameSize;
 
     /* 对照组: 全模块 mask, 噪声灌满 4 倍窗口 */
-    LOS_TraceEventMaskSet(0x1FF0);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(0x1FF0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     noisePerGap = cap / 2; /* 每 N/2 条噪声后 1 条目标, 共 8 条目标 */
     for (i = 0; i < 8; i++) { /* 8: 目标事件数 */
@@ -93,10 +84,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(semAliveCtrl < 8, TRUE, semAliveCtrl, EXIT); /* 对照组: 目标被噪声冲掉 */
 
     /* 实验组: 仅 SEM mask——同负载序列(噪声被挡在 lite 环外) */
-    LOS_TraceEventMaskSet(TRACE_SEM_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     for (i = 0; i < 8; i++) { /* 8: 目标事件数 */
         UINT32 j;
@@ -127,9 +115,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(noiseCntExp, 0, noiseCntExp, EXIT);
 
 EXIT:
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

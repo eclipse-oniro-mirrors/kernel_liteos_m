@@ -3,28 +3,30 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS
- * OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
- * MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
- * THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
- * OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
- * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
- * TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
- * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include "osTest.h"
@@ -36,16 +38,6 @@
  * @tc.desc      单核退化不变量：cpuId 恒 0、全局序连续、双分支编译自检（qemu 立即可执行）。
  * @tc.coverage branch: CORE_MSG 单核退化值(cpuId==0) + EVENT_COUNT 单调 + 双分支编译对称自检
  */
-
-/* 用例简要描述: 单核退化不变量：cpuId 恒 0、全局序连续、双分支编译自检（qemu 立即可执行）
- * 1) 归一化会话: MaskSet(SEM)→Stop→Reset→Start(窗口纯 EASY 注入);
- * 2) 本任务内联灌 10 条 EASY(0x7)(0xC000+i)后 Stop 封窗(单发射者);
- * 3) 遍历: 帧数恰 10; 全帧唯一核归属——单生产者所在核(单核板恒 0, SMP 板 < 核数且帧间两两相等);
- *    hwiActive==0(任务上下文发射); eventCount 排序后严格 +1(单核全局序);
- *    identity 沿全局序严格递增;
- * 4) 双分支编译自检: TRACE_SCN_SMP_DUALCORE 双分支在单核板以退化值运行(SMP 板以真值运行),
- *    断言经编译期常量分流——构建漂移即编译失败/断言失败;
- * 5) 通用清理。 */
 
 static UINT32 Testcase(VOID)
 {
@@ -60,10 +52,7 @@ static UINT32 Testcase(VOID)
     UINT32 k;
 
     /* 步骤1: 归一化会话 */
-    LOS_TraceEventMaskSet(TRACE_SEM_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(OsTraceIsEnable(), TRUE, 0, EXIT);
 
@@ -73,11 +62,7 @@ static UINT32 Testcase(VOID)
     }
 
     /* 步骤3: Stop 封窗→遍历 */
-    LOS_TraceStop();
-    LOS_TraceRecordDump(FALSE);
-    head = LOS_TraceRecordGet();
-    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
-    frames = TraceScnFrames(head, &frameCnt);
+    frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), 10, 10, EXIT);
@@ -106,9 +91,7 @@ static UINT32 Testcase(VOID)
     }
 
 EXIT:
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

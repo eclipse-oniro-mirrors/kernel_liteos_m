@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -40,15 +40,6 @@
  * [去重修订 20261126] 阶段B(中间环满丢 mega burst)与 ItLosTrace055 同场景弱化重复, 已裁撤归 195 承载
  */
 
-/* 用例简要描述: 高频用户事件与缓冲环绕：灌入超过帧环容量恰保留最新 cap 条且序连续（identity 集合无空洞）；再超中间环容量（300>256）mega burst 不崩溃、帧环仍满可读有序（两层缓冲承载能力的负向边界，容量按 head 动态计算不硬编码）
- * 1) 归一(mask=MEM 0x100 滤除 TASK/HWI 内核帧——用户事件经 M1 仍放行, 窗口内帧流纯用户);
- *    按 head 动态计算 cap;
- * 2) 阶段A(帧环环绕): 清窗→灌入 120 条 EASY(0x1, identity=i, i=0..119)(>cap)→Stop→遍历:
- *    用户帧恰 cap 条, identity 集合=={120-cap..119}(保留最新无空洞);
- * [已裁撤] 原阶段B(中间环满丢 300 条 mega burst)→由 ItLosTrace055 承载(见上修订注):
- *    不崩溃, 帧环满(非零帧==cap), identity∈[0,300) 自最旧位起单调可读(有序);
- * 4) 清理。 */
-
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -62,10 +53,7 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
 
     /* 步骤1: 归一(MEM 掩码滤内核帧, 窗口纯用户) */
-    LOS_TraceEventMaskSet(TRACE_MEM_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_MEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -105,9 +93,7 @@ static UINT32 Testcase(VOID)
      * 去重批次裁撤, 该语义由 055 常态承载; 本用例保留阶段A(帧环环绕保留最新+identity 无空洞)。*/
 
 EXIT:
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

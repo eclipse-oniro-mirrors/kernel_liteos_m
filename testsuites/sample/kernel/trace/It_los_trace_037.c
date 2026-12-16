@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,13 +39,6 @@
  * @tc.coverage scenario: 按 identity 过滤互不串池(审计不串池)
  */
 
-/* 用例简要描述: 多队列并发流 identity 隔离：≥2 个队列交错流按帧 identity 过滤互不串池（审计不串池）——qid1!=qid2、不存在既非 qid1 又非 qid2 的 QUEUE 帧、各池 RW 配对/计数/读出值对账自洽、全局帧序两队列交错可见
- * 1) mask=QUE(0x200); 创建 q1/q2(len=2, msgSize=4), 断言 qid1!=qid2;
- * 2) 交错流(单任务帧序确定): q1写A1→q2写B1→q1写A2→q1读(==A1)→q2写B2→q2读(==B1)→q1读(==A2)→q2读(==B2);
- * 3) Stop→遍历: 各池 CREATE 恰 1; QUEUE 帧 identity 只属 {q1,q2}; q1 池 RW 4 条(写2读2)
- *    每读帧晚于被读消息写帧; q2 池同构; 全局序两队列交错;
- * 4) 清理。 */
-
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -61,10 +54,7 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
 
     /* 步骤1: 归一+双队列 */
-    LOS_TraceEventMaskSet(TRACE_QUE_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_QUE_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueCreate("scn037a", 2, &q1, 0, 4); /* 2: len; 4: msgSize */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -121,9 +111,15 @@ static UINT32 Testcase(VOID)
             continue;
         }
         if (frames[i].params[2] == OS_QUEUE_WRITE_TAIL) {
-            ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[i].curTask), LOS_CurTaskIDGet(), TRACE_SCN_TID_OF(frames[i].curTask), EXIT);
+            ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[i].curTask),
+                              LOS_CurTaskIDGet(),
+                              TRACE_SCN_TID_OF(frames[i].curTask),
+                              EXIT);
         } else if (frames[i].params[2] == OS_QUEUE_READ_HEAD) {
-            ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[i].curTask), LOS_CurTaskIDGet(), TRACE_SCN_TID_OF(frames[i].curTask), EXIT);
+            ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[i].curTask),
+                              LOS_CurTaskIDGet(),
+                              TRACE_SCN_TID_OF(frames[i].curTask),
+                              EXIT);
         }
     }
 
@@ -146,9 +142,7 @@ static UINT32 Testcase(VOID)
 EXIT:
     (VOID)LOS_QueueDelete(q1);
     (VOID)LOS_QueueDelete(q2);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

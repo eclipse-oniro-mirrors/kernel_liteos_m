@@ -3,28 +3,30 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS
- * OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
- * MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
- * THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
- * OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
- * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
- * TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
- * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include "osTest.h"
@@ -37,18 +39,6 @@
  * @tc.coverage branch: LOS_TraceStop 失能先行+锁外 flush(los_trace.c:433-448) + g_enableTrace volatile
  */
 
-/* 用例简要描述: 跨核并发 stop：volatile 状态可见性、stop 后全局流静默
- * 1) 归一化会话: MaskSet(SEM)→Stop→Reset→Start(窗口纯 EASY 注入);
- * 2) 建负载任务(双核绑核 1): 无让出灌 30 条 EASY(0x7)(0xD000+i)后停车;
- * 3) 本任务创建负载任务后立即 LOS_TraceStop()——与对端核灌入并发(创建序停止竞态, 断言与竞态结果解耦);
- * 4) Stop 后本任务发 EASY 停止后标记(0xDFFF)——失能后发射路径应静默; 二次遍历窗口稳定;
- * 5) Stop 封窗→遍历: 窗内全帧∈[0xD000,0xD01E) 且无 0xDFFF(停止全局生效);
- *    已入窗帧 eventCount 排序后严格 +1(失能与 flush 竞态不产生数据损坏);
- * 6) 单核退化: 负载任务(24)创建即抢占本任务, 30 条先完整入窗后 Stop(单核确定性, count==30);
- * 7) 通用清理。 */
-
-static volatile UINT32 g_scn073LoadDone;
-
 static UINT32 Scn073Load(UINT32 arg)
 {
     UINT32 i;
@@ -56,7 +46,7 @@ static UINT32 Scn073Load(UINT32 arg)
     for (i = 0; i < 30; i++) { /* 30: 负载事件数 */
         LOS_TRACE_EASY(0x7, 0xD000 + i);
     }
-    g_scn073LoadDone = 1;
+    g_traceFlag[0] = 1;
     LOS_TaskDelay(100); /* 100: 停车 */
     return 0;
 }
@@ -75,13 +65,10 @@ static UINT32 Testcase(VOID)
     UINT32 cntBefore;
     UINT32 k;
 
-    g_scn073LoadDone = 0;
+    g_traceFlag[0] = 0;
 
     /* 步骤1: 归一化会话 */
-    LOS_TraceEventMaskSet(TRACE_SEM_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2+3: 创建负载任务后立即并发 Stop(SMP 下与对端核灌入竞态; 单核下抢占序先灌完) */
@@ -102,7 +89,7 @@ static UINT32 Testcase(VOID)
 
     /* 有界等负载完成 */
     startTick = LOS_TickCountGet();
-    while ((g_scn073LoadDone < 1) && ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
+    while ((g_traceFlag[0] < 1) && ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
     }
 
     LOS_TraceRecordDump(FALSE);
@@ -143,9 +130,7 @@ static UINT32 Testcase(VOID)
 
 EXIT:
     (VOID)LOS_TaskDelete(loadTid);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

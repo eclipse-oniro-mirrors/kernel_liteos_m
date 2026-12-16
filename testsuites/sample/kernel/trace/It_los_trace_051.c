@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,14 +39,6 @@
  * @tc.coverage branch: LOS_TraceReset 清窗+curIndex 复位+计数不归零(源码结论) + 空窗 dump 负向形态
  */
 
-/* 用例简要描述: reset 重开窗与计数基线与空窗 dump 形态：环绕态下 LOS_TraceReset 清空窗口可重记（不受已环绕状态影响）、reset 后新帧 eventCount 从 C+2 接续（Reset 不清 g_traceEventCount——与用户直觉不同的源码结论，如实断言）、空窗 dump 输出 CurEvtIndex=0+N 行全零帧不崩溃
- * 20261130 场景包含归并: 原 ItLosTrace007（旧编号）(Reset 已初始化即生效)经包含分析确认其负载与断言(Reset 后缓冲有效)被本例环绕态清窗断言覆盖且更强，该用例裁撤归档于批次目录 去重合并归档/。
- * * 1) 构造已环绕态(灌入>cap 条)→Stop→遍历记录最大 eventCount=C;
- * 2) Reset(环绕态下清窗)→Stop 态 dump(空窗形态: 无异常)→遍历: 非零帧==0(清空生效);
- * 3) Start→灌入 K=10 条→Stop→遍历: 新帧自物理 0 号槽起落位(curIndex 复位);
- *    新帧 eventCount>=C+2 接续(Start 后首条为 C+1 语义内的接续——计数基线不归零);
- * 4) 清理。 */
-
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -62,10 +54,7 @@ static UINT32 Testcase(VOID)
     testTid = LOS_CurTaskIDGet();
 
     /* 步骤1: 归一+构造已环绕态 */
-    LOS_TraceEventMaskSet(TRACE_TASK_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -118,9 +107,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(minCount > maxCount, TRUE, minCount, EXIT);
 
 EXIT:
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

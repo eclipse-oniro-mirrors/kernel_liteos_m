@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -40,13 +40,6 @@
  * @tc.desc      trace 命令包装函数 argc 分支直调。
  * @tc.coverage branch: los_trace.c OsShellCmdTraceStart/Stop/Reset 的 argc>=1 Usage 分支(经真实 shell 派发不可达的回归防线)
  */
-
-/* 用例简要描述: trace 命令包装函数 argc 分支直调：OsShellCmdTraceStart/Stop/Reset 超参返回 OS_ERROR（打印 Usage）、无参正常透传内核 API（Start 返回 LOS_OK、Reset/Stop 无副作用）——三个包装函数经真实 shell 派发不可达（上游 shcmd.c 注册直绑内核 API，20261130 合并冲突消解后保留上游注册，包装仅作 argc 分支回归防线），本用例为 los_trace.c 新增分支的回归防线，shell 实链路行为以手工线为准
- * 1) 直调 OsShellCmdTraceStart(0, NULL)——返回==LOS_TraceStart() 结果;
- * 2) 直调 OsShellCmdTraceStart(1, ["x"]) 超参→OS_ERROR(Usage 分支);
- * 3) OsShellCmdTraceStop(1, ["x"]) 超参→OS_ERROR; (0,NULL) 无参→LOS_OK;
- * 4) OsShellCmdTraceReset(1, ["x"]) 超参→OS_ERROR; (0,NULL) 无参→LOS_OK;
- * 5) 清理: 掩码/状态无残留(结束态 STARTED+mask 0x60)。 */
 
 static UINT32 Testcase(VOID)
 {

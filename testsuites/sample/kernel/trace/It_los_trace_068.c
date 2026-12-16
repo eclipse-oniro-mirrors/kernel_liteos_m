@@ -3,28 +3,30 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS
- * OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
- * MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
- * THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
- * OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
- * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
- * TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
- * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include "osTest.h"
@@ -37,40 +39,19 @@
  * @tc.coverage branch: MUX_PEND/POST 埋点(count/owner 参数) + 跨核阻塞链因果序
  */
 
-/* 用例简要描述: 跨核互斥锁临界区不交叉与持有者配对（跨核阻塞链）
- * 1) 归一化会话: MaskSet(MUX)→Stop→Reset→Start; 建互斥锁与 go/go2/go3 三信号量;
- * 2) 建持锁者(双核绑核 0): pend(go)→MuxPend 即得→发 EASY 临界区标记(0xA001)并置临界区完成标志→
- *    pend(go3)→MuxPost 释放;
- * 3) 本任务有界等临界区完成标志→建等待者(双核绑核 1): pend(go2)→MuxPend 阻塞于已持锁→
- *    获得后发 EASY 获得标记(0xB001)→MuxPost;
- * 4) 本任务等等待者入阻塞(让 1 tick)→post(go3) 释放锁→有界等双角色完成;
- * 5) Stop 封窗→遍历: 等待者 PEND 帧 params[0]==1(持锁计数)/params[1]==持锁者 tid(跨核持有者证据)、
- *    双 POST 帧 params[0]==1 且 params[1]==释放者 tid(释放前快照——埋点在 LOS_MuxPost 入口);
- *    eventCount 序: 持锁者 PEND<临界区标记<等待者 PEND<持锁者 POST<获得标记<等待者 POST
- *    (临界区帧区间不交叉——等待者获得标记严格后于持锁者 POST);
- * 6) 单核退化: 双角色不绑核同序; 通用清理。 */
-
-static UINT32 g_scn068Mux;
-static UINT32 g_scn068GoSem;
-static UINT32 g_scn068Go2Sem;
-static UINT32 g_scn068Go3Sem;
-static volatile UINT32 g_scn068CritDone;
-static volatile UINT32 g_scn068HolderDone;
-static volatile UINT32 g_scn068WaiterDone;
-
 static UINT32 Scn068Holder(UINT32 arg)
 {
     UINT32 ret;
     (VOID)arg;
-    (VOID)LOS_SemPend(g_scn068GoSem, 100); /* 100: 有界等待启动指令 */
-    ret = LOS_MuxPend(g_scn068Mux, 100); /* 100: 有界等待 */
+    (VOID)LOS_SemPend(g_traceSem[0], 100); /* 100: 有界等待启动指令 */
+    ret = LOS_MuxPend(g_traceMux, 100); /* 100: 有界等待 */
     if (ret == LOS_OK) {
         LOS_TRACE_EASY(0x7, 0xA001); /* 临界区标记 */
-        g_scn068CritDone = 1;
-        (VOID)LOS_SemPend(g_scn068Go3Sem, 100); /* 100: 有界等待释放指令 */
-        (VOID)LOS_MuxPost(g_scn068Mux);
+        g_traceFlag[1] = 1;
+        (VOID)LOS_SemPend(g_traceSem[2], 100); /* 100: 有界等待释放指令 */
+        (VOID)LOS_MuxPost(g_traceMux);
     }
-    g_scn068HolderDone = 1;
+    g_traceFlag[0] = 1;
     LOS_TaskDelay(100); /* 100: 停车 */
     return 0;
 }
@@ -79,13 +60,13 @@ static UINT32 Scn068Waiter(UINT32 arg)
 {
     UINT32 ret;
     (VOID)arg;
-    (VOID)LOS_SemPend(g_scn068Go2Sem, 100); /* 100: 有界等待启动指令 */
-    ret = LOS_MuxPend(g_scn068Mux, 100); /* 100: 有界等待(阻塞于已持锁) */
+    (VOID)LOS_SemPend(g_traceSem[1], 100); /* 100: 有界等待启动指令 */
+    ret = LOS_MuxPend(g_traceMux, 100); /* 100: 有界等待(阻塞于已持锁) */
     if (ret == LOS_OK) {
         LOS_TRACE_EASY(0x7, 0xB001); /* 获得标记 */
-        (VOID)LOS_MuxPost(g_scn068Mux);
+        (VOID)LOS_MuxPost(g_traceMux);
     }
-    g_scn068WaiterDone = 1;
+    g_traceFlag[2] = 1;
     LOS_TaskDelay(100); /* 100: 停车 */
     return 0;
 }
@@ -108,23 +89,20 @@ static UINT32 Testcase(VOID)
     INT32 idxGot;
     UINT32 i;
 
-    g_scn068CritDone = 0;
-    g_scn068HolderDone = 0;
-    g_scn068WaiterDone = 0;
+    g_traceFlag[1] = 0;
+    g_traceFlag[0] = 0;
+    g_traceFlag[2] = 0;
 
     /* 步骤1: 归一化会话 + 互斥锁 + 信号量 */
-    LOS_TraceEventMaskSet(TRACE_MUX_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_MUX_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_MuxCreate(&g_scn068Mux);
+    ret = LOS_MuxCreate(&g_traceMux);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_SemCreate(0, &g_scn068GoSem);
+    ret = LOS_SemCreate(0, &g_traceSem[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_SemCreate(0, &g_scn068Go2Sem);
+    ret = LOS_SemCreate(0, &g_traceSem[1]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_SemCreate(0, &g_scn068Go3Sem);
+    ret = LOS_SemCreate(0, &g_traceSem[2]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 持锁者 */
@@ -138,11 +116,11 @@ static UINT32 Testcase(VOID)
 #endif
     ret = LOS_TaskCreate(&holderTid, &taskParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    (VOID)LOS_SemPost(g_scn068GoSem);
+    (VOID)LOS_SemPost(g_traceSem[0]);
 
     /* 有界等临界区完成(持锁者在临界区内持锁等待释放指令) */
     startTick = LOS_TickCountGet();
-    while ((g_scn068CritDone < 1) && ((LOS_TickCountGet() - startTick) < 20)) { /* 20: tick 上界 */
+    while ((g_traceFlag[1] < 1) && ((LOS_TickCountGet() - startTick) < 20)) { /* 20: tick 上界 */
     }
 
     /* 步骤3: 等待者(此时 MuxPend 必然阻塞于已持锁) */
@@ -153,28 +131,24 @@ static UINT32 Testcase(VOID)
 #endif
     ret = LOS_TaskCreate(&waiterTid, &taskParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    (VOID)LOS_SemPost(g_scn068Go2Sem);
+    (VOID)LOS_SemPost(g_traceSem[1]);
 
     /* 步骤4: 让 1 tick 确保等待者已入 PEND 阻塞, 再释放锁(时序容差, C3) */
     LOS_TaskDelay(1);
-    (VOID)LOS_SemPost(g_scn068Go3Sem);
+    (VOID)LOS_SemPost(g_traceSem[2]);
 
     startTick = LOS_TickCountGet();
-    while (((g_scn068HolderDone < 1) || (g_scn068WaiterDone < 1)) &&
+    while (((g_traceFlag[0] < 1) || (g_traceFlag[2] < 1)) &&
            ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
     }
 
     /* 步骤5: Stop 封窗→遍历 */
-    LOS_TraceStop();
-    LOS_TraceRecordDump(FALSE);
-    head = LOS_TraceRecordGet();
-    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
-    frames = TraceScnFrames(head, &frameCnt);
+    frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     /* 互斥锁四帧定位(区别于 go/go2 信号量帧: 按 identity==mux 过滤) */
     for (i = 0; i < frameCnt; i++) {
-        if (frames[i].identity != g_scn068Mux) {
+        if (frames[i].identity != g_traceMux) {
             continue;
         }
         if ((frames[i].eventType == MUX_PEND) && (TRACE_SCN_TID_OF(frames[i].curTask) == holderTid)) {
@@ -233,13 +207,11 @@ static UINT32 Testcase(VOID)
 EXIT:
     (VOID)LOS_TaskDelete(holderTid);
     (VOID)LOS_TaskDelete(waiterTid);
-    (VOID)LOS_SemDelete(g_scn068GoSem);
-    (VOID)LOS_SemDelete(g_scn068Go2Sem);
-    (VOID)LOS_SemDelete(g_scn068Go3Sem);
-    (VOID)LOS_MuxDelete(g_scn068Mux);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    (VOID)LOS_SemDelete(g_traceSem[0]);
+    (VOID)LOS_SemDelete(g_traceSem[1]);
+    (VOID)LOS_SemDelete(g_traceSem[2]);
+    (VOID)LOS_MuxDelete(g_traceMux);
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

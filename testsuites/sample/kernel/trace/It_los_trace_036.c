@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,15 +39,6 @@
  * @tc.coverage scenario: POST 帧 post 前计数序列 [0..N-1]/PEND 帧 pend 前计数序列 [N..1] 逐帧对账
  */
 
-/* 用例简要描述: 信号量资源计数：初值 0、生产者 Post N 次、消费者 Pend N 次，帧数与帧内计数序列双重对账——POST 帧 params[1]=post 前 count 序列 [0,1,2,3] 逐帧递增、PEND 帧 params[0]=pend 前 count 序列 [4,3,2,1] 递减可审计、第 N+1 次 Pend 失败留痕（count==0 且 timeout 落帧）
- * 1) mask=SEM(0x800); 主控单任务; SemCreate(0);
- * 2) 生产阶段 Post×4(各 LOS_OK);
- * 3) 消费阶段 Pend(NO_WAIT)×4(各 LOS_OK);
- * 4) 超限负向: 第 5 次 Pend(NO_WAIT)→LOS_ERRNO_SEM_UNAVAILABLE;
- * 5) Stop→遍历: SEM_CREATE 1 条 params=[type,0]; POST 帧恰 4 条 params[1] 序列 [0,1,2,3];
- *    PEND 帧恰 5 条 前 4 条 params[0] 序列 [4,3,2,1]、第 5 条 params[0]==0;
- * 6) 清理。 */
-
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -61,10 +52,7 @@ static UINT32 Testcase(VOID)
     INT32 idx;
 
     /* 步骤1: 归一 */
-    LOS_TraceEventMaskSet(TRACE_SEM_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SemCreate(0, &sem); /* 初值 0 */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -122,9 +110,7 @@ static UINT32 Testcase(VOID)
 
 EXIT:
     (VOID)LOS_SemDelete(sem);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

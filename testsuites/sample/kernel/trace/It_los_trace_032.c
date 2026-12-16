@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -38,15 +38,6 @@
  * @tc.desc      WriteHead 插队与 Copy/非 Copy 混合流。
  * @tc.coverage branch: los_queue.c 六入口→operateType 映射(1/3)与 Copy/非 Copy 帧区分
  */
-
-/* 用例简要描述: 队列六入口在数据流中的角色：WriteHead 插队（消费者优先取到队头消息）+ Copy 系与非 Copy 系混合流在帧参数（params[1]=bufferSize）可区分——operateType 序列 [3,3,1,3] 正确、插队帧 seq 早于首读帧、读出顺序=插队消息优先
- * 1) mask=QUE(0x200); 主控单任务(帧序完全确定); 队列 len=4、msgSize=8;
- * 2) 依次 WriteCopy(M1)→WriteCopy(M2)→WriteHeadCopy(M0 插队)→Write(&M3 指针族);
- * 3) ReadCopy×4: 第 1 次==M0(队头插队消息先出), 随后 M1/M2, 第 4 次读回指针解引用==M3;
- * 4) Stop→遍历: RW 帧恰 8 条(4 写 4 读); 写帧 operateType 按 seq 序 [3,3,1,3];
- *    插队帧(operateType=1) seq 早于首条读帧; 非 Copy 写帧 params[1]==sizeof(CHAR*)==4,
- *    Copy 写帧 params[1]==实际长度(4/4/6)——帧参数可区分 Copy/非 Copy;
- * 5) 清理。 */
 
 static UINT32 Testcase(VOID)
 {
@@ -68,10 +59,7 @@ static UINT32 Testcase(VOID)
     INT32 idx;
 
     /* 步骤1: 归一(QUE) */
-    LOS_TraceEventMaskSet(TRACE_QUE_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_QUE_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 混合写流(4 写: Copy×2+插队 Copy×1+指针族 Write×1) */
@@ -154,9 +142,7 @@ static UINT32 Testcase(VOID)
 
 EXIT:
     (VOID)LOS_QueueDelete(queueId);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

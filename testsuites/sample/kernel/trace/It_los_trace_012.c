@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,25 +39,13 @@
  * @tc.coverage branch: los_trace.c LOS_TraceStop g_enableTrace 门控 + 重启会话
  */
 
-/* 用例简要描述: 会话边界-停止静默与多会话恢复：stop 后负载零新帧、二次 stop 无副作用、重新 start 后新负载产帧且静默期历史不补录
- * 1) 归一化(TASK 掩码)→Stop→遍历取基线帧集合 S0 与最大 eventCount base;
- * 2) 停止态负载: 创建 D1(真实抢占执行后停车), 二次 Stop(no-op);
- * 3) 断言 D1 静默: 全窗无 identity==D1 帧, 最大 eventCount 仍==base(停止期间零新帧);
- * 4) 重开会话: Start→创建 D2(同构负载)→Stop;
- * 5) 断言 D2 完整新会话帧链(CREATE<RESUME<SW<DELAY, eventCount>base), 且 D1 帧仍不存在(静默期历史不补录);
- * 6) 用户侧对账 g_d1==g_d2==1(两次负载行为均真实发生——停止=只封记录不封调度);
- * 7) 通用清理恢复。 */
-
-static volatile UINT32 g_scn012D1;
-static volatile UINT32 g_scn012D2;
-
 static UINT32 Scn012TaskD(UINT32 arg)
 {
     (VOID)arg;
     if (arg == 1) {
-        g_scn012D1 = 1;
+        g_traceFlag[0] = 1;
     } else {
-        g_scn012D2 = 1;
+        g_traceFlag[1] = 1;
     }
     LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
     return 0;
@@ -76,14 +64,11 @@ static UINT32 Testcase(VOID)
     UINT32 baseEventCount = 0;
     UINT32 validCnt = 0;
 
-    g_scn012D1 = 0;
-    g_scn012D2 = 0;
+    g_traceFlag[0] = 0;
+    g_traceFlag[1] = 0;
 
     /* 步骤1: 归一化会话(当前 STARTED) */
-    LOS_TraceEventMaskSet(TRACE_TASK_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 取基线: S0 最大 eventCount(本窗 Reset 后仅 Start 无帧, base 兜底 0) */
@@ -154,15 +139,13 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TASK_CREATE, d1Tid), 0, d1Tid, EXIT);
 
     /* 步骤6: 用户侧对账——两次负载行为均真实发生 */
-    ICUNIT_GOTO_EQUAL(g_scn012D1, 1, g_scn012D1, EXIT);
-    ICUNIT_GOTO_EQUAL(g_scn012D2, 1, g_scn012D2, EXIT);
+    ICUNIT_GOTO_EQUAL(g_traceFlag[0], 1, g_traceFlag[0], EXIT);
+    ICUNIT_GOTO_EQUAL(g_traceFlag[1], 1, g_traceFlag[1], EXIT);
 
 EXIT:
     (VOID)LOS_TaskDelete(d1Tid);
     (VOID)LOS_TaskDelete(d2Tid);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

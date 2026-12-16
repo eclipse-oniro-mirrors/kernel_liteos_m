@@ -3,28 +3,30 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS
- * OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
- * MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
- * THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
- * OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
- * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
- * TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
- * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include "osTest.h"
@@ -37,33 +39,17 @@
  * @tc.coverage branch: SEM_PEND/POST 埋点 + CORE_MSG cpuId + eventCount 跨核因果序
  */
 
-/* 用例简要描述: 跨核唤醒因果链：核1阻塞→核0 Post→核1恢复的全局序重建
- * 1) 归一化会话: MaskSet(SEM)→Stop→Reset→Start; 建 wake/go 两信号量(初值 0);
- * 2) 建等待者(双核绑核 1): 发 EASY 阻塞前标记(0x9001)并置就绪标志→SemPend(wake)→
- *    唤醒后发 EASY 恢复标记(0x9002);
- * 3) 本任务有界等就绪标志→建投递者(双核绑核 0): pend(go)→SemPost(wake);
- * 4) 让 2 tick 确保等待者已入 PEND 阻塞, 再 post(go) 触发跨核唤醒(时序容差, C3);
- * 5) Stop 封窗→遍历: SEM_PEND 帧 cpuId==等待者核/curTask==等待者、SEM_POST 帧 cpuId==投递者核/
- *    curTask==投递者, eventCount 序: 阻塞前标记<PEND<POST<恢复标记(跨核因果链可重建);
- * 6) 单核退化: 双角色不绑核, 全帧 cpuId==0, 同序断言; 通用清理。 */
-
-static UINT32 g_scn067WakeSem;
-static UINT32 g_scn067GoSem;
-static volatile UINT32 g_scn067PreDone;
-static volatile UINT32 g_scn067WaiterDone;
-static volatile UINT32 g_scn067PosterDone;
-
 static UINT32 Scn067Waiter(UINT32 arg)
 {
     UINT32 ret;
     (VOID)arg;
     LOS_TRACE_EASY(0x7, 0x9001); /* 阻塞前标记 */
-    g_scn067PreDone = 1;
-    ret = LOS_SemPend(g_scn067WakeSem, 100); /* 100: 有界等待 */
+    g_traceFlag[0] = 1;
+    ret = LOS_SemPend(g_traceSem[1], 100); /* 100: 有界等待 */
     if (ret == LOS_OK) {
         LOS_TRACE_EASY(0x7, 0x9002); /* 恢复标记 */
     }
-    g_scn067WaiterDone = 1;
+    g_traceFlag[1] = 1;
     LOS_TaskDelay(100); /* 100: 停车 */
     return 0;
 }
@@ -71,9 +57,9 @@ static UINT32 Scn067Waiter(UINT32 arg)
 static UINT32 Scn067Poster(UINT32 arg)
 {
     (VOID)arg;
-    (VOID)LOS_SemPend(g_scn067GoSem, 100); /* 100: 有界等待启动指令 */
-    (VOID)LOS_SemPost(g_scn067WakeSem);
-    g_scn067PosterDone = 1;
+    (VOID)LOS_SemPend(g_traceSem[0], 100); /* 100: 有界等待启动指令 */
+    (VOID)LOS_SemPost(g_traceSem[1]);
+    g_traceFlag[2] = 1;
     LOS_TaskDelay(100); /* 100: 停车 */
     return 0;
 }
@@ -90,19 +76,16 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
     INT32 idxPre, idxPend, idxPost, idxPostMk;
 
-    g_scn067PreDone = 0;
-    g_scn067WaiterDone = 0;
-    g_scn067PosterDone = 0;
+    g_traceFlag[0] = 0;
+    g_traceFlag[1] = 0;
+    g_traceFlag[2] = 0;
 
     /* 步骤1: 归一化会话 + 信号量 */
-    LOS_TraceEventMaskSet(TRACE_SEM_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_SemCreate(0, &g_scn067WakeSem);
+    ret = LOS_SemCreate(0, &g_traceSem[1]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_SemCreate(0, &g_scn067GoSem);
+    ret = LOS_SemCreate(0, &g_traceSem[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 等待者 */
@@ -119,7 +102,7 @@ static UINT32 Testcase(VOID)
 
     /* 有界等阻塞前标记就绪 */
     startTick = LOS_TickCountGet();
-    while ((g_scn067PreDone < 1) && ((LOS_TickCountGet() - startTick) < 20)) { /* 20: tick 上界 */
+    while ((g_traceFlag[0] < 1) && ((LOS_TickCountGet() - startTick) < 20)) { /* 20: tick 上界 */
     }
 
     /* 步骤3: 投递者 */
@@ -133,34 +116,39 @@ static UINT32 Testcase(VOID)
 
     /* 步骤4: 让 2 tick 确保等待者已入 PEND 阻塞, 再触发投递 */
     LOS_TaskDelay(2);
-    (VOID)LOS_SemPost(g_scn067GoSem);
+    (VOID)LOS_SemPost(g_traceSem[0]);
 
     startTick = LOS_TickCountGet();
-    while (((g_scn067WaiterDone < 1) || (g_scn067PosterDone < 1)) &&
+    while (((g_traceFlag[1] < 1) || (g_traceFlag[2] < 1)) &&
            ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
     }
 
     /* 步骤5: Stop 封窗→遍历 */
-    LOS_TraceStop();
-    LOS_TraceRecordDump(FALSE);
-    head = LOS_TraceRecordGet();
-    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
-    frames = TraceScnFrames(head, &frameCnt);
+    frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     idxPre = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x7, 0x9001, 0);
     ICUNIT_GOTO_NOT_EQUAL(idxPre, -1, idxPre, EXIT);
-    idxPend = TraceScnIndex(frames, frameCnt, SEM_PEND, g_scn067WakeSem, 0);
+    idxPend = TraceScnIndex(frames, frameCnt, SEM_PEND, g_traceSem[1], 0);
     ICUNIT_GOTO_NOT_EQUAL(idxPend, -1, idxPend, EXIT);
-    idxPost = TraceScnIndex(frames, frameCnt, SEM_POST, g_scn067WakeSem, 0);
+    idxPost = TraceScnIndex(frames, frameCnt, SEM_POST, g_traceSem[1], 0);
     ICUNIT_GOTO_NOT_EQUAL(idxPost, -1, idxPost, EXIT);
     idxPostMk = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x7, 0x9002, 0);
     ICUNIT_GOTO_NOT_EQUAL(idxPostMk, -1, idxPostMk, EXIT);
 
     /* 等待者帧核归属: 阻塞前标记/PEND/恢复标记帧 curTask==等待者 */
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxPre].curTask), waiterTid, TRACE_SCN_TID_OF(frames[idxPre].curTask), EXIT);
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxPend].curTask), waiterTid, TRACE_SCN_TID_OF(frames[idxPend].curTask), EXIT);
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxPostMk].curTask), waiterTid, TRACE_SCN_TID_OF(frames[idxPostMk].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxPre].curTask),
+                      waiterTid,
+                      TRACE_SCN_TID_OF(frames[idxPre].curTask),
+                      EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxPend].curTask),
+                      waiterTid,
+                      TRACE_SCN_TID_OF(frames[idxPend].curTask),
+                      EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxPostMk].curTask),
+                      waiterTid,
+                      TRACE_SCN_TID_OF(frames[idxPostMk].curTask),
+                      EXIT);
 #if TRACE_SCN_SMP_DUALCORE
     ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[idxPre], 1), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[idxPend], 1), TRUE, 0, EXIT);
@@ -172,7 +160,10 @@ static UINT32 Testcase(VOID)
 #endif
 
     /* 投递者帧核归属: POST 帧 curTask==投递者且在投递者核 */
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxPost].curTask), posterTid, TRACE_SCN_TID_OF(frames[idxPost].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxPost].curTask),
+                      posterTid,
+                      TRACE_SCN_TID_OF(frames[idxPost].curTask),
+                      EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[idxPost], 0), TRUE, 0, EXIT);
 
     /* 跨核因果链: 阻塞前标记 < PEND < POST < 恢复标记(eventCount 全局序重建) */
@@ -183,11 +174,9 @@ static UINT32 Testcase(VOID)
 EXIT:
     (VOID)LOS_TaskDelete(waiterTid);
     (VOID)LOS_TaskDelete(posterTid);
-    (VOID)LOS_SemDelete(g_scn067WakeSem);
-    (VOID)LOS_SemDelete(g_scn067GoSem);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    (VOID)LOS_SemDelete(g_traceSem[1]);
+    (VOID)LOS_SemDelete(g_traceSem[0]);
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

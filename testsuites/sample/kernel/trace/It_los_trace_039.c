@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -49,21 +49,10 @@
  * @tc.coverage scenario: 中断与定时器全链帧序 CREATE→START→TRIG→IN/OUT→EXPIRED→STOP→DELETE
  */
 
-/* 用例简要描述: mask 0xA0(HWI|SWTMR) 一次窗口放开的端到端时序审计旅程：注册中断+周期定时器→软触发+到期负载→stop→dump 帧遍历，全链帧序可重建、每次物理中断恰 1 对 IN/OUT（去重）、tick/UART 默认过滤零噪声帧
- * 1) mask=0xA0→Stop→Reset→Start;
- * 2) 创建周期定时器(interval=4)并 Start;
- * 3) 创建并使能测试中断(HWI_NUM_TEST, prio2);
- * 4) 软触发中断×2(间隔 delay(1)); delay(2*4+2) 到期窗 N=2;
- * 5) Stop 定时器→静默窗→Delete 定时器→TestHwiDelete;
- * 6) Stop→dump→遍历: SWTMR CREATE/START/STOP/DELETE 各恰 1, START params=(mode, interval);
- *    EXPIRED 恰 N 条且 STOP 帧后 0 条; HWI CREATE(+SHARE)/ENABLE 各恰 1(外部号);
- *    TRIGGER 恰 2(外部号, hwiActive=0); IN/OUT 各恰 2(vector 槽号, hwiActive=1, IN 先于 OUT);
- *    identity==tick(15)/UART 名单值帧数==0(降噪);
- * 7) 清理。 */
-
 static VOID Scn039HwiHandler(VOID *parm) /* 对齐 HWI_PROC_FUNC: VOID (*)(VOID *parm) */
 {
     (VOID)parm;
+    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 static VOID Scn039SwtmrHandler(UINTPTR arg)
@@ -82,10 +71,7 @@ static UINT32 Testcase(VOID)
     UINT32 vecId = (UINT32)HWI_NUM_TEST + TRACE_SCN_HWI_VEC_BASE; /* 响应层 identity=vector 槽号 */
 
     /* 步骤1: 归一(HWI|SWTMR) */
-    LOS_TraceEventMaskSet(TRACE_HWI_FLAG | TRACE_SWTMR_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_HWI_FLAG | TRACE_SWTMR_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 周期定时器(interval=4 tick) */
@@ -101,9 +87,9 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤4: 软触发×2+N=2 到期窗 */
-    LOS_HwiTrigger(HWI_NUM_TEST);
+    TestHwiTrigger(HWI_NUM_TEST);
     LOS_TaskDelay(1); /* 1: 间隔 */
-    LOS_HwiTrigger(HWI_NUM_TEST);
+    TestHwiTrigger(HWI_NUM_TEST);
     LOS_TaskDelay(2 * 4 + 2); /* 2*4+2: N=2 到期窗 */
 
     /* 步骤5: 停止→静默窗→删除 */
@@ -115,11 +101,7 @@ static UINT32 Testcase(VOID)
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
     /* 步骤6: Stop→dump→遍历 */
-    LOS_TraceStop();
-    LOS_TraceRecordDump(FALSE);
-    head = LOS_TraceRecordGet();
-    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
-    frames = TraceScnFrames(head, &frameCnt);
+    frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     /* 6-1 SWTMR 全链: CREATE/START/STOP/DELETE 各恰 1, START params==(mode, interval) */
@@ -178,9 +160,7 @@ static UINT32 Testcase(VOID)
 EXIT:
     (VOID)LOS_SwtmrDelete(swtmrId);
     (VOID)TestHwiDelete(HWI_NUM_TEST);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

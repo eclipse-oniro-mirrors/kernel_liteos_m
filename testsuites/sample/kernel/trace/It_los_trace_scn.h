@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -33,6 +33,29 @@
 #define _IT_LOS_TRACE_SCN_H
 
 #include "It_los_trace.h"
+
+/* tick 的响应层 vector 槽号审计口径——"tick 零噪声帧"断言按真实 vector 号:
+ *  · Cortex-M: IPSR 异常槽号 15(= OS_SYS_VECTOR_CNT - 1, 板级 interrupt_config.h 同值);
+ *  · 非 Cortex-M: 板级 asm/interrupt_config.h 的 OS_TICK_INT_NUM(PR1372 后 los_trace.c
+ *    亦经该头取真实 tick 号过滤; 四板均在位: qemu 15/riscv_virt 7/ws63 26/hi3322 板头值)。
+ *  [20261130 PR1372 修复激活暴露] 原非 Cortex-M 哨兵 0xFFFFFFFF 与 TRACE_SCN_ID_ANY 撞值——
+ *  039/040/042/066 的 tick 零帧断言经助手匹配退化为"数全部响应帧", 修复激活后必假失败;
+ *  无板头板回退哨兵时该哨兵与 ID_ANY 语义冲突, tick 断言不可用(须板级头重核, 见 scn05 §5-2)。
+ * [位置约束] 本块含 #include "asm/interrupt_config.h", 须位于 extern "C" 之前——
+ *  extern "C" 内包含头文件会错误固定该头声明的链接规格; 且须在 TRACE_SCN_HWI_VEC_BASE
+ *  之前无依赖(宏为惰性展开, 使用点在各用例 .c, 届时全头已处理完毕)。 */
+#if defined(LOSCFG_CORTEX_M_NVIC)
+#define TRACE_SCN_TICK_VEC (TRACE_SCN_HWI_VEC_BASE - 1)
+#elif defined(__has_include)
+#if __has_include("asm/interrupt_config.h")
+#include "asm/interrupt_config.h"
+#define TRACE_SCN_TICK_VEC ((UINT32)OS_TICK_INT_NUM)
+#else
+#define TRACE_SCN_TICK_VEC 0xFFFFFFFF
+#endif
+#else
+#define TRACE_SCN_TICK_VEC 0xFFFFFFFF
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -68,26 +91,6 @@ extern "C" {
 #define TRACE_SCN_HWI_VEC_BASE 0
 #endif
 
-/* tick 的响应层 vector 槽号审计口径——"tick 零噪声帧"断言按真实 vector 号:
- *  · Cortex-M: IPSR 异常槽号 15(= OS_SYS_VECTOR_CNT - 1, 板级 interrupt_config.h 同值);
- *  · 非 Cortex-M: 板级 asm/interrupt_config.h 的 OS_TICK_INT_NUM(PR1372 后 los_trace.c
- *    亦经该头取真实 tick 号过滤; 四板均在位: qemu 15/riscv_virt 7/ws63 26/hi3322 板头值)。
- *  [20261130 PR1372 修复激活暴露] 原非 Cortex-M 哨兵 0xFFFFFFFF 与 TRACE_SCN_ID_ANY 撞值——
- *  039/040/042/066 的 tick 零帧断言经助手匹配退化为"数全部响应帧", 修复激活后必假失败;
- *  无板头板回退哨兵时该哨兵与 ID_ANY 语义冲突, tick 断言不可用(须板级头重核, 见 scn05 §5-2)。 */
-#if defined(LOSCFG_CORTEX_M_NVIC)
-#define TRACE_SCN_TICK_VEC (TRACE_SCN_HWI_VEC_BASE - 1)
-#elif defined(__has_include)
-#if __has_include("asm/interrupt_config.h")
-#include "asm/interrupt_config.h"
-#define TRACE_SCN_TICK_VEC ((UINT32)OS_TICK_INT_NUM)
-#else
-#define TRACE_SCN_TICK_VEC 0xFFFFFFFF
-#endif
-#else
-#define TRACE_SCN_TICK_VEC 0xFFFFFFFF
-#endif
-
 /* [20261130 PR1372 同步] SWTMR_DELETE 帧身份已修复为入参 swtmrId(轮换前, 与 CREATE/START/
  * STOP/EXPIRED 同轴, los_swtmr.c:925 埋点改函数入参)——原 id 轮换口径宏(20261126_0002)退役,
  * 用例对账回归裸 id; 轮换仍发生在 CB 侧, 仅帧身份口径变更 */
@@ -97,7 +100,8 @@ extern "C" {
  * 对象表关闭板(默认 0)恒为裸 tid。掩码对裸值恒等(低 16 位), 以下宏四板通用:
  *  - TRACE_SCN_TID_OF: 取帧字段的裸 tid 侧(与用例持有的裸 tid 对账);
  *  - TraceScnIdMatch: 助手层统一匹配(TASK 族掩码比, 其余事件族按精确值)。 */
-#define TRACE_SCN_TASK_MODE_FLAG 0x40 /* = los_trace_pri.h TRACE_TASK_FLAG; 复刻 TRACE_GET_MODE_FLAG(type)=type&0xFFFFFFF0 语义 */
+/* = los_trace_pri.h TRACE_TASK_FLAG; 复刻 TRACE_GET_MODE_FLAG(type)=type&0xFFFFFFF0 语义 */
+#define TRACE_SCN_TASK_MODE_FLAG 0x40
 #define TRACE_SCN_TID_MASK       0xFFFFu
 #define TRACE_SCN_TID_OF(x)      ((UINT32)(x) & TRACE_SCN_TID_MASK)
 
@@ -333,6 +337,77 @@ STATIC INLINE UINT32 TraceScnSortedIdx(const TraceEventFrame *frames, UINT32 fra
         n++;
     }
     return n;
+}
+
+/* ===== 场景用例共享全局 + 会话样板助手（20261214 冗余收敛轮） =====
+ * 原各用例私有 static 全局(90 个)收敛为套件级共享, 定义于 It_los_trace.c:
+ * iCunit 顺序单任务执行 + 用例入口自清零/自建自删, 跨用例无状态残留;
+ * 槽位语义(第几个槽表达 Go/Wake/哪个角色 Done)见各用例首次赋值处注释。
+ * 保留为用例私有的仅剩语义独特者(011 Order/Idx 序日志、027 Wild 池外缓冲、
+ * 031 Msg 报文载荷、035 Shared 互斥计数、066 WakeupCnt 唤醒计数)。 */
+#define TRACE_SCN_SEM_SLOT   3 /* 单用例最大并发信号量数(Go/Go2/Go3 型) */
+#define TRACE_SCN_FLAG_SLOT  4 /* 单用例最大并发布尔标志数 */
+#define TRACE_SCN_REC_SLOT   2 /* 单用例最大值记录器数(tid/返回码) */
+#define TRACE_SCN_POOL_SIZE  0x1000 /* mem 族共享池缓冲(mem 案例各自 MemInit 重置) */
+
+extern UINT32 g_traceSem[TRACE_SCN_SEM_SLOT];            /* 信号量句柄(用例自建自删) */
+extern UINT32 g_traceMux;                                /* 互斥锁句柄 */
+extern UINT32 g_traceQueue;                              /* 队列句柄 */
+extern EVENT_CB_S g_traceEvent;                          /* 事件控制块 */
+extern volatile UINT32 g_traceFlag[TRACE_SCN_FLAG_SLOT]; /* done/ran 布尔标志(用例入口清零) */
+extern volatile UINT32 g_traceRec[TRACE_SCN_REC_SLOT];   /* 回调/ISR 值记录器: tid 或返回码 */
+extern UINT8 g_tracePool[TRACE_SCN_POOL_SIZE];           /* mem 族用例共享池缓冲(8 字节对齐) */
+
+/* 归一化会话开场: Stop→Reset→MaskSet(mask)→Start; 返回 Start 结果(调用处断言)。
+ * 原两序型(Stop,Reset,MaskSet,Start / MaskSet,Stop,Reset,Start)经 Reset 清帧后终态等价 */
+STATIC INLINE UINT32 TraceScnSessionBegin(UINT32 mask)
+{
+    LOS_TraceStop();
+    LOS_TraceReset();
+    LOS_TraceEventMaskSet(mask);
+    return LOS_TraceStart();
+}
+
+/* 通用会话收尾: Reset→默认掩码→Start 恢复(原各用例 EXIT 尾三行) */
+STATIC INLINE VOID TraceScnSessionEnd(VOID)
+{
+    LOS_TraceReset();
+    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
+    (VOID)LOS_TraceStart();
+}
+
+/* 封窗取帧: Stop(内含 lite 环同步搬空)→Dump(人读 TraceInfo)→RecordGet→帧区展开。
+ * headOut/cntOut 输出, 可为 NULL; head 为空或展开失败返回 NULL(调用处单点断言) */
+STATIC INLINE TraceEventFrame *TraceScnCapture(OfflineHead **headOut, UINT32 *cntOut)
+{
+    OfflineHead *head = NULL;
+    TraceEventFrame *frames = NULL;
+
+    LOS_TraceStop();
+    LOS_TraceRecordDump(FALSE);
+    head = LOS_TraceRecordGet();
+    if (head != NULL) {
+        frames = TraceScnFrames(head, cntOut);
+    }
+    if (headOut != NULL) {
+        *headOut = head;
+    }
+    return frames;
+}
+
+/* 场景任务创建样板: 入口/优先级/栈/名字 + DETACHED, 返回创建结果(调用处断言)。
+ * SMP 绑核(usCpuAffiMask)等特殊参数用例自行展开 TSK_INIT_PARAM_S */
+STATIC INLINE UINT32 TraceScnTaskCreate(const CHAR *name, TSK_ENTRY_FUNC entry,
+                                        UINT16 prio, UINT32 stackSize, UINT32 *tid)
+{
+    TSK_INIT_PARAM_S par = {0};
+
+    par.pfnTaskEntry = entry;
+    par.usTaskPrio = prio;
+    par.pcName = (CHAR *)name;
+    par.uwStackSize = stackSize;
+    par.uwResved = LOS_TASK_STATUS_DETACHED;
+    return LOS_TaskCreate(tid, &par);
 }
 
 #ifdef __cplusplus

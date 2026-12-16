@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -38,16 +38,6 @@
  * @tc.desc      队列族生命周期审计失败路径（不产 CREATE 假账）。
  * @tc.coverage branch: los_queue.c OsQueueCreateInternal 成功尾部埋点/越界删除守卫/重复删除 state 参数
  */
-
-/* 用例简要描述: 队列族生命周期审计失败路径：参数非法的创建失败不产 QUEUE_CREATE 假账（埋点在 OsQueueCreateInternal 成功尾部），越界 id 删除不产帧，未创建/重复删除产 QUEUE_DELETE 帧且 params[0] 的 queueState 参数可区分成败（LOS_UNUSED/LOS_USED）
- * 1) 预备(归一前): 创建临时队列后删除——取得确定 UNUSED 的有效索引(过程帧被 Reset 清除);
- * 2) 归一(mask=QUE 0x200);
- * 3) 创建失败三连(queueId=NULL/len=0/maxMsgSize 越界)——各自 API 返回错误且不产帧;
- * 4) 正常创建 Q1(len=2, msgSize=8); 越界删除(索引==LOSCFG_BASE_IPC_QUEUE_LIMIT)不产帧;
- * 5) 未创建索引删除产帧 state==LOS_UNUSED; 删除 Q1 成功产帧 state==LOS_USED;
- *    立即重复删除 Q1 又产帧 state==LOS_UNUSED;
- * 6) Stop→遍历: 有效 CREATE==1(零假账)、state==USED 的 DELETE==1、state==UNUSED 的失败尝试帧==2;
- * 7) 清理。 */
 
 static UINT32 Testcase(VOID)
 {
@@ -69,10 +59,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     /* 步骤2: 归一 */
-    LOS_TraceEventMaskSet(TRACE_QUE_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_QUE_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤3: 创建失败三连(均提前 return, 不产 CREATE 帧) */
@@ -133,9 +120,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(i, frameCnt, i, EXIT);
 
 EXIT:
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

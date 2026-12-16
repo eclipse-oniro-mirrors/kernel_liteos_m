@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,15 +39,6 @@
  * @tc.coverage scenario: 审计口径差值==1 且孤儿 identity 可定位(阳性对照)
  */
 
-/* 用例简要描述: 孤儿检测阳性验证（用户泄漏排查流程的阳性对照）：旅程中故意漏删 1 个信号量，停止导出后审计 SEM_CREATE−有效 DELETE==1 且孤儿 identity 可定位到漏删对象（差值为 0 则审计口径失效即用例失败）
- * 1) 归一(mask=SEM 0x800);
- * 2) 创建 S1/S2(SEM_CREATE 2 帧, identity 分别==S1/S2 句柄);
- * 3) Pend/Post 各一轮(使用帧存在, 不干扰配对统计);
- * 4) 删除 S1, 故意漏删 S2;
- * 5) Stop→遍历: 按 params[0]==LOS_OK 过滤有效 DELETE;
- * 6) 断言: SEM_CREATE==2、有效 SEM_DELETE==1(identity==S1)、审计差值==1 且孤儿定位到 S2
- *    (阳性对照不成立即失败); 7) 清理: 补删 S2 恢复资源、恢复默认 mask。 */
-
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -61,10 +52,7 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
 
     /* 步骤1: 归一 */
-    LOS_TraceEventMaskSet(TRACE_SEM_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 创建 S1/S2 */
@@ -126,9 +114,7 @@ EXIT:
     /* 步骤7: 清理——补删 S2 恢复资源 */
     (VOID)LOS_SemDelete(s1);
     (VOID)LOS_SemDelete(s2);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

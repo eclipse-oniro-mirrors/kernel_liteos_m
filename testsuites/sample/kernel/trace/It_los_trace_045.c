@@ -3,23 +3,23 @@
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided the following conditions are met:
+ * are permitted provided that the following conditions are met:
  *
  * 1. Redistributions of source code must retain the above copyright notice, this list of
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
- * 3. Neither the name of the copyright holder nor that of its contributors may be used
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  *    to endorse or promote products derived from this software without specific prior written
  *    permission.
  *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
  * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
- * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
- * PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
@@ -39,31 +39,18 @@
  * @tc.coverage scenario: EXPIRED 先扫描后回调两级上下文可分 + IN/OUT 对内无 TASK_SWITCH
  */
 
-/* 用例简要描述: 中断×任务×定时器交错时间线与 curTask 归属：ISR 打断任务不产 TASK_SWITCH（IN/OUT 对内无切换帧）、EASY 打点夹住触发链、EXPIRED 帧先于回调帧（先扫描后回调）、回调打点帧 curTask==Swt_Task 且 hwiActive=0 而 EXPIRED 帧 hwiActive=1（两级上下文可分）、存在 oldPrio≠newPrio 的 TASK_SWITCH 帧（恒等缺陷2 破除佐证）
- * 1) mask=0xE0(HWI|TASK|SWTMR 全时序窗);
- * 2) 任务级 EASY(0xD) 打点→创建+触发测试中断→EASY(0xE) 打点;
- * 3) 创建单次定时器(interval=1, 回调内采样 curTask+EASY(0x3) 打点)并 Start→delay(2) 睡过到期;
- * 4) Stop→遍历: 帧序 EASY(0xD)<TRIGGER<IN(vecId)<OUT(vecId) 且 IN/OUT 对内无 TASK_SWITCH;
- *    IN/OUT 帧 hwiActive=1 且 curTask==本任务, EASY 帧 hwiActive=0;
- *    EXPIRED<回调 EASY(0x3), EXPIRED 帧 curTask!=回调采样 tid 且 hwiActive=1;
- *    回调帧 curTask==采样 tid(Swt_Task 上下文)且 hwiActive=0;
- *    存在≥1 条 SW 帧 params[0]!=params[2](oldPrio!=newPrio);
- * 5) 清理。 */
-
-static volatile UINT32 g_scn045CbTid;
-static volatile UINT32 g_scn045CbDone;
-
 static VOID Scn045HwiHandler(VOID *parm)
 {
     (VOID)parm;
+    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 static VOID Scn045SwtmrHandler(UINTPTR arg)
 {
     (VOID)arg;
-    g_scn045CbTid = LOS_CurTaskIDGet(); /* 回调上下文采样对拍(Swt_Task) */
+    g_traceRec[0] = LOS_CurTaskIDGet(); /* 回调上下文采样对拍(Swt_Task) */
     LOS_TRACE_EASY(0x3, 0x333); /* 0x3: 回调打点(型号低 4 位) */
-    g_scn045CbDone = 1;
+    g_traceFlag[0] = 1;
 }
 
 static UINT32 Testcase(VOID)
@@ -80,14 +67,11 @@ static UINT32 Testcase(VOID)
     INT32 idxExpired, idxCbEasy;
 
     testTid = LOS_CurTaskIDGet();
-    g_scn045CbTid = 0;
-    g_scn045CbDone = 0;
+    g_traceRec[0] = 0;
+    g_traceFlag[0] = 0;
 
     /* 步骤1: 归一(0xE0 全时序窗) */
-    LOS_TraceEventMaskSet(TRACE_HWI_FLAG | TRACE_TASK_FLAG | TRACE_SWTMR_FLAG);
-    LOS_TraceStop();
-    LOS_TraceReset();
-    ret = LOS_TraceStart();
+    ret = TraceScnSessionBegin(TRACE_HWI_FLAG | TRACE_TASK_FLAG | TRACE_SWTMR_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 创建中断→触发→EASY(0xE) 收尾打点(首版前置 0xD 打点在 BUG_26 tick 噪声
@@ -96,24 +80,21 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_HwiTrigger(HWI_NUM_TEST);
+    TestHwiTrigger(HWI_NUM_TEST);
     LOS_TRACE_EASY(0xE, 0xEEE); /* 0xE: 触发后任务级打点 */
 
     /* 步骤3: 单次定时器(回调内采样+打点)→睡过到期 */
-    ret = LOS_SWTMR_CREATE(1, LOS_SWTMR_MODE_ONCE, Scn045SwtmrHandler, &swtmrId, 0); /* 1: interval(缩窗, 防 tick/packer 噪声环绕挤出叙事帧) */
+    /* 1: interval(缩窗, 防 tick/packer 噪声环绕挤出叙事帧) */
+    ret = LOS_SWTMR_CREATE(1, LOS_SWTMR_MODE_ONCE, Scn045SwtmrHandler, &swtmrId, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SwtmrStart(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     LOS_TaskDelay(2); /* 2: 睡过到期(interval 1)+回调完成 */
-    ICUNIT_GOTO_EQUAL(g_scn045CbDone, 1, g_scn045CbDone, EXIT);
+    ICUNIT_GOTO_EQUAL(g_traceFlag[0], 1, g_traceFlag[0], EXIT);
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
     /* 步骤4: Stop 后遍历 */
-    LOS_TraceStop();
-    LOS_TraceRecordDump(FALSE);
-    head = LOS_TraceRecordGet();
-    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
-    frames = TraceScnFrames(head, &frameCnt);
+    frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     /* 4-1 中断链: TRIGGER<IN<OUT<EASY(0xE); IN/OUT 对内无 TASK_SWITCH;
@@ -139,7 +120,10 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxIn], 1), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxOut], 1), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxIn].curTask), testTid, TRACE_SCN_TID_OF(frames[idxIn].curTask), EXIT);
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxOut].curTask), testTid, TRACE_SCN_TID_OF(frames[idxOut].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxOut].curTask),
+                      testTid,
+                      TRACE_SCN_TID_OF(frames[idxOut].curTask),
+                      EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxEasyE], 0), TRUE, 0, EXIT);
 
     /* 4-2 定时器链: EXPIRED<回调 EASY(0x3)(先扫描后回调)——回调上下文按板配置自适应:
@@ -153,13 +137,22 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(idxCbEasy, -1, idxCbEasy, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxExpired], &frames[idxCbEasy]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxExpired], 1), TRUE, 0, EXIT);
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxCbEasy].curTask), g_scn045CbTid, TRACE_SCN_TID_OF(frames[idxCbEasy].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxCbEasy].curTask),
+                      g_traceRec[0],
+                      TRACE_SCN_TID_OF(frames[idxCbEasy].curTask),
+                      EXIT);
 #if defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR)
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxCbEasy], 1), TRUE, 0, EXIT);
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxExpired].curTask), g_scn045CbTid, TRACE_SCN_TID_OF(frames[idxExpired].curTask), EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxExpired].curTask),
+                      g_traceRec[0],
+                      TRACE_SCN_TID_OF(frames[idxExpired].curTask),
+                      EXIT);
 #else
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxCbEasy], 0), TRUE, 0, EXIT);
-    ICUNIT_GOTO_NOT_EQUAL(TRACE_SCN_TID_OF(frames[idxExpired].curTask), g_scn045CbTid, TRACE_SCN_TID_OF(frames[idxExpired].curTask), EXIT);
+    ICUNIT_GOTO_NOT_EQUAL(TRACE_SCN_TID_OF(frames[idxExpired].curTask),
+                          g_traceRec[0],
+                          TRACE_SCN_TID_OF(frames[idxExpired].curTask),
+                          EXIT);
 #endif
 
     /* 4-3 恒等缺陷2 破除佐证: 存在≥1 条 SW 帧 params[0]!=params[2](oldPrio!=newPrio) */
@@ -177,9 +170,7 @@ static UINT32 Testcase(VOID)
 EXIT:
     (VOID)TestHwiDelete(HWI_NUM_TEST);
     (VOID)LOS_SwtmrDelete(swtmrId);
-    LOS_TraceReset();
-    LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-    (VOID)LOS_TraceStart();
+    TraceScnSessionEnd();
     return LOS_OK;
 }
 

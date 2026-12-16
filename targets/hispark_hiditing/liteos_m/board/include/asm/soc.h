@@ -60,6 +60,17 @@
 #define UART_TX_FIFO_FULL       (1u << 0)   /* bit 0: TX FIFO full — wait while set */
 #define UART_RX_FIFO_EMPTY      (1u << 3)   /* bit 3: RX FIFO empty — no data while set */
 
+/* Interrupt registers of the same controller (hs-fbb
+ * src/drivers/drivers/hal/uart/v151/hal_uart_v151_regs_def.h). */
+#define UART0_INTR_ID           (*(volatile UINT32 *)(UART0_BASE + 0x00))  /* interrupt id */
+#define UART0_INTR_EN           (*(volatile UINT32 *)(UART0_BASE + 0x18))  /* interrupt enable */
+#define UART0_LINE_STATUS       (*(volatile UINT32 *)(UART0_BASE + 0x34))  /* line status */
+#define UART_INTR_ID_MASK       0x0Fu
+#define UART_INTR_ID_RX         0x04U      /* received data available */
+#define UART_INTR_ID_LINE_STATUS 0x06U     /* receiver line status */
+#define UART_INTR_ID_CHAR_TIMEOUT 0x0CU    /* character timeout */
+#define UART_INTR_RX_EN         (0x01U << 2)   /* data available and character timeout interrupt */
+
 /* HI3322 Watchdog (WDT V151, chip WDT) */
 #define WDT_BASE                0x57020000u
 #define WDT_REG_LOCK        (*(volatile uint32_t *)(WDT_BASE + 0x00))
@@ -83,6 +94,8 @@
 /* Interrupt numbers — per hs-fbb chip_core_irq.h (LOCAL_INTERRUPT0 = 16):
  *   TIMER_0_IRQN = 16 + 27 = 43 (DW timer) */
 #define NUM_HAL_INTERRUPT_TIMER 43
+/* Console UART (chip UART2): hs-fbb chip_core_irq.h UART_2_IRQN = 16 + 23 */
+#define NUM_HAL_INTERRUPT_UART  39
 
 #define OS_TICK_INT_NUM         NUM_HAL_INTERRUPT_TIMER
 

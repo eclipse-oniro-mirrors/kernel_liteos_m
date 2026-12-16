@@ -29,6 +29,7 @@ extern unsigned int LosAppInit(VOID);
 #endif
 #ifdef LOSCFG_SHELL
 extern UINT32 LosShellInit(VOID);
+extern UINT32 UartRxIrqInit(VOID);
 #endif
 #ifdef LOSCFG_FS_LITTLEFS
 extern int nor_lfs_mount_all(void);
@@ -248,6 +249,14 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
     ret = LosShellInit();
     if (ret != LOS_OK) {
         PRINT_ERR("Shell init failed: 0x%x\n", ret);
+    } else {
+        /* Console input for the shell is interrupt driven: board/uart_porting.c. */
+        ret = UartRxIrqInit();
+        if (ret != LOS_OK) {
+            PRINT_ERR("Uart rx irq init failed: 0x%x\n", ret);
+        } else {
+            PRINTK("uart rx irq init ok\n");
+        }
     }
 #endif
 

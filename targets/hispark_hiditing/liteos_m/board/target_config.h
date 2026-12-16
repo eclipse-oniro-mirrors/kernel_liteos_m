@@ -42,6 +42,18 @@ extern "C" {
 
 
 /*=============================================================================
+                    Console log level
+=============================================================================*/
+/* Log levels above PRINT_LEVEL are not printed
+ * (0:EMG 1:COMMON 2:ERR 3:WARN 4:INFO 5:DEBUG). The kernel default is DEBUG
+ * because LOSCFG_SHELL_LK is on. kernel/extended/perf prints its internal state
+ * on every tick from the tick interrupt while sampling, which floods the
+ * console and uses most of the CPU time. */
+#ifndef PRINT_LEVEL
+#define PRINT_LEVEL                         LOG_WARN_LEVEL
+#endif
+
+/*=============================================================================
                     Task module configuration
 =============================================================================*/
 /* XIP flash executes timer callbacks slower than RAM; raise the

@@ -21,3 +21,7 @@ kernel_module("liteos_libc") {
     deps = [ "arch/riscv32:riscv32" ]
   }
 }
+
+config("public") {
+  configs = []
+}

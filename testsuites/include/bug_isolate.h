@@ -353,6 +353,11 @@
                                                 * 问题 20261128_202533/#186)。
                                                 * 隔离点 posix_fs_lfsram_test.c 套件
                                                 * 注册行 */
+/*
+ * TestFsVfsVecLen0: readv/writev 总长 0 与 write 0 长度均应返回 0。
+ * 隔离点在 posix_fs_vfs_test.c 套件注册行。
+ */
+#define POSIX_BUG_34_VFS_VEC_LEN0 1
 #define POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG 0 /* TestFsLfsRamUmountRoot(LfsRamUmountRoot) 1 例:
                                                 * hi3322 板级 ram_lfs_backend.c 的
                                                 * TestFsVolumeEnsure 用静态标志

@@ -54,7 +54,7 @@ kernel_module(module_name) {
 
   if (defined(LOSCFG_TRACE_PIPELINE_SERIAL)) {
     sources += [ "pipeline/serial/trace_pipeline_serial.c" ]
-    include_dirs += [ "pipeline/serial" ]
+    include_dirs = [ "pipeline/serial" ]
   }
 }
 

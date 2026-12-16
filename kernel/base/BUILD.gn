@@ -167,3 +167,7 @@ config("backtrace_pri_inc") {
 config("signal_pri_inc") {
   include_dirs = [ "//kernel/liteos_m/kernel/extended/signal" ]
 }
+
+config("public") {
+  configs = []
+}

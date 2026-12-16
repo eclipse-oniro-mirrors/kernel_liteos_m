@@ -38,3 +38,7 @@ kernel_module("riscv32") {
     "strcmp.S",
   ]
 }
+
+config("public") {
+  configs = []
+}

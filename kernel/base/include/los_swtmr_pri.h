@@ -120,6 +120,9 @@ extern UINT32 OsDbgSwtmrInfoGet(UINT32 timerId);
 #endif
 extern UINT32 OsSwtmrStartTimer(UINT32 swtmrId, UINT32 interval, UINT32 expiry);
 
+extern UINT32 OsSwtmrGetNextTimeout(VOID);
+extern VOID OsSwtmrResponseTimeReset(VOID);
+
 #endif /* LOSCFG_BASE_CORE_SWTMR */
 
 #ifdef __cplusplus

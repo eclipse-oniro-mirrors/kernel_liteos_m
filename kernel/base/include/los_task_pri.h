@@ -220,6 +220,17 @@ STATIC INLINE VOID OsSpinUnlockTaskRq(LosTaskCB *taskCB, UINT32 intSave)
 }
 #endif
 
+extern UINT32 OsGetIdleTaskId(VOID);
+extern UINT32 OsTaskInit(VOID);
+extern UINT32 OsTaskMonInit(VOID);
+extern VOID OsTaskSwitchCheck(const LosTaskCB *oldTask, const LosTaskCB *newTask);
+extern VOID *OsTskUserStackInit(VOID* stackPtr, VOID* userSP, UINT32 userStackSize);
+extern UINT32 OsIdleTaskCreate(VOID);
+extern VOID OsTaskEntry(UINT32 taskId);
+extern UINT32 OsGetTaskWaterLine(UINT32 taskId);
+extern UINT8 *OsConvertTskStatus(UINT16 taskStatus);
+extern UINT32 OsGetAllTskInfo(VOID);
+
 extern LOWPOWERIDLEHOOK OsLowpowerHookGet(VOID);
 LITE_OS_SEC_TEXT VOID OsTaskScan(VOID);
 LITE_OS_SEC_TEXT VOID OsTaskAdd2TimerList(LosTaskCB *taskCB, UINT32 timeout);

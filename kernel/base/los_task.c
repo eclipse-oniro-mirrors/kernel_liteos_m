@@ -2206,13 +2206,6 @@ LITE_OS_SEC_TEXT_MINOR UINT16 LOS_TaskCpuAffiGet(UINT32 taskId)
 #endif
 }
 
-LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskAllocSecureContext(UINT32 taskId, UINT32 size)
-{
-    (VOID)taskId;
-    (VOID)size;
-    return LOS_OK;
-}
-
 #ifdef LOSCFG_TASK_JOINABLE
 LITE_OS_SEC_TEXT_INIT STATIC INLINE UINT32 OsTaskJoinPend(LosTaskCB *taskCB, UINTPTR *retval, UINT32 *intSave)
 {

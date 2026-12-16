@@ -29,6 +29,7 @@
 #include "los_debug.h"
 #include "los_tick.h"
 #include "los_config.h"
+#include "los_task_pri.h"
 #include "securec.h"
 
 #ifdef LOSCFG_DEBUG_SCHED_STATISTICS

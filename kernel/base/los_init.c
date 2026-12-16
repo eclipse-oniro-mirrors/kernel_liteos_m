@@ -42,12 +42,15 @@
 #include "los_sem_pri.h"
 #include "los_rwsem_pri.h"
 #include "los_init.h"
+#include "los_task_pri.h"
+#include "los_tick_pri.h"
 #include "los_printf_pri.h"
 #include "los_sched.h"
 #include "securec.h"
 
 #ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
+#include "los_swtmr_pri.h"
 #endif
 
 #ifdef LOSCFG_BASE_CORE_CPUP

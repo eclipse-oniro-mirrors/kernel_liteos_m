@@ -30,6 +30,7 @@
  */
 
 #include "los_membox.h"
+#include "los_membox_pri.h"
 #include "securec.h"
 #include "los_interrupt.h"
 #include "los_context.h"

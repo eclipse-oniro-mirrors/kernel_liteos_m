@@ -11,6 +11,7 @@
 #include "los_sched.h"
 #include "los_interrupt.h"
 #include "los_typedef.h"
+#include "los_task_pri.h"
 
 extern VOID OsTaskEntry(UINT32 taskId);
 

@@ -125,14 +125,6 @@
                                            * 态重入 guard 失效(BUG_01, 仅 qemu/ARM; 与 FUZZ_BUG_S11 同源)。
                                            * 隔离点在 cmsis_func_test.c 注册处: 外层 !LOSCFG_ARCH_ARM,
                                            * 内层本宏守卫单独一行(纯两层嵌套), 非 ARM 修复后置 1 恢复 */
-#define KERNEL_BUG_09_LMS_ERRINFO_NULL  0 /* ItLosLms039: LMS OsLmsGetErrorInfo 池外报告地址
-                                           * 空指针解引用(BUG_09, 问题 #50); 隔离点在
-                                           * It_los_lms.c 聚合注册点, 置 1 恢复调用 */
-#define KERNEL_BUG_10_LMS_ADDPOOL_DEADNODE 0 /* ItLosLms040: LMS LOS_LmsAddCheckPool 小池 realSize
-                                               * 归零仍注册 poolSize=0 死节点占用池表槽位
-                                               * (BUG_10, 问题 #51); 用例断言修复后契约,
-                                               * 修复前置 1 将失败; 隔离点在 It_los_lms.c
-                                               * 聚合注册点 */
 #define KERNEL_BUG_11_PM_TICKTIMER_ASSERT  0 /* ItLosPm005: qemu(TICKLESS_GLOBAL)下 OsPmTickTimerStop
                                                * 的 LOS_ASSERT(expireTime > currTime) 时序竞态挂死
                                                * (BUG_11): 最近到期点落进关中断窗口即触发

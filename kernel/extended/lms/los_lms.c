@@ -151,13 +151,19 @@ UINT32 LOS_LmsAddCheckPool(const VOID *pool, UINT32 size)
         LOS_ListDelete(&(lmsPoolNode->node));
     }
 
+    realSize = OsLmsPoolResize(size);
+    if (realSize == 0) {
+        PRINT_DEBUG("[LMS]the pool is too small to check, keep it unprotected !\n");
+        LMS_UNLOCK(intSave);
+        return 0;
+    }
+
     lmsPoolNode = OsLmsCheckPoolCreate();
     if (lmsPoolNode == NULL) {
         PRINT_DEBUG("[LMS]the num of lms check pool is max already !\n");
         LMS_UNLOCK(intSave);
         return 0;
     }
-    realSize = OsLmsPoolResize(size);
 
     lmsPoolNode->poolAddr = poolAddr;
     lmsPoolNode->poolSize = realSize;
@@ -236,6 +242,10 @@ WEAK VOID OsLmsKeepaliveHook(VOID)
 
 STATIC INLINE UINT32 OsLmsMem2Shadow(LmsMemListNode *node, UINTPTR memAddr, UINTPTR *shadowAddr, UINT32 *shadowOffset)
 {
+    if (node == NULL) {
+        PRINT_ERR("[LMS]memAddr node is NULL\n");
+        return LOS_NOK;
+    }
     if ((memAddr < node->poolAddr) || (memAddr >= node->poolAddr + node->poolSize)) { /* check ptr valid */
         PRINT_ERR("[LMS]memAddr %p is not in pool region [%p, %p)\n", memAddr, node->poolAddr,
             node->poolAddr + node->poolSize);

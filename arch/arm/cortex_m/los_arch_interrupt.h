@@ -60,7 +60,7 @@ extern "C" {
  * @ingroup los_arch_interrupt
  * AIRCR register priority group parameter .
  */
-#define OS_NVIC_AIRCR_PRIGROUP                7
+#define OS_NVIC_AIRCR_PRIGROUP                6
 
 /* *
  * @ingroup los_arch_interrupt

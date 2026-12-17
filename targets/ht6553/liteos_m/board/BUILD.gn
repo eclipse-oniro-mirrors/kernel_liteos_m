@@ -61,7 +61,7 @@ kernel_module(module_name) {
     sources += [
       "../box/boxes_cfg/boxes_conf.c",
     ]
-    configs += [ "$LITEOSTOPDIR/arch/arm/cortex_m:box_syscalls" ]
+    configs += [ "$LITEOSTOPDIR/arch:box_syscalls" ]
     deps += [
       # box user world (stub syscalls.h root + veneer-linked LOS_xxx)
       "../box/usr_demo:box_usr_demo",

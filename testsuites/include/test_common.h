@@ -25,6 +25,8 @@
 extern volatile UINT32 g_itersPerTick;
 VOID OsTestCalibrateBusyDelay(VOID);
 
+VOID BoardAppInit(VOID);
+
 /* Tick-based delay: yields CPU via LOS_TaskDelay(1) in a loop.
  * Exits early when (count) >= (target) or timeout ticks elapse.
  * CPU-speed independent — works on both real hardware and QEMU.

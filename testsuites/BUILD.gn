@@ -103,7 +103,7 @@ config("include") {
   # kernel/base) binds every syscall-exposed call to the kernel
   # implementation - iCunit cases always run in kernel context.
   if (defined(LOSCFG_BOX)) {
-    configs += [ "$LITEOSTOPDIR/arch/arm/cortex_m:box_syscalls" ]
+    configs += [ "$LITEOSTOPDIR/arch:box_syscalls" ]
   }
 
   defines = []
@@ -141,6 +141,9 @@ config("include") {
   }
   if (!defined(LOSCFG_TEST_KERNEL_MEM)) {
     defines += [ "LOS_KERNEL_MEM_TEST=0" ]
+  }
+  if (!defined(LOSCFG_TEST_KERNEL_FS)) {
+    defines += [ "LOS_KERNEL_FS_TEST=0" ]
   }
   if (!defined(LOSCFG_TEST_KERNEL_MISC)) {
     defines += [ "LOS_KERNEL_MISC_TEST=0" ]
@@ -269,6 +272,9 @@ group("testsuites") {
       }
       if (defined(LOSCFG_TEST_KERNEL_MEM)) {
         deps += [ "sample/kernel/mem:test_mem" ]
+      }
+      if (defined(LOSCFG_TEST_KERNEL_FS)) {
+        deps += [ "sample/kernel/fs:test_fs" ]
       }
       if (defined(LOSCFG_TEST_KERNEL_MUX)) {
         deps += [ "sample/kernel/mux:test_mux" ]
@@ -410,6 +416,9 @@ group("testsuites") {
   }
   if (defined(LOSCFG_SHELL) && defined(LOSCFG_TEST_ICUNIT_KERNEL)) {
     deps += [ "sample/kernel/shell:test_shell" ]
+  }
+  if (defined(LOSCFG_TEST_YMODEM) && defined(LOSCFG_FS_VFS)) {
+    deps += [ "ymodem:test_ymodem" ]
   }
   if (!module_switch) {
     deps = []

@@ -47,6 +47,9 @@
 #include "los_condvar_pri.h"
 #endif
 #include "los_sec_pri.h"
+#if defined(LOSCFG_FS_VFS)
+#include "vfs_files.h"          /* OsVfsBoxFilesReset（box 销毁时清理 fd 表） */
+#endif
 #include "los_interrupt.h"
 #include "los_exc.h"
 #ifdef LOSCFG_BASE_IPC_MUX
@@ -789,6 +792,9 @@ VOID OsBoxDestroy(UINT16 boxId)
     OsSwtmrDestroy(boxCB);
 #if (LOSCFG_MEM_MUL_POOL == 1)
     OsBoxMulPoolHeadClear(boxId);
+#endif
+#if defined(LOSCFG_FS_VFS)
+    OsVfsBoxFilesReset(boxId);
 #endif
     OsTaskDestroy(boxCB);
     BOX_SET_INIT_STATUS(boxCB->boxStatus, OS_BOX_UNINIT);

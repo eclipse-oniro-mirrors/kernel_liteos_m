@@ -39,30 +39,54 @@
 
 static struct File g_files[NR_OPEN_DEFAULT];
 
+#ifdef LOSCFG_BOX
+#define NR_BOX_OPEN_DEFAULT (LOSCFG_BOX_MAX_OPEN_FILES - MIN_START_FD)
+
+static struct File g_boxFiles[LOSCFG_BASE_BOX_MAX_LIMIT][NR_BOX_OPEN_DEFAULT];
+
+extern volatile UINT32 g_curBoxId;
+
+STATIC struct File *FsCurrTable(VOID)
+{
+    if (g_curBoxId < LOSCFG_BASE_BOX_MAX_LIMIT) {
+        return g_boxFiles[g_curBoxId];
+    }
+    return g_files;
+}
+
+STATIC INT32 FsCurrTableLen(VOID)
+{
+    return (g_curBoxId < LOSCFG_BASE_BOX_MAX_LIMIT) ? (INT32)NR_BOX_OPEN_DEFAULT : (INT32)NR_OPEN_DEFAULT;
+}
+#else
+#define FsCurrTable()    g_files
+#define FsCurrTableLen() ((INT32)NR_OPEN_DEFAULT)
+#endif
+
 int FileToFd(const struct File *file)
 {
     if (file == NULL) {
         return (int)LOS_NOK;
     }
-    return file - g_files + MIN_START_FD;
+    return file - FsCurrTable() + MIN_START_FD;
 }
 
 struct File *FdToFile(int fd)
 {
-    if ((fd < MIN_START_FD) || (fd >= CONFIG_NFILE_DESCRIPTORS)) {
+    if ((fd < MIN_START_FD) || (fd - MIN_START_FD >= FsCurrTableLen())) {
         return NULL;
     }
-    return &g_files[fd - MIN_START_FD];
+    return &FsCurrTable()[fd - MIN_START_FD];
 }
 
 struct File *VfsFileGet(void)
 {
     int i;
     /* protected by g_fsMutex */
-    for (i = 0; i < NR_OPEN_DEFAULT; i++) {
-        if (g_files[i].fStatus == FILE_STATUS_NOT_USED) {
-            g_files[i].fStatus = FILE_STATUS_INITING;
-            return &g_files[i];
+    for (i = 0; i < FsCurrTableLen(); i++) {
+        if (FsCurrTable()[i].fStatus == FILE_STATUS_NOT_USED) {
+            FsCurrTable()[i].fStatus = FILE_STATUS_INITING;
+            return &FsCurrTable()[i];
         }
     }
 
@@ -71,12 +95,12 @@ struct File *VfsFileGet(void)
 
 struct File *VfsFileGetSpec(int fd)
 {
-    if ((fd < MIN_START_FD) || (fd >= CONFIG_NFILE_DESCRIPTORS)) {
+    if ((fd < MIN_START_FD) || (fd - MIN_START_FD >= FsCurrTableLen())) {
         return NULL;
     }
-    if (g_files[fd - MIN_START_FD].fStatus == FILE_STATUS_NOT_USED) {
-        g_files[fd - MIN_START_FD].fStatus = FILE_STATUS_INITING;
-        return &g_files[fd - MIN_START_FD];
+    if (FsCurrTable()[fd - MIN_START_FD].fStatus == FILE_STATUS_NOT_USED) {
+        FsCurrTable()[fd - MIN_START_FD].fStatus = FILE_STATUS_INITING;
+        return &FsCurrTable()[fd - MIN_START_FD];
     }
 
     return NULL;
@@ -96,3 +120,17 @@ void VfsFilePut(struct File *file)
     file->fullPath = NULL;
     file->fStatus = FILE_STATUS_NOT_USED;
 }
+
+#ifdef LOSCFG_BOX
+void OsVfsBoxFilesReset(UINT16 boxId)
+{
+    int i;
+
+    if (boxId >= LOSCFG_BASE_BOX_MAX_LIMIT) {
+        return;
+    }
+    for (i = 0; i < NR_BOX_OPEN_DEFAULT; i++) {
+        VfsFilePut(&g_boxFiles[boxId][i]);
+    }
+}
+#endif

@@ -51,6 +51,9 @@ kernel_module(module_name) {
   ]
 
   configs += [ "$LITEOSTOPDIR:warn_config" ]
+  if (defined(LOSCFG_BOX)) {
+    configs += [ "$LITEOSTOPDIR/arch:box_syscalls" ]
+  }
 
   if (defined(LOSCFG_SHELL_LK)) {
     sources += [ "src/base/shell_lk.c" ]

@@ -61,6 +61,9 @@ __attribute__((section(".boxB.data"), used)) PerboxData g_boxBData = {
 LOS_TASK_STACK_ALIGN UINT8 g_boxbStack[LOS_BOXB_STACK_SIZE]
     __attribute__((section(".boxB.bss"), used));
 
+LOS_TASK_STACK_ALIGN UINT8 g_boxbTestStack[LOS_BOXB_STACK_SIZE]
+    __attribute__((section(".boxB.bss"), used));
+
 LITE_OS_SEC_BOX_RESSPACE LosTaskCB     g_boxbTaskCB[LOSCFG_BOXB_TASK_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE LosTaskStack  g_boxbKerStack[LOSCFG_BOXB_TASK_LIMIT];
 LITE_OS_SEC_BOX_RESSPACE UINTPTR       g_boxbRecycleStack[LOSCFG_BOXB_TASK_LIMIT];
@@ -94,13 +97,24 @@ STATIC VOID BoxbSwtHandlerB(UINTPTR arg)
     g_boxbSwtBn++;
     g_boxbSwtB += (UINT32)arg;
 }
+
+VOID boxBLifecycleTimerEntry(VOID)
+{
+    UINT32 idA = 0;
+    UINT32 idB = 0;
+    UINT32 r1 = LOS_SwtmrCreate(200, LOS_SWTMR_MODE_PERIOD, BoxbSwtHandlerA, &idA, 0);
+    UINT32 r2 = LOS_SwtmrCreate(200, LOS_SWTMR_MODE_PERIOD, BoxbSwtHandlerB, &idB, (UINTPTR)100);
+    UINT32 r3 = LOS_SwtmrStart(idA);
+    UINT32 r4 = LOS_SwtmrStart(idB);
+
+    if ((r1 != LOS_OK) || (r2 != LOS_OK) || (r3 != LOS_OK) || (r4 != LOS_OK)) {
+        LOS_PrintStr("boxB lifecycle timers: create/start FAIL\n");
+    }
+}
 #endif /* LOSCFG_BOX && LOSCFG_BASE_CORE_SWTMR */
 
 VOID boxBEntry(VOID)
 {
-    /* The box heap is brought up BY the entry task (user mode); a restart
-     * re-runs this and re-registers the pool. Lifecycle: print 5 rounds, then
-     * RETURN - OsUsrTaskExit deletes the task through the encoded-id path. */
     UINT32 ret = LOS_MemInit((VOID *)OS_BOXB_POOL_ADDR, (UINT32)BOXB_HEAP_SIZE);
     int i;
 
@@ -116,9 +130,6 @@ VOID boxBEntry(VOID)
         PRINTK("boxB BoxSwtmrInit FAIL 0x%x\n", ret);
     }
 
-    /* Two periodic timers, left RUNNING when this task returns: a timer belongs
-     * to the box, not its creator, so the kernel-side destroy tears the box
-     * down with both timers ticking, and the restart must re-create them. */
     g_boxbSwtA = 0;
     g_boxbSwtB = 0;
     g_boxbSwtBn = 0;

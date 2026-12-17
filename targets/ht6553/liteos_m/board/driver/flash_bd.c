@@ -38,6 +38,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
+#include <sys/statfs.h>
 
 #include "spi_flash.h"
 #include "los_fs.h"
@@ -198,7 +199,12 @@ static int LfsProbeVolume(void)
 int SpiFlashLittlefsMount(void)
 {
     struct PartitionCfg cfg;
+    struct statfs sfs;
     int ret;
+
+    if (statfs(LFS_MOUNT_POINT, &sfs) == 0) {
+        return 0;
+    }
 
     ret = LfsProbeVolume();
     if (ret != 0) {

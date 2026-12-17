@@ -42,7 +42,7 @@ extern "C" {
 #endif /* __cplusplus */
 
 #define LOS_BOXA_ID             (0U + (UINT16)LOS_BOX_BASE_ID)
-#define LOS_BOXA_STACK_SIZE     0x1000
+#define LOS_BOXA_STACK_SIZE     0x800
 extern UINT8 g_boxaStack[LOS_BOXA_STACK_SIZE];
 extern void boxAEntry(void);
 extern char __boxA_text_start;
@@ -77,7 +77,11 @@ extern char __boxA_heap_end;
 #define LOS_BOXB_ID             (1U + (UINT16)LOS_BOX_BASE_ID)
 #define LOS_BOXB_STACK_SIZE     0x1000
 extern UINT8 g_boxbStack[LOS_BOXB_STACK_SIZE];
+/* Second user stack + lifecycle helper for the kernel box suite's churn and
+ * destroy/restart cases (It_los_box_015/016; see usr_demo/tboxB/boxB_main.c). */
+extern UINT8 g_boxbTestStack[LOS_BOXB_STACK_SIZE];
 extern void boxBEntry(void);
+extern void boxBLifecycleTimerEntry(void);
 extern void boxBChurnEntry(void);
 extern char __boxB_text_start;
 extern char __boxB_text_end;

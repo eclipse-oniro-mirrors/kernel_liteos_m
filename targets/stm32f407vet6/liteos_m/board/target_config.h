@@ -49,11 +49,40 @@
 #define LOSCFG_BASE_CORE_SWTMR                              1
 #define LOSCFG_BASE_CORE_SWTMR_ALIGN                        1
 #define LOSCFG_BASE_CORE_SWTMR_IN_ISR                       1
+
+/* Kernel heap placement: board-local build switch, deliberately NOT a
+ * LOSCFG_* symbol (it is a wiring choice of THIS board, not part of the
+ * kernel config surface, so it stays out of the .config/Kconfig plumbing).
+ * Override from the build command line with -DBOARD_KERNEL_HEAP_IN_CCM=0.
+ *
+ *   1 (default) CCM 64K @0x10000000: CPU-only, DMA-unreachable and outside
+ *               every MPU region the usr world can name, so the heap costs no
+ *               COMMON-region concession. Real board.
+ *   0           legacy KERNEL_RAM tail (__heap_start/__heap_size, ~10K on this
+ *               board - not enough for the task-heavy test images), kept for
+ *               simulator models that have no CCM mapping (netduinoplus2 would
+ *               hard-lockup on an unmapped 0x10000000 access).
+ *
+ * The CCM size comes from an address difference: a section-internal
+ * assignment yields a section-relative symbol whose "&" is its address, not
+ * value. */
+#ifndef BOARD_KERNEL_HEAP_IN_CCM
+#define BOARD_KERNEL_HEAP_IN_CCM                            1
+#endif
+
+#define LOSCFG_SYS_EXTERNAL_HEAP                            1
+#if (BOARD_KERNEL_HEAP_IN_CCM != 0)
+extern unsigned char __ccm_heap_start;
+extern unsigned char __ccm_heap_end;
+#define LOSCFG_SYS_HEAP_ADDR                                (void *)&__ccm_heap_start
+#define LOSCFG_SYS_HEAP_SIZE                                ((unsigned int)(&__ccm_heap_end - &__ccm_heap_start))
+#else
 extern unsigned int __heap_start;
 extern unsigned int __heap_size;
-#define LOSCFG_SYS_EXTERNAL_HEAP                            1
 #define LOSCFG_SYS_HEAP_ADDR                                (void *)&__heap_start
 #define LOSCFG_SYS_HEAP_SIZE                                (unsigned int)&__heap_size
+#endif
+
 #define OS_SYS_MEM_NUM                                      20
 #define LOSCFG_MEMORY_BESTFIT                               1
 

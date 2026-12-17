@@ -147,3 +147,7 @@ __attribute__((weak)) int TestYaffsVolumeRelease(void)
 {
     return 0;
 }
+
+__attribute__((weak)) VOID BoardAppInit(VOID)
+{
+}

@@ -53,6 +53,7 @@
 #include "los_debug.h"
 #include "los_box_pri.h"
 #include "syscalls.h"
+
 #if defined(LOSCFG_BOX) && (LOSCFG_BASE_IPC_EVENT == 1)
 #include "los_event_sid.h"       /* LosEventCB (event pool entity) */
 #endif
@@ -120,10 +121,6 @@ VOID boxAEntry(VOID)
         LOS_PrintStr("BoxSwtmrInit Failed!\n");
     }
 #endif
-    /* Demo entry: init + heartbeat, one line every 60s at the low
-     * priority set in boxes_auto.cfg. The former smoke family moved to
-     * the UTS usr suite by category (testsuites/sample/usr/box/); most
-     * of it already had evolved twins there. */
     UINT32 ticks = 0;
     while (1) {
         if (++ticks >= 60) {            /* 60 x 1s poll = 60s */

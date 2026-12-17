@@ -71,6 +71,22 @@
 #undef LOS_SemPost
 #undef LOS_SemGetValue
 #undef UartPuts
+#undef FsOpen
+#undef FsClose
+#undef FsRead
+#undef FsWrite
+#undef FsLseek
+#undef FsAccess
+#undef FsStat
+#if defined(LOSCFG_FS_VFS)
+extern int open(const char *path, int flags, ...);
+extern int close(int fd);
+extern int read(int fd, void *buf, unsigned int nbyte);
+extern int write(int fd, const void *buf, unsigned int nbyte);
+extern int lseek(int fd, int offset, int whence);
+extern int access(const char *path, int mode);
+extern int stat(const char *path, int *size);
+#endif
 #undef LOS_TaskEventRead
 #undef LOS_TaskEventWrite
 #undef LOS_SwtmrCreate

@@ -208,7 +208,7 @@ enum {
                                          OS_KSID_QUE_LIMIT + OS_KSID_EVT_LIMIT + \
                                          OS_KSID_COND_LIMIT + OS_KSID_SHM_LIMIT)
 
-#define LOSCFG_USR_THREAD_KERNEL_STACK_SIZE 0x400
+#define LOSCFG_USR_THREAD_KERNEL_STACK_SIZE 0x600
 #define LOS_TASK_STACK_ALIGN __attribute__((aligned(8)))
 
 typedef struct LosTaskStackTag {

@@ -48,6 +48,8 @@ kernel_module(module_name) {
 
   sources = [
     "driver/uart.c",
+    "driver/spi_flash.c",
+    "driver/flash_bd.c",
     "libc/dprintf.c",
     "main.c",
     "startup.s",
@@ -57,7 +59,7 @@ kernel_module(module_name) {
     sources += [
       "../box/boxes_cfg/boxes_conf.c",
     ]
-    configs += [ "$LITEOSTOPDIR/arch/arm/cortex_m:box_syscalls" ]
+    configs += [ "$LITEOSTOPDIR/arch:box_syscalls" ]
     deps += [
       "../box/usr_demo:box_usr_demo",
       "../box/usr_demo:box_usr_mem",
@@ -106,6 +108,9 @@ config("public") {
     "driver",
     "../box/kernel",
     "../box/boxes_cfg",
+    # littlefs + VFS headers used by driver/flash_bd.c
+    "//third_party/littlefs",
+    "$LITEOSTOPDIR/fs/vfs",
   ]
   _ld_script = rebase_path(get_label_info(":gen_liteos_ld", "target_out_dir") + "/liteos.ld")
   ldflags = [

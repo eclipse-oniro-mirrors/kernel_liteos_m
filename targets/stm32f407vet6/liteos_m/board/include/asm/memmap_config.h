@@ -53,15 +53,17 @@ extern "C" {
 /* Flash 512KB @0x08000000. Kernel 128K; COMMON owns the 256K tail; the
  * layout ends exactly at the 512KB boundary. */
 #ifdef LOSCFG_TEST_KERNEL_COVERAGE
-/* Coverage layout (QEMU-only image): must mirror liteos.ld.in MEMORY. */
-#define KERNEL_FLASH_SIZE           0x00040000UL   /* 256K, no MPU region */
-#define BOX_A_CODE_SLOT_BASE        0x08040000UL   /* 128K, MPU R3 (dynamic) */
-#define BOX_B_CODE_SLOT_BASE        0x08060000UL
-#define COMMON_FLASH_BASE           0x08080000UL   /* 512K, MPU R0 - last region */
+/* Coverage measurement layout (512K board-flashable, mirrors liteos.ld.in):
+ * kernel 320K, boxes 32K @0x08050000/0x08058000, COMMON 128K @0x08060000.
+ * MPU region sizes below only need to cover the USED part of each slot. */
+#define KERNEL_FLASH_SIZE           0x00050000UL   /* 320K, no MPU region */
+#define BOX_A_CODE_SLOT_BASE        0x08050000UL   /* 32K,  MPU R3 (dynamic) */
+#define BOX_B_CODE_SLOT_BASE        0x08058000UL
+#define COMMON_FLASH_BASE           0x08060000UL   /* 128K, MPU R0 - last region */
 #else
-#define KERNEL_FLASH_SIZE           0x00020000UL
-#define BOX_A_CODE_SLOT_BASE        0x08020000UL   /* 64K,  MPU R3 (dynamic) */
-#define BOX_B_CODE_SLOT_BASE        0x08030000UL
+#define KERNEL_FLASH_SIZE           0x00030000UL
+#define BOX_A_CODE_SLOT_BASE        0x08030000UL   /* 32K,  MPU R3 (dynamic) */
+#define BOX_B_CODE_SLOT_BASE        0x08038000UL
 #define COMMON_FLASH_BASE           0x08040000UL   /* 256K, MPU R0 - last region */
 #endif
 #define KERNEL_FLASH_BASE           0x08000000UL   /* no MPU region */
@@ -70,12 +72,24 @@ extern "C" {
 #define COMMON_FLASH_SIZE           0x00040000UL
 
 /* SRAM 128KB @0x20000000 */
-#define KERNEL_RAM_BASE             0x20000000UL   /* 64K,  no MPU region */
-#define KERNEL_RAM_SIZE             0x00010000UL
+#define KERNEL_RAM_BASE             0x20000000UL
+#ifdef LOSCFG_TEST_KERNEL_COVERAGE
+/* Coverage measurement map - mirrors the liteos.ld.in coverage RAM branch
+ * (instrumented .bss needs the full 64K kernel slot). */
+#define KERNEL_RAM_SIZE             0x00010000UL   /* 64K,  no MPU region */
 #define COMMON_RAM_BASE             0x20010000UL   /* 16K,  MPU R1 */
 #define COMMON_RAM_SIZE             0x00004000UL
 #define USER_READONLY_RAM_BASE      0x20014000UL   /* 16K,  MPU R2 */
 #define USER_READONLY_RAM_SIZE      0x00004000UL
+#else
+/* Stock map (M6Z-BG): dead KERNEL_RAM tail reclaimed, COMMON/USER_RO
+ * doubled. */
+#define KERNEL_RAM_SIZE             0x00008000UL   /* 32K,  no MPU region (CCM heap era) */
+#define COMMON_RAM_BASE             0x20008000UL   /* 32K,  MPU R1 */
+#define COMMON_RAM_SIZE             0x00008000UL
+#define USER_READONLY_RAM_BASE      0x20010000UL   /* 32K,  MPU R2 */
+#define USER_READONLY_RAM_SIZE      0x00008000UL
+#endif
 #define BOX_A_DATA_SLOT_BASE        0x20018000UL   /* 16K,  MPU R4 (dynamic) */
 #define BOX_A_DATA_SLOT_SIZE        0x00004000UL
 #define BOX_B_DATA_SLOT_BASE        0x2001C000UL
@@ -110,6 +124,9 @@ extern CHAR __user_readonly_bss_start;
 extern CHAR __user_readonly_bss_end;
 extern CHAR __ccm_start;
 extern CHAR __ccm_end;
+extern unsigned char __ccm_heap_start;
+extern unsigned char __ccm_heap_end;
+extern unsigned char __ccm_heap_size;
 extern CHAR __boxA_text_start;
 extern CHAR __boxA_text_end;
 extern CHAR __boxA_rodata_start;
@@ -173,6 +190,9 @@ extern const UINT8 __boxB_dynload_data_size;
 #define USER_READONLY_BSS_END       ((UINTPTR)(&__user_readonly_bss_end))
 #define CCM_START                   ((UINTPTR)(&__ccm_start))
 #define CCM_END                     ((UINTPTR)(&__ccm_end))
+#define CCM_HEAP_START              ((UINTPTR)(&__ccm_heap_start))
+#define CCM_HEAP_END                ((UINTPTR)(&__ccm_heap_end))
+#define CCM_HEAP_SIZE               ((UINTPTR)(&__ccm_heap_size))
 #define BOX_A_TEXT_START            ((UINTPTR)(&__boxA_text_start))
 #define BOX_A_TEXT_END              ((UINTPTR)(&__boxA_text_end))
 #define BOX_A_RODATA_START          ((UINTPTR)(&__boxA_rodata_start))
@@ -216,16 +236,18 @@ extern const UINT8 __boxB_dynload_data_size;
 
 /* RASR = XN(28) | AP(26:24) | C(17) B(16) | SIZE(7:1) | EN(0).
  * Ready-made values for the fixed slots; bases from the *_SLOT macros. */
+/* Coverage uses the same MPU region sizes as the stock layout: COMMON_TEXT
+ * region 128K covers the measured 96K instrumented use at the new base,
+ * box region 32K matches the 32K slots. */
+#define MPU_RASR_COMMON_TEXT        0x03020023UL   /* 128K AP=011 RO/RO, executable, WT */
+#define MPU_RASR_BOX_CODE           0x0302001FUL   /* 32K  AP=011 RO/RO, executable, WT */
 #ifdef LOSCFG_TEST_KERNEL_COVERAGE
-/* Coverage layout (QEMU-only): COMMON 512K, box slots 128K. */
-#define MPU_RASR_COMMON_TEXT        0x03020025UL   /* 512K AP=011 RO/RO, executable, WT */
-#define MPU_RASR_BOX_CODE           0x03020021UL   /* 128K AP=011 RO/RO, executable, WT */
-#else
-#define MPU_RASR_COMMON_TEXT        0x03020023UL   /* 256K AP=011 RO/RO, executable, WT */
-#define MPU_RASR_BOX_CODE           0x0302001FUL   /* 64K  AP=011 RO/RO, executable, WT */
-#endif
 #define MPU_RASR_COMMON_DATA        0x1303001BUL   /* 16K  AP=011 RW/RW, XN, WBWA */
 #define MPU_RASR_USER_READONLY      0x1203001BUL   /* 16K  AP=010 kernel RW / user RO, XN */
+#else
+#define MPU_RASR_COMMON_DATA        0x1303001DUL   /* 32K  AP=011 RW/RW, XN, WBWA */
+#define MPU_RASR_USER_READONLY      0x1203001DUL   /* 32K  AP=010 kernel RW / user RO, XN */
+#endif
 
 #define MPU_RASR_BOX_DATA           0x1303001BUL   /* 16K  AP=011 RW/RW, XN, WBWA */
 

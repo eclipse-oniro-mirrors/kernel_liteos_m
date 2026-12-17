@@ -38,8 +38,10 @@ import("//kernel/liteos_m/liteos.gni")
 # pulled on symbol demand would miss the *boxB*.o routing rules. Hence every
 # source file here must carry "boxB" in its name.
 source_set("test_boxB_usr") {
-  sources = [
-    "It_los_boxB_usr.c",
+  sources = [ "It_los_boxB_usr.c" ]
+  # TEST_BOX_USR off: only the empty ItSuiteLosBoxBUsr stub stays (boxB_test_main still calls it).
+  if (defined(LOSCFG_TEST_BOX_USR)) {
+  sources += [
     "It_los_boxusr_001.c",
     "It_los_boxusr_002.c",
     "It_los_boxusr_003.c",
@@ -48,12 +50,18 @@ source_set("test_boxB_usr") {
     "It_los_boxusr_util.c",
     # Security check: boxB must not be able to delete boxA's IPC resources.
     "It_los_boxB_usr_sec_001.c",
+
+    # swtmr round trip in boxB user mode (M6Z-BB, ported from the demo
+    # entry's timer check).
+    "It_los_boxB_usr_swtmr_001.c",
   ]
 
   # Dynload case (dynload/): its types (LD_MEM_CFG_S, DYNLOAD_BOXB_DATA_*)
-  # and syscalls only exist under LOSCFG_DYNLOAD_MEM_PROT_ENABLE.
+  # and syscalls only exist under LOSCFG_DYNLOAD_MEM_PROT_ENABLE, matching
+  # the call gate in It_los_boxB_usr.c.
   if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
     sources += [ "dynload/It_los_boxB_usr_dynload_001.c" ]
+  }
   }
 
   # Shared-memory acceptance cases: the attaching side of the cross-box

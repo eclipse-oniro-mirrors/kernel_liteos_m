@@ -41,7 +41,7 @@
  *    0x08040000  common code (R0)             256K
  *    (layout ends exactly at the 512KB boundary)
  *  SRAM 128KB @0x20000000:
- *    0x20000000  kernel RAM                    64K  no MPU region
+ *    0x20000000  kernel RAM                    32K  no MPU region (CCM heap era)
  *    0x20010000  common data (R1)              16K  AP=011 RW/RW
  *    0x20014000  user read-only (R2)           16K  AP=010 kernel RW/user RO
  *    0x20018000  box A data slot (R4)          16K
@@ -64,22 +64,26 @@ KERNEL_DYNLOAD_DATA_SIZE = 1K;
 
 MEMORY
 {
-/* The only coverage-vs-stock difference: the four FLASH slots (QEMU-only
- * image, total 640K - must NOT be flashed on the 512K board). */
 #ifdef LOSCFG_TEST_KERNEL_COVERAGE
-   KERNEL_FLASH (rx)      : ORIGIN = 0x08000000, LENGTH = 256K
-   BOX_A_FLASH (rx)       : ORIGIN = 0x08040000, LENGTH = 128K
-   BOX_B_FLASH (rx)       : ORIGIN = 0x08060000, LENGTH = 128K
-   COMMON_FLASH (rx)      : ORIGIN = 0x08080000, LENGTH = 512K
+   KERNEL_FLASH (rx)      : ORIGIN = 0x08000000, LENGTH = 320K
+   BOX_A_FLASH (rx)       : ORIGIN = 0x08050000, LENGTH = 32K
+   BOX_B_FLASH (rx)       : ORIGIN = 0x08058000, LENGTH = 32K
+   COMMON_FLASH (rx)      : ORIGIN = 0x08060000, LENGTH = 128K
 #else
-   KERNEL_FLASH (rx)      : ORIGIN = 0x08000000, LENGTH = 128K
-   BOX_A_FLASH (rx)       : ORIGIN = 0x08020000, LENGTH = 64K
-   BOX_B_FLASH (rx)       : ORIGIN = 0x08030000, LENGTH = 64K
+   KERNEL_FLASH (rx)      : ORIGIN = 0x08000000, LENGTH = 192K
+   BOX_A_FLASH (rx)       : ORIGIN = 0x08030000, LENGTH = 32K
+   BOX_B_FLASH (rx)       : ORIGIN = 0x08038000, LENGTH = 32K
    COMMON_FLASH (rx)      : ORIGIN = 0x08040000, LENGTH = 256K
 #endif
+#ifdef LOSCFG_TEST_KERNEL_COVERAGE
    KERNEL_RAM (rwx)       : ORIGIN = 0x20000000, LENGTH = 64K
    COMMON_RAM (rw)        : ORIGIN = 0x20010000, LENGTH = 16K
    USER_READONLY_RAM (rw) : ORIGIN = 0x20014000, LENGTH = 16K
+#else
+   KERNEL_RAM (rwx)       : ORIGIN = 0x20000000, LENGTH = 32K
+   COMMON_RAM (rw)        : ORIGIN = 0x20008000, LENGTH = 32K
+   USER_READONLY_RAM (rw) : ORIGIN = 0x20010000, LENGTH = 32K
+#endif
    BOX_A_RAM (rw)         : ORIGIN = 0x20018000, LENGTH = 16K
    BOX_B_RAM (rw)         : ORIGIN = 0x2001C000, LENGTH = 16K
    CCM (rw)               : ORIGIN = 0x10000000, LENGTH = 64K
@@ -94,9 +98,6 @@ SECTIONS
       __boot_vector_end = .;
   } > KERNEL_FLASH
 
-  /* Kernel runtime vector table (g_hwiForm): must be WRITABLE RAM because
-   * HalHwiInit populates it and points VTOR here. 512-byte alignment
-   * satisfies VTOR granularity. */
   .KERNEL_VECTOR_TABLE (NOLOAD) : ALIGN(0x200) {
       . = ALIGN(0x200);
       *(.vector)
@@ -113,23 +114,19 @@ SECTIONS
     . = ALIGN(0x4);
     __text_start = .;
     _stext = .;
-    /* Box objects fall through to their slots in boxes.ld; plain .text (arch
-     * asm) is collected here. A single pattern list must not mix a literal
-     * name with wildcards - binutils then skips EXCLUDE_FILE for wildcard
-     * matches. libc mem/str primitives and libgcc float/64-bit helpers are
-     * excluded so they land in .COMMON_TEXT: box code executes them, and a
-     * kernel-flash landing is a user-mode MemManage fault. */
-    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_addsubdf3.o *_arm_addsubsf3.o *_arm_cmpdf2.o *_arm_fixdfsi.o *_arm_fixunsdfsi.o *_arm_muldf3.o *_arm_muldivdf3.o *_arm_mulsf3.o *_arm_truncdfsf2.o *_aeabi_ldivmod.o *_aeabi_uldivmod.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp.o *libmusl-m.frexpl.o,*.usr.test*) .text.*)
-    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_addsubdf3.o *_arm_addsubsf3.o *_arm_cmpdf2.o *_arm_fixdfsi.o *_arm_fixunsdfsi.o *_arm_muldf3.o *_arm_muldivdf3.o *_arm_mulsf3.o *_arm_truncdfsf2.o *_aeabi_ldivmod.o *_aeabi_uldivmod.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp.o *libmusl-m.frexpl.o) .text)
+    /* EXCLUDE only members routed to .COMMON_TEXT below: an excluded member that
+     * nobody routes becomes an orphan section after .text (outside _etext). */
+    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_*.o *_aeabi_*.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp*.o *.usr.test*) .text.*)
+    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_*.o *_aeabi_*.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp*.o) .text)
     /* los_builddef_target.h routes LITE_OS_SEC_TEXT* here; the ITCM variant
      * falls back to normal flash (STM32F407 has no ITCM). */
     *(.kernel.text .kernel.text.*)
     *(.itcm.kernel.text)
     . = ALIGN(0x4);
     _etext = .;
-    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .rodata.*)
-    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .gnu.linkonce.r.*)
-    *(EXCLUDE_FILE(*boxA*.o *It_los*.o *LLt_los*.o *Llt_los*.o *it_los*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .rodata)
+    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .rodata.*)
+    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .gnu.linkonce.r.*)
+    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .rodata)
     *(.rodata1)
     . = ALIGN(0x4);
     __kernel_text_end = .;
@@ -144,9 +141,9 @@ SECTIONS
 
   .data : ALIGN(0x4) {
     __data_start = .;
-    *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .data.*)
-    *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .gnu.linkonce.d.*)
-    *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .data)
+    *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .data.*)
+    *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .gnu.linkonce.d.*)
+    *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .data)
     *(.kernel.data .kernel.data.*)
 
     __init_array_start = .;
@@ -186,9 +183,9 @@ SECTIONS
   .bss : ALIGN(0x4) {
    __bss_start = .;
    *(.dynbss)
-   *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .bss.*)
-   *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .gnu.linkonce.b.*)
-   *(EXCLUDE_FILE(*boxA*.o *It_los_boxusr*.o *boxB*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .bss)
+   *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *posix.pthread*.o) .bss.*)
+   *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *posix.pthread*.o) .gnu.linkonce.b.*)
+   *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *posix.pthread*.o) .bss)
    *(.kernel.bss .kernel.bss.*)
    *(COMMON)
    . = ALIGN(0x4);
@@ -224,8 +221,6 @@ SECTIONS
     __heap_start = .;
   } > KERNEL_RAM
 
-  /* Kernel heap is bounded by the kernel RAM region (0x20000000..0x20007FFF):
-   * 0x20008000 onwards belongs to R1/R2/box slots. */
   __heap_size = ORIGIN(KERNEL_RAM) + LENGTH(KERNEL_RAM) - __heap_start;
   __heap_end = __heap_start + __heap_size;
   end = .;
@@ -236,18 +231,10 @@ SECTIONS
   .COMMON_TEXT : ALIGN(0x4) {
     __common_text_start = .;
     KEEP(*(.COMMON_TEXT .COMMON_TEXT.*))
-    /* Shared user code (uspace entry, syscall trampolines in asm); KEEP so
-     * an unreferenced veneer is not dropped by --gc-sections. */
     KEEP(*(.usr.text .usr.text.*))
     KEEP(*(.usrtcm.text))
-    /* Whole shared bestfit allocator object; KEEP because box code executes
-     * it - any fragment left in kernel-only flash faults from user mode. */
     *box_usr_mem.*(.text .text.*)
-    /* Whole shared iCunit runner object: same runner and state for the kernel
-     * test task and the boxA test entry. */
     *box_usr_test.*(.text .text.*)
-    /* BoxSwtmrTask runs unprivileged inside the owning box and reads its own
-     * rodata, so the whole object belongs in COMMON. */
     *los_usr_swtmr_task*.o(.text .text.*)
 #ifdef LOSCFG_POSIX_API
     *libtest_posix.*.o(.text .text.* .rodata .rodata.* .gnu.linkonce.t.* .gnu.linkonce.r.*)
@@ -264,9 +251,6 @@ SECTIONS
     *LLt_los*.o(.text .text.*)
     *Llt_los*.o(.text .text.*)
     *it_los*.o(.text .text.*)
-    /* libc mem/str primitives shared with the box world. The two bare-.text
-     * members need explicit file rules (no -ffunction-sections); strerror/
-     * strtol/strdup/strtok/strftime and strcase* stay kernel-only. */
     *libmusl-c.memcpy_le.o(.text)
     *libmusl-c.strlen-armv6t2.o(.text)
     *(.text.mem*)
@@ -274,10 +258,6 @@ SECTIONS
       .text.strcspn .text.strncat .text.strncmp .text.strncpy .text.strnlen
       .text.strrchr .text.strspn .text.strstr .text.twoway_strstr)
     *libsec*.o(.text .text.*)
-    /* libgcc float / 64-bit arithmetic helpers and musl frexp: bare .text,
-     * no data, shared with the box world. The three unwinder members stay
-     * kernel-only (they read __exidx / call abort). MAINTAIN THIS LIST - a
-     * missing helper is a user-mode IACCVIOL at run time, not a link error. */
     *(.text.frexp .text.frexpl)
     *_arm_addsubdf3.o(.text)
     *_arm_addsubsf3.o(.text)
@@ -316,19 +296,12 @@ SECTIONS
   .COMMON_DATA : ALIGN(0x4) {
     __common_data_start = .;
     *(.COMMON_DATA .COMMON_DATA.*)
-    /* Shared-allocator initialized data. Zero-initialized objects must NOT be
-     * listed here: a NOBITS input section shares its LMA slot (ld does not
-     * advance the AT cursor), so the startup copy would read unrelated flash.
-     * They go to .COMMON_BSS below instead. */
     *box_usr_mem.*(.data .data.*)
     /* UTS runner initialized data (normally empty; its zeroed state belongs
      * in .COMMON_BSS per the NOBITS note above). */
     *box_usr_test.*(.data .data.*)
     *los_usr_swtmr_task*.o(.data .data.*)
 #ifdef LOSCFG_POSIX_API
-    /* POSIX test archive, POSIX wrappers and the kernel-side test runner:
-     * boxA executes them, so their initialized data must be reachable from
-     * user mode. */
     *libtest_posix.*(.data .data.* .gnu.linkonce.d.*)
     *test_init.*.o(.data .data.* .gnu.linkonce.d.*)
     *posix.time*.o(.data .data.*)
@@ -364,9 +337,6 @@ SECTIONS
   .USER_READONLY_DATA : ALIGN(0x4) {
     __user_readonly_data_start = .;
     *(.USER_READONLY_DATA .USER_READONLY_DATA.*)
-    /* Box resource tables (.box.res): link-time initialized, kernel-owned;
-     * KEEP because gc-sections would drop them (no code reference). */
-    KEEP(*(.box.res .box.res.*))
     KEEP(*(.usr.ro.data))
     . = ALIGN(0x4);
     __user_readonly_data_end = .;
@@ -376,6 +346,8 @@ SECTIONS
   .USER_READONLY_BSS (NOLOAD) : ALIGN(0x4) {
     __user_readonly_bss_start = .;
     *(.USER_READONLY_BSS .USER_READONLY_BSS.*)
+    KEEP(*(.box.res .box.res.*))
+    *posix.pthread*.o(.bss .bss.* COMMON)
     . = ALIGN(0x4);
     __user_readonly_bss_end = .;
   } > USER_READONLY_RAM
@@ -388,6 +360,15 @@ SECTIONS
     . = ALIGN(0x4);
     __ccm_end = .;
   } > CCM
+
+  .CCM_HEAP (NOLOAD) : ALIGN(0x8) {
+    __ccm_heap_start = .;
+    . = ORIGIN(CCM) + LENGTH(CCM);
+    __ccm_heap_end = .;
+  } > CCM
+  /* Absolute (section-less) assignment, same pattern as the legacy
+   * __heap_size: "&symbol" on an absolute symbol yields its VALUE. */
+  __ccm_heap_size = ABSOLUTE(ORIGIN(CCM) + LENGTH(CCM) - __ccm_heap_start);
 
   /* Box A/B sections live in box/boxes_cfg/boxes.ld, linked as a second -T
    * script from board/BUILD.gn. */

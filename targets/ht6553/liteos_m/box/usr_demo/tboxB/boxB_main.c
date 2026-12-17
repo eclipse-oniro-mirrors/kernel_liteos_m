@@ -41,7 +41,32 @@
 #include "los_swtmr_usr_pri.h"   /* LosSwtmrCB / BoxSwtmrInit wiring */
 #endif
 
+#include "los_perbox_var_pri.h"
+
+__attribute__((section(".boxB.bss"), used)) _pthread_data g_pthreadDataBoxB[LOSCFG_BOXB_TASK_LIMIT];
+__attribute__((section(".boxB.data"), used)) PerboxPthreadData g_pthreadDataCbBoxB = {
+    .pthreadNameNumber = 1,
+    .pthreadsDataMutex = PTHREAD_MUTEX_INITIALIZER,
+    .pthreadData = g_pthreadDataBoxB,
+};
+
+__attribute__((section(".boxB.data"), used)) PerboxPthreadKey g_threadKeyDataBoxB = {
+    .keyLock = PTHREAD_MUTEX_INITIALIZER,
+};
+__attribute__((section(".boxB.data"), used)) PerboxData g_boxBData = {
+    .boxId = LOS_BOXB_ID,
+    .pthreadDataCb = &g_pthreadDataCbBoxB,
+    .pthreadKey = &g_threadKeyDataBoxB,
+};
+
 LOS_TASK_STACK_ALIGN UINT8 g_boxbStack[LOS_BOXB_STACK_SIZE]
+    __attribute__((section(".boxB.bss"), used));
+
+/* Second boxB user stack for the kernel box suite's churn/lifecycle cases
+ * (It_los_box_015/016): the boxB ENTRY owns g_boxbStack and, in test builds,
+ * parks on it for the whole kernel phase, so their short-lived tasks need a
+ * stack of their own. */
+LOS_TASK_STACK_ALIGN UINT8 g_boxbTestStack[LOS_BOXB_STACK_SIZE]
     __attribute__((section(".boxB.bss"), used));
 
 LITE_OS_SEC_BOX_RESSPACE LosTaskCB     g_boxbTaskCB[LOSCFG_BOXB_TASK_LIMIT];

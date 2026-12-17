@@ -114,6 +114,15 @@ config KERNEL_TEST_MANUAL
 # Each directory owns its suite entry (ItSuitePosixSample /
 # ItSuitePosixUnittest), so the two posix directories are fully
 # independent: either one can be enabled alone.
+config TEST_YMODEM
+    bool "ymodem serial file-transfer tool (scenario build, no test suite)"
+    depends on FS_VFS
+    default n
+    help
+      ymodem 收文件的 shell 命令（ymodem <destPath>）：从 components/ymodem 与
+      shell/src/cmds/ymodem_shell.c 迁入测试仓，只服务板级/调试传文件。打开它
+      不会拉起任何 UTS 用例；配套场景配置 kernel_configs/ymodem.config。
+
 menu "Test directory selection"
     depends on KERNEL_TEST
 
@@ -152,6 +161,14 @@ config TEST_KERNEL_HWI
       ISR-context cases inside the IPC suites (queue_isr/event 023-024-038)
       gate on LOS_KERNEL_HWI_TEST, which stays at its default 1 - they run
       whenever their parent suite is enabled.
+
+config TEST_KERNEL_FS
+    bool "sample/kernel/fs suite"
+    default y
+    help
+      littlefs/VFS POSIX cases. Without LOSCFG_FS_VFS+LOSCFG_FS_LITTLEFS
+      the suite compiles as empty shells, so plain test builds are
+      unaffected.
 
 config TEST_KERNEL_MEM
     bool "sample/kernel/mem suite"

@@ -40,8 +40,10 @@ import("//kernel/liteos_m/liteos.gni")
 # slot (boxes.ld). The register/entry (It_los_boxA_usr.c,
 # boxA_test_main.c) keep "boxA" for the boxA-slot routing.
 source_set("test_box_usr") {
-  sources = [
-    "It_los_boxA_usr.c",
+  sources = [ "It_los_boxA_usr.c" ]
+  # TEST_BOX_USR off: only the empty ItSuiteLosBoxUsr stub stays (boxA_test_main still calls it).
+  if (defined(LOSCFG_TEST_BOX_USR)) {
+  sources += [
     # Functional usr cases, module-tagged (same naming rule: "boxA" in
     # the file name for the boxes.ld slot routing).
     "task/It_los_boxusr_task_001.c",
@@ -120,6 +122,8 @@ source_set("test_box_usr") {
     "misc/It_los_boxusr_misc_003.c",
     "misc/It_los_boxusr_misc_004.c",
     "misc/It_los_boxusr_misc_005.c",
+    # fs family (user directive: fs cases get their own directory).
+    "fs/It_los_boxusr_fs_001.c",
     # Security checks (sec/): user-address validation, task-id and IPC
     # delete permission. One case per API; see the file headers.
     "sec/It_los_boxA_usr_sec_queue_001.c",
@@ -182,6 +186,7 @@ source_set("test_box_usr") {
   # It_los_boxA_usr.c's call is #if'd out by the same macro.
   if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
     sources += [ "dynload/It_los_boxusr_dynload_001.c" ]
+  }
   }
 
   # Raw include dir, NOT the testsuites ":include" config: that config

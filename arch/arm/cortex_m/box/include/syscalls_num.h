@@ -30,7 +30,7 @@
 
 #ifndef SYSCALLS_NUM_H
 #define SYSCALLS_NUM_H
-#define LOSCFG_SYSCALL_NUM  178
+#define LOSCFG_SYSCALL_NUM  185
 
 #define SYSCALL_NUM_TASK_USR_EXIT  36
 
@@ -136,5 +136,13 @@
 #define SYSCALL_NUM_SID_DEGRANT          175
 #define SYSCALL_NUM_SID_CHECK_GRANTED    176
 #define SYSCALL_NUM_SID_CHECKBOX_GRANTED 177
+
+#define SYSCALL_NUM_FS_OPEN               178
+#define SYSCALL_NUM_FS_CLOSE              179
+#define SYSCALL_NUM_FS_READ               180
+#define SYSCALL_NUM_FS_WRITE              181
+#define SYSCALL_NUM_FS_LSEEK              182
+#define SYSCALL_NUM_FS_ACCESS             183
+#define SYSCALL_NUM_FS_STAT               184
 
 #endif

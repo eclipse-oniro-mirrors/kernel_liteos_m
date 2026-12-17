@@ -150,6 +150,7 @@ VOID ItLosBoxUsrMisc002(VOID);
 VOID ItLosBoxUsrMisc003(VOID);
 VOID ItLosBoxUsrMisc004(VOID);
 VOID ItLosBoxUsrMisc005(VOID);
+VOID ItLosBoxUsrFs001(VOID);
 
 /* Mux cases (mux/): same "runs in boxA USER mode" naming contract. Gated by
  * the kernel mux suite's knob so a mux-off product has no dangling symbols. */

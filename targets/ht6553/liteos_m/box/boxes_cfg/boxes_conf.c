@@ -40,6 +40,12 @@
 #endif
 /* SYS_USR_* layout symbols come from the board memmap. */
 #include "asm/memmap_config.h"
+#include "los_perbox_var_pri.h"
+
+/* Per-box POSIX/pthread state pools (defined in usr_demo/tboxA|tboxB): the
+ * boxes_auto.cfg initialiser below points .perboxData at them. */
+extern PerboxData g_boxAData;
+extern PerboxData g_boxBData;
 
 #ifdef LOSCFG_KERNEL_TEST
 /* UTS test-build box entries: boxA runs the usr test phase, boxB the heap

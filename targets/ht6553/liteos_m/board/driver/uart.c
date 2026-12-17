@@ -38,14 +38,23 @@
 
 #include <stdint.h>
 #include "uart.h"
+#include "los_config.h"
 #include "los_interrupt.h"
 #include "los_printf.h"
 #include "los_base.h"
+#include "los_tick.h"
+#include "los_hwi.h"
+#include "los_event.h"
 
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
 #endif
+#endif
+
+#if defined(LOSCFG_SHELL)
+/* shell input wakeup: shmsg.c 的 shell 任务挂起在这个事件上; 由 RX 中断写入 */
+extern EVENT_CB_S g_shellInputEvent;
 #endif
 
 /* Console port select: 1 = USART1 (PC.0/PC.1), 0 = UART6 (PG.11/PG.12). */
@@ -89,6 +98,15 @@ extern "C" {
 #define UART_CON1_USEN         (0x1UL << 13)
 #define UART_CON1_TXEN         (0x1UL << 3)
 #define UART_CON1_RXEN         (0x1UL << 2)
+#define UART_CON1_RXDNEIE      (0x1UL << 5)   /* RX 数据就绪中断使能 */
+#define UART_CON1_IDLEIE       (0x1UL << 4)   /* 空闲线中断使能 */
+
+/* 控制台 UART 全局中断号 (手册 8.3 中断向量表) */
+#if HT655X_CONSOLE_UART1
+#define CONSOLE_IRQ_NUM        37U   /* USART1, 向量 0x000000D4 */
+#else
+#define CONSOLE_IRQ_NUM        42U   /* UART6,  向量 0x000000E8 */
+#endif
 
 /* 115200 @ 16MHz: divider config = 0x8B (man<<4 | fra) */
 #define UART_SREL_115200_16M   0x8BUL
@@ -116,6 +134,30 @@ INT32 UartPutc(INT32 c, VOID *file)
     return c;   /* never block forever */
 }
 
+#if defined(LOSCFG_SHELL)
+#define UART_RX_RING_LEN 256U
+static volatile UINT8  g_rxRing[UART_RX_RING_LEN];
+static volatile UINT16 g_rxHead = 0;
+static volatile UINT16 g_rxTail = 0;
+
+INT32 UartGetc(VOID)
+{
+    UINT16 tail = g_rxTail;
+    UINT8 c;
+
+    if (tail == g_rxHead) {
+        return 0;
+    }
+    c = g_rxRing[tail];
+    g_rxTail = (UINT16)((tail + 1U) % UART_RX_RING_LEN);
+    return (INT32)c;
+}
+
+BOOL UartRxReady(VOID)
+{
+    return (g_rxTail != g_rxHead) ? TRUE : FALSE;
+}
+#else
 INT32 UartGetc(VOID)
 {
     if ((CONSOLE_STA & UART_STA_RXDNE) == 0UL) {
@@ -127,6 +169,56 @@ INT32 UartGetc(VOID)
 BOOL UartRxReady(VOID)
 {
     return ((CONSOLE_STA & UART_STA_RXDNE) != 0UL) ? TRUE : FALSE;
+}
+#endif /* LOSCFG_SHELL */
+
+VOID UartPutChar(UINT8 ch)
+{
+    (VOID)UartPutc((INT32)ch, NULL);
+}
+
+/* 丢弃 RX 环中已到达的残留字节 (YMODEM 会话首尾清理用)。 */
+VOID UartRxFlush(VOID)
+{
+#if defined(LOSCFG_SHELL)
+    g_rxTail = g_rxHead;
+#else
+    for (UINT32 i = 0; i < 64U; i++) {
+        if ((CONSOLE_STA & UART_STA_RXDNE) == 0UL) {
+            break;
+        }
+        (VOID)(CONSOLE_SBUF & 0xFFUL);
+    }
+#endif
+}
+
+BOOL UartGetChar(UINT8 *ch, UINT32 timeoutMs)
+{
+    UINT32 stepMs = 1000U / LOSCFG_BASE_CORE_TICK_PER_SECOND;
+    UINT32 ticks;
+    UINT32 start;
+
+    if (ch == NULL) {
+        return FALSE;
+    }
+    if (stepMs == 0U) {
+        stepMs = 1U;
+    }
+    ticks = timeoutMs / stepMs + 1U;
+    start = LOS_TickCountGet();
+    while (!UartRxReady()) {
+        if ((LOS_TickCountGet() - start) >= ticks) {
+            return FALSE;
+        }
+#if defined(LOSCFG_SHELL)
+        (VOID)LOS_EventRead(&g_shellInputEvent, 0x1U, LOS_WAITMODE_OR | LOS_WAITMODE_CLR,
+                            ticks);
+#else
+        (VOID)LOS_TaskDelay(1);
+#endif
+    }
+    *ch = (UINT8)UartGetc();
+    return TRUE;
 }
 
 VOID UartPuts(const CHAR *s, UINT32 len, BOOL isLock)
@@ -169,6 +261,32 @@ VOID UartInit(VOID)
     CONSOLE_SREL = UART_SREL_115200_16M;
     CONSOLE_CON1 = UART_CON1_USEN | UART_CON1_TXEN | UART_CON1_RXEN;
 }
+
+#if defined(LOSCFG_SHELL)
+STATIC VOID Uart1RxIrqHandler(VOID)
+{
+    UINT32 sta = CONSOLE_STA;
+
+    if ((sta & UART_STA_RXDNE) != 0UL) {
+        UINT8 c = (UINT8)(CONSOLE_SBUF & 0xFFUL);
+        UINT16 next = (UINT16)((g_rxHead + 1U) % UART_RX_RING_LEN);
+
+        if (next != g_rxTail) {              /* 环满则丢弃该字节 */
+            g_rxRing[g_rxHead] = c;
+            g_rxHead = next;
+        }
+        (VOID)LOS_EventWrite(&g_shellInputEvent, 0x1U);
+    }
+}
+
+/* 在 shell 任务启动前注册 (向量表已由 HalHwiInit 重定向到 RAM 的 g_hwiForm)。 */
+VOID UartRxIrqRegister(VOID)
+{
+    (VOID)LOS_HwiCreate(CONSOLE_IRQ_NUM, 0, 0, (HWI_PROC_FUNC)Uart1RxIrqHandler, 0);
+    LOS_HwiEnable(CONSOLE_IRQ_NUM);
+    CONSOLE_CON1 |= UART_CON1_RXDNEIE;       /* 开 RX 数据就绪中断 */
+}
+#endif /* LOSCFG_SHELL */
 
 #ifdef __cplusplus
 #if __cplusplus

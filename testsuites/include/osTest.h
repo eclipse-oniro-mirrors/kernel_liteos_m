@@ -114,7 +114,9 @@ extern "C" {
  * board can run those while excluding ItSuiteLosHwi itself. */
 #define LOS_KERNEL_HWI_SUITE_TEST LOS_KERNEL_HWI_TEST
 #endif
-#define LOS_KERNEL_FS_TEST 0
+#ifndef LOS_KERNEL_FS_TEST
+#define LOS_KERNEL_FS_TEST 1
+#endif
 #ifndef LOS_KERNEL_MEM_TEST
 #define LOS_KERNEL_MEM_TEST 1
 #endif
@@ -577,6 +579,7 @@ extern VOID ItSuiteLosRwsem(void);
 extern VOID ItSuiteLosSwtmr(void);
 extern VOID ItSuiteLosHwi(void);
 extern VOID ItSuiteLosMem(void);
+extern VOID ItSuiteLosFs(void);
 extern VOID ItSuiteLosTrace(void);
 extern VOID ItSuiteLosCpup(void);
 extern VOID ItSuiteLosDynlink(void);

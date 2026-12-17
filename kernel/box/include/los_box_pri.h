@@ -279,6 +279,7 @@ extern VOID BoxMpuSwitch(const LosBoxCB *boxCB);
 extern VOID BoxShmRegionSwitch(const LosTaskCB *taskCB);
 #endif
 extern VOID *OsBoxTskUserStackInit(LosTaskCB *taskCB, VOID *userStackBase, UINT32 userStackSize);
+extern UINT32 OsBoxUsrStackWaterLine(const LosTaskCB *taskCB);
 extern VOID OsExcSvcCall(VOID);
 
 extern UINT32 OsBoxTaskInit(UINT16 boxId, LosTaskCB *taskList, LosTaskStack *stackList, UINT32 taskNum);
@@ -322,6 +323,18 @@ extern UINT32 OsCheckValidAddr(UINTPTR address, UINT32 len);
 extern UINT32 OsCopyFromUser(VOID *to, const VOID *from, UINT32 size);
 extern UINT32 OsCopyToUser(VOID *to, const VOID *from, UINT32 size);
 extern UINT32 OsStrlenFromUser(const CHAR *src, UINT32 count);
+
+#if defined(LOSCFG_FS_VFS)
+/* user-world file syscalls (kernel/box/los_fs_box.c): SVC-path wrappers
+ * that validate and copy user pointers, then call the kernel VFS. */
+extern INT32 SYS_FsOpen(const char *path, INT32 flags, INT32 mode);
+extern INT32 SYS_FsClose(INT32 fd);
+extern INT32 SYS_FsRead(INT32 fd, void *buf, UINT32 nbyte);
+extern INT32 SYS_FsWrite(INT32 fd, const void *buf, UINT32 nbyte);
+extern INT32 SYS_FsLseek(INT32 fd, INT32 offset, INT32 whence);
+extern INT32 SYS_FsAccess(const char *path, INT32 mode);
+extern INT32 SYS_FsStat(const char *path, INT32 *size);
+#endif
 
 #ifdef __cplusplus
 }

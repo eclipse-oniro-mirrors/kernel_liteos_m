@@ -39,6 +39,9 @@ config("box_syscalls") {
       "$board_cpu" == "cortex-m55" || "$board_cpu" == "cortex-m0plus" ||
       "$board_cpu" == "cortex-a7" || "$board_cpu" == "arm9") {
     configs = [ "//kernel/liteos_m/arch/arm/cortex_m:box_syscalls" ]
+  } else if ("$board_cpu" == "" &&
+             "$board_arch" != string_replace("$board_arch", "rv32i", "")) {
+    configs = [ "//kernel/liteos_m/arch/risc-v:box_syscalls" ]
   }
 }
 

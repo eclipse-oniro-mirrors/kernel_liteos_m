@@ -42,6 +42,7 @@ import("//kernel/liteos_m/liteos.gni")
 # kernel/include.
 module_switch = defined(LOSCFG_BOX)
 module_name = get_path_info(rebase_path("."), "name")
+
 kernel_module(module_name) {
   sources = [
     # Box lifecycle: environment build (data copy / bss zero / box heap),
@@ -84,8 +85,12 @@ kernel_module(module_name) {
   }
 
   # Route a fault taken by a box task into the box destroy flow
-  # (module-level LOSCFG_BOX switch covers it).
-  sources += [ "los_exc_usr.c" ]
+  # (module-level LOSCFG_BOX switch covers it). ARM only: the file is written
+  # against the ARM exception frame types (ExcInfo / EXC_CONTEXT_S /
+  # ArchSetExcHook); the RISC-V trap path has no box-aware exception hook.
+  if (!defined(LOSCFG_ARCH_RISCV32)) {
+    sources += [ "los_exc_usr.c" ]
+  }
 
   # SID faces of the two IPC objects whose pend/post core stays in
   # kernel/base: per-box pools plus sId resolution.
@@ -127,6 +132,10 @@ kernel_module(module_name) {
 # "box", never "box/include", so the rename header stays unreachable here;
 # the usr root below is what makes #include "syscalls.h" resolve to the
 # user-side prototypes.
+# Board linker scripts route these user-world objects by file name (e.g.
+# *los_usr_swtmr_task*.o into COMMON), which needs real ELF objects: such a
+# board must build without LTO.
+
 kernel_module("box_usr") {
   module_switch = defined(LOSCFG_BOX)
 
@@ -146,15 +155,18 @@ kernel_module("box_usr") {
     sources += [ "los_usr_swtmr_task.c" ]
   }
 
-  # VFPv4 codegen for the user world. The ABI tag must match the rest of the
-  # image (the linker refuses to merge VFP-register-argument objects into a
+  # User-world codegen. On ARM the ABI tag must match the rest of the image
+  # (the linker refuses to merge VFP-register-argument objects into a
   # soft-float image), so this stays softfp: real VFP instructions,
-  # core-register calling convention. Same flags as the target-side box usr
-  # modules.
-  cflags = [
-    "-mfpu=fpv4-sp-d16",
-    "-mfloat-abi=softfp",
-  ]
+  # core-register calling convention. RISC-V inherits the board flags.
+  if (defined(LOSCFG_ARCH_RISCV32)) {
+    cflags = []
+  } else {
+    cflags = [
+      "-mfpu=fpv4-sp-d16",
+      "-mfloat-abi=softfp",
+    ]
+  }
 
   include_dirs = [
     # usr world root: #include "syscalls.h" resolves to the user-side

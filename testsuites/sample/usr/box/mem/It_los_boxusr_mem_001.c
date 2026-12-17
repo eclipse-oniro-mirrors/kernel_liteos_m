@@ -92,9 +92,13 @@ static UINT32 MemBox001Case(VOID)
         return LOS_OK;
     }
 
-    dprintf("[MEM] MEM-BOX-001: pool=0x%x size=%u used=%u free=%u maxFree=%u "
-            "payload=%u usedNodes=%u freeNodes=%u\n",
-            (UINT32)s0.pool, s0.poolSize, s0.used, s0.freeSize, s0.maxFree,
+    /* HI3322: split into two dprintf calls of at most 7 arguments each; one
+     * call with fmt + 8 values freezes the box print path (a7 is the
+     * syscall-number register of the box port). Remove the split once that
+     * is fixed. */
+    dprintf("[MEM] MEM-BOX-001: pool=0x%x size=%u used=%u free=%u maxFree=%u\n",
+            (UINT32)s0.pool, s0.poolSize, s0.used, s0.freeSize, s0.maxFree);
+    dprintf("[MEM] MEM-BOX-001: payload=%u usedNodes=%u freeNodes=%u\n",
             s0.payload, s0.usedNodes, s0.freeNodes);
 
     /* A freshly formatted pool has exactly one free node (the whole payload) and

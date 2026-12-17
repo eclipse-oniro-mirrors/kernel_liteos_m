@@ -31,14 +31,20 @@ board_toolchain = "riscv32-clang"
 
 # The toolchain path installed, derived from source root via rebase_path.
 # Uses the BiSheng riscv32 toolchain from prebuilts/ (the copy under the
-# SDK tree was removed). An absolute path is needed because the build
-# system's ninja subprocess doesn't inherit our exported PATH.
-board_toolchain_path = rebase_path("//prebuilts/bisheng_26_03_1/BiSheng-llvm-15.0.4-riscv-x86-linux-26.03.1/bin", "", "//")
+# SDK tree was removed): BiSheng-llvm-15.0.4-riscv-x86-linux-26.08.1 (Linux
+# x86_64 host, https://dl.hispark.hisilicon.com/?tool=bisheng). The package
+# ships only llvm-* names, while build/lite calls ar/objcopy/objdump/strip
+# through board_toolchain_path, so bin/{ar,objcopy,objdump,strip,nm} are
+# symlinks to their llvm-* twins. An absolute path is needed because the
+# build system's ninja subprocess doesn't inherit the exported PATH.
+board_toolchain_path = rebase_path("//prebuilts/bisheng_26_08_1/BiSheng-llvm-15.0.4-riscv-x86-linux-26.08.1/bin", "", "//")
 
 # clang compiler-rt builtins for riscv32, linked --whole-archive to satisfy
 # __muldi3 / soft-fp helpers. Derived from board_toolchain_path; the multilib
-# dir name must match the -march/-mabi above.
-board_clang_rt_lib = board_toolchain_path + "/../lib/clang/15.0.4/lib/rv32imfdcxlinxma_xlinxmb_xlinxmc_xlinxmd_ilp32d/libclang_rt.builtins-riscv32.a"
+# dir name is the toolchain's own spelling for board_arch below (26.08.1
+# names the xlinx double-float variant rv32imfdcbxlinxm..., both spellings
+# produce identical e_flags 0x405 RVC double-float).
+board_clang_rt_lib = board_toolchain_path + "/../lib/clang/15.0.4/lib/rv32imfdcbxlinxma_xlinxmb_xlinxmc_xlinxmd_ilp32d/libclang_rt.builtins-riscv32.a"
 
 # Compiler prefix (clang/llvm-ar are not prefixed).
 board_toolchain_prefix = ""
@@ -78,6 +84,42 @@ board_cflags = [
   "-DCHIP_HI3322=1",
   "-DTARGET_CHIP_3322=1",
 ]
+
+# BOX builds add -fno-lto: the lite framework's clang default is "-flto"
+# (//build/lite/config:clang_opt), which compiles every object as LLVM IR and
+# lets the linker merge all literal pools into lto.tmp; the BOX COMMON routing
+# in board.ld.in then loses a function's own constants (frexp's subnormal-path
+# 0x1p64 stayed in kernel flash and faulted from U-mode, Misc003). Native
+# objects keep each literal inside its function section, as on the gcc boards.
+# Applied in board_cflags because it reaches every target through
+# //build/lite/config:board_config (default_target_configs), including
+# libmusl-c/m, so third_party/musl stays unmodified. Costs ~79KB of image
+# size, hence BOX-only; the BOX-off build keeps the upstream LTO objects.
+# Pairs with "# LOSCFG_COMPILE_LTO is not set" in the BOX kernel_configs:
+# optimize_config appends -flto=thin AFTER board_cflags for kernel_module
+# targets (the Kconfig default is y).
+#
+# The LOSCFG_* macros do not exist yet here (config.gni is imported by
+# build/lite/config/BUILDCONFIG.gn before liteos.gni generates
+# $root_out_dir/config.gni), so the active Kconfig fragment is read the same
+# way liteos.gni resolves it: LITEOS_CONFIG (env), else <build_type>.config,
+# under <product>/kernel_configs/. A fragment with LOSCFG_BOX=y is, by
+# convention, named *_box.config.
+_liteos_config_file = getenv("LITEOS_CONFIG")
+if (_liteos_config_file == "") {
+  _liteos_config_file = "${ohos_build_type}.config"
+}
+_board_box_build = false
+foreach(_line,
+        read_file("$product_path/kernel_configs/$_liteos_config_file",
+                  "trim list lines")) {
+  if (_line == "LOSCFG_BOX=y") {
+    _board_box_build = true
+  }
+}
+if (_board_box_build) {
+  board_cflags += [ "-fno-lto" ]
+}
 board_cxx_flags = board_cflags
 
 board_asmflags = [
@@ -88,6 +130,16 @@ board_asmflags = [
   "-DCHIP_HI3322=1",
   "-DTARGET_CHIP_3322=1",
 ]
+
+if (_board_box_build) {
+  # Box PMP entry numbers (BOX_PMP_*_ENTRY) are board-defined; arch/risc-v/box
+  # consumes them by name in C and asm.
+  _box_builddef = rebase_path(
+      "//kernel/liteos_m/targets/hispark_hiditing/liteos_m/board/include/los_builddef_target.h",
+      "", "//")
+  board_cflags += [ "-imacros", _box_builddef ]
+  board_asmflags += [ "-imacros", _box_builddef ]
+}
 
 board_ld_flags = [
   "-fuse-ld=lld",

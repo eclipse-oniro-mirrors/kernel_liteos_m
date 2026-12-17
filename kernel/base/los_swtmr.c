@@ -86,6 +86,12 @@ LITE_OS_SEC_BSS STATIC LOS_DL_LIST g_swtmrSortlink[LOSCFG_KERNEL_CORE_NUM][OS_TS
 
 #define SWTMR_MAX_RUNNING_TICKS 2
 #define OS_SWTMR_MAX_TIMERID    ((0xFFFFFFFF / LOSCFG_BASE_CORE_SWTMR_LIMIT) * LOSCFG_BASE_CORE_SWTMR_LIMIT)
+#if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
+/* Box ids are ((boxId + 1) << 16) | idx (OS_BOX_SET_ID), i.e. always >= 0x10000.
+ * Keep kernel ids below that line so the two id spaces can never be confused -
+ * see OsSwtmrDelete / OsSwtmrIdVerify. */
+#define OS_SWTMR_KERNEL_ID_LIMIT    0x10000U
+#endif
 
 #if (LOSCFG_BASE_CORE_SWTMR_ALIGN == 1)
 STATIC INLINE UINT32 OsSwtmrGetWaitTime(LosSwtmrCB *alignSwtmr)
@@ -201,7 +207,7 @@ STATIC INLINE VOID OsSwtmrDelete(LosSwtmrCB *swtmr)
      * no-op on in-pool indices (< pool len <= SWTMR_LIMIT) */
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
     if ((swtmr->owner == SWTMR_OWNER_KERNEL) &&
-        (swtmr->timerId < (OS_SWTMR_MAX_TIMERID - LOSCFG_BASE_CORE_SWTMR_LIMIT))) {
+        (swtmr->timerId < (OS_SWTMR_KERNEL_ID_LIMIT - LOSCFG_BASE_CORE_SWTMR_LIMIT))) {
 #else
     if (swtmr->timerId < (OS_SWTMR_MAX_TIMERID - LOSCFG_BASE_CORE_SWTMR_LIMIT)) {
 #endif
@@ -660,7 +666,8 @@ LosSwtmrCB *OsSwtmrIdVerify(UINT32 swtmrId)
 {
     LosSwtmrCB *swtmr = NULL;
 #if defined(LOSCFG_BOX) && defined(LOSCFG_BASE_CORE_SWTMR)
-    if (swtmrId >= LOSCFG_BASE_CORE_SWTMR_LIMIT) {
+    /* Only ids from the box space (>= OS_SWTMR_KERNEL_ID_LIMIT) go to the box decoder. */
+    if (swtmrId >= OS_SWTMR_KERNEL_ID_LIMIT) {
         return OsSwtmrFromIdUsr(swtmrId);
     }
 #endif

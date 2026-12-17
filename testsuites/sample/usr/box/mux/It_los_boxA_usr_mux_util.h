@@ -70,10 +70,15 @@
 #error "usr test TU compiled under the kernel rename root: check BUILD.gn configs"
 #endif
 
-/* The smallest stack a box task may have (LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE)
- * and the priority used by the helper children. The entry task runs at 0, so a
- * child at 5 never preempts a case body except while it explicitly yields. */
+/* The smallest stack a box task may have (LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE;
+ * 2048 on HI3322 with the FPU on, 0x400 elsewhere) and the priority used by the
+ * helper children. The entry task runs at 0, so a child at 5 never preempts a
+ * case body except while it explicitly yields. */
+#ifdef LOSCFG_PLATFORM_HI3322
+#define BOX_MUX_TASK_STACK_SIZE  0x800U
+#else
 #define BOX_MUX_TASK_STACK_SIZE  0x400U
+#endif
 #define BOX_MUX_CHILD_PRIO       5U
 
 /* Poll budget: this board ticks at ~1s, so a stuck child costs at most

@@ -60,7 +60,14 @@ extern "C" {
 /* With IRQ stack switch, task stacks only need scheduling chain (~400B).
    2KB is plenty (hs-fbb uses 3072 for 3322). */
 #undef LOSCFG_BASE_CORE_TSK_IDLE_STACK_SIZE
+#ifdef LOSCFG_BOX
+/* BOX build: 4KB with the FPU enabled: each trap frame carries ~260B of FP
+ * context and the idle task is interrupted by every tick, so 2KB left too
+ * little headroom under nested interrupts. */
+#define LOSCFG_BASE_CORE_TSK_IDLE_STACK_SIZE                (0x1000U)
+#else
 #define LOSCFG_BASE_CORE_TSK_IDLE_STACK_SIZE                (0x800U)
+#endif
 #ifndef LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE
 #define LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE             (0x800U)
 #endif
@@ -100,11 +107,22 @@ extern UINTPTR g_intheap_size;
 #ifndef LOSCFG_SYS_HEAP_SIZE
 #define LOSCFG_SYS_HEAP_SIZE                                (UINTPTR)&g_intheap_size
 #endif
-#ifndef LOSCFG_BASE_MEM_NODE_SIZE_CHECK
-#define LOSCFG_BASE_MEM_NODE_SIZE_CHECK                     0
-#endif
+/* LOSCFG_BASE_MEM_NODE_SIZE_CHECK deliberately has NO default here.
+ * kernel/base/mem/bestfit/los_memory.c guards its mem-check code with #ifdef,
+ * while kernel/include/los_memory.h declares the identifiers it uses under
+ * #if (LOSCFG_BASE_MEM_NODE_SIZE_CHECK == 1). A 0 default makes the two
+ * disagree: #ifdef is true (the body compiles) but == 1 is false (the
+ * identifiers are missing). Leaving the macro undefined keeps both forms
+ * off, as on every other board. */
 #ifndef LOSCFG_MEM_MUL_POOL
+#ifdef LOSCFG_BOX
+/* BOX build: the BOX allocator (kernel/base/mem/bestfit/los_memory.c) has no
+ * multi-pool registry; kconfig's "# LOSCFG_MEM_MUL_POOL is not set" leaves
+ * this macro undefined, so the default here decides. */
+#define LOSCFG_MEM_MUL_POOL                                 0
+#else
 #define LOSCFG_MEM_MUL_POOL                                 1
+#endif
 #endif
 #ifndef OS_SYS_MEM_NUM
 #define OS_SYS_MEM_NUM                                      20
@@ -122,7 +140,15 @@ extern UINTPTR g_intheap_size;
 #define LOSCFG_PLATFORM_HWI_WITH_ARG                        1
 #endif
 #ifndef LOSCFG_KERNEL_PRINTF
+#ifdef LOSCFG_BOX
+/* BOX build: 1 = PRINTK -> LOS_Printf in the COMMON los_printf.c copy; the
+ * securec vsnprintf_s closure is routed to COMMON_TEXT by board.ld.in so
+ * U-mode boxes can format. 3 (HalConsoleOutput, kernel-flash only)
+ * fetch-faults from box code. */
+#define LOSCFG_KERNEL_PRINTF                                1
+#else
 #define LOSCFG_KERNEL_PRINTF                                3
+#endif
 #endif
 
 /*=============================================================================

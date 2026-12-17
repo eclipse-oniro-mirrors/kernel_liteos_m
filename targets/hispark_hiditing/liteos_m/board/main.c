@@ -10,13 +10,19 @@
 #include "los_interrupt.h"
 #include "los_memory.h"
 #include "los_ld_elflib.h"
+#ifndef LOSCFG_BOX
+/* osKernelInitialize / osKernelStart: the BOX-off product keeps the upstream
+ * CMSIS entry calls (the BOX configs switch the CMSIS layer off). */
 #include "cmsis_os2.h"
+#endif
 #include "soc.h"
 #include "pmp_init.h"
 #include "riscv_hal.h"
 #include "board.h"
 #include "watchdog.h"
+#ifdef LOSCFG_SHELL_DMESG
 #include "dmesg_pri.h"
+#endif
 #ifdef LOSCFG_ARCH_CACHE
 #include "arch/cache.h"
 #endif
@@ -26,6 +32,16 @@ extern unsigned int LosAppInit(VOID);
 #endif
 #ifdef LOSCFG_FS_LITTLEFS
 extern int nor_lfs_mount_all(void);
+#endif
+#ifdef LOSCFG_BOX
+/* Board box demo (box/boxes_cfg + box/usr_demo): OsBoxInit creates the two
+ * entry tasks (boxAEntry demo loop, boxBEntry print round, churn and
+ * lifecycle exercises). */
+#include "los_box_pri.h"
+#include "boxes_conf.h"
+#if (LOSCFG_BASE_IPC_EVENT == 1)
+#include "los_event_sid.h"   /* LOS_EventCreate / LOS_EventWriteWithSId */
+#endif
 #endif
 /* SPI-NAND (DS35M1GA) file system (YAFFS2_BINARY_LIB_PORTING_PLAN.md):
  * fbb-aligned two-phase API — phase "true" initializes the FMC driver and
@@ -67,6 +83,35 @@ extern UINT32 __stack_chk_guard;
 #define WDT_TIMEOUT_BOOT_SEC 60
 #define WDT_TIMEOUT_RUN_SEC 10
 
+#ifdef LOSCFG_BOX
+#if (LOSCFG_BASE_IPC_EVENT == 1)
+/* Handle of the kernel-side shared event. Demo build: no event handling, the
+ * handle stays 0 so boxA skips its event test (BoxUserKernelEventTest). */
+LITE_OS_SEC_USER_RO_DATA volatile UINT32 g_kSharedEvtSId = 0;
+#endif
+#endif
+
+/* The BOX test build has no app_task: its task graph comes from
+ * testsuites/src/osTest.c (los_TestInit creates IT_TST_INI; TestTaskEntry does
+ * the OsBoxInit and the UTS phase handshake). A second app_task here would
+ * re-init the boxes and its prio-20 print loop would preempt the test family. */
+#if !(defined(LOSCFG_BOX) && defined(LOSCFG_KERNEL_TEST))
+#ifdef LOSCFG_BOX
+/* Runs in the first kernel task, after the scheduler started: the first
+ * dispatched task is always a kernel task; box entries enter user mode via
+ * the dispatcher (INUSER). */
+static VOID BoxDemoStart(VOID)
+{
+    UINT32 ret;
+
+    /* Start the two box entry tasks and let them run: the boxA entry task
+     * (prio 0) preempts app_task inside OsBoxInit and only hands back once
+     * it blocks. */
+    ret = OsBoxInit(g_userBoxCBArr, g_sysMemLayoutArr);
+    PRINTK("OsBoxInit ret=0x%x (boxA + boxB entry tasks started)\n", ret);
+}
+#endif /* LOSCFG_BOX */
+
 static VOID *app_task(UINT32 arg)
 {
     (VOID)arg;
@@ -81,6 +126,12 @@ static VOID *app_task(UINT32 arg)
 #endif
 
 #if !defined(LOSCFG_TEST)
+#ifdef LOSCFG_BOX
+    /* BOX demo build: no file system - the user-world windows of board.ld.in
+     * take the DTCM the mounts need. Start the box entry tasks instead. */
+    PRINTK("app_task: enter\n");
+    BoxDemoStart();
+#else
     /* File-system bring-up and the tight 10s watchdog re-arm run only on the
      * normal product. The kernel test product (hi3322_testsuits) has no
      * yaffs/fs test cases: skipping the mounts keeps the yaffs pool and the
@@ -125,6 +176,7 @@ static VOID *app_task(UINT32 arg)
         PRINTK("nandflash_yaffs_sync done\n");
     }
 #endif
+#endif /* LOSCFG_BOX */
 
     /* Steady state: tighten the watchdog back to the normal window. */
     hi3322_watchdog_init(WDT_TIMEOUT_RUN_SEC, 0);
@@ -133,11 +185,17 @@ static VOID *app_task(UINT32 arg)
 #endif /* !LOSCFG_TEST */
 
     while (1) {
+#ifdef LOSCFG_BOX
+        PRINTK("kernel task !!!\n");
+        (VOID)LOS_TaskDelay(1000);
+#else
         LOS_TaskDelay(100);
+#endif
         hi3322_watchdog_feed();
     }
     return NULL;
 }
+#endif /* !(LOSCFG_BOX && LOSCFG_KERNEL_TEST) */
 
 LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
 {
@@ -156,6 +214,14 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
      * the early UART marker added there.
      */
     PRINTK("main: enter\n");
+#ifdef LOSCFG_BOX
+    {
+        /* Hardware stack check (msplimit): the vendor trap entry zeroes it;
+         * this port never programs it, so a value left by the boot stages
+         * would fault the first task whose stack sits below it. */
+        __asm__ __volatile__("csrw msplimit, zero");
+    }
+#endif
 
     pmp_init();
     PRINTK("main: pmp_init ok\n");
@@ -176,6 +242,11 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
     hi3322_board_init();
 
     g_sys_mem_addr_end = SYS_MEM_BASE + SYS_MEM_SIZE_DEFAULT;
+#if defined(LOSCFG_BOX) && defined(LOSCFG_KERNEL_TEST)
+    /* BOX test build: the watchdog stays DISABLED (reset_vector's state) - the
+     * full suite runs minutes, a 10s window would reset mid-run, and a stuck
+     * phase must surface as the UTS timeout report, not as a reboot. */
+#else
     /*
      * Enable the hardware watchdog (reset_vector disabled it during init).
      * Boot budget first (see WDT_TIMEOUT_BOOT_SEC above); app_task re-arms
@@ -183,13 +254,33 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
      */
     hi3322_watchdog_init(WDT_TIMEOUT_BOOT_SEC, 0);
     PRINTK("main: wdt_init ok\n");
+#endif
 
+#ifdef LOSCFG_BOX
+    /* Build tag: tells images apart on the serial console (same-size builds). */
+    PRINTK("HI3322 ENTER MAIN (build: "
+#ifdef LOSCFG_KERNEL_TEST
+           "box-test"
+#else
+           "box-final"
+#endif
+           ")\n");
+    /* Image marker: bump this string every diagnostic build so the serial
+     * console proves which image is actually running on the board. */
+    PRINTK("HI3322 IMAGE MARKER: board-boxsplit 2026-12-16\n");
+#else
     PRINTK("HI3322 ENTER MAIN\n");
+#endif
 
     HalPlicInit();
     PRINTK("HalPlicInit done\n");
 
+#ifdef LOSCFG_BOX
+    /* The BOX configs have no CMSIS layer: call the kernel entry directly. */
+    ret = LOS_KernelInit();
+#else
     ret = osKernelInitialize();
+#endif
     PRINTK("LOS_KernelInit ret=0x%x\n", ret);
     if (ret != LOS_OK) {
         PRINT_ERR("LOS_KernelInit failed: 0x%x\n", ret);
@@ -219,6 +310,7 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
     }
 #endif
 
+#if !(defined(LOSCFG_BOX) && defined(LOSCFG_KERNEL_TEST))
     TSK_INIT_PARAM_S param = {0};
     param.pfnTaskEntry = app_task;
     param.usTaskPrio = 20;
@@ -233,9 +325,20 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
         PRINT_ERR("LOS_TaskCreate failed: 0x%x\n", ret);
         while (1) {}
     }
+#endif /* !(LOSCFG_BOX && LOSCFG_KERNEL_TEST) */
 
     PRINTK("LOS_Start...\n");
+#ifdef LOSCFG_BOX
+    /* Park the two dynamic box PMP entries (21/22) until the first box task
+     * switch; the static layout is pmp_init() above. OsBoxInit runs later in
+     * app_task (the first dispatched task must be a kernel task). */
+    MpuLayoutInit();
+#endif
+#ifdef LOSCFG_BOX
+    (VOID)LOS_Start();
+#else
     osKernelStart();
+#endif
 
     while (1) {}
     return 0;

@@ -63,7 +63,11 @@ static UINT32 TestCase(VOID)
 
     g_joinWorkerDone = 0;
     initParam.pfnTaskEntry = (TSK_ENTRY_FUNC)JoinWorkerEntry;
+#ifdef LOSCFG_PLATFORM_HI3322
+    initParam.uwStackSize = 2048; /* FPU on, min-stack gate (see It_los_box_002.c) */
+#else
     initParam.uwStackSize = 1024;
+#endif
     initParam.pcName = "join_w";
     initParam.usTaskPrio = 5;
     initParam.uwResved = LOS_TASK_ATTR_JOINABLE;

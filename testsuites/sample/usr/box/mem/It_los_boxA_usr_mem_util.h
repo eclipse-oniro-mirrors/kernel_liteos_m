@@ -148,10 +148,14 @@
 #define BOX_MEM_NODE_USED_FLAG      0x80000000U
 #define BOX_MEM_NODE_ALIGNED_FLAG   0x40000000U
 
-/* User stack the task cases use: 0x400 is the smallest the kernel accepts from
- * a box (LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE) and is what the box's own swtmr
- * task takes - the realistic unit. */
+/* User stack the task cases use: the smallest the kernel accepts from a box
+ * (LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE; 2048 on HI3322 with the FPU on, 0x400
+ * elsewhere), also what the box's own swtmr task takes. */
+#ifdef LOSCFG_PLATFORM_HI3322
+#define BOX_MEM_TSK_STACK_SIZE  0x800U
+#else
 #define BOX_MEM_TSK_STACK_SIZE  0x400U
+#endif
 
 /* Probe priority: the box entry runs at 0, so 5 never preempts a case body -
  * probes run only while the body blocks on LOS_TaskDelay, keeping every

@@ -43,7 +43,13 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
+/* The kernel-side user-stack check gates on LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE,
+ * which the FPU frames force to 2048 on HI3322 (other boards keep 0x400). */
+#ifdef LOSCFG_PLATFORM_HI3322
+#define BOX_USR_STATIC_STACK_SIZE   0x800U
+#else
 #define BOX_USR_STATIC_STACK_SIZE   0x400U
+#endif
 
 extern UINT8 g_boxUsrStaticStack[BOX_USR_STATIC_STACK_SIZE];
 

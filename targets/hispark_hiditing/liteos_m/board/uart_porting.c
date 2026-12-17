@@ -23,6 +23,12 @@
 
 #include "los_compiler.h"
 #include "los_debug.h"
+#ifdef LOSCFG_BOX
+/* Under LOSCFG_BOX (module built with the arch box_syscalls root) los_base.h
+ * renames the UartPuts body below to SYS_UartPuts: the kernel-side
+ * implementation behind the UartPuts syscall veneer. */
+#include "los_base.h"
+#endif
 #include "soc.h"
 #include "board.h"
 #include <stdarg.h>

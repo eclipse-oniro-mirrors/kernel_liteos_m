@@ -61,7 +61,11 @@ static UINT32 TestCase(VOID)
     TSK_INIT_PARAM_S param = {0};
 
     param.pfnTaskEntry = (TSK_ENTRY_FUNC)Usr011Child;
+#ifdef LOSCFG_PLATFORM_HI3322
+    param.uwStackSize = 0x800; /* 2048: FPU on, min-stack gate (see It_los_box_002.c) */
+#else
     param.uwStackSize = 0x400;
+#endif
     param.pcName = "Usr011Child";
     param.usTaskPrio = 5;
 

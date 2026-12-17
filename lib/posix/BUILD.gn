@@ -41,6 +41,10 @@ kernel_module(module_name) {
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 
   if (defined(LOSCFG_BOX)) {
+    configs += [ "$LITEOSTOPDIR/arch:box_syscalls" ]
+  }
+
+  if (defined(LOSCFG_BOX)) {
     include_dirs = [
       "src",
       "src/include",
@@ -52,7 +56,7 @@ kernel_module(module_name) {
   }
 
   if (defined(LOSCFG_POSIX_THREAD_API)) {
-    if (defined(LOSCFG_BOX)) {
+    if (defined(LOSCFG_BOX) && !defined(LOSCFG_ARCH_RISCV32)) {
       sources += [
         "src/box/pthread/pthread.c",
         "src/box/pthread/pthread_mutex.c",
@@ -89,7 +93,7 @@ kernel_module(module_name) {
   }
   
   if (defined(LOSCFG_POSIX_SEM_API)) {
-    if (defined(LOSCFG_BOX)) {
+    if (defined(LOSCFG_BOX) && !defined(LOSCFG_ARCH_RISCV32)) {
       sources += [
         "src/box/pthread/semaphore.c",
       ]

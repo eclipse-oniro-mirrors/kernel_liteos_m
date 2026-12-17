@@ -208,7 +208,10 @@ enum {
                                          OS_KSID_QUE_LIMIT + OS_KSID_EVT_LIMIT + \
                                          OS_KSID_COND_LIMIT + OS_KSID_SHM_LIMIT)
 
-#define LOSCFG_USR_THREAD_KERNEL_STACK_SIZE 0x600
+/* Kernel stack of a box task (LosTaskStack.stack below): one trap frame plus
+ * the syscall C depth, sized by USER_THREAD_KERNEL_STACK_SIZE (~100 bytes per
+ * trap frame on Cortex-M, ~400 on RISC-V with the D extension). */
+#define LOSCFG_USR_THREAD_KERNEL_STACK_SIZE LOSCFG_USER_THREAD_KERNEL_STACK_SIZE
 #define LOS_TASK_STACK_ALIGN __attribute__((aligned(8)))
 
 typedef struct LosTaskStackTag {

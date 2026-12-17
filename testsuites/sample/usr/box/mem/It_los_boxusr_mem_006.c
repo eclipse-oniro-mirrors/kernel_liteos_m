@@ -62,16 +62,13 @@
 #include "It_los_boxA_usr_mem_util.h"
 
 #define BOX_MEM_BOX006_BLKSZ  64U
-#define BOX_MEM_BOX006_MAX    200U
-
-/* Pointers are static: 200 entries do not fit comfortably on a 1 KB box stack. */
-static VOID *g_box006Blocks[BOX_MEM_BOX006_MAX];
 
 static UINT32 MemBox006Case(VOID)
 {
     static const CHAR *caseName = "MEM-BOX-006";
     BoxMemSnap s0;
     BoxMemSnap s1;
+    VOID *blocks = NULL;
     UINT32 got = 0;
     UINT32 fails = 0;
     UINT32 i;
@@ -80,20 +77,24 @@ static UINT32 MemBox006Case(VOID)
         ICUNIT_ASSERT_EQUAL(1, 0, 0);
         return LOS_OK;
     }
-    (VOID)memset_s(g_box006Blocks, sizeof(g_box006Blocks), 0, sizeof(g_box006Blocks));
 
     /* ---- drain the heap ---- */
-    while ((got < BOX_MEM_BOX006_MAX) && (g_boxLocalPool[0] != 0)) {
+    /* The blocks are threaded through their own payload (64 bytes hold a
+     * pointer), so the drain runs until the heap itself refuses. A fixed cap
+     * sized for one board stops short on a board with a larger box heap and
+     * makes the "must be NULL" step fail on a healthy pool. */
+    while (g_boxLocalPool[0] != 0) {
         VOID *p = LOS_MemAlloc((VOID *)g_boxLocalPool[0], BOX_MEM_BOX006_BLKSZ);
         if (p == NULL) {
             break;
         }
-        g_box006Blocks[got++] = p;
+        *(VOID **)p = blocks;
+        blocks = p;
+        got++;
     }
     BOX_MEM_TRACE("[MEM] %s took %u blocks\n", caseName, got);
     if (got == 0) {
-        fails += BoxMemFail(caseName, "could not allocate anything",
-                            got, BOX_MEM_BOX006_MAX);
+        fails += BoxMemFail(caseName, "could not allocate anything", got, 1U);
     }
 
     /* ---- the refusal must be NULL, and repeated calls must stay NULL ---- */
@@ -113,11 +114,10 @@ static UINT32 MemBox006Case(VOID)
     }
 
     /* ---- give everything back ---- */
-    for (i = 0; i < got; i++) {
-        if (g_box006Blocks[i] != NULL) {
-            (VOID)LOS_MemFree((VOID *)g_boxLocalPool[0], g_box006Blocks[i]);
-            g_box006Blocks[i] = NULL;
-        }
+    while (blocks != NULL) {
+        VOID *next = *(VOID **)blocks;
+        (VOID)LOS_MemFree((VOID *)g_boxLocalPool[0], blocks);
+        blocks = next;
     }
 
     if (!BoxMemSnapGet(&s1, "006 final")) {

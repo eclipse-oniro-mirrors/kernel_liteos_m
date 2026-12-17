@@ -35,3 +35,10 @@ module_group("risc-v") {
     "src",
   ]
 }
+
+config("box_syscalls") {
+  include_dirs = [
+    "box/include",
+    "box",
+  ]
+}

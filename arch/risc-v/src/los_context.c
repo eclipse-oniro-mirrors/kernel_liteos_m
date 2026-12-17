@@ -38,6 +38,9 @@
 #include "los_sched_pri.h"
 #include "los_memory.h"
 #include "soc_common.h"
+#ifdef LOSCFG_BOX
+#include "los_box_dispatch.h"
+#endif
 
 LITE_OS_SEC_BSS LosTaskCB *g_newTask = NULL;
 
@@ -74,6 +77,11 @@ LITE_OS_SEC_TEXT_INIT VOID *ArchTaskStackInit(UINT32 taskId, UINT32 stackSize, V
     context->mepc = (UINT32)(UINTPTR)OsTaskEntry;
     context->a0 = taskId;
     context->ra = (UINT32)(UINTPTR)ArchTaskExit;
+#ifdef LOSCFG_BOX
+    /* BOX dispatcher (box/los_dispatch_box.S) writes frame slot 2 back to
+     * mcause before the mret that starts the task: M-mode resume state. */
+    context->tp = LOS_MCAUSE_M | LOS_MCAUSE_INT;
+#endif
 
     return (VOID *)context;
 }

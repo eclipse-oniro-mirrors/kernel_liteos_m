@@ -223,8 +223,14 @@ static UINT32 MemApi004Case(VOID)
              * wrong reason (measured: it did, before this guard was added).
              *
              * When the field IS recorded, ids are ((boxId + 1) << 16) | slot,
-             * so bits 16..31 must equal LOS_BOXA_ID + 1. */
-#if defined(LOSCFG_MEM_DEBUG) || defined(LOSCFG_MEM_TASK_STAT)
+             * so bits 16..31 must equal LOS_BOXA_ID + 1.
+             *
+             * Not under the bestfit allocator: its node header stores the owner
+             * in a 16-bit bitfield (LosMemCtlNode.taskId, bestfit/
+             * los_memory_internal.h), so ((boxId + 1) << 16) | slot truncates
+             * to `slot` (0 for the entry task) even when recorded;
+             * bestfit_little keeps a 32-bit taskId. */
+#if (defined(LOSCFG_MEM_DEBUG) || defined(LOSCFG_MEM_TASK_STAT)) && !defined(LOSCFG_KERNEL_MEM_BESTFIT)
             if ((owner >> 16) != (((UINT32)LOS_BOXA_ID + 1U) & 0xFFFFU)) {
                 fails += BoxMemFail(caseName,
                                     "TaskIdGet reported a task outside boxA",
@@ -232,10 +238,10 @@ static UINT32 MemApi004Case(VOID)
             }
 #else
             if ((owner >> 16) != (((UINT32)LOS_BOXA_ID + 1U) & 0xFFFFU)) {
-                dprintf("[MEM] %s: note: taskId 0x%x is unrecorded (0), because "
-                        "neither LOSCFG_MEM_DEBUG nor LOSCFG_MEM_TASK_STAT is on - "
-                        "the pool lookup succeeded, the owner field is just never "
-                        "written in this build\n", caseName, owner);
+                dprintf("[MEM] %s: note: taskId 0x%x carries no box bits - the owner "
+                        "field is never written (no LOSCFG_MEM_DEBUG / "
+                        "LOSCFG_MEM_TASK_STAT) or is truncated to 16 bits by the "
+                        "bestfit node header\n", caseName, owner);
             }
 #endif
         }

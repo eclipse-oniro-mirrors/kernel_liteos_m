@@ -1,0 +1,428 @@
+/*
+ * Copyright (c) 2026 HiSilicon (Shanghai) Technologies Co., Ltd.
+ * Description: HI3322 linker script template for liteos_m (real Hi3322 memory map)
+ *
+ * Expanded by tools/gen_liteos_ld.py (action gen_board_ld in BUILD.gn) into
+ * board.ld; the #ifdef LOSCFG_BOX arms are taken only when BOX is enabled.
+ *
+ * Boot flow: SSB copies the first 0x800 bytes of the app image
+ * (the vector/reset_vector region, after the 0x300 sign header) from flash
+ * 0x260C0300 into ITCM 0x10000 and jumps there. The rest of the code is
+ * executed in place (XIP) from flash 0x260C0B00+. Data/bss/stack/heap live
+ * in DTCM 0x10010000.
+ *
+ * Memory layout (Hi3322):
+ *   BOOTUP_RAM    : 0x00010000, 0x00000800   (ITCM, reset_vector + vectors, VMA)
+ *   BOOTUP_LOAD   : 0x260C0300, 0x00000800   (flash, LMA of the vector region)
+ *   FLASH_PROGRAM : 0x260C0B00, 0x0087F500   (flash, XIP code/rodata/data-load)
+ *   ITCM          : 0x00010800, 0x0003F800   (ITCM fast code, optional)
+ *   DTCM          : 0x10010000, 0x00090000   (data/bss/stack/heap)
+ *
+ * BOX layout (LOSCFG_BOX) - every user-world window is a power-of-two sized,
+ * naturally aligned NAPOT range for the PMP entries of pmp_init.c:
+ *   flash  COMMON_FLASH  256K @ 0x26200000   PMP 18 (U: R+X)
+ *          BOX_A_FLASH   128K @ 0x26240000   PMP 21 (dynamic, U: R+X)
+ *          BOX_B_FLASH   128K @ 0x26280000   PMP 21 (dynamic, U: R+X)
+ *   DTCM   USER_READONLY_RAM 32K @ 0x10010000   PMP 24 (U: R)
+ *          COMMON_RAM     8K @ 0x10018000   PMP 23 (U: R+W)
+ *          BOX_A_RAM     64K @ 0x10020000   PMP 22 (dynamic, U: R+W)
+ *          BOX_B_RAM     64K @ 0x10030000   PMP 22 (dynamic, U: R+W)
+ *          DTCM (kernel) 0x10040000 .. 0x100A0000 (384K; U denied by PMP 26)
+ *   The demo build drops the NAND smoke-test buffers (board/BUILD.gn) so the
+ *   kernel keeps a heap comparable to the BOX-off image.
+ */
+
+OUTPUT_ARCH("riscv")
+ENTRY(reset_vector)
+
+MEMORY
+{
+    BOOTUP_RAM     (rx) : ORIGIN = 0x00010000, LENGTH = 0x00000800
+    BOOTUP_LOAD    (rx) : ORIGIN = 0x260C0300, LENGTH = 0x00000800
+#ifdef LOSCFG_BOX
+    FLASH_PROGRAM  (rx) : ORIGIN = 0x260C0B00, LENGTH = 0x0013F500
+    COMMON_FLASH   (rx) : ORIGIN = 0x26200000, LENGTH = 0x00040000
+    BOX_A_FLASH    (rx) : ORIGIN = 0x26240000, LENGTH = 0x00020000
+    BOX_B_FLASH    (rx) : ORIGIN = 0x26280000, LENGTH = 0x00020000
+#else
+    FLASH_PROGRAM  (rx) : ORIGIN = 0x260C0B00, LENGTH = 0x0087F500
+#endif
+    ITCM           (rx) : ORIGIN = 0x00010800, LENGTH = 0x0003F800
+#ifdef LOSCFG_BOX
+    USER_READONLY_RAM (rw) : ORIGIN = 0x10010000, LENGTH = 0x00008000
+    COMMON_RAM     (rw) : ORIGIN = 0x10018000, LENGTH = 0x00002000
+    BOX_A_RAM      (rw) : ORIGIN = 0x10020000, LENGTH = 0x00010000
+    BOX_B_RAM      (rw) : ORIGIN = 0x10030000, LENGTH = 0x00010000
+    DTCM           (rw) : ORIGIN = 0x10040000, LENGTH = 0x00060000
+#else
+    DTCM           (rw) : ORIGIN = 0x10010000, LENGTH = 0x00090000
+#endif
+}
+
+__STACK_SIZE = 0x2000;
+
+/* PMP range for the OHOS data region (DTCM). pmp_init() uses these. */
+__sram_start__ = ORIGIN(DTCM);
+__sram_end__   = ORIGIN(DTCM) + LENGTH(DTCM);
+
+SECTIONS
+{
+    /*
+     * reset_vector + vectors: copied to ITCM 0x10000 by SSB. Must stay first
+     * in the image (LMA 0x260C0300) and fit in 0x800 bytes.
+     */
+    .startup : ALIGN(8) {
+        KEEP(*(.start.text))
+        KEEP(*(.text.entry))
+        KEEP(*(.text.entry2))
+        . = ALIGN(8);
+    } > BOOTUP_RAM AT > BOOTUP_LOAD
+
+#ifdef LOSCFG_BOX
+    /*
+     * User-world (COMMON) code: shared allocator, common printf engine,
+     * syscall veneers (.usr.text*), box swtmr task, user-executable
+     * __stack_chk_fail, libc mem/str primitives and compiler-rt helpers.
+     * Everything here is reachable from U-mode through PMP entry 18, so an
+     * object that user code executes MUST be listed here (a kernel-flash
+     * landing is a U-mode access fault at run time, not a link error).
+     * These output sections precede the kernel .text so their patterns win
+     * over the kernel's catch-all *(.text*) / *(.rodata*) / *(.data*) ones.
+     */
+    .COMMON_TEXT : ALIGN(8) {
+        __common_text_start = .;
+        KEEP(*(.COMMON_TEXT .COMMON_TEXT.*))
+        KEEP(*(.usr.text .usr.text.*))
+        KEEP(*(.usrtcm.text))
+        /* shared bestfit allocator + common printf engine (box/usr_demo:box_usr_mem).
+         * CODE ONLY: every COMMON rodata selector lives in .COMMON_RODATA below -
+         * the MML 0x9E byte of this flash entry is EXECUTE-ONLY for U-mode. */
+        KEEP(*box_usr_mem.*(.text .text.*))
+        /* UTS single-copy test runner (box/usr_demo:box_usr_test): iCunit + the
+         * UTS phase handshake, shared by the kernel phase and the usr box
+         * phases. Listed before the kernel catch-all, like box_usr_mem. */
+        KEEP(*box_usr_test.*(.text .text.*))
+        /* per-box swtmr task: runs unprivileged inside the owning box */
+        KEEP(*los_usr_swtmr_task*.o(.text .text.*))
+        /* __stack_chk_fail (user-executable canary trip) */
+        KEEP(*los_usr_init*.o(.text .text.*))
+        /* libc mem/str primitives shared with the box world (musl: the asm
+         * variants carry no -ffunction-sections names). KEEP: --gc-sections
+         * must not drop a callee whose only caller is a box. */
+        KEEP(*libmusl-c.mem*.o(.text .text.*))
+        KEEP(*libmusl-c.strlen*.o(.text .text.*))
+        KEEP(*libsec.mem*.o(.text .text.*))
+        KEEP(*(.text.mem* .text.strlen .text.strcmp .text.strcpy .text.strncmp
+               .text.strncpy .text.strcat .text.strchr .text.strstr .text.strnlen
+               .text.strrchr .text.strspn .text.strcspn .text.strncat
+               .text.__strchrnul .text.twoway_strstr))
+        /* compiler-rt builtins (whole-archive). No KEEP: the archive also
+         * carries gcc_personality_v0 (needs the missing _Unwind_* unwinder);
+         * --gc-sections drops what no live section references, as in the
+         * BOX-off link. */
+        *libclang_rt*(.text .text.*)
+        /* securec ASCII formatting closure used by the COMMON los_printf.c
+         * copy (vsnprintf_s -> SecVsnprintfImpl); section-name rules route it
+         * out of the kernel catch-all. Trailing *: an LTO clone may suffix
+         * .llvm.<hash>. EXCLUDE_FILE: the wide twins in secureprintoutput_w.c
+         * (SecWriteString/SecWriteChar/...) are not part of the U-mode printf
+         * engine; KEEP-pulling them and their rodata overflows the 32K
+         * USER_READONLY_RAM. */
+        KEEP(*(EXCLUDE_FILE(*secureprintoutput_w*.o)
+               .text.vsnprintf_s .text.SecVsnprintfImpl* .text.SecWriteString*
+               .text.SecWriteMultiChar* .text.SecWriteChar* .text.SecFormatFloat*
+               .text.SecMemcpyError* .text.SecMemsetError*))
+        /* musl frexp: called from U-mode by the usr Misc003 case. The board is
+         * built without LTO (board_cflags -fno-lto in config.gni), so the
+         * subnormal path's 0x1p64 constant stays in the object's own
+         * .rodata.cst8 and is routed to COMMON below; under LTO it was
+         * hoisted into the merged lto.tmp literal pool and stayed in kernel
+         * flash. */
+        KEEP(*(.text.frexp .text.frexpl))
+        . = ALIGN(8);
+        __common_text_end = .;
+    } > COMMON_FLASH
+    ASSERT((__common_text_end - __common_text_start) <= LENGTH(COMMON_FLASH),
+           "COMMON text exceeds its 256K flash slot")
+
+    /* COMMON rodata: read-only data of the common engine and the shared UTS
+     * runner (printf prefixes / "(null)", iCunit tables, allocator error
+     * strings). VMA in USER_READONLY_RAM (PMP 24: U R / M RW; both worlds
+     * read it): the COMMON flash entry (18, 0x9E) grants U-mode EXECUTE only,
+     * so rodata left in .COMMON_TEXT faults every U-mode read. LMA stays in
+     * COMMON_FLASH; reset_vector.S copies it at boot like .COMMON_DATA. */
+    .COMMON_RODATA : ALIGN(8) {
+        __common_rodata_load_start = LOADADDR(.COMMON_RODATA);
+        __common_rodata_start = .;
+        KEEP(*(.COMMON_RODATA .COMMON_RODATA.*))
+        KEEP(*(.usr.ro.data))
+        KEEP(*box_usr_mem.*(.rodata .rodata.*))
+        KEEP(*box_usr_test.*(.rodata .rodata.*))
+        KEEP(*los_usr_swtmr_task*.o(.rodata .rodata.*))
+        KEEP(*los_usr_init*.o(.rodata .rodata.*))
+        KEEP(*libmusl-c.mem*.o(.rodata .rodata.*))
+        KEEP(*libmusl-c.strlen*.o(.rodata .rodata.*))
+        /* frexp/frexpl constants (0x1p64 on the subnormal path), see the
+         * .text.frexp rule above: readable from U-mode only from here. */
+        KEEP(*libmusl-m.frexp*.o(.rodata .rodata.*))
+        KEEP(*libsec.mem*.o(.rodata .rodata.*))
+        /* securec printf engine rodata read by the COMMON SecVsnprintfImpl on
+         * every formatted print: the decode-state table and the g_itoa* digit
+         * tables. Named precisely: with the kernel built natively
+         * (LOSCFG_COMPILE_LTO off) a bare `.rodata.Sec*` also KEEP-pulled the
+         * dead scanf engine's rodata (secureinput_a/w.c), which needs libc
+         * pieces this musl port lacks (lseek, iswspace, wcstombs, fgetwc,
+         * ungetwc) - undefined symbols and a USER_READONLY_RAM overflow.
+         * Trailing *: an LTO clone suffix. */
+        KEEP(*(EXCLUDE_FILE(*secureprintoutput_w*.o)
+               .rodata.SecVsnprintfImpl* .rodata.SecDecodeState* .rodata.g_itoa*))
+        *libclang_rt*(.rodata .rodata.*)
+        . = ALIGN(8);
+        __common_rodata_end = .;
+    } > USER_READONLY_RAM AT> COMMON_FLASH
+
+    /* COMMON data: RW from kernel and user boxes (PMP 23). Initialized
+     * entries only: zero-initialized ones go to .COMMON_BSS below (a NOBITS
+     * input section inside a loaded output section shares its LMA slot). */
+    .COMMON_DATA : ALIGN(8) {
+        __common_data_load_start = LOADADDR(.COMMON_DATA);
+        __common_data_start = .;
+        *(.COMMON_DATA .COMMON_DATA.*)
+        *box_usr_mem.*(.data .data.* .sdata .sdata.*)
+        *box_usr_test.*(.data .data.* .sdata .sdata.*)
+        *los_usr_swtmr_task*.o(.data .data.* .sdata .sdata.*)
+        /* securec "(null)" fallback strings (lto.tmp .data..L_MergedGlobals,
+         * 0x30 bytes: strNullString / strNullPointer / wStrNullString), read
+         * by the COMMON SecVsnprintfImpl for a NULL %s/%p argument. PMP 23 is
+         * M RW too, so kernel-side users are unaffected. */
+        KEEP(*(.data..L_MergedGlobals))
+        . = ALIGN(8);
+        __common_data_end = .;
+    } > COMMON_RAM AT> COMMON_FLASH
+
+    .COMMON_BSS (NOLOAD) : ALIGN(8) {
+        __common_bss_start = .;
+        *(.COMMON_BSS .COMMON_BSS.*)
+        *box_usr_mem.*(.bss .bss.* .sbss .sbss.* COMMON)
+        *box_usr_test.*(.bss .bss.* .sbss .sbss.* COMMON)
+        *los_usr_swtmr_task*.o(.bss .bss.* .sbss .sbss.* COMMON)
+        . = ALIGN(8);
+        __common_bss_end = .;
+    } > COMMON_RAM
+    ASSERT((__common_bss_end - __common_data_start) <= LENGTH(COMMON_RAM),
+           "COMMON data+bss exceeds its 8K RAM slot")
+
+    /* User read-only data, written by the kernel only (PMP 24, U: R): the
+     * user-visible globals (g_sysMode / g_curBoxId / g_boxLocalPool /
+     * g_usrTickCount, kernel/box/los_usr_init.c + los_box.c) and the box
+     * resource pools (.box.res, box/usr_demo). Loaded from flash by
+     * reset_vector.S. */
+    .USER_READONLY_DATA : ALIGN(8) {
+        __user_readonly_data_load_start = LOADADDR(.USER_READONLY_DATA);
+        __user_readonly_data_start = .;
+        *(.USER_READONLY_DATA .USER_READONLY_DATA.*)
+        /* libc stack canary (lto.tmp): the COMMON_TEXT SSP-compiled libc
+         * primitives (memset et al.) load it in their prologue from U-mode,
+         * so it must sit in the PMP-24 user-readable window (kernel .data is
+         * PMP-forbidden there). Kernel-writable (main.c seeds it). */
+        *(.data.__stack_chk_guard .sdata.__stack_chk_guard)
+        KEEP(*(.box.res .box.res.*))
+        . = ALIGN(8);
+        __user_readonly_data_end = .;
+    } > USER_READONLY_RAM AT> COMMON_FLASH
+
+    .USER_READONLY_BSS (NOLOAD) : ALIGN(8) {
+        __user_readonly_bss_start = .;
+        /* current-task pointer: COMMON_TEXT code reads it from U-mode via the
+         * inlined OsCurrTaskGet (e.g. OsMemSetMagicNumAndTaskID's task-ID
+         * tagging); kernel .bss is PMP-forbidden there. Kernel-written at
+         * every switch (PMP 24: M RW), user read-only. */
+        *(.bss.g_newTask)
+        *(.USER_READONLY_BSS .USER_READONLY_BSS.*)
+        . = ALIGN(8);
+        __user_readonly_bss_end = .;
+    } > USER_READONLY_RAM
+    ASSERT((__user_readonly_bss_end - __user_readonly_data_start) <= LENGTH(USER_READONLY_RAM),
+           "user read-only data exceeds its 32K RAM slot")
+#endif /* LOSCFG_BOX */
+
+    /* Main code/rodata: XIP from flash 0x260C0B00. Under BOX the box objects
+     * (file names containing boxA / boxB) are left for box/boxes_cfg/boxes.ld,
+     * linked as the second -T script. */
+    .text : ALIGN(8) {
+        KEEP(*(.interrupt.text))
+        KEEP(*(.interrupt.HalTrapVector.text))
+        KEEP(*(.interrupt.*))
+#ifdef LOSCFG_BOX
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .text)
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .text.*)
+#else
+        *(.text)
+        *(.text.*)
+#endif
+        *(.itcm.text)
+        *(.itcm.text.*)
+#ifdef LOSCFG_BOX
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .rodata)
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .rodata.*)
+#else
+        *(.rodata)
+        *(.rodata.*)
+#endif
+        . = ALIGN(8);
+    } > FLASH_PROGRAM
+
+    __sys_mem_start = ORIGIN(ITCM);
+    /*
+     * ITCM-resident code (SFC flash write/erase): while the SFC executes
+     * a command the XIP window cannot fetch, so that path must run from
+     * ITCM.
+     */
+    .itcm_resident : ALIGN(8) {
+        __itcm_load_start = LOADADDR(.itcm_resident);
+        __itcm_start = .;
+        KEEP(*(.nor.itcm.text))
+        KEEP(*(.nor.itcm.text.*))
+        . = ALIGN(8);
+        __itcm_end = .;
+    } > ITCM AT > FLASH_PROGRAM
+
+    .data : ALIGN(8) {
+        __data_load_start = LOADADDR(.data);
+        __data_start = .;
+#ifdef LOSCFG_BOX
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .data)
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .data.*)
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .sdata)
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .sdata.*)
+#else
+        *(.data)
+        *(.data.*)
+        *(.sdata)
+        *(.sdata.*)
+#endif
+        *(.got)
+        *(.got.plt)
+        *(.got.*)
+        . = ALIGN(8);
+        /* Place marker-based HAL tables explicitly; lld+LTO SORT() ordering is unreliable. */
+        KEEP(*(.liteos.table.dynload_gsymbol.begin))
+        KEEP(*(.liteos.table.dynload_gsymbol.data))
+        KEEP(*(.liteos.table.dynload_gsymbol.finish))
+        KEEP(*(SORT(.liteos.table.*)))
+        . = ALIGN(8);
+        /* gcov 构造函数表: 随 .data 拷贝循环进 DTCM（仅 ~0.5KB，裸机无需
+         * flash XIP 读表），TEST_GcovRunConstructors() 上电后遍历注册。
+         * 不开覆盖率时为空段，镜像不变。 */
+        __init_array_start = .;
+        KEEP(*(.init_array))
+        KEEP(*(.init_array.*))
+        __init_array_end = .;
+        __fini_array_start = .;
+        KEEP(*(.fini_array))
+        KEEP(*(.fini_array.*))
+        __fini_array_end = .;
+        . = ALIGN(8);
+        __data_end = .;
+    } > DTCM AT > FLASH_PROGRAM
+
+    .bss (NOLOAD) : ALIGN(8) {
+        __bss_start = .;
+#ifdef LOSCFG_BOX
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .bss)
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .bss.*)
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .sbss)
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .sbss.*)
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) .scommon)
+        *(EXCLUDE_FILE(*boxA*.o *boxB*.o *It_los_boxusr*.o) COMMON)
+#else
+        *(.bss)
+        *(.bss.*)
+        *(.sbss)
+        *(.sbss.*)
+        *(.scommon)
+        *(COMMON)
+#endif
+        . = ALIGN(8);
+        __bss_end = .;
+    } > DTCM
+
+    .stack (NOLOAD) : ALIGN(8) {
+        . = . + __STACK_SIZE;
+        __stack_top__ = .;
+        __start_and_irq_stack_top = .;
+    } > DTCM
+
+    .exc_stack (NOLOAD) : ALIGN(8) {
+        . = . + 0x400;
+        __exc_stack_top = .;
+        __except_stack_top = .;
+    } > DTCM
+
+    .nmi_stack (NOLOAD) : ALIGN(8) {
+        . = . + 0x400;
+        __nmi_stack_top = .;
+    } > DTCM
+
+    .irq_stack (NOLOAD) : ALIGN(8) {
+        __int_stack_start = .;
+        . = . + 0x800;
+        __int_stack_end = .;
+        __irq_stack_top = .;
+    } > DTCM
+
+    .heap (NOLOAD) : ALIGN(8) {
+        __heap_begin__ = .;
+        __heap_start = .;
+        g_intheap_begin = ABSOLUTE(.);
+        g_intheap_size = (ORIGIN(DTCM) + LENGTH(DTCM)) - g_intheap_begin;
+        . = ORIGIN(DTCM) + LENGTH(DTCM);
+        __heap_end__ = .;
+    } > DTCM
+    __sys_mem_end = ORIGIN(ITCM) + LENGTH(ITCM) + LENGTH(DTCM);
+
+    _gp_ = . + 0x800;
+    __global_pointer$ = _gp_;
+
+    .initcall : ALIGN(8) {
+        __zinitcall_bsp_start = .;
+        KEEP(*(.zinitcall.bsp.*))
+        __zinitcall_bsp_end = .;
+        . = ALIGN(4);
+        __zinitcall_device_start = .;
+        KEEP(*(.zinitcall.device.*))
+        __zinitcall_device_end = .;
+        . = ALIGN(4);
+        __zinitcall_core_start = .;
+        KEEP(*(.zinitcall.core.*))
+        __zinitcall_core_end = .;
+        . = ALIGN(4);
+        __zinitcall_sys_service_start = .;
+        KEEP(*(.zinitcall.sys.service.*))
+        __zinitcall_sys_service_end = .;
+        . = ALIGN(4);
+        __zinitcall_sys_feature_start = .;
+        KEEP(*(.zinitcall.sys.feature.*))
+        __zinitcall_sys_feature_end = .;
+        . = ALIGN(4);
+        __zinitcall_run_start = .;
+        KEEP(*(.zinitcall.run.*))
+        __zinitcall_run_end = .;
+        . = ALIGN(4);
+        __zinitcall_app_service_start = .;
+        KEEP(*(.zinitcall.app.service.*))
+        __zinitcall_app_service_end = .;
+        . = ALIGN(4);
+        __zinitcall_app_feature_start = .;
+        KEEP(*(.zinitcall.app.feature.*))
+        __zinitcall_app_feature_end = .;
+        . = ALIGN(4);
+    } > FLASH_PROGRAM
+
+    /DISCARD/ : {
+        *(.comment)
+        *(.note.*)
+        *(.eh_frame)
+        *(.eh_frame_hdr)
+    }
+}

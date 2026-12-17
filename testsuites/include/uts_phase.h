@@ -219,7 +219,17 @@ VOID UtsKernelIpcDestroy(VOID);
  * boxB waits on it. In concurrent mode it is never written.
  */
 #ifndef UTS_CONCURRENT_MODE
+#ifdef LOSCFG_PLATFORM_HI3322
+/* HI3322 control run: boxA's suite runs to completion first, then hands the
+ * baton to boxB (see the g_utsTurnB note above). The suites are independent
+ * (own heap pool, own IPC objects, per-world iCunit state), so this only
+ * removes the overlap: with both boxes printing concurrently each froze and
+ * one box's line was cut in half by the other world's traffic. Every other
+ * board keeps concurrent mode. */
+#define UTS_CONCURRENT_MODE  0
+#else
 #define UTS_CONCURRENT_MODE  1
+#endif
 #endif
 
 #ifdef LOSCFG_TEST_BOX_FAULT

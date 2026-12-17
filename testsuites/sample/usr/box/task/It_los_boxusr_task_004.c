@@ -53,7 +53,11 @@ static UINT32 TestCase(VOID)
     TSK_INIT_PARAM_S initParam = {0};
 
     initParam.pfnTaskEntry = (TSK_ENTRY_FUNC)RecycleWorkerEntry;
+#ifdef LOSCFG_PLATFORM_HI3322
+    initParam.uwStackSize = 2048; /* FPU on, min-stack gate (see It_los_box_002.c) */
+#else
     initParam.uwStackSize = 1024;
+#endif
     initParam.pcName = "rcyc_w";
     initParam.usTaskPrio = 5;
     ret = LOS_TaskCreate(&taskID, &initParam);

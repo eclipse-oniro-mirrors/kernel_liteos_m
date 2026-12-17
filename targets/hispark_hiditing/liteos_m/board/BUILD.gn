@@ -16,10 +16,13 @@ import("//kernel/liteos_m/liteos.gni")
 module_name = "bsp_config"
 kernel_module(module_name) {
   asmflags = board_asmflags
+
+  # board.ld is expanded from board.ld.in before the final link (gen_board_ld).
+  deps = [ ":gen_board_ld" ]
+
   sources = [
     "interrupt_stub.c",
     "main.c",
-    "nand_yaffs_test_backend.c",
     "pmp_init.c",
     "ram_lfs_backend.c",
     "reset_vector.S",
@@ -28,17 +31,41 @@ kernel_module(module_name) {
     "watchdog_porting.c",
   ]
 
+  if (!defined(LOSCFG_BOX)) {
+    sources += [ "nand_yaffs_test_backend.c" ]
+  }
+
   include_dirs = [
     "include",
     "include/asm",
-    # ram_lfs_backend.c: los_fs.h (mount/umount/LOS_DiskPartition/PartitionCfg);
-    # the file body is empty unless LOSCFG_TEST (hi3322_testsuits product only).
     "//kernel/liteos_m/fs/vfs",
   ]
 
   cflags = [ "-Werror" ]
 
   defines = []
+
+  if (defined(LOSCFG_BOX)) {
+    # Board box table (g_userBoxCBArr + g_sysMemLayoutArr), see ../box/boxes_cfg.
+    sources += [ "../box/boxes_cfg/boxes_conf.c" ]
+    asmflags += [ "-imacros", LITEOS_MENUCONFIG_H ]
+
+    configs += [ "$LITEOSTOPDIR/arch/risc-v:box_syscalls" ]
+
+    deps += [
+      "//kernel/liteos_m/targets/hispark_hiditing/liteos_m/box/usr_demo:box_usr_mem",
+      "//kernel/liteos_m/targets/hispark_hiditing/liteos_m/box/usr_demo:box_usr_demo",
+      "//kernel/liteos_m/targets/hispark_hiditing/liteos_m/box/offsets:gen_box_offsets",
+    ]
+
+    if (defined(LOSCFG_KERNEL_TEST)) {
+      # UTS single-copy iCunit runner: board.ld.in routes it into the COMMON
+      # sections (shared by the kernel phase and the usr box phases).
+      deps += [
+        "//kernel/liteos_m/targets/hispark_hiditing/liteos_m/box/usr_demo:box_usr_test",
+      ]
+    }
+  }
 
   # NAND backend tag for the smoke-test banner
   # (YAFFS2_BINARY_LIB_PORTING_PLAN.md C3).
@@ -48,9 +75,27 @@ kernel_module(module_name) {
 
   # NAND file system smoke test (backend-agnostic POSIX/VFS level,
   # board/nand_smoke_test.c). Toggle via board_nand_smoke_test in ../config.gni.
-  if (board_nand_smoke_test) {
+  # Skipped in the BOX build: its ~148KB of static buffers would be carved
+  # out of the kernel heap, which also hosts the user-world windows (board.ld.in).
+  if (board_nand_smoke_test && !defined(LOSCFG_BOX)) {
     sources += [ "nand_smoke_test.c" ]
     defines += [ "ENABLE_NAND_SMOKE_TEST" ]
+  }
+}
+
+action("gen_board_ld") {
+  script = "//kernel/liteos_m/tools/gen_liteos_ld.py"
+  inputs = [
+    "board.ld.in",
+    "//kernel/liteos_m/tools/gen_liteos_ld.py",
+  ]
+  outputs = [ "$target_out_dir/board.ld" ]
+  args = [
+    rebase_path("board.ld.in", root_build_dir),
+    rebase_path("$target_out_dir/board.ld", root_build_dir),
+  ]
+  if (defined(LOSCFG_BOX)) {
+    args += [ "--define", "LOSCFG_BOX" ]
   }
 }
 
@@ -63,13 +108,29 @@ config("public") {
     "//device/soc/hisilicon/hi3322/sdk/open_source/libboundscheck/include",
   ]
 
+  if (defined(LOSCFG_BOX)) {
+    include_dirs += [
+      "../box/kernel",
+      # boxes_conf.h (g_userBoxCBArr / g_boxaStack / LOS_BOXA_ID) for main.c
+      "../box/boxes_cfg",
+    ]
+  }
+
+  _ld_script = rebase_path(get_label_info(":gen_board_ld", "target_out_dir") + "/board.ld")
   ldflags = [
     "-fuse-ld=lld",
     "-Wl,--relax-gp",
     "-no-pie",
     "-nostartfiles",
     "-nostdlib",
-    "-Wl,-T" + rebase_path("board.ld"),
+    "-Wl,-T" + _ld_script,
+  ]
+
+  if (defined(LOSCFG_BOX)) {
+    ldflags += [ "-Wl,-T" + rebase_path("../box/boxes_cfg/boxes.ld") ]
+  }
+
+  ldflags += [
     "-Wl,--whole-archive",
     board_clang_rt_lib,
     "-Wl,--no-whole-archive",

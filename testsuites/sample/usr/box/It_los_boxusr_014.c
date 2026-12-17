@@ -50,7 +50,11 @@ static UINT32 TestCase(VOID)
     TSK_INFO_S info = {0};
 
     param.pfnTaskEntry = (TSK_ENTRY_FUNC)Usr014Child;
+#ifdef LOSCFG_PLATFORM_HI3322
+    param.uwStackSize = 0x800; /* 2048: FPU on, min-stack gate (see It_los_box_002.c) */
+#else
     param.uwStackSize = 0x400;
+#endif
     param.pcName = "Usr014Child";
     param.usTaskPrio = 5;
 
@@ -61,7 +65,14 @@ static UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ICUNIT_ASSERT_EQUAL(info.uwTaskID, taskId, info.uwTaskID);
     ICUNIT_ASSERT_EQUAL(info.usTaskPrio, 5, info.usTaskPrio);
+#ifdef LOSCFG_PLATFORM_HI3322
+    /* LOS_TaskInfoGet reports the USER stack of a box task (OS_TASK_STATUS_INUSER
+     * is already set at creation), so uwStackSize is the size requested above,
+     * not the kernel stack (LOSCFG_USR_THREAD_KERNEL_STACK_SIZE). */
+    ICUNIT_ASSERT_EQUAL(info.uwStackSize, param.uwStackSize, info.uwStackSize);
+#else
     ICUNIT_ASSERT_EQUAL(info.uwStackSize, 0x400, info.uwStackSize);
+#endif
 
     ret = LOS_TaskDelete(taskId);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);

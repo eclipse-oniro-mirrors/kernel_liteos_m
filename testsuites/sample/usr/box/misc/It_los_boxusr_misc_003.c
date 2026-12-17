@@ -81,5 +81,10 @@ static UINT32 TestCase(VOID)
 
 VOID ItLosBoxUsrMisc003(VOID)
 {
+#ifndef LOSCFG_ARCH_FPU_DISABLE
+    /* Double reachability needs the FPU: with LOSCFG_ARCH_FPU_DISABLE
+     * mstatus.FS stays off and the first fld in TestCase traps as an illegal
+     * instruction. Skipped only for that build. */
     TEST_ADD_CASE("ItLosBoxUsrMisc003", TestCase, TEST_LOS, TEST_LOS_USR, TEST_LEVEL1, TEST_FUNCTION);
+#endif
 }

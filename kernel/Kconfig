@@ -596,10 +596,12 @@ config BASE_CORE_TSK_DEFAULT_STACK_SIZE
 
 config USER_THREAD_KERNEL_STACK_SIZE
     int "User Task's Kernel Stack Size"
-    default 2048
+    default 1536
     depends on BOX
     help
-      This represents the user task's kernel stack size.
+      Kernel-mode stack of each box task: one trap frame plus the syscall
+      C depth (about 100 bytes per trap frame on Cortex-M, about 400 bytes
+      on RISC-V with the D extension).
 
 config BASE_CORE_TSK_SWTMR_STACK_SIZE
     int "Swtmr Task Stack Size"

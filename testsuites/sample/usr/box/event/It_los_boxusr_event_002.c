@@ -84,7 +84,11 @@ STATIC UINT32 UsrEvtSpawn(VOID (*entry)(VOID), CHAR *name, UINT32 *taskId)
     TSK_INIT_PARAM_S initParam = {0};
 
     initParam.pfnTaskEntry = (TSK_ENTRY_FUNC)entry;
+#ifdef LOSCFG_PLATFORM_HI3322
+    initParam.uwStackSize = 2048; /* FPU on, min-stack gate (see It_los_box_002.c) */
+#else
     initParam.uwStackSize = 1024;
+#endif
     initParam.pcName = name;
     initParam.usTaskPrio = 5;
     return LOS_TaskCreate(taskId, &initParam);

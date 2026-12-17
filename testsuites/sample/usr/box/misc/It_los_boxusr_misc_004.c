@@ -75,5 +75,9 @@ static UINT32 TestCase(VOID)
 
 VOID ItLosBoxUsrMisc004(VOID)
 {
+#ifndef LOSCFG_ARCH_FPU_DISABLE
+    /* Needs a live FPU: with LOSCFG_ARCH_FPU_DISABLE mstatus.FS stays off and
+     * the first float store traps as an illegal instruction (HI3322). */
     TEST_ADD_CASE("ItLosBoxUsrMisc004", TestCase, TEST_LOS, TEST_LOS_USR, TEST_LEVEL1, TEST_FUNCTION);
+#endif
 }

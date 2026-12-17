@@ -66,16 +66,20 @@ static UINT32 TestCase(VOID)
         LOS_PrintStr("usr ms2tick sentinel FAIL\n");
     }
 
-    /* identity + round trip over a spread of values (1000 ticks/s and
-     * 1000 ms/s: every finite value maps to itself in both directions) */
+    /* identity + round trip over a spread of values. With 1000 ticks/s every
+     * finite value maps to itself in both directions; at a coarser tick
+     * (HI3322: 100 ticks/s) LOS_MS2Tick rounds UP, so the round trip may
+     * overshoot by less than one tick's worth of milliseconds (1ms -> 1 tick
+     * -> 10ms) but never undershoots. */
     {
         const UINT32 probes[] = {1U, 2U, 3U, 10U, 100U, 1000U, 65000U};
         const UINT32 n = sizeof(probes) / sizeof(probes[0]);
+        const UINT32 msPerTick = OS_SYS_MS_PER_SECOND / LOSCFG_BASE_CORE_TICK_PER_SECOND;
         UINT32 i;
 
         for (i = 0; i < n; i++) {
             ms = LOS_Tick2MS(LOS_MS2Tick(probes[i]));
-            if (ms != probes[i]) {
+            if ((ms < probes[i]) || (ms >= (probes[i] + msPerTick))) {
                 fails++;
                 LOS_PrintStr("usr ms2tick roundtrip FAIL\n");
                 break;

@@ -22,14 +22,15 @@ Built-in expander stack entries are (cond_value, currently_emitting):
 
 Shared by every target (the template supplies all target-specific layout).
 
-Usage: gen_liteos_ld.py <input.ld.in> <output.ld> [--cov]
-       gen_liteos_ld.py --cpp <input.ld.in> <output.ld> --include-dir <dir>
-  --cpp         run the template through the C preprocessor instead of the
-                built-in expander. Use this when the template starts with
-                #include "config.h": every #ifdef then follows the build's
-                Kconfig output, so no per-switch option is needed.
-  --include-dir where "config.h" is looked up (the build's root_out_dir).
-  --cov         define LOSCFG_TEST_KERNEL_COVERAGE (pick the #ifdef arm)
+Usage: gen_liteos_ld.py <input.ld.in> <output.ld> [--cov] [--cpp] [--include-dir <dir>] [--define NAME ...]
+  --cpp           run the template through the C preprocessor instead of the
+                  built-in expander. Use this when the template starts with
+                  #include "config.h": every #ifdef then follows the build's
+                  Kconfig output, so no per-switch option is needed.
+  --include-dir   where "config.h" is looked up (the build's root_out_dir).
+  --cov           define LOSCFG_TEST_KERNEL_COVERAGE (pick the #ifdef arm)
+  --define NAME   define one more symbol for the #ifdef arms (repeatable);
+                  hispark_hiditing passes --define LOSCFG_BOX
 
 Unknown options are rejected rather than ignored, so a typo in BUILD.gn fails
 the build instead of silently picking the wrong #ifdef arm.
@@ -84,11 +85,18 @@ def main():
         return
 
     if len(args) < 2:
-        sys.exit("usage: gen_liteos_ld.py <in> <out> [--cov]")
+        sys.exit("usage: gen_liteos_ld.py <in> <out> [--cov] [--define NAME ...]")
     src, dst = args[0], args[1]
     defines = set()
     if "--cov" in args[2:]:
         defines.add("LOSCFG_TEST_KERNEL_COVERAGE")
+    rest = args[2:]
+    while "--define" in rest:
+        i = rest.index("--define")
+        if i + 1 >= len(rest):
+            sys.exit("--define needs a symbol name")
+        defines.add(rest[i + 1])
+        del rest[i:i + 2]
 
     def outer_cond_true(stack):
         return all(cond for cond, _ in stack)

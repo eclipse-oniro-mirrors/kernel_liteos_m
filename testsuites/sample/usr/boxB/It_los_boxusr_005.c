@@ -80,8 +80,15 @@
  * the array has to be larger than anything the heap can satisfy. 10620 bytes of
  * heap / 64 bytes per 48-byte block = at most ~166 blocks, so 256 is ample and
  * costs 1 KB of .boxB.bss instead of 1.6 KB (that bss comes straight out of the
- * box heap - they share the 16K BOX_B_RAM slot). */
+ * box heap - they share the 16K BOX_B_RAM slot).
+ * HI3322: the BOX_B slot is 64K (~40K heap after the two 0x2000 stacks and the
+ * task pools), so the bound is 2048 there; with 256 the drain stopped early and
+ * the "repeated refusal" probe was served from what was left. */
+#ifdef LOSCFG_PLATFORM_HI3322
+#define B005_MAX    2048U   /* 64K slot (~55K heap) */
+#else
 #define B005_MAX    256U
+#endif
 
 /* static: 256 pointers do not fit on a 1K box stack */
 static VOID *g_b005Blk[B005_MAX];

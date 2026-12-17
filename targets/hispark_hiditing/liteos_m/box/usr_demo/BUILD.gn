@@ -1,0 +1,103 @@
+# Under LOSCFG_BOX kernel/base drops the bestfit allocator, los_bitmap.c and
+# los_printf.c (see kernel/base/BUILD.gn); they are compiled here ONCE as the
+# shared "COMMON engine" so kernel and boxes run the same code (same model as
+# targets/stm32f407vet6/liteos_m/box/usr_demo). board.ld.in routes the whole
+# box_usr_mem.*.o objects into the COMMON flash/RAM windows (PMP 18/23).
+import("//kernel/liteos_m/liteos.gni")
+
+_board_visibility = [
+  # The board module reaches this file under two labels (its real path under
+  # kernel/liteos_m/targets and the device/board/... symlink); the default
+  # kernel_module visibility ("..:*", "../..:*") covers neither board dir.
+  "//kernel/liteos_m/targets/hispark_hiditing/liteos_m/board:*",
+  "//device/board/hisilicon/hispark_hiditing/liteos_m/board:*",
+]
+
+# Guard: keep both user-world modules plain ELF objects even if some kernel
+# config re-enables LTO (-flto=thin lands AFTER board_cflags for kernel_module
+# targets). board.ld.in / boxes.ld route these objects by FILE name
+# (*box_usr_mem.*.o into COMMON, *boxA*.o / *boxB*.o into the box slots) and
+# LTO would merge every bitcode input into one lto.tmp. Appended as a config
+# (not target cflags): target cflags precede the optimize config on the
+# command line, so a leading -fno-lto would be undone. The stack protector
+# stays on for these user-world copies: board.ld.in places __stack_chk_guard
+# in the user-readable .USER_READONLY_DATA and __stack_chk_fail in COMMON.
+config("no_lto") {
+  cflags = [ "-fno-lto" ]
+}
+
+kernel_module("box_usr_mem") {
+  visibility += _board_visibility
+  configs += [ ":no_lto" ]
+  sources = [
+    "//kernel/liteos_m/kernel/base/los_bitmap.c",
+    "//kernel/liteos_m/kernel/base/los_printf.c",
+    "//kernel/liteos_m/kernel/base/mem/bestfit/los_memory.c",
+    "//kernel/liteos_m/kernel/base/mem/bestfit/los_multipledlinkhead.c",
+  ]
+  if (defined(LOSCFG_MEM_MUL_POOL)) {
+    sources += [
+      "//kernel/liteos_m/kernel/base/mem/common/multipool/los_multipool.c",
+    ]
+  }
+  include_dirs = [
+    "//kernel/liteos_m/kernel/base/mem/bestfit",
+    "//kernel/liteos_m/kernel/extended/trace",
+    "//kernel/liteos_m/kernel/extended/trace/cnv",
+    "//kernel/liteos_m/kernel/extended/backtrace",
+  ]
+}
+
+# USER world of the two demo boxes (tboxA = boxAEntry, tboxB = boxBEntry /
+# boxBChurnEntry). Compiled with the usr-side include root only: no kernel
+# rename root, so the plain LOS_xxx names bind to the .usr.text syscall
+# veneers (arch/risc-v/box/los_syscall_entry.S). The objects reach the link
+# as individual boxA*/boxB*.o files, which boxes.ld routes into the
+# BOX_x_FLASH / BOX_x_RAM slots. board_cflags already carries
+# -msmall-data-limit=0 (no gp-relative data in box code) and the hard-float
+# double ABI.
+kernel_module("box_usr_demo") {
+  visibility += _board_visibility
+  configs += [ ":no_lto" ]
+  sources = [
+    "tboxA/boxA_main.c",
+    "tboxB/boxB_main.c",
+  ]
+
+  if (defined(LOSCFG_KERNEL_TEST)) {
+    # UTS: test-build boxA entry (runs the usr suites via the shared iCunit).
+    sources += [ "tboxA/boxA_test_main.c" ]
+
+    # UTS: test-build boxB entry (heap-only suite).
+    sources += [ "tboxB/boxB_test_main.c" ]
+
+    # Raw include dir for uts_phase.h - no kernel rename root here.
+    include_dirs = [ "//kernel/liteos_m/testsuites/include" ]
+  }
+}
+
+# UTS single-copy test runner: board.ld.in routes the whole box_usr_test
+# objects into COMMON (KEEP(*box_usr_test.*)) so the kernel phase and the usr
+# phases share the same iCunit code and state (iCunit.c / icunit_filter.c are
+# dropped from testsuites:test_init under BOX for exactly this reason).
+kernel_module("box_usr_test") {
+  visibility += _board_visibility
+  configs += [ ":no_lto" ]
+  sources = [
+    "//kernel/liteos_m/testsuites/src/iCunit.c",
+    "//kernel/liteos_m/testsuites/src/icunit_filter.c",
+    "//kernel/liteos_m/testsuites/src/uts_phase.c",
+  ]
+  include_dirs = [
+    # Raw include dir: no rename root, no kernel rename.
+    "//kernel/liteos_m/testsuites/include",
+  ]
+}
+
+config("public") {
+  include_dirs = [
+    # usr world root: resolves the user-side syscalls.h prototypes.
+    rebase_path("//kernel/liteos_m/arch/risc-v/box/include/usr"),
+    "../boxes_cfg",
+  ]
+}

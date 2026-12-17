@@ -49,8 +49,7 @@ extern "C" {
  * Re-arm execute permission on W^X boards after loading. Under BOX the
  * status-driven memprot (los_ld_memprot.c) handles W^X automatically;
  * on non-BOX hispark the board's ArchDynloadFinish hook flips the PMP
- * entry. Both signatures are honored; without a STATIC dynload config
- * (and without BOX) there is no W^X to re-arm, so the macro is a no-op.
+ * entry. Both signatures are honored.
  */
 #ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
 /* BOX/new design: ArchDynloadFinish takes the module handle */
@@ -60,6 +59,21 @@ extern "C" {
 } while (0)
 #elif defined(LOSCFG_BOX)
 /* BOX without STATIC: protection is not armed, nothing to re-arm */
+#define IT_DYNLOAD_WX_ON() do { } while (0)
+#elif defined(LOSCFG_PLATFORM_HI3322)
+/* Non-BOX hispark_hiditing: the board hook keeps its 4-argument signature
+ * (board pmp_init.c); los_ld_dllib_pri.h only declares the 1-argument memprot
+ * variant, so the board prototype is declared here. The loader only flips the
+ * pool window RW (ArchDynloadPrepare); flipping it back to RX before the
+ * first call is up to this macro. */
+extern UINT32 ArchDynloadFinish(UINTPTR codeAddrStart, UINTPTR codeAddrEnd,
+                                UINTPTR dataAddrStart, UINTPTR dataAddrEnd);
+#define IT_DYNLOAD_WX_ON() do {                                                  \
+    UINT32 (*volatile wxFinish)(UINTPTR, UINTPTR, UINTPTR, UINTPTR) = ArchDynloadFinish; \
+    (VOID)wxFinish(0, 0, 0, 0);                                                  \
+} while (0)
+#else
+/* Non-BOX, no board W^X hook: nothing to re-arm. */
 #define IT_DYNLOAD_WX_ON() do { } while (0)
 #endif
 

@@ -36,6 +36,28 @@ kernel_module("arch") {
   if (defined(LOSCFG_ARCH_CACHE)) {
     sources += [ "los_cache.c" ]
   }
+
+  # BOX (same shape as arch/arm/cortex_m/BUILD.gn): the dispatcher / trap
+  # swap and the BOX support files live under box/.
+  if (defined(LOSCFG_BOX)) {
+    sources -= [ "los_dispatch.S" ]
+    sources -= [ "los_trap.S" ]
+    sources += [
+      "../box/los_box_pmp.c",
+      "../box/los_box_task.c",
+      "../box/los_dispatch_box.S",
+      "../box/los_ecall_entry.S",
+      "../box/los_offsets.c",
+      "../box/los_syscall_entry.S",
+      "../box/los_syscall_table.c",
+      "../box/los_trap_box.S",
+    ]
+    configs += [ "$LITEOSTOPDIR/arch/risc-v:box_syscalls" ]
+
+    # los_offsets.h is generated into the target's box/kernel dir; the dep
+    # also orders its generation before this module compiles.
+    deps = [ "//kernel/liteos_m/targets/${device_name}/liteos_m/box/offsets:gen_box_offsets" ]
+  }
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 }
 
@@ -44,5 +66,6 @@ config("public") {
     ".",
     "../include",
     "../include/arch",
+    "../box",
   ]
 }

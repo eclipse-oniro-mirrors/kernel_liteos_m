@@ -37,6 +37,7 @@ import("//kernel/liteos_m/liteos.gni")
 # (boxes.ld) match objects by FILE NAME on the link line - archive members
 # pulled on symbol demand would miss the *boxB*.o routing rules. Hence every
 # source file here must carry "boxB" in its name.
+
 source_set("test_boxB_usr") {
   sources = [ "It_los_boxB_usr.c" ]
   # TEST_BOX_USR off: only the empty ItSuiteLosBoxBUsr stub stays (boxB_test_main still calls it).
@@ -88,13 +89,16 @@ source_set("test_boxB_usr") {
   _board_dir = "//kernel/liteos_m/targets/$device_name/liteos_m"
   configs += [ "$_board_dir/box/usr_demo:public" ]
 
-  # Section-routing force-include and ABI flags: any LITE_OS_SEC_* object
-  # sneaking in must land in the box sections, and the VFPv4/softfp codegen
-  # tag must match the rest of the image.
-  cflags = [
-    "-include",
-    rebase_path("$_board_dir/board/include/los_builddef_target.h"),
-    "-mfpu=fpv4-sp-d16",
-    "-mfloat-abi=softfp",
-  ]
+  # RISC-V box boards (hispark_hiditing): no extra target cflags, see the box
+  # suite's BUILD.gn.
+  if (defined(LOSCFG_ARCH_RISCV32)) {
+    cflags = []
+  } else {
+    cflags = [
+      "-include",
+      rebase_path("$_board_dir/board/include/los_builddef_target.h"),
+      "-mfpu=fpv4-sp-d16",
+      "-mfloat-abi=softfp",
+    ]
+  }
 }

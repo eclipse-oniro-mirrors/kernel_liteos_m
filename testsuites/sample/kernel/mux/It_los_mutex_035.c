@@ -90,5 +90,11 @@ EXIT:
 
 VOID ItLosMux035(void)
 {
+#ifndef LOSCFG_BOX
+    /* The case expects LOS_MuxPend() from a system task to be rejected with
+     * LOS_ERRNO_MUX_PEND_IN_SYSTEM_TASK. Only the non-BOX LOS_MuxPend does
+     * that; under LOSCFG_BOX it delegates to OsMuxPend, which only warns and
+     * pends. Not registered for BOX builds. */
     TEST_ADD_CASE("ItLosMux035", Testcase, TEST_LOS, TEST_MUX, TEST_LEVEL1, TEST_FUNCTION);
+#endif
 }

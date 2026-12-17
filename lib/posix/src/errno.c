@@ -32,14 +32,18 @@
 #include <errno.h>
 #include "los_interrupt.h"
 #include "los_task_pri.h"
-#ifdef LOSCFG_BOX
+#if defined(LOSCFG_BOX) && !defined(LOSCFG_ARCH_RISCV32)
+/* RISC-V has no box-side pthread port (src/box/pthread, ARM only): keep the
+ * plain __errno_location. */
 #include "pprivate.h"
 #endif
 
 /* the specific errno get or set in interrupt service routine */
 static int g_isrErrno;
 
-#ifdef LOSCFG_BOX
+#if defined(LOSCFG_BOX) && !defined(LOSCFG_ARCH_RISCV32)
+/* RISC-V has no box-side pthread port (src/box/pthread, ARM only): keep the
+ * plain __errno_location. */
 int *__errno_location(void)
 {
     LosTaskCB *runTask = NULL;

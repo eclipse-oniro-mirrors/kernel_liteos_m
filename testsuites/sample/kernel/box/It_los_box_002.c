@@ -41,7 +41,15 @@
 #include "los_box_pri.h"
 #include "los_task.h"
 
+/* The case only checks that child and parent stay in kernel context; the stack
+ * size is incidental. HI3322 needs 0x800: its FPU raised
+ * LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE to 2048 (trap + switch frames alone take
+ * 816B), so 0x400 is refused with LOS_ERRNO_TSK_STKSZ_TOOSMALL. */
+#ifdef LOSCFG_PLATFORM_HI3322
+#define BOX_TEST_CHILD_STACK_SIZE 0x800
+#else
 #define BOX_TEST_CHILD_STACK_SIZE 0x400
+#endif
 
 static volatile UINT32 g_childBoxChecked;
 

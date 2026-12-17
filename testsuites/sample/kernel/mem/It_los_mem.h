@@ -154,10 +154,17 @@ struct TestMemPoolHead {
 #include "los_slab_pri.h"
 #include "los_multipledlinkhead_pri.h"
 
-/* copy of bestfit LosMemPoolInfo (los_memory_pri.h:49-64) */
+/* copy of bestfit LosMemPoolInfo (los_memory_pri.h:49-72) */
 typedef struct {
     VOID *pool;
     UINT32 poolSize;
+#ifdef LOSCFG_BOX
+    /* BOX-only pool lock handle of the real struct. Without it every
+     * white-box pool-head offset is 4 bytes short on a BOX board: ItLosMem331
+     * asked for a first node 4 bytes larger than the pool has and
+     * LOS_MemAlloc returned NULL. */
+    UINT32 memMux;
+#endif
 #ifdef LOSCFG_MEM_TASK_STAT
     Memstat stat;
 #endif

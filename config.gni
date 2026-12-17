@@ -124,6 +124,12 @@ if (defined(LOSCFG_COMPILE_OPTIMIZE)) {
 if (defined(LOSCFG_COMPILE_OPTIMIZE_SIZE)) {
   if (defined(LOSCFG_COMPILER_CLANG_LLVM)) {
     optimize_config_cflags += [ "-Oz" ]
+    # BOX: the machine outliner emits OUTLINED_FUNCTION_* as linkonce symbols
+    # that ThinLTO may merge into kernel .text; a call from user-executable
+    # code (.usr.text / COMMON_TEXT) then faults in U-mode. Never outline under BOX.
+    if (defined(LOSCFG_BOX)) {
+      optimize_config_cflags += [ "-mllvm", "--enable-machine-outliner=never" ]
+    }
   } else {
     optimize_config_cflags += [ "-Os" ]
   }

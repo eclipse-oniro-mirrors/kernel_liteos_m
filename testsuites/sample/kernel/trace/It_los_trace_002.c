@@ -9,7 +9,7 @@
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of the conditions and the following disclaimer in the documentation and/or other materials
+ *    of conditions and the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
@@ -34,13 +34,19 @@
 
 /*
  * @tc.name      ItLosTrace002
- * @tc.desc      LOS_TraceStart idempotency: already started returns LOS_OK (no state change).
- * @tc.coverage branch: TRACE_STARTED -> start no-op
+ * @tc.desc      LOS_TraceInit idempotency: already initialized returns LOS_ERRNO_TRACE_ERROR_STATUS,
+ *               regardless of buf/size (the early guard short-circuits).
+ * @tc.coverage exception branch: g_traceState != TRACE_UNINIT -> error; interface: LOS_TraceInit
  */
 static UINT32 Testcase(VOID)
 {
-    UINT32 ret = LOS_TraceStart();
-    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    UINT32 ret = LOS_TraceInit(NULL, LOSCFG_TRACE_BUFFER_SIZE);
+    ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_TRACE_ERROR_STATUS, ret);
+
+    /* a user-provided buffer must also be rejected because trace is already inited */
+    UINT8 userBuf[64];  /* size is irrelevant: the early guard rejects before buf/size are used */
+    ret = LOS_TraceInit(userBuf, sizeof(userBuf));
+    ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_TRACE_ERROR_STATUS, ret);
     return LOS_OK;
 }
 

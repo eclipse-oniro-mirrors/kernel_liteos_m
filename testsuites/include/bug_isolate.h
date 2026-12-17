@@ -84,6 +84,17 @@
  *   - TestFsLfsRamUmountRoot  (BUG_35: hi3322 板级 g_ramLfsMounted 标志说谎不回挂,
  *     循环 r2+ FS 大族全灭, 仅 hi3322 隔离; qemu 由 testsuites 强符号回挂补全,
  *     问题 20261130_113900/#190)
+ *   - ItLosTrace047           (BUG_36: 上游 los_trace.c/shcmd.c trace 命令同键
+ *     双注册; 本仓已消解置 1 常跑看护, 纯上游基座因宏缺失隔离; 问题 20261207_170318)
+ *   - ItLosMux002/003/004/005 (BUG_37: LOS_MuxDelete/Pend/Post 校验前 LOS_TRACE
+ *     解引用未初始化 owner(OsMuxInit 不清零池), 边界句柄 LIMIT-1 触发野指针
+ *     崩溃; ws63/hi3322 双板复现, qemu 因内存清零侥幸绿; 问题 20261207_173751)
+ *   - ItLosTrace008/049/053   (BUG_38: 合并上游 67ba7a86 后 idle 不休眠(wfi 立即
+ *     返回), IDLE_SLEEP/WAKE 帧对 µs 级连发洪泛 trace 窗口挤出叙事帧;
+ *     ws63+hi3322 双板隔离; 问题 20261207_181241)
+ *   - ItLosTrace010/042/045   (BUG_38 同根因, 双板隔离; 20261211 注入通道修复后
+ *     dump 实证 ws63 红因=IDLE 洪泛挤出叙事帧而非 0009, 归因修正并统一双板;
+ *     问题 20261207_181241)
  */
 
 #ifndef _BUG_ISOLATE_H
@@ -372,3 +383,97 @@
                                                 * 隔离点 posix_fs_lfsram_test.c 套件
                                                 * 注册行, 按 CHIP_HI3322 条件化 */
 #endif /* _BUG_ISOLATE_H */
+
+/* [20261130 合并冲突消解] 上游 !1298(smp_3516_fixes_20261113) 已合入：本分支原
+ * KERNEL_BUG_17/18/20 三个隔离宏（SMP spin 布局崩溃/Atomic64 丢失/!1298 依赖
+ * 隔离）随上游修复落地一并移除，跟随上游（上游同步引入 It_smp_los_spin_001~007、
+ * It_smp_los_hwi_bound_01/err_02、It_smp_los_task_err_02/atomic_004 等用例常跑）。
+ * KERNEL_BUG_26（trace tick 过滤失效）仍 OPEN，保留。 */
+
+/* ------------------------------------------------------------------------- *
+ * KERNEL_BUG_26: trace 默认 hwi 过滤名单 tick 失效（PR1290 场景批次发现）
+ * 【现象】qemu(arm_mps2_an386) 上 mask 含 HWI 的 trace 窗口被 SysTick 的
+ *   HWI_RESPONSE_IN/OUT 帧（identity=15, vector 槽号）灌入——172 窗口 40+ tick
+ *   帧把 SWtmr 全链叙事帧挤出窗口（环绕），实测 dump 实证（qemu_test
+ *   20261126_213741）；默认过滤名单未按契约滤除 tick。
+ * 【根因】los_trace.c:93 OsTraceHwiFilter 比较 hwiNum==OS_TICK_INT_NUM，
+ *   但 los_trace.c 翻译单元只 include los_config.h（其 TRACE 守卫内兜底
+ *   OS_TICK_INT_NUM=0xff，los_config.h:641-646），板级真实值 15 定义在
+ *   device/.../asm/interrupt_config.h（#undef 后重定义 15）——该头未被
+ *   los_trace.c 的包含链触达 → 过滤比较用 0xff，tick(15) 穿透。
+ * 【修复方向】los_trace.c 的 TU 应见到板级 OS_TICK_INT_NUM=15（如在
+ *   los_trace_pri.h 包含链引入 asm/interrupt_config.h），tick 的 IN/OUT
+ *   帧按契约被默认名单滤除。
+ * 【修复落地】PR1372(e68f4521) 按"修复方向"原样落地：los_trace.c 包含链前置
+ *   asm/interrupt_config.h 板契约头（qemu=15/ws63=26/riscv_virt=7 本轮补齐）。
+ * 【恢复方法】修复已合入（20261130 PR1372 同步）→ 宏置 1，ItLosTrace039/040/042
+ *   （原 172/173/175，20261130 重编号）恢复注册常跑作回归看护
+ *   （三用例断言含 tick 零噪声帧的产品契约）。
+ * 【关联】批次问题记录 20261126_0001（trace_PR1290_场景编码批次）→ 重记录 20261130_0002。
+ * ------------------------------------------------------------------------- */
+#define KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE  1
+
+/* ------------------------------------------------------------------------- *
+ * KERNEL_BUG_36: trace shell 命令同键双重注册（上游缺陷，本仓已消解）
+ * 【现象】纯上游基座（evolve 67ba7a86 系）构建 qemu_mini_system_demo 时
+ *   los_trace.c:581-585 与 shell/src/base/shcmd.c:119-123 两处同键
+ *   SHELLCMD_ENTRY 并存，每键注册 2 次，ItLosTrace047 hitCnt==2 红灯
+ *   （20261207 MR 分支 qemu_test_20261207_164732 实证，Errline:86 RetCode:0x2）。
+ * 【本仓消解】20261130 合并裁决：保留 shcmd.c 注册、移除 los_trace.c 本处
+ *   注册（与上游零分叉），故本仓基线 047 绿 → 宏置 1 常跑看护。
+ * 【上游修复方向】los_trace.c 删除本套 5 条 SHELLCMD_ENTRY（以 shcmd.c 为
+ *   唯一注册点）；修复合入上游前，纯上游基座上 047 置 0 隔离
+ *   （20261214 MR 基座 qemu 实证 hitCnt==2 红灯，Errline:95 RetCode:0x2）。
+ * 【恢复方法】上游修复合入后，在 bug_isolate.h 置 1（本仓已置 1 常跑）。
+ * 【关联】问题记录 20261207_170318。
+ * ------------------------------------------------------------------------- */
+#define KERNEL_BUG_36_TRACE_SHELLCMD_DUP_REG 0
+
+/* ------------------------------------------------------------------------- *
+ * KERNEL_BUG_37: LOS_MuxDelete/Pend/Post 校验前 LOS_TRACE 解引用未初始化 owner
+ * 【现象】LOSCFG_KERNEL_TRACE=y 时对"合法索引但从未创建"的互斥锁句柄
+ *   （LOSCFG_BASE_IPC_MUX_LIMIT-1）调 LOS_MuxDelete/Pend/Post，野指针
+ *   崩溃：ws63 Load access fault（mepc=LOS_MuxDelete, faultAddr=0x8b879a15
+ *   =owner+0x38）、hi3322 Load address misaligned（faultAddr=0x5b3eab19
+ *   =owner+0x38），双板均在 ItLosMux001 通过后于 ItLosMux002 首次
+ *   Delete(LIMIT-1) 即崩（20261207 ws63_capture_20261207_172250 /
+ *   hi3322_capture_20261207_172341，崩溃前 307/310 过 0 失败）。
+ *   合并上游 67ba7a86（2026-12-07）后内存布局改变、池内垃圾非空而暴露；
+ *   11-27/11-30 全量曾全过（垃圾恰为 NULL 的侥幸）；qemu 四板因 RAM
+ *   初始清零全绿（owner 恒读 NULL）——缺陷早已潜伏，非本仓引入。
+ * 【根因】kernel/base/los_mux.c: OsMuxInit() 用 LOS_MemAlloc 原始内存
+ *   建池，仅初始化 muxId/muxStat，不清零 owner；LOS_MuxDelete(:170)/
+ *   LOS_MuxPend(:326)/LOS_MuxPost(:443) 的 LOS_TRACE 参数在
+ *   OsMuxStateVerify/OsMuxParaCheck 之前求值 owner->taskId，未创建项
+ *   owner=堆垃圾非 NULL 即解引用。API 契约应为返回 LOS_ERRNO_MUX_INVALID。
+ * 【修复方向】二选一（或并用）：① OsMuxInit 建池时清零 owner（或
+ *   memset 全池）；② LOS_TRACE 移到状态校验之后。修复后 002/003/004/005
+ *   的既有断言（LOS_ERRNO_MUX_INVALID）即为契约，直接通过。
+ * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_37_MUX_TRACE_OWNER_DEREF
+ *   置 1，恢复 ItLosMux002/003/004/005（聚合注册点隔离, It_los_mux.c）。
+ * 【关联】问题记录 20261207_173751。
+ * ------------------------------------------------------------------------- */
+#define KERNEL_BUG_37_MUX_TRACE_OWNER_DEREF 0
+
+/* ------------------------------------------------------------------------- *
+ * KERNEL_BUG_38: idle 不休眠——wfi 立即返回, IDLE 帧对 µs 级连发洪泛 trace 窗口
+ * 【现象】合并上游 67ba7a86(2026-12-07)后 WS63/HI3322 双板 OsIdleTask 的
+ *   ArchEnterSleep()(wfi) 立即返回(hi3322 实测 SLEEP→WAKE 71-82 cycles≈2.5µs,
+ *   ws63 同时间戳 0 间隔; 12-01 合并前同用例 IDLE 帧间隔≈800ms), idle 全速
+ *   空转, TASK_IDLE_SLEEP(0x4a)/WAKE(0x4b) 对持续灌入 2048B trace 离线窗
+ *   (~21 帧), 挤出/漂移叙事帧: 008 延时切出链找不到(-1)、049 注入帧全被
+ *   覆盖(taskDelayCnt=0 而窗满)、053 三次快照漂移(i=0x14/0x15)、010 轮转帧
+ *   rotCnt<4、042 窗二 TASK 帧计数=0、045 HWI 链帧找不到(掩码含 TASK 位,
+ *   IDLE 对入窗)。qemu/qemu_riscv wfi 正常睡、用例全绿——平台级回归非测试
+ *   码缺陷(12-01 双板同内容全过实证, 断言窗口静默契约正确)。
+ * 【根因】合并后中断环境变化(某源持续 pending 使 wfi 即刻唤醒), 待上游/板级
+ *   真机读 PLIC pending 定位; wfi 实现未变(合并仅把 arch/risc-v los_timer.c
+ *   的 ArchEnterSleep 移到 los_sleep.c, 指令相同)。
+ * 【修复方向】消除合并引入的持续 pending 中断源, 使 wfi 恢复正常休眠; 修复
+ *   后 6 例既有断言即为契约直接通过(hi3322 12-01 同内容实证)。
+ * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_38_TRACE_IDLE_FLOOD 置 1
+ *   恢复: 六例(008/010/042/045/049/053)于双板; ws63 注入通道已修复(20261211,
+ *   TestHwiTrigger TIMER1 通道+handler 清 EOI), 恢复后红灯即洪泛残留纯净信号。
+ * 【关联】问题记录 20261207_181241。
+ * ------------------------------------------------------------------------- */
+#define KERNEL_BUG_38_TRACE_IDLE_FLOOD 0

@@ -113,17 +113,6 @@ extern "C" {
 
 /**
  * @ingroup los_trace
- * Trace state.
- */
-enum TraceState {
-    TRACE_UNINIT = 0,  /**< trace isn't inited */
-    TRACE_INITED,      /**< trace is inited but not started yet */
-    TRACE_STARTED,     /**< trace is started and system is tracing */
-    TRACE_STOPED,      /**< trace is stopped */
-};
-
-/**
- * @ingroup los_trace
  * Trace mask is used to filter events in runtime. Each mask keep only one unique bit to 1, and user can define own
  * module's trace mask.
  */

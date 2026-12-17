@@ -50,5 +50,10 @@ static_library("test_misc") {
     "it_los_hw_001.c",
   ]
   include_dirs = [ "." ]
+  # it_los_backtrace_001.c includes los_backtrace_pri.h of the backtrace module. Only this
+  # target adds that directory; it is not exported through any public config.
+  if (defined(LOSCFG_KERNEL_BACKTRACE)) {
+    include_dirs += [ "//kernel/liteos_m/kernel/extended/backtrace" ]
+  }
   configs += [ "$LITEOSTOPDIR/testsuites:include" ]
 }

@@ -195,6 +195,8 @@ set(PUBLIC_HEADER
     ${EVOLVE_TOP_DIR}/kernel/include
     ${EVOLVE_TOP_DIR}/kernel/base/include
     ${EVOLVE_TOP_DIR}/kernel/base/mem/bestfit
+    ${EVOLVE_TOP_DIR}/kernel/extended/backtrace
+    ${EVOLVE_TOP_DIR}/kernel/extended/signal
     ${EVOLVE_TOP_DIR}/kernel/extended/trace
     ${EVOLVE_TOP_DIR}/kernel/extended/trace/cnv
     ${EVOLVE_TOP_DIR}/kernel/extended/cpup

@@ -71,6 +71,17 @@ extern VOID OsPmTickCompensate(LosPmCB *pm, UINT32 sleepCycles);
 
 #endif /* LOSCFG_KERNEL_PM */
 
+UINT32 OsPmInit(VOID);
+
+#ifdef LOSCFG_KERNEL_PM
+BOOL OsIsPmMode(VOID);
+#else
+STATIC INLINE BOOL OsIsPmMode(VOID)
+{
+    return FALSE;
+}
+#endif
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

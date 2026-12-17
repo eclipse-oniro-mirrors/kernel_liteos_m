@@ -73,14 +73,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsQueueInit(VOID)
         return LOS_ERRNO_QUEUE_MAXNUM_ZERO;
     }
 
-    g_osAllQueue = (LosQueueCB *)LOS_MemAlloc(m_aucSysMem0, LOSCFG_BASE_IPC_QUEUE_LIMIT * sizeof(LosQueueCB));
-    if (g_osAllQueue == NULL) {
-        return LOS_ERRNO_QUEUE_NO_MEMORY;
-    }
-
-    (VOID)memset_s(g_osAllQueue, LOSCFG_BASE_IPC_QUEUE_LIMIT * sizeof(LosQueueCB),
-                   0, LOSCFG_BASE_IPC_QUEUE_LIMIT * sizeof(LosQueueCB));
-
     LOS_ListInit(&g_freeQueueList);
     for (index = 0; index < LOSCFG_BASE_IPC_QUEUE_LIMIT; index++) {
         queueNode = g_osAllQueue + index;

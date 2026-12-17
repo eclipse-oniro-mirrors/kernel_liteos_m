@@ -31,10 +31,8 @@
 
 #include "los_swtmr_pri.h"
 #include "los_init.h"
-#include "securec.h"
 #include "los_interrupt.h"
 #include "los_task_pri.h"
-#include "los_memory.h"
 #include "los_trace.h"
 #include "los_debug.h"
 #include "los_hook.h"
@@ -64,12 +62,6 @@ LITE_OS_SEC_BSS UINT8 g_swtmrPeak;
 LITE_OS_SEC_BSS LosSwtmrCB *g_osSwtmrCBArray = NULL;        /* First address in Timer memory space */
 #ifndef LOSCFG_BASE_CORE_SWTMR_IN_ISR
 LITE_OS_SEC_BSS UINT8 *g_osSwtmrTaskStack[LOSCFG_KERNEL_CORE_NUM];
-#if defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
-LITE_OS_SEC_BSS STATIC UINT8 g_swtmrTaskStack[LOSCFG_KERNEL_CORE_NUM][LOSCFG_BASE_CORE_TSK_SWTMR_STACK_SIZE]
-    LITE_OS_ATTR_ALIGN(LOSCFG_STACK_POINT_ALIGN_SIZE);
-#endif
-
-LITE_OS_SEC_BSS STATIC UINTPTR g_swtmrExpiryBuf[LOSCFG_KERNEL_CORE_NUM][LOSCFG_BASE_CORE_SWTMR_LIMIT];
 #endif
 LITE_OS_SEC_BSS LOS_DL_LIST     g_swtmrFreeList;            /* Free list of Software Timer */
 
@@ -294,7 +286,6 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsSwtmrTaskCreate(VOID)
 #endif
 
 #ifdef LOSCFG_TASK_STACK_STATIC_ALLOCATION
-    g_osSwtmrTaskStack[cpuid] = g_swtmrTaskStack[cpuid];
     ret = LOS_TaskCreateStatic(&swtmrTaskId, &swtmrTask, g_osSwtmrTaskStack[cpuid]);
 #else
     ret = LOS_TaskCreate(&swtmrTaskId, &swtmrTask);
@@ -310,21 +301,13 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsSwtmrTaskCreate(VOID)
 
 LITE_OS_SEC_TEXT_INIT UINT32 OsSwtmrInit(VOID)
 {
-    UINT32 size;
     UINT16 index;
     UINT32 ret;
     UINT32 cpuid = ArchCurrCpuid();
 
     if (cpuid == 0) {
-        LosSwtmrCB *swtmr = (LosSwtmrCB *)LOS_MemAlloc(m_aucSysMem0,
-                                                       sizeof(LosSwtmrCB) * LOSCFG_BASE_CORE_SWTMR_LIMIT);
-        if (swtmr == NULL) {
-            return LOS_ERRNO_SWTMR_NO_MEMORY;
-        }
-        size = sizeof(LosSwtmrCB) * LOSCFG_BASE_CORE_SWTMR_LIMIT;
-        // Ignore the return code when matching CSEC rule 6.6(3).
-        (VOID)memset_s((VOID *)swtmr, size, 0, size);
-        g_osSwtmrCBArray = swtmr;
+        LosSwtmrCB *swtmr = g_osSwtmrCBArray;
+
         LOS_ListInit(&g_swtmrFreeList);
         for (index = 0; index < LOSCFG_BASE_CORE_SWTMR_LIMIT; index++, swtmr++) {
             swtmr->timerId = index;
@@ -333,14 +316,10 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsSwtmrInit(VOID)
     }
 
 #if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR)
-    OsPercpuGet()->expiryList.buf = g_swtmrExpiryBuf[cpuid];
     OsPercpuGet()->expiryList.free = LOSCFG_BASE_CORE_SWTMR_LIMIT;
 
     ret = OsSwtmrTaskCreate();
     if (ret != LOS_OK) {
-        if (cpuid == 0) {
-            (VOID)LOS_MemFree(m_aucSysMem0, g_osSwtmrCBArray);
-        }
         return LOS_ERRNO_SWTMR_TASK_CREATE_FAILED;
     }
 #else
@@ -350,16 +329,12 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsSwtmrInit(VOID)
 
     ret = OsSortLinkInit(&g_percpu[cpuid].swtmrSortLink, g_swtmrSortlink[cpuid]);
     if (ret != LOS_OK) {
-        if (cpuid == 0) {
-            (VOID)LOS_MemFree(m_aucSysMem0, g_osSwtmrCBArray);
-        }
         return LOS_NOK;
     }
 
     if (cpuid == 0) {
         ret = OsSchedSwtmrScanRegister((SchedScan)OsSwtmrScan);
         if (ret != LOS_OK) {
-            (VOID)LOS_MemFree(m_aucSysMem0, g_osSwtmrCBArray);
             return LOS_NOK;
         }
     }

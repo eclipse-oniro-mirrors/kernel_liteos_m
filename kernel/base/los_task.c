@@ -523,17 +523,8 @@ LITE_OS_SEC_BSS STATIC LOS_DL_LIST g_taskSortlink[LOSCFG_KERNEL_CORE_NUM][OS_TSK
 
 LITE_OS_SEC_TEXT_INIT_LEVEL_ONE UINT32 OsTaskInit(VOID)
 {
-    UINT32 size;
     UINT32 index;
 
-    size = (KERNEL_TSK_LIMIT + 1) * sizeof(LosTaskCB);
-    g_osTaskCBArray = (LosTaskCB *)LOS_MemAlloc(m_aucSysMem0, size);
-    if (g_osTaskCBArray == NULL) {
-        return LOS_ERRNO_TSK_NO_MEMORY;
-    }
-
-    // Ignore the return code when matching CSEC rule 6.6(1).
-    (VOID)memset_s(g_osTaskCBArray, size, 0, size);
     LOS_ListInit(&g_losFreeTask);
     LOS_ListInit(&g_taskRecycleList);
     for (index = 0; index < KERNEL_TSK_LIMIT; index++) {

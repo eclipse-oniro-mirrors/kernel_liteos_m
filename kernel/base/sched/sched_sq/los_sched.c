@@ -120,7 +120,7 @@ VOID OsSchedResched(VOID)
     OsTaskSwitchCheck(runTask, newTask);
 #endif
 
-#if LOSCFG_USR_TASK_SWITCH_HOOK
+#if LOSCFG_TASK_USR_SWITCH_HOOK
     if (g_pfnUsrTskSwitchHook != NULL) {
         g_pfnUsrTskSwitchHook(runTask->taskId, newTask->taskId);
     }

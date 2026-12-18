@@ -62,7 +62,7 @@ bash kernel/liteos_m/testsuites/src/gcov/gen_coverage.sh <步骤2的日志文件
 ## stm32f407vet6（BOX 移植树）流程
 
 与 qemu/ws63 有三点不同：**覆盖率片段不单独入库**——`run_coverage.sh`
-每次运行从 `test.config` 现场 /tmp 派生（拷贝 + 追加
+每次运行从 `stm32_test_full.config` 现场 /tmp 派生（拷贝 + 追加
 `LOSCFG_TEST_KERNEL_COVERAGE=y`，套件集永不漂移；`LITEOS_CONFIG` 接受
 绝对路径，liteos.gni 经 rebase_path 直通 genconfig）；测试在 QEMU
 netduinoplus2 复现（无实体板步骤）；报告走 lcov + genhtml
@@ -81,7 +81,7 @@ bash kernel/liteos_m/testsuites/src/gcov/run_coverage.sh
 - 套件日志：`/tmp/cq.log`；报告落在 out 产品目录（不单独建 logs）：
   `out/stm32f407vet6/stm32f407vet6_mini/coverage_html/index.html`
   （`.info` 同目录）。
-- 预期结果：**372 PASS / 0 FAIL / 0 fault**（= test.config 全集 376 例
+- 预期结果：**372 PASS / 0 FAIL / 0 fault**（= stm32_test_full.config 全集 376 例
   减 `QUEUE_COV_SKIP` 门控的 queue 088、减覆盖率构建下 skip 的
   ItLosHwi036/037/038——见下表）；日志尾部 `GCOV_DUMP_DONE` 恰 1 个。
 

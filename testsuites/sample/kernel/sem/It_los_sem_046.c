@@ -33,7 +33,7 @@
  * It_los_sem_046.c - doc 07, 4.2.1 baseline regression, non-FULL set.
  *
  * The binary-semaphore and query cases (301..304) are behind
- * LOS_KERNEL_TEST_FULL, so the default test.config never moves the count 3
+ * LOS_KERNEL_TEST_FULL, so the default stm32_test_full.config never moves the count 3
  * path or the binary overflow path. This case adds the missing pieces to the
  * always-run set, using only the public API:
  *

@@ -1,8 +1,8 @@
 #!/bin/bash
 # run_coverage.sh - one-shot coverage run for the stm32f407vet6 (QEMU) port.
-# Chain: derive coverage fragment (test.config + coverage macro, /tmp copy -
+# Chain: derive coverage fragment (stm32_test_full.config + coverage macro, /tmp copy -
 # no checked-in cov fragment, nothing in the tree gets mutated and the suite
-# set can never drift from test.config) -> cov build -> QEMU full-suite run
+# set can never drift from stm32_test_full.config) -> cov build -> QEMU full-suite run
 # (gcov dump over UART) -> gen_coverage.sh (gcda rebuild -> lcov -> genhtml).
 #
 # Location independence: the repo root is derived from this script's own path
@@ -13,7 +13,7 @@
 # Mechanism note: LITEOS_CONFIG accepts absolute paths (liteos.gni passes the
 # env value through rebase_path into genconfig's KCONFIG_ALLCONFIG), so the
 # derived /tmp fragment works exactly like a checked-in one. The coverage
-# symbol's Kconfig dependency (KERNEL_TEST) is satisfied by test.config.
+# symbol's Kconfig dependency (KERNEL_TEST) is satisfied by stm32_test_full.config.
 #
 # Run-time behavior (measured): QEMU executes the full 372-case suite in a
 # few SECONDS; the old flow wasted the rest of a 600s timeout on a parked
@@ -51,7 +51,7 @@ if [ ! -d "$REPO/kernel/liteos_m" ]; then
   exit 1
 fi
 
-CFG_SRC=$REPO/kernel/liteos_m/vendor/st/stm32f407vet6_mini/kernel_configs/test.config
+CFG_SRC=$REPO/kernel/liteos_m/vendor/st/stm32f407vet6_mini/kernel_configs/stm32_test_full.config
 CFG_COV=/tmp/cov_fragment.config
 OUTDIR=$REPO/out/stm32f407vet6/stm32f407vet6_mini
 IMG=$OUTDIR/OHOS_Image
@@ -68,7 +68,7 @@ if ! command -v hb >/dev/null 2>&1; then
 fi
 
 if [ "$SKIP_BUILD" = "0" ]; then
-  echo "=== [1/3] derive cov fragment from test.config + build ==="
+  echo "=== [1/3] derive cov fragment from stm32_test_full.config + build ==="
   cp "$CFG_SRC" "$CFG_COV"
   # idempotence: drop any pre-existing coverage lines, then append ours
   sed -i -e '/^LOSCFG_TEST_KERNEL_COVERAGE=/d' \

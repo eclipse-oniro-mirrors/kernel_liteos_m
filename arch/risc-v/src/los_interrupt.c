@@ -118,6 +118,9 @@ const CHAR g_excInformation[RISCV_EXC_TYPE_NUM][50] = {
 
 LITE_OS_SEC_BSS UINT32 g_hwiFormCnt[OS_HWI_MAX_NUM];
 
+/* Controller ops, resolved once at init (the driver initializes its table statically). */
+STATIC HwiControllerOps *g_hwiOps = NULL;
+
 #if defined(LOSCFG_ARCH_LINX_M) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
 STATIC VOID HalIrqEntry(VOID)
 {
@@ -130,6 +133,7 @@ LITE_OS_SEC_TEXT_INIT VOID HalHwiInit(VOID)
     /* Point mtvec at the arch trap entry (HalTrapVector, los_trap.S).
      * mtvec is CPU-level trap configuration — an arch concern. */
     WRITE_CSR(mtvec, (UINT32)(UINTPTR)HalTrapVector);
+    g_hwiOps = HwiControllerOpsGet();
 #if defined(LOSCFG_ARCH_LINX_M) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
     /* Every vector-table slot points at the same entry handler. */
     /* Reached through the controller ops so the arch layer stays driver-agnostic. */
@@ -146,7 +150,7 @@ LITE_OS_SEC_TEXT_INIT VOID HalHwiInit(VOID)
 typedef VOID (*HwiProcFunc)(VOID *arg);
 __attribute__((section(".interrupt.text"))) VOID HalHwiInterruptDone(HWI_HANDLE_T hwiNum)
 {
-    HwiControllerOps *ops = HwiControllerOpsGet();
+    HwiControllerOps *ops = g_hwiOps;
     if ((ops != NULL) && (ops->clearIrq != NULL)) {
         ops->clearIrq(hwiNum);
     }

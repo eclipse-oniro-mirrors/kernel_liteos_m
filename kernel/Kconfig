@@ -688,6 +688,23 @@ config SCHED_LATENCY
       This reduces PendSV stack usage and eliminates redundant scheduling
       decisions. Default enabled for Cortex-M3/M4/M7 (ARCH_ARM_V7M).
 
+config TASK_RECYCLE_IN_CREATE
+    bool "Recycle deleted tasks when a task is created"
+    default y
+    help
+      When enabled, LOS_TaskResRecycle() is called before a task is created, so that
+      stacks of deleted tasks are released and their task control blocks can be reused.
+      When disabled, deleted tasks are recycled by the idle task only; creating more
+      tasks in a row than there are task control blocks, without letting the idle task
+      run, then fails with LOS_ERRNO_TSK_TCB_UNAVAILABLE or LOS_ERRNO_TSK_NO_MEMORY.
+
+config USR_TASK_SWITCH_HOOK
+    bool "Enable user task switch hook"
+    default y
+    help
+      When enabled, LOS_TaskSwitchHookReg() is available and the registered hook is
+      called on every task context switch. When disabled, the hook code is not compiled.
+
 endmenu
 
 menu "Software Timer"

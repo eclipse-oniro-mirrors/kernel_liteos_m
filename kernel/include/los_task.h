@@ -542,6 +542,7 @@ typedef VOID *(*TSK_ENTRY_FUNC)(UINT32 arg);
         (initParam.uwArg = (UINT32)(UINTPTR)(arg))
 #endif
 
+#if LOSCFG_USR_TASK_SWITCH_HOOK
 /**
  * @ingroup los_task
  * @brief User task switching hook function type.
@@ -602,6 +603,7 @@ typedef VOID (*TSKSWITCHHOOK)(UINT32 oldTaskId, UINT32 newTaskId);
  * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
  */
 extern VOID LOS_TaskSwitchHookReg(TSKSWITCHHOOK hook);
+#endif
 
 /**
  * @ingroup  los_task
@@ -1585,6 +1587,7 @@ extern TaskSwitchInfo g_taskSwitchInfo;
  */
 #define LOS_CHECK_SCHEDULE (!OsPercpuGet()->taskLockCnt)
 
+#if LOSCFG_USR_TASK_SWITCH_HOOK
 /**
  * @ingroup los_task
  * User task switching hook pointer (NULL if not registered). Called from
@@ -1593,6 +1596,7 @@ extern TaskSwitchInfo g_taskSwitchInfo;
  *
  */
 extern TSKSWITCHHOOK        g_pfnUsrTskSwitchHook;
+#endif
 
 /**
  * @ingroup los_task

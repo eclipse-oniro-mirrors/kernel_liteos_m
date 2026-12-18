@@ -67,7 +67,7 @@ LITE_OS_SEC_TEXT UINT32 ArchICacheEnableLinxM(CacheSize icclSize)
 
 LITE_OS_SEC_TEXT UINT32 ArchICacheEnableNonLinxM(CacheSize icclSize)
 {
-    if ((((UINT32)1 << icclSize) & CACHE_SIZE_MASK) == 0) {
+    if (((UINT32)icclSize & ~CACHE_SIZE_LOW_MASK) != 0) {
         return LOS_NOK;
     }
     UINT32 intSave = LOS_IntLock();
@@ -91,7 +91,7 @@ LITE_OS_SEC_TEXT UINT32 ArchDCacheEnableLinxM(CacheSize dcclSize)
 
 LITE_OS_SEC_TEXT UINT32 ArchDCacheEnableNonLinxM(CacheSize dcclSize)
 {
-    if ((((UINT32)1 << dcclSize) & CACHE_SIZE_MASK) == 0) {
+    if (((UINT32)dcclSize & ~CACHE_SIZE_LOW_MASK) != 0) {
         return LOS_NOK;
     }
     UINT32 intSave = LOS_IntLock();

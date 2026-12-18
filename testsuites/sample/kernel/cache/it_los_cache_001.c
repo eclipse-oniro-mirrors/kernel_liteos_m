@@ -41,7 +41,11 @@ static UINT32 TestCase(VOID)
     ArchICacheDisable();
     ArchICacheFlush();
     ArchDCacheFlush();
+#ifdef LOSCFG_ARCH_LINX_M
     ICUNIT_ASSERT_EQUAL(ArchICacheEnable(CACHE_64KB), LOS_OK, LOS_OK);
+#else
+    ICUNIT_ASSERT_EQUAL(ArchICacheEnable(CACHE_64KB), LOS_NOK, LOS_NOK);
+#endif
     ArchICacheFlush();
     ArchDCacheFlush();
     return LOS_OK;

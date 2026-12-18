@@ -107,7 +107,7 @@ STATIC INLINE BOOL OsPreemptable(VOID)
     return preemptible;
 }
 
-STATIC INLINE BOOL OsPreemptableInSched(VOID)
+LITE_OS_SEC_ALW_INLINE STATIC INLINE BOOL OsPreemptableInSched(VOID)
 {
     BOOL preemptible = FALSE;
 
@@ -180,7 +180,21 @@ VOID OsSchedFreezeTask(LosTaskCB *taskCB);
 
 VOID OsSchedUnfreezeTask(LosTaskCB *taskCB);
 
-BOOL OsSchedTimeSliceReset(LosTaskCB *taskCB);
+extern INT32 g_schedTimeSlice;
+extern INT32 g_schedTimeSliceMin;
+
+/*
+ * Returns TRUE when the task still holds time slice (queue at head);
+ * FALSE when exhausted - the slice is recharged (queue at tail).
+ */
+STATIC INLINE BOOL OsSchedTimeSliceReset(LosTaskCB *taskCB)
+{
+    if (taskCB->timeSlice > g_schedTimeSliceMin) {
+        return TRUE;
+    }
+    taskCB->timeSlice = g_schedTimeSlice;
+    return FALSE;
+}
 
 STATIC INLINE VOID OsTimeSliceUpdate(LosTaskCB *taskCB, UINT64 currTime)
 {
@@ -224,7 +238,12 @@ STATIC INLINE UINT32 OsSchedYield(LosTaskCB *runTask)
 
 UINT32 OsSchedSuspend(LosTaskCB *taskCB);
 
-VOID OsSchedResume(LosTaskCB *taskCB, UINT32 intSave);
+STATIC INLINE VOID OsSchedResume(LosTaskCB *taskCB, UINT32 intSave)
+{
+    OsSchedTaskEnQueue(taskCB);
+    SCHEDULER_UNLOCK(intSave);
+}
+
 VOID OsTickScanAdvance(SortLinkAttribute *sortLinkHeader);
 VOID OsSchedDeleteSortLink(SortLinkAttribute *sortLinkHeader, SortLinkList *sortList);
 

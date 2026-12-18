@@ -57,8 +57,8 @@ STATIC UINT16 g_tickIntLock = 0;
 STATIC UINT32 g_schedTickMinPeriod;
 STATIC UINT32 g_tickResponsePrecision;
 
-STATIC INT32 g_schedTimeSlice;
-STATIC INT32 g_schedTimeSliceMin;
+INT32 g_schedTimeSlice;
+INT32 g_schedTimeSliceMin;
 
 STATIC SchedScan g_swtmrScan = NULL;
 
@@ -304,18 +304,6 @@ VOID OsSchedExpireTimeUpdate(LosTaskCB *newTask, LosTaskCB *runTask)
 }
 #endif /* Tick Mode Abstraction */
 
-/*
- * Returns TRUE when the task still holds time slice (queue at head);
- * FALSE when exhausted — the slice is recharged (queue at tail).
- */
-BOOL OsSchedTimeSliceReset(LosTaskCB *taskCB)
-{
-    if (taskCB->timeSlice > g_schedTimeSliceMin) {
-        return TRUE;
-    }
-    taskCB->timeSlice = g_schedTimeSlice;
-    return FALSE;
-}
 
 LITE_OS_SEC_TEXT UINT32 LOS_SleepTicksGet(VOID)
 {

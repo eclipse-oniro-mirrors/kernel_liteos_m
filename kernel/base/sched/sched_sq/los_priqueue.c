@@ -53,9 +53,7 @@ VOID OsPriQueueEnqueue(LOS_DL_LIST *priqueueItem, UINT32 priority, PriQueueHeadT
      */
     LOS_ASSERT(priqueueItem->pstNext == NULL);
 
-    if (LOS_ListEmpty(&g_priQueueList[priority])) {
-        g_priQueueBitmap |= PRIQUEUE_PRIOR0_BIT >> priority;
-    }
+    g_priQueueBitmap |= PRIQUEUE_PRIOR0_BIT >> priority;
 
     if (mode == PRI_QUEUE_HEAD) {
         LOS_ListHeadInsert(&g_priQueueList[priority], priqueueItem);
@@ -100,6 +98,7 @@ LosTaskCB *OsGetTopTask(VOID)
         priority = CLZ(bitmap);
         LOS_DL_LIST_FOR_EACH_ENTRY(newTask, &g_priQueueList[priority], LosTaskCB, pendList) {
             if (newTask->cpuAffiMask & (1U << cpuid)) {
+                OsPriQueueDequeue(&newTask->pendList);
                 return newTask;
             }
         }
@@ -109,12 +108,13 @@ LosTaskCB *OsGetTopTask(VOID)
 #else
     UINT32 priority;
     UINT32 bitmap;
-    LosTaskCB *newTask = NULL;
+    LosTaskCB *newTask;
 
     bitmap = g_priQueueBitmap;
     if (g_priQueueBitmap) {
         priority = CLZ(bitmap);
         newTask = LOS_DL_LIST_ENTRY(LOS_DL_LIST_FIRST(&g_priQueueList[priority]), LosTaskCB, pendList);
+        OsPriQueueDequeue(&newTask->pendList);
     } else {
         newTask = OS_TCB_FROM_TID(OsPercpuGet()->idleTaskId);
     }

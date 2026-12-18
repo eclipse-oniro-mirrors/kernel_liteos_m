@@ -100,7 +100,7 @@ VOID OsSchedResched(VOID)
     newTask = OsGetTopTask();
     LOS_ASSERT(newTask != NULL);
 
-    OsSchedTaskDeQueue(newTask);
+    newTask->taskStatus &= ~OS_TASK_STATUS_READY;
 
     if (runTask == newTask) {
         OsSchedExpireTimeUpdateTimed(newTask, runTask, sharedCurrTime);
@@ -120,9 +120,11 @@ VOID OsSchedResched(VOID)
     OsTaskSwitchCheck(runTask, newTask);
 #endif
 
+#if LOSCFG_USR_TASK_SWITCH_HOOK
     if (g_pfnUsrTskSwitchHook != NULL) {
         g_pfnUsrTskSwitchHook(runTask->taskId, newTask->taskId);
     }
+#endif
     OsHookCall(LOS_HOOK_TYPE_TASK_SWITCHEDIN);
     LOS_TRACE(TASK_SWITCH, newTask->taskId, runTask->priority, runTask->taskStatus,
         newTask->priority, newTask->taskStatus);
@@ -350,27 +352,22 @@ VOID OsSchedTaskEnQueue(LosTaskCB *taskCB)
         LOS_TRACE(TASK_RESUME, taskCB->taskId, taskCB->taskStatus, taskCB->priority);
     }
 
-    taskCB->taskStatus &= ~(OS_TASK_STATUS_PEND | OS_TASK_STATUS_SUSPEND |
-                            OS_TASK_STATUS_DELAY | OS_TASK_STATUS_PEND_TIME);
-
     taskCB->taskStatus |= OS_TASK_STATUS_READY;
 }
 
 VOID OsSchedTaskDeQueue(LosTaskCB *taskCB)
 {
-    if (taskCB->taskStatus & OS_TASK_STATUS_READY) {
-        if (taskCB->taskId != OsPercpuGet()->idleTaskId) {
-            OsPriQueueDequeue(&taskCB->pendList);
-        }
-
-        taskCB->taskStatus &= ~OS_TASK_STATUS_READY;
+#if defined(LOSCFG_SCHED_LATENCY) && defined(LOSCFG_KERNEL_SIGNAL)
+    if ((taskCB->taskStatus & OS_TASK_STATUS_READY) == 0) {
+        return;
     }
-}
+#endif
 
-VOID OsSchedResume(LosTaskCB *taskCB, UINT32 intSave)
-{
-    OsSchedTaskEnQueue(taskCB);
-    SCHEDULER_UNLOCK(intSave);
+    if (taskCB->taskId != OsPercpuGet()->idleTaskId) {
+        OsPriQueueDequeue(&taskCB->pendList);
+    }
+
+    taskCB->taskStatus &= ~OS_TASK_STATUS_READY;
 }
 
 VOID OsSchedSetIdleTaskSchedParam(LosTaskCB *idleTask)
@@ -396,7 +393,7 @@ LosTaskCB *OsSchedStart(VOID)
 #endif
 
     newTask->startTime = OsGetCurrSchedTimeCycle();
-    OsSchedTaskDeQueue(newTask);
+    newTask->taskStatus &= ~OS_TASK_STATUS_READY;
 
     OsTickSysTimerStartTimeSet(newTask->startTime);
 

@@ -619,6 +619,69 @@ STATIC VOID UtsShmRecycleCheck(VOID)
 }
 #endif /* LOSCFG_TEST_BOX_USR_IPC_SHMEM */
 
+#if defined(LOSCFG_BOX) && (LOSCFG_TEST_BOX_USR_EXT == 1)
+/* Kernel decoy task for the raw task-delete syscall's ownership check
+ * (usr/box/ext task_007 from the box side, kernel/box 017 from this side).
+ * The kernel task creates it before the box suites are released, so it is an
+ * ordinary kernel task - not a system task, which the delete would refuse for
+ * another reason - that no box may delete. It parks on an event nobody ever
+ * signals, so it holds no IPC resource and never runs again. A box must not
+ * read kernel RAM, hence the id travels through COMMON_RAM (uts_phase.c). */
+#define UTS_DECOY_STACK   0x400U
+#define UTS_DECOY_PRIO    2U   /* below the coordinator: parks once it yields */
+static EVENT_CB_S g_utsDecoyEvent;
+
+static VOID UtsDecoyEntry(UINTPTR arg)
+{
+    (VOID)arg;
+    (VOID)LOS_EventRead(&g_utsDecoyEvent, 1U, LOS_WAITMODE_AND, LOS_WAIT_FOREVER);
+}
+
+STATIC VOID UtsKernelDecoyCreate(VOID)
+{
+    TSK_INIT_PARAM_S param = {0};
+    UINT32 taskId = 0;
+    UINT32 ret;
+
+    (VOID)LOS_EventInit(&g_utsDecoyEvent);
+    param.pfnTaskEntry = (TSK_ENTRY_FUNC)UtsDecoyEntry;
+    param.uwStackSize = UTS_DECOY_STACK;
+    param.pcName = "UtsDecoy";
+    param.usTaskPrio = UTS_DECOY_PRIO;
+    ret = LOS_TaskCreate(&taskId, &param);
+    if (ret != LOS_OK) {
+        /* stays 0: the cases that need the decoy report it instead of guessing */
+        g_utsKernelTaskId = 0;
+        return;
+    }
+    g_utsKernelTaskId = taskId;
+}
+
+STATIC VOID UtsKernelDecoyDestroy(VOID)
+{
+    UINT32 taskId = g_utsKernelTaskId;
+    UINT32 status = 0;
+
+    g_utsKernelTaskId = 0;
+    /* Status first: when BOX_BUG_25 is open for evidence the box-side case
+     * has already deleted the decoy, and a second delete would only report
+     * TSK_NOT_CREATED. */
+    if ((taskId != 0U) && (LOS_TaskStatusGet(taskId, &status) == LOS_OK)) {
+        (VOID)LOS_TaskDelete(taskId);
+    }
+}
+
+extern VOID ItLosBox017(VOID);   /* sample/kernel/box/It_los_box_017.c */
+
+/* Runs after the box suites are done: the kernel-side half of the ownership
+ * check, then the decoy is removed again. */
+STATIC VOID UtsPostUsrKernelCheck(VOID)
+{
+    ItLosBox017();
+    UtsKernelDecoyDestroy();
+}
+#endif /* LOSCFG_BOX && LOSCFG_TEST_BOX_USR_EXT */
+
 VOID TestTaskEntry(VOID)
 {
 #ifdef LOSCFG_TEST_BOX_FAULT
@@ -737,6 +800,9 @@ VOID TestTaskEntry(VOID)
 #ifdef LOSCFG_BOX
         UtsKernelIpcCreate();
 #endif
+#if defined(LOSCFG_BOX) && (LOSCFG_TEST_BOX_USR_EXT == 1)
+        UtsKernelDecoyCreate();
+#endif
 #ifdef LOSCFG_TEST_BOX_FAULT
         isolationPassed = UtsCheckIsolation(boxCount);
         if (isolationPassed != 0U) {
@@ -780,6 +846,9 @@ VOID TestTaskEntry(VOID)
         } else {
             g_utsPhase = UTS_PHASE_DONE;
         }
+#endif
+#if defined(LOSCFG_BOX) && (LOSCFG_TEST_BOX_USR_EXT == 1)
+        UtsPostUsrKernelCheck();
 #endif
 #ifdef LOSCFG_BOX
         UtsKernelIpcDestroy();

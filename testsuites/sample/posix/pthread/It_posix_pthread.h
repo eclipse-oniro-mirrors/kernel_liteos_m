@@ -118,5 +118,18 @@ VOID ItPosixPthread041(VOID);
 VOID ItPosixPthread042(VOID);
 VOID ItPosixPthread043(VOID);
 VOID ItPosixPthread044(VOID);
+/* BOX-side extension cases (Kconfig TEST_BOX_USR_EXT), registered from
+ * ItSuiteLosBoxUsr only. */
+#if (LOSCFG_TEST_BOX_USR_EXT == 1)
+VOID ItPosixPthread045(VOID);
+VOID ItPosixPthread046(VOID);
+VOID ItPosixPthread047(VOID);
+VOID ItPosixPthread048(VOID);
+VOID ItPosixPthread049(VOID);
+VOID ItPosixPthread050(VOID);
+VOID ItPosixPthread051(VOID);
+VOID ItPosixPthread052(VOID);
+VOID ItSuitePosixPthreadBoxExt(VOID);
+#endif
 
 #endif /* IT_POSIX_PTHREAD_H */

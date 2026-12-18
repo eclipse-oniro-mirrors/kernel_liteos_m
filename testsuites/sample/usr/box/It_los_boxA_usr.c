@@ -165,6 +165,31 @@ VOID ItSuiteLosBoxUsr(VOID)
      * including the functional usr ones - stops the leaked slot from starving
      * C001 / C006 / Usr003, which also need muxes. Kernel defect, reported
      * separately. */
+#if (LOSCFG_TEST_BOX_USR_EXT == 1)
+    /* BOX extension cases (ext/): direct-call covers of syscall slots no
+     * other case calls. Kept ahead of MEM-API-006 so they see an untouched
+     * box pool - Mux007 fills the whole mux pool for a moment. */
+    ItLosBoxUsrTask005();
+    ItLosBoxUsrTask006();
+#if (BOX_BUG_25_TASKDELETE_NO_OWNER_CHECK == 1)
+    /* Evidence run only (bug_isolate.h): the syscall deletes the kernel
+     * decoy task; the kernel-side ItLosBox017 then fails with it. */
+    ItLosBoxUsrTask007();
+#endif
+    ItLosBoxUsrTask008();
+#ifdef LOSCFG_BASE_IPC_MUX
+    ItLosBoxUsrMux007();
+    ItLosBoxUsrMux008();
+#endif
+    ItLosBoxUsrSwtmr003();
+    ItLosBoxUsrMisc006();
+    /* Coverage-gap cases (2026-12-17 coverage run): entry/priority refusal
+     * (task_009), event read negatives (event_004), busy-queue delete
+     * (queue_006). */
+    ItLosBoxUsrTask009();
+    ItLosBoxUsrEvent004();
+    ItLosBoxUsrQueue006();
+#endif
     ItLosBoxUsrMemApi006();
 
     /* Module-subdir usr cases: tick readouts, swtmr query/bring-up,
@@ -197,6 +222,18 @@ VOID ItSuiteLosBoxUsr(VOID)
 #endif
 #ifdef LOSCFG_TEST_POSIX_MUTEX
     ItSuitePosixMutex();
+#endif
+#if (LOSCFG_TEST_BOX_USR_EXT == 1)
+#ifdef LOSCFG_TEST_POSIX_PTHREAD
+    /* Table-D extension cases of the box test-design batch (sample/posix).
+     * Registered here only, so they run in USER mode like the two suites
+     * above and enter the box-side implementation. */
+    ItSuitePosixPthreadBoxExt();
+    ItSuitePosixSem();
+#endif
+#ifdef LOSCFG_TEST_POSIX_MUTEX
+    ItSuitePosixMutexBoxExt();
+#endif
 #endif
 
 }

@@ -178,6 +178,23 @@ source_set("test_box_usr") {
     ]
   }
 
+  # BOX extension cases (ext/, TEST_BOX_USR_EXT opt-in): direct-call covers of otherwise-uncalled syscall slots; task_007 registers only while BOX_BUG_25 is open.
+  if (defined(LOSCFG_TEST_BOX_USR_EXT)) {
+    sources += [
+      "ext/It_los_boxusr_ext_util.c",
+      "ext/It_los_boxusr_task_005.c",
+      "ext/It_los_boxusr_task_006.c",
+      "ext/It_los_boxusr_task_007.c",
+      "ext/It_los_boxusr_task_008.c",
+      "ext/It_los_boxusr_mux_007.c",
+      "ext/It_los_boxusr_mux_008.c",
+      "ext/It_los_boxusr_swtmr_003.c",
+      "ext/It_los_boxusr_misc_006.c",
+      "ext/It_los_boxusr_task_009.c",
+      "ext/It_los_boxusr_event_004.c",
+      "ext/It_los_boxusr_queue_006.c",
+    ]
+  }
   if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
     sources += [ "dynload/It_los_boxusr_dynload_001.c" ]
     if (defined(LOSCFG_DYNLOAD_SPLIT_LOAD)) {

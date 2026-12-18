@@ -33,6 +33,7 @@
 
 VOID ItSuiteLosBox(VOID)
 {
+#ifdef LOSCFG_TEST_KERNEL_BOX
     ItLosBox001();
     ItLosBox002();
     ItLosBox003();
@@ -49,10 +50,17 @@ VOID ItSuiteLosBox(VOID)
 #ifdef LOSCFG_BASE_MEM_NODE_SIZE_CHECK
     ItLosBox014();
 #endif
+#endif
+#if (LOSCFG_TEST_BOX_USR_EXT == 1)
+    /* ItLosBox017 is run by osTest.c after the usr phase. */
+    ItLosBox018();
+#endif
+#ifdef LOSCFG_TEST_KERNEL_BOX
     /* Board box lifecycle (M6Z-BB): churn, then destroy/restart. LAST on
      * purpose - the restart re-creates the boxB entry; anything after this
      * that creates a boxB task would share its stack with the re-parked
      * entry (g_boxbTestStack is single). */
     ItLosBox015();
     ItLosBox016();
+#endif
 }

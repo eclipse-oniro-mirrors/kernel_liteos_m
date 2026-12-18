@@ -160,7 +160,9 @@ config("include") {
   if (!defined(LOSCFG_TEST_KERNEL_EXC)) {
     defines += [ "LOS_KERNEL_EXC_TEST=0" ]
   }
-  if (defined(LOSCFG_BOX) && !defined(LOSCFG_TEST_KERNEL_BOX)) {
+  # Linked when either gate is on: TEST_KERNEL_BOX (bookkeeping cases) or TEST_BOX_USR_EXT (kernel-side 017/018).
+  if (defined(LOSCFG_BOX) && !defined(LOSCFG_TEST_KERNEL_BOX) &&
+      !defined(LOSCFG_TEST_BOX_USR_EXT)) {
     defines += [ "LOS_KERNEL_BOX_TEST=0" ]
   }
   if (defined(LOSCFG_BOX) && !defined(LOSCFG_TEST_BOX_USR)) {
@@ -311,7 +313,9 @@ group("testsuites") {
     # TEST_ICUNIT_KERNEL - boards with a small kernel flash (stm32f407vet6:
     # 128K, too small for the full sample/kernel set) run it standalone
     # through the TestTaskEntry hook in osTest.c.
-    if (defined(LOSCFG_BOX) && defined(LOSCFG_TEST_KERNEL_BOX)) {
+    # TEST_BOX_USR_EXT alone also links the target; bookkeeping and board-lifecycle cases need TEST_KERNEL_BOX.
+    if (defined(LOSCFG_BOX) &&
+        (defined(LOSCFG_TEST_KERNEL_BOX) || defined(LOSCFG_TEST_BOX_USR_EXT))) {
       deps += [ "sample/kernel/box:test_box" ]
     }
 

@@ -37,11 +37,11 @@ action("gen_box_offsets") {
   args = [
     "--kernel-dir", rebase_path("//kernel/liteos_m", root_build_dir),
     "--out-dir", rebase_path("$root_out_dir", root_build_dir),
-    "--target-dir", "targets/stm32f407vet6",
+    "--target-dir", "targets/stm32f4",
     "--source", rebase_path(
         "//kernel/liteos_m/arch/arm/cortex_m/box/los_offsets.c", root_build_dir),
     "--output", rebase_path(
-        "//kernel/liteos_m/targets/stm32f407vet6/liteos_m/box/kernel/los_offsets.h",
+        "//kernel/liteos_m/targets/stm32f4/liteos_m/box/kernel/los_offsets.h",
         root_build_dir),
     "--stamp", rebase_path("$target_gen_dir/los_offsets.h.stamp", root_build_dir),
     "--touch", rebase_path(

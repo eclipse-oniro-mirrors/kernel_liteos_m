@@ -29,25 +29,22 @@
  */
 
 #include "config.h"
+#if defined(LOSCFG_PLATFORM_STM32F413RG)
+#include "include/asm/memmap_stm32f413rg.h"
+#elif defined(LOSCFG_PLATFORM_STM32F407VET6)
+#include "include/asm/memmap_stm32f407vet6.h"
+#else
+#error "stm32f4 memmap: select PLATFORM_STM32F407VET6 or PLATFORM_STM32F413RG"
+#endif
 
 /*
- * STM32F407VET6 kernel/user MPU isolation layout.
+ * STM32F4 kernel/user MPU isolation layout. Per-board flash/SRAM/CCM geometry
+ * lives in include/asm/memmap_stm32f413rg.h and memmap_stm32f407vet6.h
+ * (asm/memmap_config.h includes the same per-board header for C code).
+ * STM32F413RG uses one layout for normal and coverage builds; STM32F407VET6
+ * keeps a dedicated coverage layout because its 512KB flash cannot host the
+ * unified map.
  * Custom sections use UPPERCASE_WITH_UNDERSCORES; standard ELF names stay.
- *
- *  FLASH 512KB @0x08000000:
- *    0x08000000  kernel code + load images    128K  no MPU region
- *    0x08020000  box A code slot (R3)          64K
- *    0x08030000  box B code slot (R3)          64K
- *    0x08040000  common code (R0)             256K
- *    (layout ends exactly at the 512KB boundary)
- *  SRAM 128KB @0x20000000:
- *    0x20000000  kernel RAM                    32K  no MPU region (CCM heap era)
- *    0x20010000  common data (R1)              16K  AP=011 RW/RW
- *    0x20014000  user read-only (R2)           16K  AP=010 kernel RW/user RO
- *    0x20018000  box A data slot (R4)          16K
- *    0x2001C000  box B data slot (R4)          16K
- *  CCM 64KB @0x10000000: kernel only, DMA cannot reach it.
- *
  * Kernel flash/RAM/CCM reach memory through the PRIVDEFENA background map;
  * box sections come from box/boxes_cfg/boxes.ld.
  */
@@ -64,29 +61,16 @@ KERNEL_DYNLOAD_DATA_SIZE = 1K;
 
 MEMORY
 {
-#ifdef LOSCFG_TEST_KERNEL_COVERAGE
-   KERNEL_FLASH (rx)      : ORIGIN = 0x08000000, LENGTH = 320K
-   BOX_A_FLASH (rx)       : ORIGIN = 0x08050000, LENGTH = 32K
-   BOX_B_FLASH (rx)       : ORIGIN = 0x08058000, LENGTH = 32K
-   COMMON_FLASH (rx)      : ORIGIN = 0x08060000, LENGTH = 128K
-#else
-   KERNEL_FLASH (rx)      : ORIGIN = 0x08000000, LENGTH = 192K
-   BOX_A_FLASH (rx)       : ORIGIN = 0x08030000, LENGTH = 32K
-   BOX_B_FLASH (rx)       : ORIGIN = 0x08038000, LENGTH = 32K
-   COMMON_FLASH (rx)      : ORIGIN = 0x08040000, LENGTH = 256K
-#endif
-#ifdef LOSCFG_TEST_KERNEL_COVERAGE
-   KERNEL_RAM (rwx)       : ORIGIN = 0x20000000, LENGTH = 64K
-   COMMON_RAM (rw)        : ORIGIN = 0x20010000, LENGTH = 16K
-   USER_READONLY_RAM (rw) : ORIGIN = 0x20014000, LENGTH = 16K
-#else
-   KERNEL_RAM (rwx)       : ORIGIN = 0x20000000, LENGTH = 32K
-   COMMON_RAM (rw)        : ORIGIN = 0x20008000, LENGTH = 32K
-   USER_READONLY_RAM (rw) : ORIGIN = 0x20010000, LENGTH = 32K
-#endif
-   BOX_A_RAM (rw)         : ORIGIN = 0x20018000, LENGTH = 16K
-   BOX_B_RAM (rw)         : ORIGIN = 0x2001C000, LENGTH = 16K
-   CCM (rw)               : ORIGIN = 0x10000000, LENGTH = 64K
+   KERNEL_FLASH (rx)      : ORIGIN = KERNEL_FLASH_BASE, LENGTH = KERNEL_FLASH_SIZE
+   BOX_A_FLASH (rx)       : ORIGIN = BOX_A_CODE_SLOT_BASE, LENGTH = BOX_A_CODE_SLOT_SIZE
+   BOX_B_FLASH (rx)       : ORIGIN = BOX_B_CODE_SLOT_BASE, LENGTH = BOX_B_CODE_SLOT_SIZE
+   COMMON_FLASH (rx)      : ORIGIN = COMMON_FLASH_BASE, LENGTH = COMMON_FLASH_SIZE
+   KERNEL_RAM (rwx)       : ORIGIN = KERNEL_RAM_BASE, LENGTH = KERNEL_RAM_SIZE
+   COMMON_RAM (rw)        : ORIGIN = COMMON_RAM_BASE, LENGTH = COMMON_RAM_SIZE
+   USER_READONLY_RAM (rw) : ORIGIN = USER_READONLY_RAM_BASE, LENGTH = USER_READONLY_RAM_SIZE
+   BOX_A_RAM (rw)         : ORIGIN = BOX_A_DATA_SLOT_BASE, LENGTH = BOX_A_DATA_SLOT_SIZE
+   BOX_B_RAM (rw)         : ORIGIN = BOX_B_DATA_SLOT_BASE, LENGTH = BOX_B_DATA_SLOT_SIZE
+   CCM (rw)               : ORIGIN = CCM_RAM_BASE, LENGTH = CCM_RAM_SIZE
 }
 
 SECTIONS
@@ -118,8 +102,6 @@ SECTIONS
      * nobody routes becomes an orphan section after .text (outside _etext). */
     *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_*.o *_aeabi_*.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp*.o *.usr.test*) .text.*)
     *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_*.o *_aeabi_*.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp*.o) .text)
-    /* los_builddef_target.h routes LITE_OS_SEC_TEXT* here; the ITCM variant
-     * falls back to normal flash (STM32F407 has no ITCM). */
     *(.kernel.text .kernel.text.*)
     *(.itcm.kernel.text)
     . = ALIGN(0x4);

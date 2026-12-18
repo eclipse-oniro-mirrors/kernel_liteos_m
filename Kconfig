@@ -82,16 +82,21 @@ endmenu
 menu "Platform"
 
 ######################### config options of bsp #####################
+# Boards under targets/stm32f4 select this family symbol; code outside the
+# board directory guards on LOSCFG_PLATFORM_STM32F4 instead of per board.
+config PLATFORM_STM32F4
+    bool
+
 config PLATFORM
     string
     default "virt"            if PLATFORM_QEMU_ARM_VIRT_CM7 || PLATFORM_QEMU_ARM_VIRT_CM4 || PLATFORM_QEMU_ARM_VIRT_CM55 || PRODUCT_QEMU_RISCV32_VIRT || PLATFORM_QEMU_CSKY_SMARTL || PLATFORM_QEMU_XTENSA_ESP32
-    default "stm32f407vet6"   if PLATFORM_STM32F407VET6
+    default "stm32f4"   if PLATFORM_STM32F407VET6 || PLATFORM_STM32F413RG
     default "ht6553"          if PLATFORM_HT6553
 
 config DEVICE_COMPANY
     string
     default "qemu" if PLATFORM_QEMU_ARM_VIRT_CM7 || PLATFORM_QEMU_ARM_VIRT_CM4 || PLATFORM_QEMU_ARM_VIRT_CM55 || PRODUCT_QEMU_RISCV32_VIRT || PLATFORM_QEMU_CSKY_SMARTL || PLATFORM_QEMU_XTENSA_ESP32
-    default "st"   if PLATFORM_STM32F407VET6
+    default "st"   if PLATFORM_STM32F407VET6 || PLATFORM_STM32F413RG
     default "hitrendtech" if PLATFORM_HT6553
 
 choice
@@ -156,8 +161,17 @@ config PLATFORM_NRF52832
 config PLATFORM_STM32F407VET6
     bool "stm32f407vet6"
     select ARCH_CORTEX_M4
+    select PLATFORM_STM32F4
     help
-        STM32F407VET6 dev board (ARM Cortex-M4F, 512KB Flash / 128KB+64KB RAM),
+        STM32F407VET6 board (ARM Cortex-M4F, 512KB Flash / 128KB SRAM + 64KB CCM),
+        UART demo on USART1 PA9/PA10, running on the default HSI 16MHz clock.
+
+config PLATFORM_STM32F413RG
+    bool "stm32f413rg"
+    select ARCH_CORTEX_M4
+    select PLATFORM_STM32F4
+    help
+        STM32F413RG board (ARM Cortex-M4F, 1MB Flash / 320KB SRAM + 64KB CCM),
         UART demo on USART1 PA9/PA10, running on the default HSI 16MHz clock.
 
 config PLATFORM_HT6553

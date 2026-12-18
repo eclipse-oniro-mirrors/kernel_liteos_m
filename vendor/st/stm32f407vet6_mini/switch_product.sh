@@ -2,7 +2,7 @@
 # Activate the stm32f407vet6_mini product without creating top-level
 # vendor/<company>/ or device/<company>/ repositories:
 #
-#   kernel/liteos_m/targets/stm32f407vet6/liteos_m       board code (device_path)
+#   kernel/liteos_m/targets/stm32f4/liteos_m           board code (device_path)
 #   kernel/liteos_m/vendor/st/stm32f407vet6_mini         product definition
 #
 # This script replaces the `hb set` selection step (hb set only scans the
@@ -15,7 +15,7 @@ set -e
 
 ROOT="${1:-$(cd "$(dirname "$0")/../../../../.." && pwd)}"
 PRODUCT="$ROOT/kernel/liteos_m/vendor/st/stm32f407vet6_mini"
-DEVICE="$ROOT/kernel/liteos_m/targets/stm32f407vet6/liteos_m"
+DEVICE="$ROOT/kernel/liteos_m/targets/stm32f4/liteos_m"
 
 if [ ! -f "$PRODUCT/config.json" ] || [ ! -e "$DEVICE/BUILD.gn" ]; then
     echo "error: product files not found under $ROOT (wrong ohos_root?)" >&2
@@ -32,7 +32,7 @@ p = os.path.join(root, "out/ohos_config.json")
 d = json.load(open(p)) if os.path.exists(p) else {}
 d.update({
     "root_path": root,
-    "board": "stm32f407vet6",
+    "board": "stm32f4",
     "kernel": "liteos_m",
     "product": "stm32f407vet6_mini",
     "product_path": product,
@@ -46,7 +46,7 @@ d.update({
     "product_config_path": product,
     "target_cpu": None,
     "target_os": None,
-    "out_path": root + "/out/stm32f407vet6/stm32f407vet6_mini",
+    "out_path": root + "/out/stm32f4/stm32f407vet6_mini",
     "compile_mode": "cross",
     "subsystem_config_json": "build/subsystem_config.json",
     "device_config_path": device,

@@ -79,7 +79,7 @@ bash kernel/liteos_m/testsuites/src/gcov/run_coverage.sh
 重建 .gcda → lcov → genhtml。
 
 - 套件日志：`/tmp/cq.log`；报告落在 out 产品目录（不单独建 logs）：
-  `out/stm32f407vet6/stm32f407vet6_mini/coverage_html/index.html`
+  `out/stm32f4/stm32f407vet6_mini/coverage_html/index.html`
   （`.info` 同目录）。
 - 预期结果：**372 PASS / 0 FAIL / 0 fault**（= stm32_test_full.config 全集 376 例
   减 `QUEUE_COV_SKIP` 门控的 queue 088、减覆盖率构建下 skip 的
@@ -91,7 +91,7 @@ bash kernel/liteos_m/testsuites/src/gcov/run_coverage.sh
 export PATH="prebuilts/build-tools/linux-x86/bin:$PATH"
 LITEOS_CONFIG=cov.config hb build
 timeout 600 qemu-system-arm -M netduinoplus2 -cpu cortex-m4 -nographic \
-  -monitor none -kernel out/stm32f407vet6/stm32f407vet6_mini/OHOS_Image \
+  -monitor none -kernel out/stm32f4/stm32f407vet6_mini/OHOS_Image \
   > /tmp/cq.log 2>&1   # QEMU 跑完不退出，timeout 收尾属正常
 bash kernel/liteos_m/testsuites/src/gcov/gen_coverage.sh /tmp/cq.log
 ```

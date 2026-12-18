@@ -47,7 +47,7 @@
 #define UsageFault_IRQn        (-10)
 #define SVCall_IRQn            (-5)
 
-/* STM32F407 runs on HSI 16MHz after reset; this demo keeps the default clock */
+/* STM32F407/STM32F413 runs on HSI 16MHz after reset; this demo keeps the default clock */
 #define SYSCLK_FREQ            16000000
 
 #endif

@@ -40,16 +40,24 @@ extern "C" {
 #endif
 #endif
 
-/* External SPI NOR on the F407VET6 board (example-24 wiring, W25Q16):
- * 2MB, page 256B, sector 4K. SPI1: SCK=PB3, MISO=PB4, MOSI=PB5 (AF5),
- * CS=PB0 (GPIO, software-controlled), mode 3. JEDEC id 0xEF4014 (3-byte: EF 40 14). */
+/* External SPI NOR, one chip, page 256B, sector 4K, mode 3 (CPOL=1/CPHA=1),
+ * MSB first, CS driven by GPIO. Wiring and capacity per board:
+ *  STM32F413RG: W25Q64 8MB on SPI2, SCK=PB13, MISO=PB14, MOSI=PB15 (AF5),
+ *              CS=PB12. JEDEC id 0xEF4017.
+ *  STM32F407VET6: W25Q16 2MB on SPI1, SCK=PB3, MISO=PB4, MOSI=PB5 (AF5),
+ *              CS=PB0. JEDEC id 0xEF4014; compat dice report the W25Q32
+ *              capacity code (EF4015) and are addressed as 2MB as well. */
+#if defined(LOSCFG_PLATFORM_STM32F413RG)
+#define SPI_FLASH_SIZE              (8UL * 1024UL * 1024UL)
+#define SPI_FLASH_JEDEC_EXPECTED    0x00EF4017UL
+#else
 #define SPI_FLASH_SIZE              (2UL * 1024UL * 1024UL)
+#define SPI_FLASH_JEDEC_W25Q16      0x00EF4014UL
+#define SPI_FLASH_JEDEC_W25Q32      0x00EF4015UL
+#define SPI_FLASH_JEDEC_EXPECTED    SPI_FLASH_JEDEC_W25Q16
+#endif
 #define SPI_FLASH_SECTOR_SIZE       4096UL
 #define SPI_FLASH_PAGE_SIZE         256UL
-#define SPI_FLASH_JEDEC_W25Q16      0x00EF4014UL
-/* compat dice on this board report the W25Q32 capacity code (EF4015) while
- * keeping the W25Q16 device id (EF14); the driver addresses 2MB either way. */
-#define SPI_FLASH_JEDEC_W25Q32      0x00EF4015UL
 
 /* 0 = ok, <0 = error */
 int spi_flash_init(void);

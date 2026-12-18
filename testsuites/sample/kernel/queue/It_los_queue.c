@@ -62,7 +62,7 @@
  * QUEUE_NO_MEMORY. The case keeps running everywhere the heap affords it;
  * only the small-heap coverage build skips it. */
 #if defined(LOSCFG_TEST_KERNEL_COVERAGE) && \
-    (defined(LOSCFG_PLATFORM_STM32F407VET6) || defined(LOSCFG_PLATFORM_HT6553))
+    (defined(LOSCFG_PLATFORM_STM32F4) || defined(LOSCFG_PLATFORM_HT6553))
 #define QUEUE_COV_SKIP(call)
 #else
 #define QUEUE_COV_SKIP(call) call

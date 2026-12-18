@@ -29,11 +29,11 @@
  */
 
 /*
- * W25Q16 (2MB SPI NOR) driver, register level, structurally the ht6553
- * spi_flash.c (command layer verbatim) with the STM32F407 SPI1 register
- * layer: SCK=PB3, MISO=PB4, MOSI=PB5 (AF5), CS=PB0 (GPIO); mode 3
- * (CPOL=1/CPHA=1), MSB first; SPI1 clock = PCLK2 = 16MHz (HSI reset
- * default, same as the USART1 driver), prescaler /2 = 8MHz.
+ * W25Q SPI NOR driver, register level, structurally the ht6553
+ * spi_flash.c (command layer verbatim) with the STM32F4 SPI register
+ * layer. Peripheral and pins follow the board (wiring block below);
+ * mode 3 (CPOL=1/CPHA=1), MSB first; the SPI clock is the 16MHz HSI reset
+ * default PCLK (same as the USART1 driver), prescaler /2 = 8MHz.
  */
 
 #include <stdint.h>
@@ -55,13 +55,37 @@ extern "C" {
 /* RCC */
 #define RCC_BASE               (0x40023800UL)
 #define RCC_AHB1ENR            REG32(RCC_BASE + 0x30UL)   /* GPIOBEN: bit 1 */
-#define RCC_APB2ENR            REG32(RCC_BASE + 0x44UL)   /* SPI1EN:  bit 12 */
-#define RCC_APB2RSTR           REG32(RCC_BASE + 0x0CUL)   /* SPI1RST: bit 12 */
 
 #define RCC_AHB1_GPIOB         (0x1UL << 1)
-#define RCC_APB2_SPI1          (0x1UL << 12)
 
-/* GPIOB: PB3 SCK, PB4 MISO, PB5 MOSI (AF5), PB0 CS (output) */
+/* SPI instance, bus clock/reset register and pins per board. */
+#if defined(LOSCFG_PLATFORM_STM32F413RG)
+/* SPI2 on APB1: SCK=PB13, MISO=PB14, MOSI=PB15 (AF5), CS=PB12 (GPIO). */
+/* RCC_APB1ENR/RSTR bit 14 is SPI2EN/SPI2RST on STM32F412/F413 (bit 11 on
+ * F407, where this driver does not use SPI2); verified on the board. */
+#define RCC_APBENR             REG32(RCC_BASE + 0x40UL)
+#define RCC_APBRSTR            REG32(RCC_BASE + 0x20UL)
+#define RCC_SPIEN              (0x1UL << 14)
+#define RCC_SPIRST             (0x1UL << 14)
+#define SPI_BASE               (0x40003800UL)
+#define SPI_CS_PIN             12U
+#define SPI_SCK_PIN            13U
+#define SPI_MISO_PIN           14U
+#define SPI_MOSI_PIN           15U
+#else
+/* SPI1 on APB2: SCK=PB3, MISO=PB4, MOSI=PB5 (AF5), CS=PB0 (GPIO). */
+#define RCC_APBENR             REG32(RCC_BASE + 0x44UL)   /* RCC_APB2ENR, SPI1EN: bit 12 */
+#define RCC_APBRSTR            REG32(RCC_BASE + 0x24UL)   /* RCC_APB2RSTR, SPI1RST: bit 12 */
+#define RCC_SPIEN              (0x1UL << 12)
+#define RCC_SPIRST             (0x1UL << 12)
+#define SPI_BASE               (0x40013000UL)
+#define SPI_CS_PIN             0U
+#define SPI_SCK_PIN            3U
+#define SPI_MISO_PIN           4U
+#define SPI_MOSI_PIN           5U
+#endif
+
+/* GPIOB: CS (output), SCK / MISO / MOSI (AF5) */
 #define GPIOB_BASE             (0x40020400UL)
 #define GPIOB_MODER            REG32(GPIOB_BASE + 0x00UL)
 #define GPIOB_OTYPER           REG32(GPIOB_BASE + 0x04UL)
@@ -70,19 +94,18 @@ extern "C" {
 #define GPIOB_ODR              REG32(GPIOB_BASE + 0x14UL)
 #define GPIOB_BSRR             REG32(GPIOB_BASE + 0x18UL)
 #define GPIOB_AFRL             REG32(GPIOB_BASE + 0x20UL)
+#define GPIOB_AFRH             REG32(GPIOB_BASE + 0x24UL)
 
 #define GPIO_MODE_OUT          1UL
 #define GPIO_MODE_AF           2UL
-#define GPIO_AF5_SPI1          5UL
+#define GPIO_AF5_SPI           5UL
 #define GPIO_SPEED_HIGH        3UL    /* 2 bits per pin */
 #define GPIO_PULL_UP           1UL    /* 2 bits per pin */
 
-/* SPI1 */
-#define SPI1_BASE              (0x40013000UL)
-#define SPI1_CR1               REG32(SPI1_BASE + 0x00UL)
-#define SPI1_CR2               REG32(SPI1_BASE + 0x04UL)
-#define SPI1_SR                REG32(SPI1_BASE + 0x08UL)
-#define SPI1_DR                REG32(SPI1_BASE + 0x0CUL)
+#define SPI_CR1                REG32(SPI_BASE + 0x00UL)
+#define SPI_CR2                REG32(SPI_BASE + 0x04UL)
+#define SPI_SR                 REG32(SPI_BASE + 0x08UL)
+#define SPI_DR                 REG32(SPI_BASE + 0x0CUL)
 
 #define SPI_CR1_SPE            (0x1UL << 6)
 #define SPI_CR1_MSTR           (0x1UL << 2)
@@ -90,7 +113,7 @@ extern "C" {
 #define SPI_CR1_CPHA           (0x1UL << 0)
 #define SPI_CR1_SSM            (0x1UL << 9)
 #define SPI_CR1_SSI            (0x1UL << 8)
-#define SPI_CR1_BR_DIV2        (0x0UL << 3)   /* Fspi = PCLK2 / 2 = 8MHz */
+#define SPI_CR1_BR_DIV2        (0x0UL << 3)   /* Fspi = PCLK / 2 = 8MHz */
 
 #define SPI_SR_RXNE            (0x1UL << 0)
 #define SPI_SR_TXE             (0x1UL << 1)
@@ -115,62 +138,73 @@ extern "C" {
 #define TIMEOUT_SECTOR_ERASE   2000
 #define TIMEOUT_CHIP_ERASE     60000
 
-/* The flash is an external 2MB W25Q16, reachable only through SPI1. */
+/* The flash is one external SPI NOR chip, addressed linearly (spi_flash.h). */
 #define FLASH_SIZE             SPI_FLASH_SIZE
 #define FLASH_SECTOR_SIZE      SPI_FLASH_SECTOR_SIZE
 #define FLASH_PAGE_SIZE        SPI_FLASH_PAGE_SIZE
 
-static void GpioInitForSpi1(void)
+/* push-pull, pull-up, high speed; AF only when the pin is not the GPIO CS */
+static void GpioConfig(uint32_t pin, uint32_t mode)
 {
-    /* clocks */
-    RCC_AHB1ENR |= RCC_AHB1_GPIOB;
-    RCC_APB2ENR |= RCC_APB2_SPI1;
-
-    /* PB0: CS, push-pull output, high (deselected), pull-up, fast */
-    GPIOB_MODER   = (GPIOB_MODER   & ~(0x3UL << (0 * 2)))  | (GPIO_MODE_OUT   << (0 * 2));
-    GPIOB_OTYPER  = GPIOB_OTYPER & ~(0x1UL << 0);
-    GPIOB_OSPEEDR = (GPIOB_OSPEEDR & ~(0x3UL << (0 * 2)))  | (GPIO_SPEED_HIGH << (0 * 2));
-    GPIOB_PUPDR   = (GPIOB_PUPDR   & ~(0x3UL << (0 * 2)))  | (GPIO_PULL_UP    << (0 * 2));
-    GPIOB_ODR    |= (0x1UL << 0);      /* CS idle high */
-
-    /* PB3/PB4/PB5: AF5 (SPI1), push-pull, pull-up, high speed */
-    for (uint32_t pin = 3UL; pin <= 5UL; pin++) {
-        GPIOB_MODER   = (GPIOB_MODER   & ~(0x3UL << (pin * 2)))  | (GPIO_MODE_AF    << (pin * 2));
-        GPIOB_OTYPER  = GPIOB_OTYPER & ~(0x1UL << pin);
-        GPIOB_OSPEEDR = (GPIOB_OSPEEDR & ~(0x3UL << (pin * 2)))  | (GPIO_SPEED_HIGH << (pin * 2));
-        GPIOB_PUPDR   = (GPIOB_PUPDR   & ~(0x3UL << (pin * 2)))  | (GPIO_PULL_UP    << (pin * 2));
-        GPIOB_AFRL    = (GPIOB_AFRL    & ~(0xFUL << (pin * 4)))  | (GPIO_AF5_SPI1   << (pin * 4));
+    GPIOB_MODER   = (GPIOB_MODER   & ~(0x3UL << (pin * 2))) | (mode << (pin * 2));
+    GPIOB_OTYPER  = GPIOB_OTYPER & ~(0x1UL << pin);
+    GPIOB_OSPEEDR = (GPIOB_OSPEEDR & ~(0x3UL << (pin * 2))) | (GPIO_SPEED_HIGH << (pin * 2));
+    GPIOB_PUPDR   = (GPIOB_PUPDR   & ~(0x3UL << (pin * 2))) | (GPIO_PULL_UP << (pin * 2));
+    if (mode == GPIO_MODE_AF) {
+        if (pin < 8U) {
+            GPIOB_AFRL = (GPIOB_AFRL & ~(0xFUL << (pin * 4))) | (GPIO_AF5_SPI << (pin * 4));
+        } else {
+            GPIOB_AFRH = (GPIOB_AFRH & ~(0xFUL << ((pin - 8U) * 4))) | (GPIO_AF5_SPI << ((pin - 8U) * 4));
+        }
     }
+}
+
+static void SpiCsHigh(void);
+
+static void SpiGpioInit(void)
+{
+    RCC_AHB1ENR |= RCC_AHB1_GPIOB;
+    RCC_APBENR |= RCC_SPIEN;
+
+    GpioConfig(SPI_CS_PIN, GPIO_MODE_OUT);
+    SpiCsHigh();                        /* CS idle high */
+    GpioConfig(SPI_SCK_PIN, GPIO_MODE_AF);
+    GpioConfig(SPI_MISO_PIN, GPIO_MODE_AF);
+    GpioConfig(SPI_MOSI_PIN, GPIO_MODE_AF);
 }
 
 static void SpiCsLow(void)
 {
-    GPIOB_BSRR = (0x1UL << (0 + 16));    /* BR0: reset PB0 */
+    GPIOB_BSRR = (0x1UL << (SPI_CS_PIN + 16U));   /* BR: reset */
 }
 
 static void SpiCsHigh(void)
 {
-    GPIOB_BSRR = (0x1UL << 0);           /* BS0: set PB0 */
+    GPIOB_BSRR = (0x1UL << SPI_CS_PIN);           /* BS: set */
 }
 
 /* mode: 3 = CPOL/CPHA set; 0 = both clear. prescaler: BR value << 3. */
-static void Spi1Init(uint32_t mode, uint32_t prescaler)
+static void SpiInit(uint32_t mode, uint32_t prescaler)
 {
     /* reset the peripheral, clearing any stale state */
-    RCC_APB2RSTR |= RCC_APB2_SPI1;
-    RCC_APB2RSTR &= ~RCC_APB2_SPI1;
+    RCC_APBRSTR |= RCC_SPIRST;
+    RCC_APBRSTR &= ~RCC_SPIRST;
 
-    SPI1_CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI | mode | prescaler;
-    SPI1_CR1 |= SPI_CR1_SPE;
+    SPI_CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI | mode | prescaler;
+    SPI_CR1 |= SPI_CR1_SPE;
 
-    (void)SPI1_DR;   /* clear any stale RXNE */
+    (void)SPI_DR;   /* clear any stale RXNE */
 }
 
-/* W25Q16 genuine (EF4014) and compat dice reporting the W25Q32 capacity code
- * (EF4015) are both addressed as 2MB by this driver. */
+/* Accepted JEDEC ids per board (spi_flash.h); the capacity code must match
+ * SPI_FLASH_SIZE, the driver does not read it at runtime. */
 static int JedecAccepted(uint32_t jedec)
 {
+#if defined(LOSCFG_PLATFORM_STM32F413RG)
+    return jedec == SPI_FLASH_JEDEC_EXPECTED;
+#else
     return (jedec == SPI_FLASH_JEDEC_W25Q16) || (jedec == SPI_FLASH_JEDEC_W25Q32);
+#endif
 }
 
 static uint8_t SpiXferByte(uint8_t out)
@@ -178,20 +212,20 @@ static uint8_t SpiXferByte(uint8_t out)
     uint32_t guard = 200000UL;
 
     while (guard > 0UL) {
-        if ((SPI1_SR & SPI_SR_TXE) != 0UL) {
+        if ((SPI_SR & SPI_SR_TXE) != 0UL) {
             break;
         }
         guard--;
     }
-    SPI1_DR = out;
+    SPI_DR = out;
     guard = 200000UL;
     while (guard > 0UL) {
-        if ((SPI1_SR & SPI_SR_RXNE) != 0UL) {
+        if ((SPI_SR & SPI_SR_RXNE) != 0UL) {
             break;
         }
         guard--;
     }
-    return (uint8_t)(SPI1_DR & 0xFFUL);
+    return (uint8_t)(SPI_DR & 0xFFUL);
 }
 
 static void SpiXfer(const uint8_t *tx, uint8_t *rx, size_t len)
@@ -292,10 +326,10 @@ int spi_flash_init(void)
 {
     uint32_t jedec;
 
-    GpioInitForSpi1();
+    SpiGpioInit();
+    SpiInit(SPI_CR1_CPOL | SPI_CR1_CPHA, SPI_CR1_BR_DIV2);
 
-    /* dummy byte primes the shift register (example-24 practice) */
-    Spi1Init(SPI_CR1_CPOL | SPI_CR1_CPHA, SPI_CR1_BR_DIV2);
+    /* dummy byte primes the shift register */
     (void)SpiXferByte(0xFFU);
 
     jedec = SpiFlashReadJedecId();
@@ -306,7 +340,7 @@ int spi_flash_init(void)
            (unsigned int)jedec);
     if (!JedecAccepted(jedec)) {
         printf("spi_flash_init: unexpected JEDEC id (want 0x%06x)\n",
-               (unsigned int)SPI_FLASH_JEDEC_W25Q16);
+               (unsigned int)SPI_FLASH_JEDEC_EXPECTED);
         return -1;
     }
     return 0;

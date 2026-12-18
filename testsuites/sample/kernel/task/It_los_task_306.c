@@ -32,7 +32,7 @@
 #include "osTest.h"
 #include "It_los_task.h"
 
-#if LOSCFG_USR_TASK_SWITCH_HOOK
+#if LOSCFG_TASK_USR_SWITCH_HOOK
 
 
 static volatile UINT32 g_switchCount = 0;

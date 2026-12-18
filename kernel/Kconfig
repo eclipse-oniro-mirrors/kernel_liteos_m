@@ -689,7 +689,7 @@ config SCHED_LATENCY
       decisions. Default enabled for Cortex-M3/M4/M7 (ARCH_ARM_V7M).
 
 config TASK_RECYCLE_IN_CREATE
-    bool "Recycle deleted tasks when a task is created"
+    bool "Recycle Tasks When Task Is Created"
     default y
     help
       When enabled, LOS_TaskResRecycle() is called before a task is created, so that
@@ -698,8 +698,8 @@ config TASK_RECYCLE_IN_CREATE
       tasks in a row than there are task control blocks, without letting the idle task
       run, then fails with LOS_ERRNO_TSK_TCB_UNAVAILABLE or LOS_ERRNO_TSK_NO_MEMORY.
 
-config USR_TASK_SWITCH_HOOK
-    bool "Enable user task switch hook"
+config TASK_USR_SWITCH_HOOK
+    bool "Enable User Task Switch Hook"
     default y
     help
       When enabled, LOS_TaskSwitchHookReg() is available and the registered hook is

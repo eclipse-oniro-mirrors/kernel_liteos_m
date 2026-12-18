@@ -142,7 +142,7 @@ VOID ItSuiteLosTask()
     ItLosTask304();
 #endif
     ItLosTask305();
-#if LOSCFG_USR_TASK_SWITCH_HOOK
+#if LOSCFG_TASK_USR_SWITCH_HOOK
     ItLosTask306();
 #endif
     ItLosTask307();

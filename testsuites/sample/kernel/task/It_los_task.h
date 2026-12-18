@@ -190,7 +190,7 @@ extern VOID ItLosTask302(VOID);
 extern VOID ItLosTask303(VOID);
 extern VOID ItLosTask304(VOID);
 extern VOID ItLosTask305(VOID);
-#if LOSCFG_USR_TASK_SWITCH_HOOK
+#if LOSCFG_TASK_USR_SWITCH_HOOK
 extern VOID ItLosTask306(VOID);
 #endif
 extern VOID ItLosTask307(VOID);

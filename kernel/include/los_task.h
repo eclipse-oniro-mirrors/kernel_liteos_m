@@ -542,7 +542,7 @@ typedef VOID *(*TSK_ENTRY_FUNC)(UINT32 arg);
         (initParam.uwArg = (UINT32)(UINTPTR)(arg))
 #endif
 
-#if LOSCFG_USR_TASK_SWITCH_HOOK
+#if LOSCFG_TASK_USR_SWITCH_HOOK
 /**
  * @ingroup los_task
  * @brief User task switching hook function type.
@@ -1587,7 +1587,7 @@ extern TaskSwitchInfo g_taskSwitchInfo;
  */
 #define LOS_CHECK_SCHEDULE (!OsPercpuGet()->taskLockCnt)
 
-#if LOSCFG_USR_TASK_SWITCH_HOOK
+#if LOSCFG_TASK_USR_SWITCH_HOOK
 /**
  * @ingroup los_task
  * User task switching hook pointer (NULL if not registered). Called from

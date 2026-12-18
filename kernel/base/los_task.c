@@ -79,7 +79,7 @@
 
 LITE_OS_SEC_BSS  LosTaskCB                           *g_osTaskCBArray = NULL;
 LITE_OS_SEC_BSS  UINT32                              g_taskMaxNum;
-#if LOSCFG_USR_TASK_SWITCH_HOOK
+#if LOSCFG_TASK_USR_SWITCH_HOOK
 LITE_OS_SEC_BSS  TSKSWITCHHOOK                       g_pfnUsrTskSwitchHook = NULL;
 #endif
 LITE_OS_SEC_BSS  IDLEHANDLERHOOK                     g_idleHandlerHook = NULL;
@@ -736,7 +736,7 @@ LITE_OS_SEC_TEXT STATIC VOID OsTaskStackProtect(const LosTaskCB *newTask)
 #ifdef LOSCFG_BASE_CORE_TSK_MONITOR
 LITE_OS_SEC_TEXT_MINOR UINT32 OsTaskMonInit(VOID)
 {
-#if LOSCFG_USR_TASK_SWITCH_HOOK
+#if LOSCFG_TASK_USR_SWITCH_HOOK
     g_pfnUsrTskSwitchHook = NULL;
 #endif
 #if (LOSCFG_BASE_CORE_EXC_TSK_SWITCH == 1)
@@ -750,7 +750,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsTaskMonInit(VOID)
 LOS_SYS_INIT(OsTaskMonInit, SYS_INIT_LEVEL_KERNEL, SYS_INIT_SYNC_0);
 #endif /* LOSCFG_BASE_CORE_TSK_MONITOR */
 
-#if LOSCFG_USR_TASK_SWITCH_HOOK
+#if LOSCFG_TASK_USR_SWITCH_HOOK
 /*****************************************************************************
  Function    : LOS_TaskSwitchHookReg
  Description : Register a user-defined task switching hook. The hook will be

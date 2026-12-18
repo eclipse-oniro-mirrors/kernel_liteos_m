@@ -32,6 +32,8 @@
 #include "osTest.h"
 #include "It_los_task.h"
 
+#if LOSCFG_TASK_USR_SWITCH_HOOK
+
 
 static volatile UINT32 g_switchCount = 0;
 
@@ -97,3 +99,5 @@ VOID ItLosTask306(VOID) // IT_Layer_ModuleORFeature_No
 {
     TEST_ADD_CASE("ItLosTask306", TestCase, TEST_LOS, TEST_FN_KERNEL_TASKMGMT, TEST_LEVEL1, TEST_FUNCTION);
 }
+
+#endif

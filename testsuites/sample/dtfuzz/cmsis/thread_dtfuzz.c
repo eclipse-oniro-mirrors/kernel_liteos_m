@@ -47,7 +47,8 @@ static const UINT8 kThreadPrioritySeed[] = { 0x18, 0, 0, 0 };
 static const DtfuzzTarget kThreadPriority = {
     "thread_set_getpriority", ThreadPriorityOneInput, kThreadPrioritySeed, sizeof(kThreadPrioritySeed), 0, 0,
 };
-DTFUZZ_CASE(ItDtfuzzCmsisThreadPriority, "ItDtfuzzCmsisThreadPriority", kThreadPriority, TEST_COMPAT, TEST_FN_COMPAT_CMSIS)
+DTFUZZ_CASE(ItDtfuzzCmsisThreadPriority, "ItDtfuzzCmsisThreadPriority",
+            kThreadPriority, TEST_COMPAT, TEST_FN_COMPAT_CMSIS)
 
 /* ---- thread_suspend_resume ---- */
 static int ThreadSuspendResumeOneInput(const uint8_t *data, size_t size)
@@ -62,9 +63,11 @@ static int ThreadSuspendResumeOneInput(const uint8_t *data, size_t size)
 }
 static const UINT8 kThreadSuspendResumeSeed[] = { 0x00 };
 static const DtfuzzTarget kThreadSuspendResume = {
-    "thread_suspend_resume", ThreadSuspendResumeOneInput, kThreadSuspendResumeSeed, sizeof(kThreadSuspendResumeSeed), 0, 0,
+    "thread_suspend_resume", ThreadSuspendResumeOneInput,
+    kThreadSuspendResumeSeed, sizeof(kThreadSuspendResumeSeed), 0, 0,
 };
-DTFUZZ_CASE(ItDtfuzzCmsisThreadSuspendResume, "ItDtfuzzCmsisThreadSuspendResume", kThreadSuspendResume, TEST_COMPAT, TEST_FN_COMPAT_CMSIS)
+DTFUZZ_CASE(ItDtfuzzCmsisThreadSuspendResume, "ItDtfuzzCmsisThreadSuspendResume",
+            kThreadSuspendResume, TEST_COMPAT, TEST_FN_COMPAT_CMSIS)
 
 /* ---- thread_flags_family: flags 变异 ---- */
 static int ThreadFlagsOneInput(const uint8_t *data, size_t size)
@@ -110,7 +113,8 @@ static const UINT8 kThreadGetFamilySeed[] = { 0x00 };
 static const DtfuzzTarget kThreadGetFamily = {
     "thread_get_family", ThreadGetFamilyOneInput, kThreadGetFamilySeed, sizeof(kThreadGetFamilySeed), 0, 0,
 };
-DTFUZZ_CASE(ItDtfuzzCmsisThreadGetFamily, "ItDtfuzzCmsisThreadGetFamily", kThreadGetFamily, TEST_COMPAT, TEST_FN_COMPAT_CMSIS)
+DTFUZZ_CASE(ItDtfuzzCmsisThreadGetFamily, "ItDtfuzzCmsisThreadGetFamily",
+            kThreadGetFamily, TEST_COMPAT, TEST_FN_COMPAT_CMSIS)
 
 VOID ItSuiteDtfuzzCmsisThread(VOID)
 {

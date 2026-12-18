@@ -74,8 +74,8 @@ extern "C" {
  * dtfuzz_engine.c 按 LOSCFG_PLATFORM_WS63_M 将 tick 预算折半补偿（声明 3600s → 物理 3600s）。
  * 实证: 2026-12-14 dtfuzz_ws63 正式轮 task_join/backtrace/sem_pend 三个时间预算型目标
  * 各精确跑 1:59:59.6（=声明 3600s 的 2 倍物理时长）；hi3322/qemu 同引擎精确 3600s 截断。 */
-#define DTFUZZ_SECS_PER_TARGET  3600     /* declared secs, physical on ws63 compensated in engine */
-#define DTFUZZ_HEARTBEAT_EVERY  4096  /* UART stats period (printing is costly) */
+#define DTFUZZ_SECS_PER_TARGET  3600 /* declared secs, physical on ws63 compensated in engine */
+#define DTFUZZ_HEARTBEAT_EVERY  4096 /* UART stats period (printing is costly) */
 #define DTFUZZ_YIELD_EVERY      256   /* LOS_TaskDelay(1) period: let idle task
                                        * reclaim terminated-thread stacks etc. */
 
@@ -88,7 +88,7 @@ typedef struct {
     DtfuzzEntry    entry;   /* fuzz entry of this target */
     const uint8_t *seed;    /* initial corpus seed (valid minimal input) */
     size_t         seedLen;
-    uint32_t       maxExecs; /* 0 = DTFUZZ_EXECS_PER_TARGET (sleep/heavy 档调低) */
+    uint32_t       maxExecs; /* 0 = DTFUZZ_EXECS_PER_TARGET (正式轮 64 目标统一走默认) */
     uint32_t       maxSecs;  /* 0 = DTFUZZ_SECS_PER_TARGET */
 } DtfuzzTarget;
 

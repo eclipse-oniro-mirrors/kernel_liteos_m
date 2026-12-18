@@ -193,10 +193,18 @@ static_library("test_dynload") {
   }
 
   if (defined(LOSCFG_DYNLOAD_DYN_FROM_MEM_STATIC)) {
-    sources += [
-      "It_los_dynload_019.c",
-      "It_los_dynload_020.c",
-    ]
+    if (defined(LOSCFG_DYNLOAD_SPLIT_LOAD)) {
+      sources += [
+        "It_los_dynload_021.c",
+        "It_los_dynload_022.c",
+        "It_los_dynload_023.c",
+      ]
+    } else {
+      sources += [
+        "It_los_dynload_019.c",
+        "It_los_dynload_020.c",
+      ]
+    }
   }
 
   sources += _dso_objs

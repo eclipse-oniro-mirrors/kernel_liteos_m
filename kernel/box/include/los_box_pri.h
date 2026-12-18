@@ -175,13 +175,24 @@ typedef struct BoxDlInfoTag {
     UINT32  codeSize;
     UINTPTR dataStart;
     UINT32  dataSize;
+#ifndef LOSCFG_DYNLOAD_SPLIT_LOAD
     UINTPTR bgRegionStart;
     UINT32  bgRegionSize;
+#else
+    UINTPTR bgCodeStart;
+    UINT32  bgCodeSize;
+    UINTPTR bgDataStart;
+    UINT32  bgDataSize;
+    UINTPTR gotBase;   /* the active module's GOT base */
+#endif
     UINT8   status;
 } BoxDlInfo;
 
 extern BoxDlInfo g_kernelDlInfo;
 extern VOID OsDlMemProtSwitch(VOID);
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+extern VOID OsBoxTskSetRegByGot(VOID *usrStackSP, UINTPTR gotBase);
+#endif
 #endif
 
 typedef struct LosBoxCBtag {

@@ -313,6 +313,31 @@ typedef struct {
     } relocation;
 } DlInfo;
 
+STATIC INLINE UINTPTR LD_VirtAddrToPhyAddr(const DlInfo *dlInfo, UINTPTR vaddr)
+{
+#if defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE) || defined(LOSCFG_DYNLOAD_SPLIT_LOAD)
+    const LD_ELF_PHDR *phdr = NULL;
+    UINT32 idx;
+
+    if ((dlInfo->memCfg == NULL) || (dlInfo->memCfg->regionList[0].type == LD_MEM_TYPE_ALL)) {
+        return dlInfo->loadBias + vaddr;
+    }
+    for (idx = 0; idx < dlInfo->phNum; ++idx) {
+        phdr = &dlInfo->phdrTbl[idx];
+        if ((phdr->type == LD_PT_LOAD) &&
+            (vaddr >= phdr->vAddr) && (vaddr < (phdr->vAddr + phdr->memSize))) {
+            if (phdr->flags == (LD_PF_R | LD_PF_W)) {
+                return dlInfo->loadDataBias + vaddr;
+            }
+            return dlInfo->loadCodeBias + vaddr;
+        }
+    }
+    return UINTMAX;  /* Invalid Address */
+#else
+    return dlInfo->loadBias + vaddr;
+#endif
+}
+
 typedef struct {
     INT32 fd;
     const CHAR *fileBuf;

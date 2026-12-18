@@ -50,10 +50,10 @@
 SECTIONS
 {
 #ifdef LOSCFG_KERNEL_DYNLOAD
-BOXA_DYNLOAD_TEXT_SIZE = 1K;
-BOXA_DYNLOAD_DATA_SIZE = 1K;
-BOXB_DYNLOAD_TEXT_SIZE = 1K;
-BOXB_DYNLOAD_DATA_SIZE = 1K;
+BOXA_DYNLOAD_TEXT_SIZE = 2K;
+BOXA_DYNLOAD_DATA_SIZE = 512;
+BOXB_DYNLOAD_TEXT_SIZE = 2K;
+BOXB_DYNLOAD_DATA_SIZE = 512;
 #endif
 
 .BOX_A_TEXT : {
@@ -69,26 +69,6 @@ BOXB_DYNLOAD_DATA_SIZE = 1K;
 ASSERT((__boxA_text_end - __boxA_text_start) <= LENGTH(BOX_A_FLASH),
        "boxA text+rodata exceeds its 64K flash slot")
 
-#ifdef LOSCFG_KERNEL_DYNLOAD
-.boxA.dynload.text (NOLOAD) : ALIGN(BOXA_DYNLOAD_TEXT_SIZE) {
-    __boxA_dynload_text_start = .;
-    . += BOXA_DYNLOAD_TEXT_SIZE;
-    __boxA_dynload_text_end = .;
-} > BOX_A_RAM
-__boxA_dynload_text_size = __boxA_dynload_text_end - __boxA_dynload_text_start;
-ASSERT((__boxA_dynload_text_size == BOXA_DYNLOAD_TEXT_SIZE),
-       ".boxA.dynload.text overflow.")
-
-.boxA.dynload.data (NOLOAD) : ALIGN(BOXA_DYNLOAD_DATA_SIZE) {
-    __boxA_dynload_data_start = .;
-    . += BOXA_DYNLOAD_DATA_SIZE;
-    __boxA_dynload_data_end = .;
-} > BOX_A_RAM
-__boxA_dynload_data_size = __boxA_dynload_data_end - __boxA_dynload_data_start;
-ASSERT((__boxA_dynload_data_size == BOXA_DYNLOAD_DATA_SIZE),
-       ".boxA.dynload.data overflow.")
-#endif
-
 .BOX_A_DATA : {
     __boxA_data_start = .;
     KEEP(*boxA*.o(.data* .data.*))
@@ -99,6 +79,29 @@ ASSERT((__boxA_dynload_data_size == BOXA_DYNLOAD_DATA_SIZE),
 __boxA_data_load_start = LOADADDR(.BOX_A_DATA);
 __boxA_data_load_size = SIZEOF(.BOX_A_DATA);
 __boxA_data_load_end = __boxA_data_load_start + __boxA_data_load_size;
+
+#ifdef LOSCFG_KERNEL_DYNLOAD
+#ifndef LOSCFG_DYNLOAD_XIP
+/* FLASH_LOAD drops the planned text RAM: box code stays at its flash slot. */
+.boxA.dynload.text (NOLOAD) : ALIGN(BOXA_DYNLOAD_TEXT_SIZE) {
+    __boxA_dynload_text_start = .;
+    . += BOXA_DYNLOAD_TEXT_SIZE;
+    __boxA_dynload_text_end = .;
+} > BOX_A_RAM
+__boxA_dynload_text_size = __boxA_dynload_text_end - __boxA_dynload_text_start;
+ASSERT((__boxA_dynload_text_size == BOXA_DYNLOAD_TEXT_SIZE),
+       ".boxA.dynload.text overflow.")
+#endif
+
+.boxA.dynload.data (NOLOAD) : ALIGN(BOXA_DYNLOAD_DATA_SIZE) {
+    __boxA_dynload_data_start = .;
+    . += BOXA_DYNLOAD_DATA_SIZE;
+    __boxA_dynload_data_end = .;
+} > BOX_A_RAM
+__boxA_dynload_data_size = __boxA_dynload_data_end - __boxA_dynload_data_start;
+ASSERT((__boxA_dynload_data_size == BOXA_DYNLOAD_DATA_SIZE),
+       ".boxA.dynload.data overflow.")
+#endif
 
 .BOX_A_BSS (NOLOAD) : {
     __boxA_bss_start = .;
@@ -136,7 +139,19 @@ ASSERT((__boxA_data_sec_size <= LENGTH(BOX_A_RAM)),
 ASSERT((__boxB_text_end - __boxB_text_start) <= LENGTH(BOX_B_FLASH),
        "boxB text+rodata exceeds its 64K flash slot")
 
+.BOX_B_DATA : {
+    __boxB_data_start = .;
+    KEEP(*boxB*.o(.data* .data.*))
+    KEEP(*boxB*.o(.boxB.data* .boxB.res*))
+    . = ALIGN(0x4);
+} > BOX_B_RAM AT> KERNEL_FLASH
+__boxB_data_load_start = LOADADDR(.BOX_B_DATA);
+__boxB_data_load_size = SIZEOF(.BOX_B_DATA);
+__boxB_data_load_end = __boxB_data_load_start + __boxB_data_load_size;
+
 #ifdef LOSCFG_KERNEL_DYNLOAD
+#ifndef LOSCFG_DYNLOAD_XIP
+/* FLASH_LOAD drops the planned text RAM: box code stays at its flash slot. */
 .boxB.dynload.text (NOLOAD) : ALIGN(BOXB_DYNLOAD_TEXT_SIZE) {
     __boxB_dynload_text_start = .;
     . += BOXB_DYNLOAD_TEXT_SIZE;
@@ -145,6 +160,7 @@ ASSERT((__boxB_text_end - __boxB_text_start) <= LENGTH(BOX_B_FLASH),
 __boxB_dynload_text_size = __boxB_dynload_text_end - __boxB_dynload_text_start;
 ASSERT((__boxB_dynload_text_size == BOXB_DYNLOAD_TEXT_SIZE),
        ".boxB.dynload.text overflow.")
+#endif
 
 .boxB.dynload.data (NOLOAD) : ALIGN(BOXB_DYNLOAD_DATA_SIZE) {
     __boxB_dynload_data_start = .;
@@ -155,16 +171,6 @@ __boxB_dynload_data_size = __boxB_dynload_data_end - __boxB_dynload_data_start;
 ASSERT((__boxB_dynload_data_size == BOXB_DYNLOAD_DATA_SIZE),
        ".boxB.dynload.data overflow.")
 #endif
-
-.BOX_B_DATA : {
-    __boxB_data_start = .;
-    KEEP(*boxB*.o(.data* .data.*))
-    KEEP(*boxB*.o(.boxB.data* .boxB.res*))
-    . = ALIGN(0x4);
-} > BOX_B_RAM AT> KERNEL_FLASH
-__boxB_data_load_start = LOADADDR(.BOX_B_DATA);
-__boxB_data_load_size = SIZEOF(.BOX_B_DATA);
-__boxB_data_load_end = __boxB_data_load_start + __boxB_data_load_size;
 
 .BOX_B_BSS (NOLOAD) : {
     __boxB_bss_start = .;

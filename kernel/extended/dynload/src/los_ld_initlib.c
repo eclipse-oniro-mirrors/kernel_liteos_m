@@ -51,6 +51,8 @@ LOS_HAL_TABLE_END(g_dynloadGlobalSymbolEnd, dynload_gsymbol);
 #define DYNLOAD_MAP_DATA_END    &g_dynloadGlobalSymbolEnd
 #endif
 
+#define OS_BOX_MEM_LAYOUT_INDEX    0
+
 LOS_DL_LIST g_dlLoadQueue[LD_MEM_POOL_NUM];
 LOS_DL_LIST g_dlRelocQueue[LD_MEM_POOL_NUM];
 
@@ -245,10 +247,8 @@ LITE_OS_SEC_TEXT_MINOR STATIC VOID *LD_DynloadHeapGet(VOID)
         return g_dynloadHeap[poolId];
     }
 #ifdef LOSCFG_BOX
-    if (g_dynloadHeap[poolId] == NULL) {
-        g_dynloadHeap[poolId] = ((g_boxCBArr != NULL) &&
-                                 (g_boxCBArr[poolId].layout[0].boxMemPoolAddr != NULL)) ?
-                                g_boxCBArr[poolId].layout[0].boxMemPoolAddr : NULL;
+    if (poolId < LD_SYS_MEM_POOL) {
+        g_dynloadHeap[poolId] = (VOID *)g_boxLocalPool[OS_BOX_MEM_LAYOUT_INDEX];
     }
 #endif
     return g_dynloadHeap[poolId];

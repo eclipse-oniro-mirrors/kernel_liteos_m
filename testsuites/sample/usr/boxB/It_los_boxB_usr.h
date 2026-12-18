@@ -55,12 +55,19 @@ VOID ItLosBoxBUsr003(VOID);
 VOID ItLosBoxBUsr004(VOID);
 VOID ItLosBoxBUsr005(VOID);
 VOID ItLosBoxBUsrSec001(VOID);
+VOID ItLosBoxBUsrSwtmr001(VOID);
 #ifdef LOSCFG_TEST_BOX_USR_IPC_SHMEM
 VOID ItLosBoxBUsrShm001(VOID);
 VOID ItLosBoxBUsrShm002(VOID);
 #endif
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#ifndef LOSCFG_DYNLOAD_SPLIT_LOAD
 VOID ItLosBoxBUsrDynload001(VOID);
-VOID ItLosBoxBUsrSwtmr001(VOID);
+#else
+VOID ItLosBoxBUsrDynload002(VOID);
+VOID ItLosBoxBUsrDynload003(VOID);
+#endif
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus

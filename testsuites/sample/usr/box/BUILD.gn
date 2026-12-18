@@ -137,10 +137,6 @@ source_set("test_box_usr") {
     "sec/It_los_boxA_usr_sec_print_001.c",
   ]
 
-  if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
-    sources += [ "dynload/It_los_boxusr_dynload_001.c" ]
-  }
-
   if (defined(LOSCFG_TEST_BOX_USR_IPC_SHMEM)) {
     sources += [
       "shm/It_los_boxA_usr_shm_001.c",
@@ -182,11 +178,14 @@ source_set("test_box_usr") {
     ]
   }
 
-  # Dynload case (dynload/): its types (LD_MEM_CFG_S, DYNLOAD_BOXA_DATA_*)
-  # and syscalls only exist under LOSCFG_DYNLOAD_MEM_PROT_ENABLE, and
-  # It_los_boxA_usr.c's call is #if'd out by the same macro.
   if (defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE)) {
     sources += [ "dynload/It_los_boxusr_dynload_001.c" ]
+    if (defined(LOSCFG_DYNLOAD_SPLIT_LOAD)) {
+      sources += [
+        "dynload/It_los_boxusr_dynload_002.c",
+        "dynload/It_los_boxusr_dynload_003.c",
+      ]
+    }
   }
   }
 

@@ -33,6 +33,12 @@
 #include "los_task.h"
 #include "los_memory.h"
 #include "los_box_pri.h"
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+#include "los_ld_macro_pri.h"
+#ifdef LOSCFG_DYNLOAD_XIP
+#include "asm/memmap_config.h"
+#endif
+#endif
 #include "los_sec_pri.h"
 #include "los_err.h"
 #include "los_printf.h"
@@ -331,6 +337,9 @@ UINT32 OsUsrTaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *us
     taskCB->staticStack = (taskStackType == STACK_TYPE_STATIC) ? 1 : 0;
     taskCB->boxCB = (VOID *)boxCB;
     taskCB->curBoxId = (UINT8)boxCB->boxId;
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+    OsBoxTskSetRegByGot(usrStackSP, GET_DL_INFO(boxCB->boxId)->gotBase);
+#endif
     taskCB->taskStatus |= OS_TASK_STATUS_INUSER;
     LOS_ListInit(&taskCB->boxTaskList);
     LOS_ListAdd(&boxCB->taskCBList, &taskCB->boxTaskList);
@@ -359,6 +368,31 @@ UINT32 OsFirstBoxTaskCreate(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID *t
     return LOS_TaskResume(*taskId);
 }
 
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+STATIC BOOL OsUsrTaskDlCheck(UINTPTR entry, const LosBoxCB *boxCB)
+{
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+#ifdef LOSCFG_DYNLOAD_XIP
+    return (entry >= (UINTPTR)COMMON_TEXT_END) &&
+           (entry < (UINTPTR)(COMMON_FLASH_BASE + COMMON_FLASH_SIZE));
+#else
+    const BoxDlInfo *dlInfo = &boxCB->dlInfo;
+    UINTPTR dlCodeStart = dlInfo->bgCodeStart;
+    UINTPTR dlCodeEnd = dlCodeStart + (UINTPTR)dlInfo->bgCodeSize;
+    return (dlCodeStart != 0) && (entry >= dlCodeStart) && (entry < dlCodeEnd);
+#endif
+#else
+    const BoxDlInfo *dlInfo = &boxCB->dlInfo;
+    UINTPTR dlRegionStart = dlInfo->bgRegionStart;
+    UINTPTR dlRegionEnd = dlRegionStart + (UINTPTR)dlInfo->bgRegionSize;
+    return (dlRegionStart != 0) && (entry >= dlRegionStart) && (entry < dlRegionEnd);
+#endif
+}
+#define OS_USR_TSK_DL_CHECK(entry, boxCB)   OsUsrTaskDlCheck((entry), (boxCB))
+#else
+#define OS_USR_TSK_DL_CHECK(entry, boxCB)   (FALSE)
+#endif
+
 STATIC UINT32 OsUsrTaskCreateParamCheck(const TSK_INIT_PARAM_S *initParam, const VOID *usrTopStack,
                                         const LosBoxCB *boxCB)
 {
@@ -380,7 +414,8 @@ STATIC UINT32 OsUsrTaskCreateParamCheck(const TSK_INIT_PARAM_S *initParam, const
         const BoxMemLayout *boxMem = &boxCB->layout[idx];
         const SysMemLayout *sysMem = &g_sysMemLayout[idx];
         if (((entry >= boxMem->boxTextStartAddr) && (entry < boxMem->boxTextEndAddr)) ||
-            ((entry >= sysMem->sysUsrTextStartAddr) && (entry < sysMem->sysUsrTextEndAddr))) {
+            ((entry >= sysMem->sysUsrTextStartAddr) && (entry < sysMem->sysUsrTextEndAddr)) ||
+            OS_USR_TSK_DL_CHECK(entry, boxCB)) {
             break;
         }
     }

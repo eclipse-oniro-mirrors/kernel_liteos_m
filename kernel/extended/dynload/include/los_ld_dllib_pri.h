@@ -54,6 +54,11 @@ extern UINT32 ArchDynloadFinish(DynModuleInfo *moduleHandle);
 extern UINT32 LD_BoxDlInfoPrepare(const LD_MEM_CFG_S *cfg);
 extern VOID LD_UpdateDlStatus(UINT32 status);
 #endif
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+extern VOID LD_DlGotBaseSet(UINTPTR gotBase);
+extern VOID LD_DlGotBaseClear(VOID);
+extern UINTPTR LD_DlGotBaseGet(VOID);
+#endif
 typedef VOID (*InitFunc)(VOID);
 
 #ifdef __cplusplus

@@ -58,7 +58,7 @@ ENTRY(Vector_Table)
 
 SVC_IRQ_STACK_SIZE  = 4K;
 #ifdef LOSCFG_KERNEL_DYNLOAD
-KERNEL_DYNLOAD_TEXT_SIZE = 1K;
+KERNEL_DYNLOAD_TEXT_SIZE = 2K;
 KERNEL_DYNLOAD_DATA_SIZE = 1K;
 #endif
 
@@ -174,7 +174,11 @@ SECTIONS
     __sysinitcall7_start = .;
     KEEP(*(SORT(.sysinitcall_level7_*)))
     __sysinitcall_end = .;
-
+#ifdef LOSCFG_KERNEL_DYNLOAD
+    KEEP(*(.liteos.table.dynload_gsymbol.begin))
+    KEEP(*(.liteos.table.dynload_gsymbol.data))
+    KEEP(*(.liteos.table.dynload_gsymbol.finish))
+#endif
     . = ALIGN(0x4);
     __data_end = .;
   } > KERNEL_RAM AT> KERNEL_FLASH

@@ -117,6 +117,9 @@ VOID ItLosDynload017(VOID);
 VOID ItLosDynload018(VOID);
 VOID ItLosDynload019(VOID);
 VOID ItLosDynload020(VOID);
+VOID ItLosDynload021(VOID);
+VOID ItLosDynload022(VOID);
+VOID ItLosDynload023(VOID);
 
 #ifdef __cplusplus
 #if __cplusplus

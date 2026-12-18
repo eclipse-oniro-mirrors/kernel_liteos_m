@@ -77,7 +77,12 @@ VOID ItSuiteLosBoxBUsr(VOID)
     ItLosBoxBUsr005();
 
 #ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#ifndef LOSCFG_DYNLOAD_SPLIT_LOAD
     ItLosBoxBUsrDynload001();
+#else
+    ItLosBoxBUsrDynload002();
+    ItLosBoxBUsrDynload003();
+#endif
 #endif
 
     /* swtmr round trip (M6Z-BB, ported from the demo entry's timer check).

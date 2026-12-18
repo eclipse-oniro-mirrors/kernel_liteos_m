@@ -55,6 +55,16 @@ VOID ItSuiteLosBoxUsr(VOID)
     /* Memory cases (mem/). Baseline first for the cleanest numbers (it does
      * not require a pristine pool - only the accounting identity is
      * asserted); the API groups follow the behaviour groups. */
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#ifndef LOSCFG_DYNLOAD_SPLIT_LOAD
+    ItLosBoxusrDynload001();
+#else
+    ItLosBoxusrDynload002();
+    ItLosBoxusrDynload003();
+#endif
+#endif
+    /* MEM group (mem/): the box heap's own accounting suite. Order inside
+     * the group preserved; runs after the dynload pair above. */
     ItLosBoxUsrMem001();
     ItLosBoxUsrMem002();
     ItLosBoxUsrMem003();
@@ -118,11 +128,6 @@ VOID ItSuiteLosBoxUsr(VOID)
     ItLosBoxUsr015();
     ItLosBoxUsr016();
     ItLosBoxUsr017();
-
-#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
-    ItLosBoxusrDynload001();
-#endif
-
     /* Security checks (sec/): user-address validation, task-id and IPC
      * delete permission. One case per API; each creates and removes its
      * own resources and leaves the box state as it found it. */

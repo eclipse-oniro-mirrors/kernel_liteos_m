@@ -48,6 +48,10 @@ VOID ItSuiteLosExc(VOID)
     ItLosExc007();
     ItLosExc008();
     ItLosExc009();
+#if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_LCMP_CLIC) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
+    // Exception inside a nested interrupt (hi3322)
+    ItLosExc016();
+#endif
 #endif
 #if defined(LOSCFG_SHELL_EXCINFO_DUMP)
     // Non-destructive: registers exc-info dump buffer only, no real fault

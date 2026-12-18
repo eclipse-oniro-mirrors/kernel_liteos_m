@@ -185,3 +185,21 @@ UINT32 OsMemExcInfoGet(UINT32 memNumMax, MemInfoCB *memExcInfo)
     return count;
 }
 #endif
+
+/* Interrupt lost: mnxti found nothing to service on trap entry. */
+VOID OsExcHwiLose(UINT32 mcause, UINT32 mepc)
+{
+    UINT32 hwiNum;
+    UINT8 isPending = 0;
+    UINT8 isMask = 0;
+    UINT32 nestingCount;
+
+    hwiNum = mcause & 0xffU;
+    (VOID)HalIrqPendingGet(hwiNum, &isPending);
+    (VOID)HalIrqMaskGet(hwiNum, &isMask);
+    nestingCount = (UINT32)OsIrqNestingCntGet();
+
+    PRINTK("Interrupt lost: mcause = 0x%x, mepc=0x%x\n", mcause, mepc);
+    PRINTK("hwiNum=%u, pending = %d, enable = %d, nestingCount = %d\n",
+        hwiNum, isPending, isMask, nestingCount);
+}

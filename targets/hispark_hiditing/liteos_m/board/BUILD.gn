@@ -17,7 +17,6 @@ module_name = "bsp_config"
 kernel_module(module_name) {
   asmflags = board_asmflags
   sources = [
-    "interrupt_stub.c",
     "main.c",
     "nand_yaffs_test_backend.c",
     "pmp_init.c",

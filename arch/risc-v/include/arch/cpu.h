@@ -139,6 +139,7 @@ extern "C" {
 #define MTVEC           mtvec
 #define MTVT            0x307
 #define MINTTHRESH      mintthresh
+#define MNXTI           mnxti
 #define MTVAL           mtval
 #define MSCRATCH        mscratch
 #define CXCPTSC         0xFC2

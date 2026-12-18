@@ -42,6 +42,7 @@
 .extern HalTrapEntry
 .extern HalHwiInterruptDone
 .extern OsSchedProcSchedFlag
+.extern OsExcHwiLose
 .global HalTrapVector
 .global TrapVector
 .set    TrapVector, HalTrapVector
@@ -67,11 +68,34 @@ HalTrapVector:
     sw    t0, 1 * REGBYTES(sp)  /* slot 1 = mepc */
 #endif
 
-    csrw  mscratch, sp
+#if defined(LOSCFG_ARCH_LINX_M) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
+FirstInterruptHandle:
+    csrrci a0, MNXTI, LOS_MSTATUS_MIE /* Get highest current interrupt and disable interrupts. */
+    beqz   a0, InterruptLose
+    INTERRUPT_STACK_SWAP t0, t1       /* conditionally swap the stack pointer. */
+ServiceLoop:
+    lw     a1, (a0)
+    jalr   a1                         /* Call C ABI Routine */
+    csrrci a0, MNXTI, LOS_MSTATUS_MIE
+    bnez   a0, ServiceLoop            /* OsIntHandle will enable and then disable interrupts */
+InterruptRestore:
+    la     a0, __irq_stack_top
+    bne    a0, sp, NoSwitch
+InterruptPost:
+    csrrw  sp, MSCRATCH, sp
+    lw     t0, 0 * REGBYTES(sp)
+    csrw   MCAUSE, t0
+#else
+    csrw  MSCRATCH, sp
     la    sp, __irq_stack_top
     jal   HalHwiInterruptDone
-    csrr  sp, mscratch
+    csrr  sp, MSCRATCH
+#endif
+
+TaskSwitch:
     call  OsSchedProcSchedFlag
+
+NoSwitch:
 #ifdef LOSCFG_ARCH_RISCV_TES
     /* TES: re-arm trusted execution before return (tmeseps.PTES). */
     li    t0, TMESEPS_PTES_MASK
@@ -89,4 +113,12 @@ HalTrapVector:
 #endif
     POP_CALLER_REG
     mret
+
+#if defined(LOSCFG_ARCH_LINX_M) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
+InterruptLose:
+    lw     a1, 1 * REGBYTES(sp)
+    lw     a0, 0 * REGBYTES(sp)
+    call   OsExcHwiLose
+    j      NoSwitch
+#endif
 #endif /* _LOS_TRAP_S */

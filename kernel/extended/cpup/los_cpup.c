@@ -265,7 +265,7 @@ LITE_OS_SEC_TEXT_INIT VOID OsCpupCBTaskCreate(UINT32 taskId, UINT16 taskStatus)
 {
     OsCpupCB *cpup = OsCpupCBGet(taskId);
 
-    (VOID)memset_s((VOID *)cpup, sizeof(OsCpupCB), 0, sizeof(OsCpupCB));
+    (VOID)memset((VOID *)cpup, 0, sizeof(OsCpupCB));
     cpup->status = taskStatus;
 }
 

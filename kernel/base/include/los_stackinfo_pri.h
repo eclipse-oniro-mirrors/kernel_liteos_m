@@ -48,6 +48,9 @@ typedef struct {
 } StackInfo;
 
 #define OS_INVALID_WATERLINE 0xFFFFFFFF
+#ifdef LOSCFG_TASK_STACK_MAGIC_SINGLE
+#define OS_STACK_MAGIC_CHECK(topOfStack) (*(UINTPTR *)(topOfStack) == OS_STACK_MAGIC_WORD) /* 1:magic valid 0:invalid */
+#else
 #define OS_STACK_MAGIC_CHECK(topOfStack) \
     ({ \
         UINTPTR *ptr = (UINTPTR *)(topOfStack); \
@@ -56,6 +59,7 @@ typedef struct {
         ptr[OS_STACK_MAGIC_WORD_BLOCK_2] == OS_STACK_MAGIC_WORD && \
         ptr[OS_STACK_MAGIC_WORD_BLOCK_3] == OS_STACK_MAGIC_WORD; \
     }) /* 1:magic valid 0:invalid */
+#endif
 
 extern VOID OsExcStackInfo(VOID);
 extern VOID OsExcStackInfoReg(const StackInfo *stackInfo, UINT32 stackNum);
@@ -66,7 +70,15 @@ STATIC INLINE VOID OsStackInit(VOID *topOfStack, UINT32 stacksize)
 {
     /* initialize the task stack, write magic num to stack top */
     (VOID)memset(topOfStack, (INT32)OS_STACK_INIT, stacksize);
-    (VOID)memset(topOfStack, (INT32)OS_STACK_MAGIC_WORD, OS_STACK_MAGIC_SIZE);
+#ifdef LOSCFG_TASK_STACK_MAGIC_SINGLE
+    *(UINTPTR *)topOfStack = OS_STACK_MAGIC_WORD;
+#else
+    UINT32 *ptr = (UINT32 *)topOfStack;
+    ptr[OS_STACK_MAGIC_WORD_BLOCK_0] = OS_STACK_MAGIC_WORD;
+    ptr[OS_STACK_MAGIC_WORD_BLOCK_1] = OS_STACK_MAGIC_WORD;
+    ptr[OS_STACK_MAGIC_WORD_BLOCK_2] = OS_STACK_MAGIC_WORD;
+    ptr[OS_STACK_MAGIC_WORD_BLOCK_3] = OS_STACK_MAGIC_WORD;
+#endif
 }
 
 #ifdef __cplusplus

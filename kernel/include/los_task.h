@@ -1513,7 +1513,11 @@ extern UINT32 LOS_TaskDetach(UINT32 taskId);
  */
 #define OS_STACK_MAGIC_WORD                         0xCCCCCCCC
 #define OS_STACK_INIT                               0xCACACACA
+#ifdef LOSCFG_TASK_STACK_MAGIC_SINGLE
+#define OS_STACK_MAGIC_SIZE                         4
+#else
 #define OS_STACK_MAGIC_SIZE                         16
+#endif
 #define OS_STACK_MAGIC_WORD_BLOCK_0                 0
 #define OS_STACK_MAGIC_WORD_BLOCK_1                 1
 #define OS_STACK_MAGIC_WORD_BLOCK_2                 2

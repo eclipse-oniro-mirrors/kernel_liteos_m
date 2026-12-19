@@ -119,7 +119,7 @@ STATIC_INLINE BOOL OsTraceHwiFilter(UINT32 hwiNum)
 VOID OsTraceSetObj(ObjData *obj, const LosTaskCB *tcb)
 {
     errno_t ret;
-    (VOID)memset_s(obj, sizeof(ObjData), 0, sizeof(ObjData));
+    (VOID)memset(obj, 0, sizeof(ObjData));
 
     obj->id   = OsTraceGetMaskTid(tcb->taskId);
     obj->prio = tcb->priority;
@@ -177,7 +177,7 @@ STATIC VOID OsTracePackFrame(const TraceLiteEvent *lite)
     UINT16 i;
     UINT16 n = lite->paramCount;
 
-    (VOID)memset_s(&frame, sizeof(TraceEventFrame), 0, sizeof(TraceEventFrame));
+    (VOID)memset(&frame, 0, sizeof(TraceEventFrame));
     frame.eventType  = lite->eventType;
     frame.curTask    = lite->curTask;
     frame.curTime    = lite->curTime;

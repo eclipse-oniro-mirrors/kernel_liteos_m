@@ -512,6 +512,14 @@ config HWI_BOTTOM_HALF_WORK_LIMIT
 
 endif # HWI_BOTTOM_HALF
 
+config TASK_STACK_MAGIC_SINGLE
+    bool "Use a Single Stack Magic Word"
+    default n
+    help
+      When disabled, four magic words (16 bytes) are written at the top of every task stack and all four
+      are checked. When enabled, a single magic word (4 bytes) is written and checked.
+      A single word detects less overwrite at the stack top.
+
 config HWI_STACK_SIZE
     int "Interrupt stack size (bytes)"
     default 320 if KERNEL_RAM_PRESET_TINY

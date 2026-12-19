@@ -1273,16 +1273,15 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
 #else
     taskCB->arg             = initParam->uwArg;
 #endif
-    taskCB->stackSize       = initParam->uwStackSize;
     taskCB->taskSem         = NULL;
     taskCB->taskMux         = NULL;
     taskCB->priority        = initParam->usTaskPrio;
     taskCB->priBitMap       = 0;
     taskCB->taskEntry       = initParam->pfnTaskEntry;
 #ifdef LOSCFG_BASE_IPC_EVENT
-    taskCB->event.uwEventID = OS_NULL_INT;
+    taskCB->event.uwEventID = 0;
     taskCB->eventMask       = 0;
-    LOS_EventInit(&(taskCB->event));
+    LOS_ListInit(&(taskCB->event.stEventList));
 #endif
     taskCB->taskName        = initParam->pcName;
     taskCB->msg             = NULL;

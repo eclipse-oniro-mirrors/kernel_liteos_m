@@ -196,6 +196,7 @@ STATIC INLINE BOOL OsSchedTimeSliceReset(LosTaskCB *taskCB)
     return FALSE;
 }
 
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
 STATIC INLINE VOID OsTimeSliceUpdate(LosTaskCB *taskCB, UINT64 currTime)
 {
     LOS_ASSERT(currTime >= taskCB->startTime);
@@ -206,6 +207,15 @@ STATIC INLINE VOID OsTimeSliceUpdate(LosTaskCB *taskCB, UINT64 currTime)
     }
     taskCB->startTime = currTime;
 }
+#else
+STATIC INLINE VOID OsTimeSliceUpdate(LosTaskCB *taskCB, UINT64 currTime)
+{
+    (VOID)currTime;
+    if (taskCB->taskId != OsPercpuGet()->idleTaskId) {
+        taskCB->timeSlice -= OS_CYCLE_PER_TICK;
+    }
+}
+#endif
 
 VOID OsSchedTaskDeQueue(LosTaskCB *taskCB);
 

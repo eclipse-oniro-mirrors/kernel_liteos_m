@@ -1273,7 +1273,6 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
 #else
     taskCB->arg             = initParam->uwArg;
 #endif
-    taskCB->stackSize       = initParam->uwStackSize;
     taskCB->taskSem         = NULL;
     taskCB->taskMux         = NULL;
     taskCB->priority        = initParam->usTaskPrio;

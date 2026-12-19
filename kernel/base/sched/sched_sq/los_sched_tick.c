@@ -432,7 +432,7 @@ UINT64 LOS_SchedTickTimeoutNsGet(VOID)
     return OS_SYS_CYCLE_TO_NS(responseTime, g_sysClock);
 }
 
-#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL) || defined(LOSCFG_KERNEL_TICK_PERIODIC_TIMESLICE_REDUCE)
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
 STATIC INLINE VOID OsSchedTickRefreshTimeSlice(LosTaskCB *runTask)
 {
     UINT64 tickStartTime = OsGetCurrSchedTimeCycle();

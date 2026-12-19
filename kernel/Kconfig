@@ -520,16 +520,6 @@ config TASK_STACK_MAGIC_SINGLE
       are checked. When enabled, a single magic word (4 bytes) is written and checked.
       A single word detects less overwrite at the stack top.
 
-config KERNEL_TICK_PERIODIC_TIMESLICE_REDUCE
-    bool "Reduce the Time Slice at Task Switch in Periodic Tick Mode"
-    default y
-    depends on !KERNEL_TICKLESS_GLOBAL
-    help
-      When enabled, the running task's time slice is reduced by the time it ran every time a task switch
-      happens, also in periodic tick mode. When disabled, the time slice is only reduced in the tick
-      interrupt, so switches between two ticks do not consume the slice. This saves one timer read per
-      task switch.
-
 config HWI_STACK_SIZE
     int "Interrupt stack size (bytes)"
     default 320 if KERNEL_RAM_PRESET_TINY

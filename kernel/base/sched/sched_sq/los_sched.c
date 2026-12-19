@@ -91,7 +91,7 @@ VOID OsSchedResched(VOID)
     }
 #endif
 
-#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL) || defined(LOSCFG_KERNEL_TICK_PERIODIC_TIMESLICE_REDUCE)
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
     sharedCurrTime = OsGetCurrSchedTimeCycle();
     OsTimeSliceUpdate(runTask, sharedCurrTime);
 #endif
@@ -169,20 +169,11 @@ VOID OsSchedPreempt(VOID)
      * the correct timeSlice for head/tail decision. OsSchedResched will
      * call it again, but the second call has incTime ~= 0 (harmless).
      */
-#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL) || defined(LOSCFG_KERNEL_TICK_PERIODIC_TIMESLICE_REDUCE)
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
     OsTimeSliceUpdate(runTask, OsGetCurrSchedTimeCycle());
 #endif
 
-    if (runTask->taskId != OsPercpuGet()->idleTaskId) {
-        if (OsSchedTimeSliceReset(runTask)) {
-            OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_HEAD);
-        } else {
-            OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_TAIL);
-        }
-        OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, runTask);
-        LOS_TRACE(TASK_RESUME, runTask->taskId, runTask->taskStatus, runTask->priority);
-    }
-    runTask->taskStatus |= OS_TASK_STATUS_READY;
+    OsSchedTaskEnQueue(runTask);
 
     /* reschedule to new thread */
     OsSchedResched();
@@ -261,10 +252,7 @@ VOID OsSchedWake(LosTaskCB *resumedTask)
     }
 
     if (!(resumedTask->taskStatus & OS_TASK_STATUS_SUSPEND)) {
-        OsPriQueueEnqueue(&resumedTask->pendList, resumedTask->priority, PRI_QUEUE_HEAD);
-        OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, resumedTask);
-        LOS_TRACE(TASK_RESUME, resumedTask->taskId, resumedTask->taskStatus, resumedTask->priority);
-        resumedTask->taskStatus |= OS_TASK_STATUS_READY;
+        OsSchedTaskEnQueue(resumedTask);
     }
 }
 

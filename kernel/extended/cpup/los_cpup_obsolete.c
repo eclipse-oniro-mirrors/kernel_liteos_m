@@ -827,7 +827,7 @@ LITE_OS_SEC_TEXT_INIT VOID OsCpupCBTaskDelete(UINT32 taskId)
     if (g_cpupInitFlg == 0) {
         return;
     }
-    (VOID)memset_s((VOID *)&g_cpup[taskId], sizeof(OsCpupCB), 0, sizeof(OsCpupCB));
+    (VOID)memset((VOID *)&g_cpup[taskId], 0, sizeof(OsCpupCB));
 }
 
 #endif /* LOSCFG_BASE_CORE_CPUP */

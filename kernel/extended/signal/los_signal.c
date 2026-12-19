@@ -254,7 +254,7 @@ STATIC OsSigCB *SignalCBInit(LosTaskCB *task)
         if (sigCB == NULL) {
             return NULL;
         }
-        (VOID)memset_s(sigCB, sizeof(OsSigCB), 0, sizeof(OsSigCB));
+        (VOID)memset(sigCB, 0, sizeof(OsSigCB));
         LOS_ListInit(&sigCB->sigInfoList);
 
         for (i = 0; i <= LOS_SIGNAL_SUPPORT_MAX; i++) {

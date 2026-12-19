@@ -277,13 +277,7 @@ LITE_OS_SEC_TEXT VOID OsTaskScan(VOID)
         }
 
         if (!(tempStatus & OS_TASK_STATUS_SUSPEND)) {
-            if (taskCB->timeSlice > g_schedTimeSliceMin) {
-                OsPriQueueEnqueue(&taskCB->pendList, taskCB->priority, PRI_QUEUE_HEAD);
-            } else {
-                taskCB->timeSlice = g_schedTimeSlice;
-                OsPriQueueEnqueue(&taskCB->pendList, taskCB->priority, PRI_QUEUE_TAIL);
-            }
-            taskCB->taskStatus |= OS_TASK_STATUS_READY;
+            OsSchedTaskEnQueue(taskCB);
             needSchedule = TRUE;
         }
 
@@ -1279,6 +1273,7 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
 #else
     taskCB->arg             = initParam->uwArg;
 #endif
+    taskCB->stackSize       = initParam->uwStackSize;
     taskCB->taskSem         = NULL;
     taskCB->taskMux         = NULL;
     taskCB->priority        = initParam->usTaskPrio;
@@ -1376,6 +1371,7 @@ STATIC UINT32 OsTaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID
 
 #if LOSCFG_TASK_RECYCLE_IN_CREATE
     LOS_TaskResRecycle();
+
 #endif
     SCHEDULER_LOCK(intSave);
     errRet = OsTaskGetFreeTaskCB(&taskCB);
@@ -1415,7 +1411,9 @@ STATIC UINT32 OsTaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID
     LOSCFG_TASK_CREATE_EXTENSION_HOOK(taskCB);
 
 #ifdef LOSCFG_BASE_CORE_CPUP
+    SCHEDULER_LOCK(intSave);
     OsCpupCBTaskCreate(taskCB->taskId, taskCB->taskStatus);
+    SCHEDULER_UNLOCK(intSave);
 #endif
     *taskId = taskCB->taskId;
     OsHookCall(LOS_HOOK_TYPE_TASK_CREATE, taskCB);

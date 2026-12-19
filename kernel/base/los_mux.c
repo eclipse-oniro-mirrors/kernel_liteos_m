@@ -334,6 +334,12 @@ LITE_OS_SEC_TEXT UINT32 LOS_MuxPend(UINT32 muxHandle, UINT32 timeout)
         goto OUT_UNLOCK;
     }
 
+    if (!OsPreemptableInSched()) {
+        PRINT_ERR("!!!LOS_ERRNO_MUX_PEND_IN_LOCK!!!\n");
+        ret = LOS_ERRNO_MUX_PEND_IN_LOCK;
+        goto OUT_UNLOCK;
+    }
+
     if (muxPended->owner == runTask) {
         muxPended->muxCount++;
         goto OUT_UNLOCK;
@@ -347,12 +353,6 @@ LITE_OS_SEC_TEXT UINT32 LOS_MuxPend(UINT32 muxHandle, UINT32 timeout)
 
     if (timeout == 0) {
         ret = LOS_ERRNO_MUX_UNAVAILABLE;
-        goto OUT_UNLOCK;
-    }
-
-    if (!OsPreemptableInSched()) {
-        PRINT_ERR("!!!LOS_ERRNO_MUX_PEND_IN_LOCK!!!\n");
-        ret = LOS_ERRNO_MUX_PEND_IN_LOCK;
         goto OUT_UNLOCK;
     }
 

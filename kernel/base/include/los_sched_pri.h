@@ -227,7 +227,6 @@ STATIC INLINE BOOL OsSchedReadyTaskRemove(LosTaskCB *taskCB)
 
 VOID OsSchedTaskEnQueue(LosTaskCB *taskCB);
 
-
 VOID OsSchedWait(LosTaskCB *runTask, LOS_DL_LIST *list, UINT32 timeout);
 
 VOID OsSchedWake(LosTaskCB *resumedTask);
@@ -242,10 +241,7 @@ STATIC INLINE UINT32 OsSchedYield(LosTaskCB *runTask)
         return LOS_ERRNO_TSK_YIELD_NOT_ENOUGH_TASK;
     }
 
-    /* timeSlice is 0: recharge here and queue at tail, as the helper would */
-    runTask->timeSlice = g_schedTimeSlice;
-    runTask->taskStatus |= OS_TASK_STATUS_READY;
-    OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_TAIL);
+    OsSchedTaskEnQueue(runTask);
     return LOS_OK;
 }
 
@@ -254,13 +250,7 @@ UINT32 OsSchedSuspend(LosTaskCB *taskCB);
 
 STATIC INLINE VOID OsSchedResume(LosTaskCB *taskCB, UINT32 intSave)
 {
-    if (taskCB->timeSlice > g_schedTimeSliceMin) {
-        OsPriQueueEnqueue(&taskCB->pendList, taskCB->priority, PRI_QUEUE_HEAD);
-    } else {
-        taskCB->timeSlice = g_schedTimeSlice;
-        OsPriQueueEnqueue(&taskCB->pendList, taskCB->priority, PRI_QUEUE_TAIL);
-    }
-    taskCB->taskStatus |= OS_TASK_STATUS_READY;
+    OsSchedTaskEnQueue(taskCB);
     SCHEDULER_UNLOCK(intSave);
 }
 

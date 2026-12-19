@@ -517,7 +517,7 @@ config TASK_STACK_MAGIC_SINGLE
     default n
     help
       When disabled, four magic words (16 bytes) are written at the top of every task stack and all four
-      are checked. When enabled, a single magic word (4 bytes) is written and checked, as in LiteOS v208.
+      are checked. When enabled, a single magic word (4 bytes) is written and checked.
       A single word detects less overwrite at the stack top.
 
 config KERNEL_TICK_PERIODIC_TIMESLICE_REDUCE

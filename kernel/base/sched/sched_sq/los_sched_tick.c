@@ -432,6 +432,22 @@ UINT64 LOS_SchedTickTimeoutNsGet(VOID)
     return OS_SYS_CYCLE_TO_NS(responseTime, g_sysClock);
 }
 
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL) || defined(LOSCFG_KERNEL_TICK_PERIODIC_TIMESLICE_REDUCE)
+STATIC INLINE VOID OsSchedTickRefreshTimeSlice(LosTaskCB *runTask)
+{
+    UINT64 tickStartTime = OsGetCurrSchedTimeCycle();
+    if (tickStartTime >= runTask->startTime) {
+        OsTimeSliceUpdate(runTask, tickStartTime);
+    }
+    runTask->startTime = OsGetCurrSchedTimeCycle();
+}
+#else
+STATIC INLINE VOID OsSchedTickRefreshTimeSlice(LosTaskCB *runTask)
+{
+    OsTimeSliceUpdate(runTask, 0);
+}
+#endif
+
 VOID LOS_SchedTickHandler(VOID)
 {
     if (!OS_SCHEDULER_ACTIVE) {
@@ -440,7 +456,6 @@ VOID LOS_SchedTickHandler(VOID)
 
     UINT32 intSave;
     SCHEDULER_LOCK(intSave);
-    UINT64 tickStartTime = OsGetCurrSchedTimeCycle();
     LosTaskCB *runTask = OsCurrTaskGet();
     if (g_schedResponseID == OS_INVALID) {
         g_tickIntLock++;
@@ -462,10 +477,7 @@ VOID LOS_SchedTickHandler(VOID)
          * the elapsed-time accounting for this tick was already done, so only
          * re-baseline startTime instead of charging the stale tickStartTime.
          */
-        if (tickStartTime >= runTask->startTime) {
-            OsTimeSliceUpdate(runTask, tickStartTime);
-        }
-        runTask->startTime = OsGetCurrSchedTimeCycle();
+        OsSchedTickRefreshTimeSlice(runTask);
     }
 
     g_schedResponseTime = OS_SCHED_MAX_RESPONSE_TIME;

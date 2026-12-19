@@ -179,6 +179,8 @@ VOID OsSchedPreempt(VOID)
         } else {
             OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_TAIL);
         }
+        OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, runTask);
+        LOS_TRACE(TASK_RESUME, runTask->taskId, runTask->taskStatus, runTask->priority);
     }
     runTask->taskStatus |= OS_TASK_STATUS_READY;
 
@@ -259,8 +261,10 @@ VOID OsSchedWake(LosTaskCB *resumedTask)
     }
 
     if (!(resumedTask->taskStatus & OS_TASK_STATUS_SUSPEND)) {
-        resumedTask->taskStatus |= OS_TASK_STATUS_READY;
         OsPriQueueEnqueue(&resumedTask->pendList, resumedTask->priority, PRI_QUEUE_HEAD);
+        OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, resumedTask);
+        LOS_TRACE(TASK_RESUME, resumedTask->taskId, resumedTask->taskStatus, resumedTask->priority);
+        resumedTask->taskStatus |= OS_TASK_STATUS_READY;
     }
 }
 

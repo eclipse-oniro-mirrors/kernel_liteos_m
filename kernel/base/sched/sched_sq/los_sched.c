@@ -473,4 +473,3 @@ VOID LOS_Schedule(VOID)
     }
 }
 #endif /* LOSCFG_SCHED_LATENCY */
-

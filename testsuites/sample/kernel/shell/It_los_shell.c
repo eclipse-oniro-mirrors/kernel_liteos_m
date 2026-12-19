@@ -153,6 +153,36 @@ VOID ItSuiteLosShell(VOID)
 #ifdef LOSCFG_ENABLE_MAGICKEY
     ItLosShell032(); /* magic key(ctrl+r 开关/ctrl+z 帮助/ctrl+t 任务/ctrl+e 内存校验) */
 #endif
+    ItLosShell033(); /* SHELLCMD_ENTRY 使用者视角(外部源文件静态注册: 可查到/两条通道可执行/Tab 可补全) */
+#if (LOSCFG_USE_SHELL == 1)
+    ItLosShell034(); /* 行编辑(ShellCmdLineParse: 字符/退格/Tab 路由/方向键/超长边界/回车派发) */
+    ItLosShell035(); /* 历史翻页(UP/DOWN 游标/去重/边界/环长淘汰) */
+#if (LOSCFG_FS_VFS == 1) && defined(LOSCFG_FS_LITTLEFS)
+    ItLosShell036(); /* Tab 文件名补全(唯一/多匹配/无匹配/目录/首 token) + date -r */
+#endif
+    ItLosShell037(); /* watch 生命周期(-c/-n 真实执行/--over 停止/非法选项/可再启动) */
+    ItLosShell038(); /* 卸载/重初始化往返(OsShellDeinit→OsShellInit, 重建后可执行) */
+#endif
+    ItLosShell039(); /* date 的 -s 时间格式(hh:mm:ss/hh:mm/mm/dd/yyyy/mm)与参数边界 */
+#if (LOSCFG_USE_SHELL == 1)
+    ItLosShell040(); /* watch 标题时间戳/超长参数/-c 缺命令 */
+#endif
+#ifdef LOSCFG_SHELL_DMESG
+    ItLosShell041(); /* dmesg 环形缓冲区回绕写入与尺寸限制 */
+    ItLosShell048(); /* 未读日志全部读出后 dmesg 继续工作(读指针到达缓冲区末尾的回归用例) */
+#endif
+    ItLosShell042(); /* Tab 补全的命令名边界(行首空格/多个候选/重绘提示符) */
+#ifdef LOSCFG_FS_LITTLEFS
+    ItLosShell043(); /* Tab 补全的文件名边界(行尾空格/多个候选/行将满) */
+#endif
+    ItLosShell044(); /* 命令解析的边界输入(带引号的命令名/NULL/只含引号/只含空格) */
+#ifdef LOSCFG_SHELL_LK
+    ItLosShell045(); /* log 命令设置输出级别和模块级别 */
+#endif
+    ItLosShell046(); /* 命令的可选参数(md/mw 个数/有信号量时的 systeminfo/无参 task) */
+#ifdef LOSCFG_FS_LITTLEFS
+    ItLosShell047(); /* 文件系统相关的参数边界(超长路径/通配符拷贝多个源文件) */
+#endif
 #endif
 #if defined(LOSCFG_FS_LITTLEFS)
     (VOID)TestFsVolumeRelease();

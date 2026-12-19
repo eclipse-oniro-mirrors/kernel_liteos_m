@@ -50,5 +50,6 @@ VOID ItSuiteLosPm(VOID)
 #if defined(KERNEL_BUG_21_PM_LOCKCNT_FULL_LEAK) && KERNEL_BUG_21_PM_LOCKCNT_FULL_LEAK == 1
     ItLosPm007();
 #endif
+    ItLosPm008(); /* 模式设置钩子缺失拒绝分支 + 中断上下文 LOS_PmReadLock */
 }
 

@@ -75,6 +75,12 @@ static_library("test_event") {
     "It_los_event_042.c",
     "It_los_event_043.c",
     "It_los_event_044.c",
+    "It_los_event_045.c",
+    "It_los_event_046.c",
+    "It_los_event_047.c",
+    "It_los_event_048.c",
+    "It_los_event_049.c",
+    "It_los_event_050.c",
   ]
   if (defined(LOSCFG_KERNEL_SMP)) {
     sources += [

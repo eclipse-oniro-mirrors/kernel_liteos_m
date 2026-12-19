@@ -53,6 +53,7 @@ extern VOID ItLosPm004(VOID);
 extern VOID ItLosPm005(VOID);
 extern VOID ItLosPm006(VOID);
 extern VOID ItLosPm007(VOID);
+extern VOID ItLosPm008(VOID);
 
 #ifdef __cplusplus
 #if __cplusplus

@@ -33,9 +33,6 @@
 
 .global  HalEnableIRQ
 .global  HalDisableIRQ
-.global  ArchIntLock
-.global  ArchIntUnLock
-.global  ArchIntRestore
 .global  ArchStartToRun
 .global  ArchTaskSchedule
 .section .interrupt.text, "ax"
@@ -108,23 +105,4 @@ HalDisableIRQ:
 
 HalEnableIRQ:
     csrsi  mstatus, LOS_MSTATUS_MIE
-    ret
-
-ArchIntLock:
-    csrr    a0, mstatus           /* return value */
-    li      t0, LOS_MSTATUS_MIE   /* mie */
-    csrrc   zero, mstatus, t0
-    ret
-
-ArchIntUnLock:
-    csrr    a0, mstatus           /* return value */
-    li      t0, LOS_MSTATUS_MIE   /* mie */
-    csrrs   zero, mstatus, t0
-    ret
-
-    .global ArchIntUnlock
-    .set    ArchIntUnlock, ArchIntUnLock
-
-ArchIntRestore:
-    csrw mstatus, a0
     ret

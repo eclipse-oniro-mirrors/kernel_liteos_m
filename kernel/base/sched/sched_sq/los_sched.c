@@ -102,6 +102,12 @@ VOID OsSchedResched(VOID)
 
     newTask->taskStatus &= ~OS_TASK_STATUS_READY;
 
+#if defined(LOSCFG_BASE_CORE_TIMESLICE)
+    if (newTask->timeSlice <= g_schedTimeSliceMin) {
+        newTask->timeSlice = g_schedTimeSlice;
+    }
+#endif
+
     if (runTask == newTask) {
         OsSchedExpireTimeUpdateTimed(newTask, runTask, sharedCurrTime);
         return;
@@ -165,15 +171,29 @@ VOID OsSchedPreempt(VOID)
     runTask = OsCurrTaskGet();
 
     /*
-     * OsTimeSliceUpdate here is needed before OsSchedTaskEnQueue to get
-     * the correct timeSlice for head/tail decision. OsSchedResched will
+     * OsTimeSliceUpdate here is needed before the head/tail decision to get
+     * the correct timeSlice. OsSchedResched will
      * call it again, but the second call has incTime ~= 0 (harmless).
      */
 #if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
     OsTimeSliceUpdate(runTask, OsGetCurrSchedTimeCycle());
 #endif
 
-    OsSchedTaskEnQueue(runTask);
+    runTask->taskStatus |= OS_TASK_STATUS_READY;
+
+    if (runTask->taskId != OsPercpuGet()->idleTaskId) {
+#ifdef LOSCFG_BASE_CORE_TIMESLICE
+        if (runTask->timeSlice <= g_schedTimeSliceMin) {
+            OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_TAIL);
+        } else {
+#endif
+            OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_HEAD);
+#ifdef LOSCFG_BASE_CORE_TIMESLICE
+        }
+#endif
+        OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, runTask);
+        LOS_TRACE(TASK_RESUME, runTask->taskId, runTask->taskStatus, runTask->priority);
+    }
 
     /* reschedule to new thread */
     OsSchedResched();
@@ -252,16 +272,21 @@ VOID OsSchedWake(LosTaskCB *resumedTask)
     }
 
     if (!(resumedTask->taskStatus & OS_TASK_STATUS_SUSPEND)) {
-        OsSchedTaskEnQueue(resumedTask);
+        resumedTask->taskStatus |= OS_TASK_STATUS_READY;
+        OsPriQueueEnqueue(&resumedTask->pendList, resumedTask->priority, PRI_QUEUE_TAIL);
+        OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, resumedTask);
+        LOS_TRACE(TASK_RESUME, resumedTask->taskId, resumedTask->taskStatus, resumedTask->priority);
     }
 }
 
 BOOL OsSchedPrioModify(LosTaskCB *taskCB, UINT16 priority)
 {
     if (taskCB->taskStatus & OS_TASK_STATUS_READY) {
-        OsSchedTaskDeQueue(taskCB);
+        OsPriQueueDequeue(&taskCB->pendList);
         taskCB->priority = priority;
-        OsSchedTaskEnQueue(taskCB);
+        OsPriQueueEnqueue(&taskCB->pendList, taskCB->priority, PRI_QUEUE_TAIL);
+        OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, taskCB);
+        LOS_TRACE(TASK_RESUME, taskCB->taskId, taskCB->taskStatus, taskCB->priority);
         return TRUE;
     }
 
@@ -305,8 +330,9 @@ UINT32 OsSchedSuspend(LosTaskCB *taskCB)
         }
     }
 
-    if (taskCB->taskStatus & OS_TASK_STATUS_READY) {
-        OsSchedTaskDeQueue(taskCB);
+    if (tempStatus & OS_TASK_STATUS_READY) {
+        OsPriQueueDequeue(&taskCB->pendList);
+        taskCB->taskStatus &= ~OS_TASK_STATUS_READY;
     }
 
 #ifdef LOSCFG_KERNEL_PM
@@ -344,23 +370,6 @@ VOID OsSchedDeleteSortLink(SortLinkAttribute *sortLinkHeader, SortLinkList *sort
     OsSchedResetSchedResponseTime(0);
 }
 
-VOID OsSchedTaskEnQueue(LosTaskCB *taskCB)
-{
-    LOS_ASSERT(!(taskCB->taskStatus & OS_TASK_STATUS_READY));
-
-    if (taskCB->taskId != OsPercpuGet()->idleTaskId) {
-        if (OsSchedTimeSliceReset(taskCB)) {
-            OsPriQueueEnqueue(&taskCB->pendList, taskCB->priority, PRI_QUEUE_HEAD);
-        } else {
-            OsPriQueueEnqueue(&taskCB->pendList, taskCB->priority, PRI_QUEUE_TAIL);
-        }
-        OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, taskCB);
-        LOS_TRACE(TASK_RESUME, taskCB->taskId, taskCB->taskStatus, taskCB->priority);
-    }
-
-    taskCB->taskStatus |= OS_TASK_STATUS_READY;
-}
-
 VOID OsSchedTaskDeQueue(LosTaskCB *taskCB)
 {
 #if defined(LOSCFG_SCHED_LATENCY) && defined(LOSCFG_KERNEL_SIGNAL)
@@ -374,11 +383,6 @@ VOID OsSchedTaskDeQueue(LosTaskCB *taskCB)
     }
 
     taskCB->taskStatus &= ~OS_TASK_STATUS_READY;
-}
-
-VOID OsSchedSetIdleTaskSchedParam(LosTaskCB *idleTask)
-{
-    OsSchedTaskEnQueue(idleTask);
 }
 
 LosTaskCB *OsSchedStart(VOID)
@@ -430,7 +434,18 @@ BOOL OsSchedTaskSwitch(VOID)
         SortLinkAttribute *head = &OsPercpuGet()->taskSortLink;
         OsSchedAddSortLink(head, &runTask->sortList, runTask->waitTimes);
     } else if (!(runTask->taskStatus & OS_TASK_BLOCKED_STATUS)) {
-        OsSchedTaskEnQueue(runTask);
+        LOS_ASSERT(!(runTask->taskStatus & OS_TASK_STATUS_READY));
+        if (runTask->taskId != OsPercpuGet()->idleTaskId) {
+            if (runTask->timeSlice > g_schedTimeSliceMin) {
+                OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_HEAD);
+            } else {
+                runTask->timeSlice = g_schedTimeSlice;
+                OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_TAIL);
+            }
+            OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, runTask);
+            LOS_TRACE(TASK_RESUME, runTask->taskId, runTask->taskStatus, runTask->priority);
+        }
+        runTask->taskStatus |= OS_TASK_STATUS_READY;
     }
 
     OsSchedResched();

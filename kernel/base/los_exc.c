@@ -179,6 +179,7 @@ UINT32 OsMemExcInfoGet(UINT32 memNumMax, MemInfoCB *memExcInfo)
         memPool = ((LosMemPoolInfo *)memPool)->nextPool;
     }
 #else
+    (VOID)memNumMax;
     OsMemExcInfoGetSub((VOID *)m_aucSysMem0, (MemInfoCB *)buffer);
     count++;
 #endif

@@ -360,18 +360,10 @@ LITE_OS_SEC_TEXT_MINOR VOID OsCpupSetCycle(UINT64 startCycles)
     LOS_SpinUnlockRestore(&g_cpupSpin, intSave);
 }
 
-/*
- * Description: get current cycles count
- * Return     : current cycles count
- */
-LITE_OS_SEC_TEXT_MINOR UINT64 OsCpupGetCycle(VOID)
+LITE_OS_SEC_TEXT_MINOR STATIC INLINE UINT64 OsCpupGetCycleNoLock(VOID)
 {
-    UINT32 intSave;
-    UINT64 cycles;
+    UINT64 cycles = LOS_SysCycleGet();
 
-    LOS_SpinLockSave(&g_cpupSpin, &intSave);
-
-    cycles = LOS_SysCycleGet();
     if (g_startCycles == 0) {
         g_startCycles = cycles;
     }
@@ -382,9 +374,19 @@ LITE_OS_SEC_TEXT_MINOR UINT64 OsCpupGetCycle(VOID)
      */
     LOS_ASSERT(cycles >= g_startCycles);
 
+    return (cycles - g_startCycles);
+}
+
+LITE_OS_SEC_TEXT_MINOR UINT64 OsCpupGetCycle(VOID)
+{
+    UINT32 intSave;
+    UINT64 cycles;
+
+    LOS_SpinLockSave(&g_cpupSpin, &intSave);
+    cycles = OsCpupGetCycleNoLock();
     LOS_SpinUnlockRestore(&g_cpupSpin, intSave);
 
-    return (cycles - g_startCycles);
+    return cycles;
 }
 
 LITE_OS_SEC_TEXT_INIT UINT16 OsCpupHisPosGet(VOID)
@@ -424,7 +426,11 @@ LITE_OS_SEC_TEXT_MINOR VOID OsTaskCycleEndStart(const LosTaskCB *newTask)
     LOS_SpinLock(&g_cpupTaskSpin);
     if (g_cpupStatus == CPUP_STATUS_STARTED) {
         runTask = OsCurrTaskGet();
+#ifdef LOSCFG_KERNEL_SMP
         cpuCycle = OsCpupGetCycle();
+#else
+        cpuCycle = OsCpupGetCycleNoLock();
+#endif
 
         cpup = &g_cpup[runTask->taskId];
         cpup->allTime += cpuCycle - g_coreCpup[cpuId].taskSwitchTime;

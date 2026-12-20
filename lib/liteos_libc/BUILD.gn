@@ -17,4 +17,7 @@ import("//kernel/liteos_m/liteos.gni")
 kernel_module("liteos_libc") {
   sources = [ "misc/stub.c" ]
   configs += [ "$LITEOSTOPDIR:warn_config" ]
+  if (defined(LOSCFG_ARCH_RISCV32)) {
+    deps = [ "arch/riscv32:riscv32" ]
+  }
 }

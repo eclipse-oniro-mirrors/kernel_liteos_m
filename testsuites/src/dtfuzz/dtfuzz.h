@@ -95,9 +95,9 @@ typedef struct {
 static inline uint32_t DtfuzzRdU32(const uint8_t *data, size_t size, size_t off)
 {
     uint32_t v = 0;
-    for (size_t i = 0; i < 4; i++) {
+    for (size_t i = 0; i < 4; i++) { /* 4: uint32_t 的字节数 */
         if ((off + i) < size) {
-            v |= (uint32_t)data[off + i] << (8 * i);
+            v |= (uint32_t)data[off + i] << (8 * i); /* 8: 每字节的位数, 小端低位在前 */
         }
     }
     return v;

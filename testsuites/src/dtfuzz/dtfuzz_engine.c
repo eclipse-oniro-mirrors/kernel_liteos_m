@@ -78,7 +78,7 @@ static void DtfuzzExcHook(EXC_TYPE excType)
     /* 异常上下文：仅打印，不调度不申请资源。输入 hex 即复现序列。 */
     dprintf("[DTFuzz][CRASH] target=%s exc=%d inputLen=%u input:",
             g_curTarget, (int)excType, (unsigned)g_lastLen);
-    for (size_t i = 0; i < g_lastLen && i < 64; i++) {
+    for (size_t i = 0; i < g_lastLen && i < 64; i++) { /* 64: 输入 hex 打印截断上限 */
         dprintf("%02x", g_lastInput[i]);
     }
     dprintf("\n");
@@ -123,7 +123,7 @@ static void ContractReport(const DtfuzzTarget *t, uint32_t execs)
     /* 契约违约：打印目标/轮次/返回码/触发输入 hex（复现序列） */
     dprintf("[DTFuzz][CONTRACT] target=%s exec=%u rc=%d inputLen=%u input:",
             t->name, execs, g_contractRc, (unsigned)g_lastLen);
-    for (size_t i = 0; i < g_lastLen && i < 64; i++) {
+    for (size_t i = 0; i < g_lastLen && i < 64; i++) { /* 64: 输入 hex 打印截断上限 */
         dprintf("%02x", g_lastInput[i]);
     }
     dprintf("\n");

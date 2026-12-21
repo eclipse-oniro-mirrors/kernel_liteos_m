@@ -125,6 +125,13 @@ VOID ItPosixMux087(void);
 VOID ItPosixMux088(void);
 VOID ItPosixMux089(void);
 
+/* BOX-side extension cases (Kconfig TEST_BOX_USR_EXT), registered from
+ * ItSuiteLosBoxUsr only. */
+#if (LOSCFG_TEST_BOX_USR_EXT == 1)
+VOID ItPosixMutex090(void);
+VOID ItSuitePosixMutexBoxExt(void);
+#endif
+
 VOID ItSuitePosixMutex(void);
 
 

@@ -84,6 +84,10 @@ volatile UINT32 g_utsShm2Size = 0;
 volatile UINT32 g_utsShm2Value = 0;
 volatile UINT32 g_utsShm2BoxBFails = 0;
 #endif
+
+#ifdef LOSCFG_TEST_BOX_USR_EXT
+volatile UINT32 g_utsKernelTaskId = 0;
+#endif
 #ifdef LOSCFG_TEST_BOX_FAULT
 volatile UINT32 g_utsProbeState;
 volatile UINT32 g_utsProbeDestroyed;

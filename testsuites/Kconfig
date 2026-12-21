@@ -234,6 +234,14 @@ config TEST_BOX_USR_IPC_SHMEM
       ItLosBoxBUsrShm001) and run them in the UTS usr phase. The kernel
       shared-memory module itself is enabled by BASE_IPC_SHMEM.
 
+config TEST_BOX_USR_EXT
+    bool "BOX extension cases (usr/box/ext, kernel/box 017/018, kernel decoy task)"
+    default n
+    depends on TEST_BOX_USR && BOX
+    help
+      BOX extension cases of the test-design batch (syscall-slot direct
+      covers + ItLosBox017/018). Opt-in: enable only where the COMMON region has room.
+
 config TEST_ICUNIT_CMSIS
     bool "testsuites/sample/cmsis"
     default y

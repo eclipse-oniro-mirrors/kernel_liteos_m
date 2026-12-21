@@ -158,6 +158,26 @@ VOID ItLosBoxUsrMisc004(VOID);
 VOID ItLosBoxUsrMisc005(VOID);
 VOID ItLosBoxUsrFs001(VOID);
 
+/* BOX extension cases (ext/, gated by TEST_BOX_USR_EXT and LOSCFG_BASE_IPC_MUX for the mux pair; task_007 registers only while its bug_isolate macro is open). */
+#if (LOSCFG_TEST_BOX_USR_EXT == 1)
+VOID ItLosBoxUsrTask005(VOID);
+VOID ItLosBoxUsrTask006(VOID);
+VOID ItLosBoxUsrTask008(VOID);
+VOID ItLosBoxUsrSwtmr003(VOID);
+VOID ItLosBoxUsrMisc006(VOID);
+#ifdef LOSCFG_BASE_IPC_MUX
+VOID ItLosBoxUsrMux007(VOID);
+VOID ItLosBoxUsrMux008(VOID);
+#endif
+#if (BOX_BUG_25_TASKDELETE_NO_OWNER_CHECK == 1)
+VOID ItLosBoxUsrTask007(VOID);
+#endif
+/* Table-D POSIX extension cases (sample/posix), registered from boxA only. */
+VOID ItSuitePosixPthreadBoxExt(VOID);
+VOID ItSuitePosixMutexBoxExt(VOID);
+VOID ItSuitePosixSem(VOID);
+#endif
+
 /* Mux cases (mux/): same "runs in boxA USER mode" naming contract. Gated by
  * the kernel mux suite's knob so a mux-off product has no dangling symbols. */
 #if (LOSCFG_TEST_KERNEL_MUX == 1)

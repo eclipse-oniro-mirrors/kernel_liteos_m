@@ -178,6 +178,11 @@ extern volatile UINT32 g_utsShm2Size;           /* boxA writes: size returned by
 extern volatile UINT32 g_utsShm2Value;          /* both write: value exchanged through the region */
 extern volatile UINT32 g_utsShm2BoxBFails;      /* boxB writes: failure count of its checks */
 #endif
+
+#ifdef LOSCFG_TEST_BOX_USR_EXT
+/* Kernel decoy-task id created/removed by osTest.c around the usr phase (0 = not created): the raw delete syscall must refuse it, ItLosBox017 re-checks. */
+extern volatile UINT32 g_utsKernelTaskId;
+#endif
 #ifdef LOSCFG_BOX
 VOID UtsKernelIpcCreate(VOID);
 VOID UtsKernelIpcDestroy(VOID);

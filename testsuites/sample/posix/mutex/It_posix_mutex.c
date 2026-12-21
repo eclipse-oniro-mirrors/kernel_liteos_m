@@ -160,3 +160,14 @@ VOID ItSuitePosixMutex(void)
     ItPosixMux089();
 #endif
 }
+
+#if (LOSCFG_TEST_BOX_USR_EXT == 1)
+/* BOX-side extension cases of the box test-design batch. Registered from
+ * ItSuiteLosBoxUsr (usr/box) ONLY, so they run in boxA USER mode and enter
+ * the box-side mutex implementation. */
+VOID ItSuitePosixMutexBoxExt(void)
+{
+    dprintf("************** begin SAMPLE POSIX mutex BOX-EXT test *************\n");
+    ItPosixMutex090();
+}
+#endif /* LOSCFG_TEST_BOX_USR_EXT == 1 */

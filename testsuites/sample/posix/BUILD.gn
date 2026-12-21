@@ -83,6 +83,30 @@ static_library("test_posix") {
     ]
   }
 
+  # BOX-side extension cases (pthread 045-052, mutex 090, sem 001-004; TEST_BOX_USR_EXT opt-in, registered from It_los_boxA_usr.c, run in boxA user mode).
+  if (defined(LOSCFG_TEST_BOX_USR_EXT)) {
+    if (defined(LOSCFG_TEST_POSIX_PTHREAD)) {
+      sources += [
+        "pthread/It_posix_pthread_045.c",
+        "pthread/It_posix_pthread_046.c",
+        "pthread/It_posix_pthread_047.c",
+        "pthread/It_posix_pthread_048.c",
+        "pthread/It_posix_pthread_049.c",
+        "pthread/It_posix_pthread_050.c",
+        "pthread/It_posix_pthread_051.c",
+        "pthread/It_posix_pthread_052.c",
+        "sem/It_posix_sem.c",
+        "sem/It_posix_sem_001.c",
+        "sem/It_posix_sem_002.c",
+        "sem/It_posix_sem_003.c",
+        "sem/It_posix_sem_004.c",
+      ]
+    }
+    if (defined(LOSCFG_TEST_POSIX_MUTEX)) {
+      sources += [ "mutex/It_posix_mutex_090.c" ]
+    }
+  }
+
   if (defined(LOSCFG_TEST_POSIX_MUTEX)) {
     sources += [
       "mutex/It_posix_mutex.c",

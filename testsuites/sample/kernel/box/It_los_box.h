@@ -55,12 +55,17 @@ VOID ItLosBox013(VOID);
 #ifdef LOSCFG_BASE_MEM_NODE_SIZE_CHECK
 VOID ItLosBox014(VOID);
 #endif
-
 /* Board box lifecycle cases (M6Z-BB, ported from the demo): churn first,
  * then destroy/restart - the restart re-creates the box entry, so the usr
  * phase still finds boxB parked and ready. */
 VOID ItLosBox015(VOID);
 VOID ItLosBox016(VOID);
+
+#if (LOSCFG_TEST_BOX_USR_EXT == 1)
+/* Extension cases: 017 is called by osTest.c after the usr phase (the decoy task must first exist), 018 by ItSuiteLosBox(). */
+VOID ItLosBox017(VOID);
+VOID ItLosBox018(VOID);
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus

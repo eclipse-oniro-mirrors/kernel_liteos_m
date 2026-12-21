@@ -99,3 +99,26 @@ void ItSuitePosixPthread(void)
 #endif
 #endif
 }
+
+#if (LOSCFG_TEST_BOX_USR_EXT == 1)
+/* BOX-side extension cases of the box test-design batch. Registered from
+ * ItSuiteLosBoxUsr (usr/box) ONLY, so they run in boxA USER mode and enter
+ * the box-side pthread implementation; ItSuitePosixPthread above also runs
+ * in the kernel world, where these would take the kernel branch instead. */
+void ItSuitePosixPthreadBoxExt(void)
+{
+    dprintf("************** begin SAMPLE POSIX pthread BOX-EXT test *************\n");
+    ItPosixPthread045();
+    ItPosixPthread046();
+    ItPosixPthread047();
+#if (BOX_BUG_26_PTHREAD_AFFINITY_SELF_RECURSION == 1)
+    /* Evidence run only (bug_isolate.h): the two affinity calls recurse
+     * into themselves, so this case does not complete on the current code. */
+    ItPosixPthread048();
+#endif
+    ItPosixPthread049();
+    ItPosixPthread050();
+    ItPosixPthread051();
+    ItPosixPthread052();
+}
+#endif /* LOSCFG_TEST_BOX_USR_EXT == 1 */

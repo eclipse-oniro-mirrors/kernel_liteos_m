@@ -222,4 +222,17 @@
                                                * slab usedSize 或删除孤儿函数。仅 slab 板注册(qemu 无
                                                * slab 不注册)。 */
 
+/* ==================== BOX 隔离内核(box_MR_NONE 基线批次)缺陷隔离宏 ==================== */
+#define BOX_BUG_25_TASKDELETE_NO_OWNER_CHECK 0 /* ItLosBoxUsrTask007: syscall #19 OsTaskDelete 无任务归属
+                                               * 校验, boxA 用户态可直接删除内核任务(los_task.c:1585,
+                                               * 对比 LOS_TaskDelete 的 OsTaskIdPermCheck); 用例断言修复后
+                                               * 契约(返回 LOS_ERRNO_TSK_ID_PERM_ERR), 修复前置 1 将红灯;
+                                               * 隔离点在 usr/box/ext/It_los_boxusr_task_007.c 注册处 */
+#define BOX_BUG_26_PTHREAD_AFFINITY_SELF_RECURSION 0 /* ItPosixPthread048: box 侧 pthread_setaffinity_np/
+                                               * pthread_getaffinity_np 实现为调用自身(lib/posix/src/box/
+                                               * pthread/pthread.c:815-835), 无穷递归致用户态栈溢出;
+                                               * 用例断言修复后契约(单核返回成功), 修复前置 1;
+                                               * 隔离点在 posix/pthread/It_posix_pthread.c 的
+                                               * ItSuitePosixPthreadBoxExt 注册处, 取证须单用例白名单 */
+
 #endif /* _BUG_ISOLATE_H */

@@ -29,28 +29,39 @@
 import("//kernel/liteos_m/liteos.gni")
 
 static_library("test_box") {
-  sources = [
-    "It_los_box.c",
-    "It_los_box_001.c",
-    "It_los_box_002.c",
-    # Module-subdir kernel-context BOX-API cases, same layout as the usr
-    # tree's module subdirs (usr/box/queue-less form): queue/ holds the
-    # CreateWithSId / InfoAllGet covers, swtmr/ the SwtmrUsrInit refusal.
-    "queue/It_los_box_003.c",
-    "queue/It_los_box_004.c",
-    "swtmr/It_los_box_005.c",
-    "It_los_box_006.c",
-    "It_los_box_007.c",
-    "It_los_box_008.c",
-    "It_los_box_009.c",
-    "It_los_box_010.c",
-    "queue/It_los_box_011.c",
-    "queue/It_los_box_012.c",
-    "It_los_box_013.c",
-  ]
+  sources = [ "It_los_box.c" ]
 
-  if (defined(LOSCFG_BASE_MEM_NODE_SIZE_CHECK)) {
+  # Bookkeeping cases: gated by TEST_KERNEL_BOX; an EXT-only build carries just the extension cases below.
+  if (defined(LOSCFG_TEST_KERNEL_BOX)) {
+    sources += [
+      "It_los_box_001.c",
+      "It_los_box_002.c",
+      # Module-subdir BOX-API cases: queue/ = CreateWithSId/InfoAllGet covers, swtmr/ = SwtmrUsrInit refusal.
+      "queue/It_los_box_003.c",
+      "queue/It_los_box_004.c",
+      "swtmr/It_los_box_005.c",
+      "It_los_box_006.c",
+      "It_los_box_007.c",
+      "It_los_box_008.c",
+      "It_los_box_009.c",
+      "It_los_box_010.c",
+      "queue/It_los_box_011.c",
+      "queue/It_los_box_012.c",
+      "It_los_box_013.c",
+    ]
+  }
+
+  if (defined(LOSCFG_BASE_MEM_NODE_SIZE_CHECK) &&
+      defined(LOSCFG_TEST_KERNEL_BOX)) {
     sources += [ "It_los_box_014.c" ]
+  }
+
+  # Extension cases 017/018 (TEST_BOX_USR_EXT): kernel decoy-task survival (called by osTest.c after the usr phase) + OsBoxInit repeat-call refusal.
+  if (defined(LOSCFG_TEST_BOX_USR_EXT)) {
+    sources += [
+      "It_los_box_017.c",
+      "It_los_box_018.c",
+    ]
   }
 
   # Board box lifecycle (M6Z-BB, ported from the demo): boxB create/exit churn
@@ -58,10 +69,12 @@ static_library("test_box") {
   # dedicated g_boxbTestStack and the usr helpers in boxB_main.c), so the
   # board boxes_cfg dir joins the include path (device_name-resolved, same
   # rule as the fs suite's board include).
-  sources += [
-    "It_los_box_015.c",
-    "It_los_box_016.c",
-  ]
+  if (defined(LOSCFG_TEST_KERNEL_BOX)) {
+    sources += [
+      "It_los_box_015.c",
+      "It_los_box_016.c",
+    ]
+  }
 
   include_dirs = [ "//kernel/liteos_m/targets/$device_name/liteos_m/box/boxes_cfg" ]
 

@@ -27,15 +27,17 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* Suite collector: FsStart brings the storage up (spi NOR init + littlefs
- * mount, formatting a blank chip once), the case bodies live in
- * It_los_fs_00x.c. With VFS/littlefs off the suite is an empty shell -
- * plain test builds (QEMU, no flash device) keep the registration call
- * but register nothing. */
+/* Suite collector: FsStart ensures the test volume (/flash on board-storage boards, shared /littlefs otherwise), FsStop releases it. */
 
 #include "It_los_fs.h"
 
 #if defined(LOSCFG_FS_VFS) && defined(LOSCFG_FS_LITTLEFS)
+
+#if !IT_FS_BOARD_STORAGE
+/* Shared /littlefs test-volume lifecycle: strong symbols from the ram_lfs backend, weak default is a no-op (boot-mounted boards). */
+extern int TestFsVolumeEnsure(void);
+extern int TestFsVolumeRelease(void);
+#endif
 
 static VOID FsStart(VOID)
 {
@@ -51,8 +53,20 @@ static VOID FsStart(VOID)
             return;
         }
     }
+#else
+    if (TestFsVolumeEnsure() != 0) {
+        PRINT_ERR("fs suite: test volume ensure FAILED\n");
+        return;
+    }
 #endif
     (VOID)mkdir(IT_FS_DIR, 0777);
+}
+
+static VOID FsStop(VOID)
+{
+#if !IT_FS_BOARD_STORAGE
+    (VOID)TestFsVolumeRelease();
+#endif
 }
 
 VOID ItSuiteLosFs(VOID)
@@ -65,6 +79,7 @@ VOID ItSuiteLosFs(VOID)
 #if IT_FS_BOARD_STORAGE
     ItLosFs005();
 #endif
+    FsStop();
 }
 
 #else

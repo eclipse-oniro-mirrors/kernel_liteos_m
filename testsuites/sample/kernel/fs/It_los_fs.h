@@ -45,10 +45,7 @@ extern "C" {
 #include <sys/stat.h>
 #include <errno.h>
 
-/* Board littlefs bring-up API (spi_flash_init / SpiFlashLittlefsMount /
- * Format / Umount): shared verbatim by the stm32f407vet6 and ht6553 board
- * drivers. A board without the header keeps the suite compiling: the mount
- * then has to be up before the cases run, and It_los_fs_005 drops out. */
+/* Board littlefs bring-up API: shared by the stm32f407vet6/ht6553 drivers; boards without it fall back to the shared /littlefs test volume. */
 #if __has_include("spi_flash.h")
 #include "spi_flash.h"
 #define IT_FS_BOARD_STORAGE 1
@@ -59,7 +56,12 @@ extern "C" {
 /* Shared sandbox directory: created by FsStart, listed/cleaned by the
  * directory case, per-case files live inside so the cases stay
  * independent of each other's leftovers. */
+#if IT_FS_BOARD_STORAGE
 #define IT_FS_DIR "/flash/It_los_fs"
+#else
+/* No board storage backend: use the shared /littlefs test volume instead. */
+#define IT_FS_DIR "/littlefs/It_los_fs"
+#endif
 
 VOID ItLosFs001(VOID);
 VOID ItLosFs002(VOID);

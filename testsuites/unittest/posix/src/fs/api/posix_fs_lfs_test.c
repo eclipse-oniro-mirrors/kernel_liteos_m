@@ -218,9 +218,8 @@ EXIT:
  * @tc.name     LfsFileLarge
  * @tc.desc     引用 littlefs 上游 test_files.toml(test_files_large): 大文件分块写读与校验
  */
-#if !defined(LOSCFG_PLATFORM_WS63_M)
-/* ws63 gate: 本用例写 98KB 大文件(上游 test_files_large SIZE=98305), 需 ≥96KB 数据
- * 块的盘; ws63 测试堆(157KB)仅能提供 16KB RAM 盘, 场景不可构造(板级资源上限) */
+#if !defined(LOSCFG_PLATFORM_WS63_M) && !defined(LOSCFG_PLATFORM_HI3322)
+/* ws63/hi3322 gate: 98KB 大文件需 ≥96KB 盘, 两板 RAM 盘不足场景不可构造, 由 qemu 覆盖 */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsFileLarge, Function | MediumTest | Level1)
 {
     int ret;
@@ -281,7 +280,7 @@ EXIT:
     (void)unlink(TEST_ROOT "/largef");
     return POSIX_FS_NO_ERROR;
 }
-#endif /* !LOSCFG_PLATFORM_WS63_M */
+#endif /* !LOSCFG_PLATFORM_WS63_M && !LOSCFG_PLATFORM_HI3322 */
 
 /* *
  * @tc.number   SUB_KERNEL_FS_LFS_ENTRIES_INTERSPERSED
@@ -866,7 +865,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsPreadPwrite, Function | MediumTest
 /* *
  * @tc.number   SUB_KERNEL_FS_LFS_ACCESS_REMOVE
  * @tc.name     LfsAccessRemove
- * @tc.desc     access 权限检查分支与 remove 文件/不存在路径
+ * @tc.desc     access 权限语义(littlefs 恒满权限位)与 remove 文件/不存在路径
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsAccessRemove, Function | MediumTest | Level1)
 {
@@ -881,16 +880,15 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsAccessRemove, Function | MediumTes
     ret = close(fd);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* littlefs stat 不带权限位: access R/W/X 检查失败 EACCES, F_OK 成功 */
+    /* littlefs 恒报满 rwx 权限位(872051735): access F_OK/R_OK/W_OK/X_OK 均成功 */
     ret = access(TEST_ROOT "/accf", F_OK);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ret = access(TEST_ROOT "/accf", R_OK);
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
-    ICUNIT_ASSERT_EQUAL(errno, EACCES, errno);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ret = access(TEST_ROOT "/accf", W_OK);
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ret = access(TEST_ROOT "/accf", X_OK);
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     /* 不存在路径 */
     ret = access(TEST_ROOT "/no_such_path", F_OK);
@@ -1161,7 +1159,7 @@ void PosixFsLfsTest(void)
     RUN_ONE_TESTCASE(TestFsLfsRemountEnosys);
     RUN_ONE_TESTCASE(TestFsLfsPathsVariants);
     RUN_ONE_TESTCASE(TestFsLfsSeekBoundary);
-#if !defined(LOSCFG_PLATFORM_WS63_M)
+#if !defined(LOSCFG_PLATFORM_WS63_M) && !defined(LOSCFG_PLATFORM_HI3322)
     RUN_ONE_TESTCASE(TestFsLfsFileLarge);
 #endif
     RUN_ONE_TESTCASE(TestFsLfsEntriesInterspersed);

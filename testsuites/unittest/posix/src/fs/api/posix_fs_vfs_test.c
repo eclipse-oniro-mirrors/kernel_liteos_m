@@ -627,7 +627,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFsRefsSymmetric, Function | Medium
 /* *
  * @tc.number   SUB_KERNEL_FS_VFS_REMOUNT_STATFS
  * @tc.name     VfsRemountStatfs
- * @tc.desc     MS_REMOUNT 重挂载与 statfs(自定义实现/littlefs 未实现/不存在路径)
+ * @tc.desc     MS_REMOUNT 重挂载与 statfs(自定义实现/littlefs 已实现/不存在路径)
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRemountStatfs, Function | MediumTest | Level1)
 {
@@ -656,9 +656,12 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRemountStatfs, Function | MediumTe
     ret = statfs("/vfs_no_such_mp", &sfs);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
 
-    /* littlefs 未实现 statfs: ENOTSUP */
+    /* littlefs statfs 已实现(872051735): 返回 0 并回填容量字段 */
     ret = statfs(TEST_ROOT, &sfs);
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
+    ICUNIT_ASSERT_NOT_EQUAL((int)sfs.f_bsize, 0, (int)sfs.f_bsize);
+    ICUNIT_ASSERT_EQUAL(sfs.f_bfree <= sfs.f_blocks, 1, 0);
+    ICUNIT_ASSERT_EQUAL(sfs.f_bavail == sfs.f_bfree, 1, 0);
 
     ret = umount("/vfsE");
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);

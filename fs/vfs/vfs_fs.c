@@ -622,22 +622,22 @@ ssize_t read(int fd, void *buff, size_t bytes)
 {
 #ifdef LOSCFG_RANDOM_DEV
     if (fd == RANDOM_DEV_FD) {
-        if (nbyte == 0) {
-            return FS_SUCCESS;
+        if (bytes == 0) {
+            return 0;
         }
-        if (buf == NULL) {
+        if (buff == NULL) {
             errno = EINVAL;
-            return FS_FAILURE;
+            return (ssize_t)LOS_NOK;
         }
-        if (nbyte > 1024) { /* 1024, max random_size */
-            nbyte = 1024; /* hks_generate_random: random_size must <= 1024 */
+        if (bytes > 1024) { /* 1024, max random_size */
+            bytes = 1024; /* hks_generate_random: random_size must <= 1024 */
         }
-        struct hks_blob key = {HKS_BLOB_TYPE_RAW, (uint8_t *)buf, nbyte};
+        struct hks_blob key = {HKS_BLOB_TYPE_RAW, (uint8_t *)buff, (uint32_t)bytes};
         if (hks_generate_random(&key) != 0) {
             errno = EIO;
-            return FS_FAILURE;
+            return (ssize_t)LOS_NOK;
         }
-        return (ssize_t)nbyte;
+        return (ssize_t)bytes;
     }
 #endif
 #ifdef LOSCFG_NET_LWIP_SACK
@@ -1273,6 +1273,10 @@ ssize_t readv(int fd, const struct iovec *iovBuf, int iovcnt)
     }
 
     totalBytesRead = read(fd, buf, bufLen);
+    if (totalBytesRead < 0) {
+        LOSCFG_FS_FREE_HOOK(buf);
+        return totalBytesRead;
+    }
     if ((size_t)totalBytesRead < totalLen) {
         totalLen = (size_t)totalBytesRead;
     }

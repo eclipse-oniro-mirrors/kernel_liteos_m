@@ -42,6 +42,9 @@
 #include "los_spinlock.h"
 #include "los_percpu_pri.h"
 #include "stdint.h"
+#if defined(LOSCFG_PERF_HW_PMU) && defined(LOSCFG_ARCH_RISCV32)
+#include "arch/pmu.h"
+#endif
 
 LITE_OS_SEC_BSS STATIC ArchTickTimer *g_sysTickTimer = NULL;
 LITE_OS_SEC_BSS UINT32 g_ticksPerSec;
@@ -85,6 +88,10 @@ LITE_OS_SEC_TEXT VOID OsTickTimerBaseReset(UINT64 currTime)
 
 LITE_OS_SEC_TEXT VOID OsTickHandler(VOID)
 {
+#if defined(LOSCFG_PERF_HW_PMU) && defined(LOSCFG_ARCH_RISCV32)
+    /* RISC-V has no PMU overflow interrupt, event counters are checked on every tick. */
+    OsPerfCheckEventCount();
+#endif
 #if !defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
     UINT32 intSave;
 

@@ -1,0 +1,624 @@
+<!--
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
+ *    conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LiteOS perf 采样分析</title>
+<style>
+  body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; margin: 16px; color: #222; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  p { margin: 8px 0; }
+  .row { margin: 8px 0; }
+  label { display: inline-block; width: 280px; vertical-align: top; }
+  #status { margin-left: 12px; }
+  .error { color: #c00; }
+  #summary { margin: 12px 0; line-height: 1.7; }
+  #flame { border: 1px solid #ddd; overflow-x: auto; padding: 4px; }
+  #flame svg rect { cursor: pointer; }
+  #flame svg rect:hover { stroke: #000; stroke-width: 1; }
+  #flame svg rect.dim { opacity: 0.2; }
+  #flame svg text { pointer-events: none; font-family: Consolas, "Courier New", monospace; font-size: 11px; fill: #000; }
+  table { border-collapse: collapse; margin-top: 8px; }
+  th, td { border: 1px solid #ccc; padding: 3px 10px; text-align: left; white-space: nowrap; }
+  td.num { text-align: right; }
+  th { background: #f0f0f0; }
+  code { background: #f4f4f4; padding: 1px 4px; }
+</style>
+</head>
+<body>
+<h1>LiteOS perf 采样分析</h1>
+<p>选择包含 <code>perfdump</code> 输出的串口日志，以及和板上固件同一次构建的符号文件，然后点击“分析”。所有处理都在本机浏览器里完成，文件不会被上传。</p>
+
+<div class="row"><label for="logFile">串口日志文件（含 perfdump 输出）</label><input type="file" id="logFile"></div>
+<div class="row"><label for="symFile">符号文件（OHOS_Image 或 OHOS_Image.sym.sorted）</label><input type="file" id="symFile"></div>
+<div class="row"><button id="parseBtn">分析</button><span id="status"></span></div>
+
+<div id="result" hidden>
+  <div id="summary"></div>
+  <div class="row">
+    <input id="filter" placeholder="按函数名过滤" size="30">
+    <button id="resetZoom">重置缩放</button>
+    <button id="exportCsv">导出 CSV</button>
+  </div>
+  <p>火焰图：上方是调用者，下方是被调用者，宽度表示采样条数。点击某一帧可放大该帧。</p>
+  <div id="flame"></div>
+  <table>
+    <thead><tr><th>函数</th><th>自身采样</th><th>自身占比</th><th>包含采样</th><th>包含占比</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+'use strict';
+
+const MAGIC = 0xEFEFEF00; // PERF_DATA_MAGIC_WORD
+const MAX_CHAIN = 16; // upper bound of a valid call chain depth
+const FLAME_WIDTH = 1200;
+const ROW_HEIGHT = 18;
+const TABLE_LIMIT = 300;
+
+const state = { samples: [], sections: [], syms: [], tree: null, rows: [], zoom: null, filter: '' };
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function setStatus(msg, isError) {
+  byId('status').textContent = msg || '';
+  byId('status').className = isError ? 'error' : '';
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function pct(n, total) {
+  return (total === 0 ? 0 : n * 100 / total).toFixed(2) + '%';
+}
+
+function readAs(file, asText) {
+  return new Promise(function (resolve, reject) {
+    let reader = new FileReader();
+    reader.onload = function () { resolve(reader.result) };
+    reader.onerror = function () {
+      reject(new Error('无法读取文件：' + file.name));
+    };
+    if (asText) {
+      reader.readAsText(file);
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
+  });
+}
+
+/* ---- step 1: hex text of the last complete dump in the serial log ---- */
+function extractHex(text) {
+  let startMarker = '--- PERF DATA START ---';
+  let endMarker = '--- PERF DATA END ---';
+  let start = -1;
+  let end = -1;
+  let from = text.length;
+  while (from > 0) {
+    start = text.lastIndexOf(startMarker, from - 1);
+    if (start < 0) {
+      break;
+    }
+    end = text.indexOf(endMarker, start + startMarker.length);
+    if (end >= 0) {
+      break;
+    }
+    from = start;
+    start = -1;
+  }
+  if (start < 0 || end < 0) {
+    throw new Error('日志中没有找到完整的 perfdump 数据，需要同时有 PERF DATA START 和 PERF DATA END。');
+  }
+  let hex = text.substring(start + startMarker.length, end);
+ // The driver's message is printed from the tick interrupt and may be interleaved.
+  hex = hex.replace(/\[ERR\] too frequently!!! period = \d+, check the event period\./g, '');
+  hex = hex.replace(/\s+/g, '');
+  if (hex.length === 0) {
+    throw new Error('PERF DATA START 和 PERF DATA END 之间没有数据。');
+  }
+  if (hex.length % 2 !== 0) {
+    throw new Error('十六进制数据的字符数是奇数，日志可能不完整，请重新导出。');
+  }
+  if (/[^0-9a-fA-F]/.test(hex)) {
+    throw new Error('数据中混入了其他的串口输出。请先输入 perfstop，再输入 perfdump，然后重新保存日志。');
+  }
+  return hex;
+}
+
+function hexToBytes(hex) {
+  let bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+  }
+  return bytes;
+}
+
+/* ---- step 2: sample records (los_perf_pri.h: PerfDataHdr / PerfSampleData) ---- */
+function parseSamples(bytes) {
+  function u32(o) {
+    return (bytes[o] | (bytes[o + 1] << 8) | (bytes[o + 2] << 16) | (bytes[o + 3] << 24)) >>> 0;
+  }
+
+  let samples = [];
+  let sections = [];
+  let off = 0;
+  while (off + 20 <= bytes.length && u32(off) === MAGIC) {
+    let sampleType = u32(off + 12);
+    sections.push({ eventType: u32(off + 4), sampleType: sampleType, sectionId: u32(off + 16) });
+    off += 20;
+
+ // Records follow until the next section header or the end of the data.
+    while (off + 4 <= bytes.length && !(off + 20 <= bytes.length && u32(off) === MAGIC)) {
+      let o = off;
+      let ok = true;
+      let take = function (n) {
+        if (o + n > bytes.length) {
+          ok = false;
+          return -1;
+        }
+        o += n;
+        return o - n;
+      };
+
+ // Field order and presence follow the bits of sampleType (enum PerfSampleType).
+      if (sampleType & 0x1) {
+        take(4); // cpuid
+      }
+      if (ok && (sampleType & 0x2)) {
+        take(4); // task id
+      }
+      if (ok && (sampleType & 0x4)) {
+        take(4); // event id
+      }
+      if (ok && (sampleType & 0x8)) {
+        take(4); // period
+      }
+      if (ok && (sampleType & 0x10)) {
+        take(8); // time
+      }
+      let pc = 0;
+      let ips = [];
+      if (ok && (sampleType & 0x20)) {
+        pc = u32(take(4));
+      }
+      if (ok && (sampleType & 0x40)) {
+        let ipNr = u32(take(4));
+        if (ipNr > MAX_CHAIN) {
+          ok = false;
+        }
+        if (ok) {
+          let ipStart = take(ipNr * 4);
+          for (let k = 0; k < ipNr; k++) {
+            ips.push(u32(ipStart + k * 4));
+          }
+        }
+      }
+      if (!ok) {
+        break; // truncated record at the end of the data
+      }
+      samples.push({ pc: pc, ips: ips });
+      off = o;
+    }
+  }
+  if (samples.length === 0) {
+    throw new Error('数据中没有采样记录。');
+  }
+  return { samples: samples, sections: sections };
+}
+
+/* ---- step 3: function symbols, from an ELF32 file or from a text listing ---- */
+function parseElf32(buf) {
+  let dv = new DataView(buf);
+  if (buf.byteLength < 52 || dv.getUint32(0, false) !== 0x7F454C46) {
+    throw new Error('不是 ELF 文件。');
+  }
+  if (dv.getUint8(4) !== 1) {
+    throw new Error('只支持 32 位的 ELF 文件。');
+  }
+  let le = dv.getUint8(5) === 1;
+  let shoff = dv.getUint32(0x20, le);
+  let shentsize = dv.getUint16(0x2E, le);
+  let shnum = dv.getUint16(0x30, le);
+  let secs = [];
+  let i;
+  let k;
+  for (i = 0; i < shnum; i++) {
+    let so = shoff + i * shentsize;
+    secs.push({
+      type: dv.getUint32(so + 4, le),
+      flags: dv.getUint32(so + 8, le),
+      offset: dv.getUint32(so + 16, le),
+      size: dv.getUint32(so + 20, le),
+      link: dv.getUint32(so + 24, le),
+    });
+  }
+  function cstr(pos) {
+    let s = '';
+    while (pos < buf.byteLength) {
+      let c = dv.getUint8(pos++);
+      if (c === 0) {
+        break;
+      }
+      s += String.fromCharCode(c);
+    }
+    return s;
+  }
+  let syms = [];
+  secs.forEach(function (sec) {
+    if (sec.type !== 2) { // SHT_SYMTAB
+      return;
+    }
+    let str = secs[sec.link];
+    if (!str) {
+      return;
+    }
+    let count = Math.floor(sec.size / 16);
+    for (k = 0; k < count; k++) {
+      let o = sec.offset + k * 16;
+      let shndx = dv.getUint16(o + 14, le);
+      if (shndx === 0 || shndx >= secs.length) {
+        continue;
+      }
+      if (!(secs[shndx].flags & 0x4)) { // SHF_EXECINSTR
+        continue;
+      }
+      let name = cstr(str.offset + dv.getUint32(o, le));
+      if (!name || name.charAt(0) === '$') {
+        continue;
+      }
+      syms.push({ addr: dv.getUint32(o + 4, le), name: name });
+    }
+  });
+  if (syms.length === 0) {
+    throw new Error('ELF 文件里没有函数符号，请使用未裁剪符号的 OHOS_Image。');
+  }
+  return syms;
+}
+
+function parseSymText(text) {
+  let syms = [];
+  text.split(/\r?\n/).forEach(function (line) {
+ // '260d4c0a l     F .text\t0000010c OsVprintf' (objdump -t) or '260d4c0a T OsVprintf' (nm)
+    let m = line.match(/^\s*([0-9a-fA-F]{6,16})\s+(\S+)\s+(.*\S)\s*$/);
+    if (!m) {
+      return;
+    }
+    let name = null;
+    if (/^[TtWw]$/.test(m[2])) {
+      name = m[3].trim();
+    } else if (/^[a-zA-Z]$/.test(m[2])) {
+      let parts = m[3].trim().split(/\s+/);
+      if (parts[0] === 'F') {
+        name = parts[parts.length - 1];
+      }
+    }
+    if (name && name.charAt(0) !== '$' && name.charAt(0) !== '.') {
+      syms.push({ addr: parseInt(m[1], 16), name: name });
+    }
+  });
+  if (syms.length === 0) {
+    throw new Error('没有从符号文件里解析出函数符号。');
+  }
+  return syms;
+}
+
+function finalizeSyms(syms) {
+  syms.sort(function (a, b) {
+    return a.addr - b.addr;
+  });
+  let result = [];
+  syms.forEach(function (s) {
+    if (result.length === 0 || result[result.length - 1].addr !== s.addr) {
+      result.push(s);
+    }
+  });
+  return result;
+}
+
+function isUnknown(name) {
+  return name.charAt(0) === '0' && name.indexOf('x') === 1;
+}
+
+function resolve(addr) {
+  let lo = 0;
+  let hi = state.syms.length - 1;
+  let best = -1;
+  while (lo <= hi) {
+    let mid = (lo + hi) >> 1;
+    if (state.syms[mid].addr <= addr) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return best >= 0 ? state.syms[best].name : ('0x' + addr.toString(16));
+}
+
+/* ---- step 4: statistics and call tree ---- */
+function analyze() {
+  let nextId = 1;
+  let tree = { name: '全部采样', total: 0, self: 0, children: new Map(), parent: null, order: 0, id: 0 };
+  state.byId = { 0: tree };
+  let self = new Map();
+  let incl = new Map();
+  let unknown = 0;
+  let depthSum = 0;
+
+  state.samples.forEach(function (s) {
+ // ips[0] is the caller of pc, so the stack from the outermost frame is the reverse.
+    let names = [s.pc].concat(s.ips).reverse().map(resolve);
+    depthSum += names.length;
+    if (names.some(isUnknown)) {
+      unknown++;
+    }
+
+    let node = tree;
+    tree.total++;
+    names.forEach(function (n) {
+      let child = node.children.get(n);
+      if (!child) {
+        child = {
+          name: n, total: 0, self: 0, children: new Map(), parent: node, order: node.children.size, id: nextId,
+        };
+        nextId++;
+        state.byId[child.id] = child;
+        node.children.set(n, child);
+      }
+      child.total++;
+      node = child;
+    });
+    node.self++;
+
+    let leaf = names[names.length - 1];
+    self.set(leaf, (self.get(leaf) || 0) + 1);
+    let seen = new Set();
+    names.forEach(function (n) {
+      if (!seen.has(n)) {
+        seen.add(n);
+        incl.set(n, (incl.get(n) || 0) + 1);
+      }
+    });
+  });
+
+  let rows = [];
+  let keys = new Set(Array.from(self.keys()).concat(Array.from(incl.keys())));
+  keys.forEach(function (name) {
+    rows.push({ name: name, self: self.get(name) || 0, incl: incl.get(name) || 0 });
+  });
+  rows.sort(function (a, b) { return (b.self - a.self) || (b.incl - a.incl) || a.name.localeCompare(b.name); });
+
+  state.tree = tree;
+  state.rows = rows;
+  state.zoom = null;
+  return { unknown: unknown, depthSum: depthSum };
+}
+
+/* ---- step 5: display ---- */
+const EVENT_NAMES = { 0: '硬件事件', 1: '定时事件', 2: '软件事件', 3: '原始事件' };
+
+function renderSummary(stats) {
+  let type = state.sections.length > 0 ? state.sections[0].eventType : 0;
+  let ids = state.sections.map(function (s) {
+    return s.sectionId;
+  }).join(', ');
+  let lines = [
+    '采样总数：' + state.samples.length,
+    '事件类型：' + (EVENT_NAMES[type] || type) + '，section id：' + ids,
+    '平均调用深度：' + (stats.depthSum / state.samples.length).toFixed(1) + ' 层',
+    '未能对应到函数的采样：' + stats.unknown + ' 条' +
+      (stats.unknown > 0 ? '（请确认符号文件与板上固件是同一次构建的）' : ''),
+  ];
+  byId('summary').innerHTML = lines.map(esc).join('<br>');
+}
+
+function colorOf(name) {
+  let h = 0;
+  let i;
+  for (i = 0; i < name.length; i++) {
+    h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  }
+  let hues = [0, 18, 36, 180, 205, 120, 280, 150];
+  return 'hsl(' + hues[h % hues.length] + ', 70%, 62%)';
+}
+
+function matches(name) {
+  return name.toLowerCase().indexOf(state.filter) >= 0;
+}
+
+// A frame stays opaque when it, one of its descendants or one of its ancestors matches the filter.
+function markMatch(node, ancestorMatch) {
+  let own = matches(node.name);
+  let childMatch = false;
+  node.children.forEach(function (c) {
+    if (markMatch(c, ancestorMatch || own)) {
+      childMatch = true;
+    }
+  });
+  node.dim = !(own || childMatch || ancestorMatch);
+  return own || childMatch;
+}
+
+function renderFlame() {
+  let root = state.zoom || state.tree;
+  let maxDepth = 0;
+  (function measure(n, d) {
+    if (d > maxDepth) {
+      maxDepth = d;
+    }
+    n.children.forEach(function (c) { measure(c, d + 1); });
+  })(root, 0);
+  let height = (maxDepth + 1) * ROW_HEIGHT;
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + FLAME_WIDTH + '" height="' + height + '"' +
+    ' viewBox="0 0 ' + FLAME_WIDTH + ' ' + height + '">';
+  if (state.filter) {
+    markMatch(root, false);
+  } else {
+    (function clear(n) {
+      n.dim = false;
+      n.children.forEach(clear);
+    })(root);
+  }
+
+  (function walk(node, x, w, d) {
+    let y = d * ROW_HEIGHT;
+    let dw = Math.max(w - 1, 0);
+    let tip = node.name + '\n采样：' + node.total + '（' + pct(node.total, state.tree.total) + '）';
+    svg += '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + dw.toFixed(1) + '" height="' + (ROW_HEIGHT - 1) +
+      '" fill="' + (node === state.tree ? '#d8d8d8' : colorOf(node.name)) + '"' +
+      (node.dim ? ' class="dim"' : '') + ' data-id="' + node.id + '"><title>' + esc(tip) + '</title></rect>';
+    let chars = Math.floor(w / 7);
+    if (chars >= 4) {
+      let text = node.name.length > chars ? node.name.substring(0, chars - 1) + '…' : node.name;
+      svg += '<text x="' + (x + 3).toFixed(1) + '" y="' + (y + 13) + '">' + esc(text) + '</text>';
+    }
+    let children = Array.from(node.children.values()).sort(function (a, b) {
+      return a.order - b.order;
+    });
+    let cx = x;
+    children.forEach(function (c) {
+      let cw = w * c.total / node.total;
+      walk(c, cx, cw, d + 1);
+      cx += cw;
+    });
+  })(root, 0, FLAME_WIDTH, 0);
+
+  svg += '</svg>';
+  byId('flame').innerHTML = svg;
+}
+
+function renderTable() {
+  let html = '';
+  let shown = 0;
+  state.rows.forEach(function (r) {
+    if (shown >= TABLE_LIMIT) {
+      return;
+    }
+    if (state.filter && !matches(r.name)) {
+      return;
+    }
+    html += '<tr><td>' + esc(r.name) + '</td><td class=\"num\">' + r.self + '</td><td class=\"num\">' +
+      pct(r.self, state.samples.length) + '</td><td class=\"num\">' + r.incl + '</td><td class=\"num\">' +
+      pct(r.incl, state.samples.length) + '</td></tr>';
+    shown++;
+  });
+  if (shown === 0) {
+    html = '<tr><td colspan=\"5\">没有匹配的函数</td></tr>';
+  }
+  byId('tbody').innerHTML = html;
+}
+
+function renderAll() {
+  renderFlame();
+  renderTable();
+}
+
+byId('flame').addEventListener('click', function (ev) {
+  let rect = ev.target.closest('rect');
+  if (!rect) {
+    return;
+  }
+  let target = state.byId[Number(rect.getAttribute('data-id'))];
+  let root = state.zoom || state.tree;
+  if (!target) {
+    return;
+  }
+  if (target === root) {
+ // Clicking the top frame zooms out one level.
+    if (state.zoom) {
+      state.zoom = state.zoom.parent === state.tree ? null : state.zoom.parent;
+    }
+  } else {
+    state.zoom = target;
+  }
+  renderFlame();
+});
+
+byId('filter').addEventListener('input', function () {
+  state.filter = byId('filter').value.trim().toLowerCase();
+  renderAll();
+});
+
+byId('resetZoom').addEventListener('click', function () {
+  state.zoom = null;
+  renderFlame();
+});
+
+byId('exportCsv').addEventListener('click', function () {
+  let csv = '\ufeff函数,自身采样,自身占比,包含采样,包含占比\r\n';
+  state.rows.forEach(function (r) {
+    csv += '"' + r.name.replace(/"/g, '""') + '",' + r.self + ',' + pct(r.self, state.samples.length) + ',' +
+      r.incl + ',' + pct(r.incl, state.samples.length) + '\r\n';
+  });
+  let link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  link.download = 'perf_report.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+});
+
+byId('parseBtn').addEventListener('click', function () {
+  let logFile = byId('logFile').files[0];
+  let symFile = byId('symFile').files[0];
+  byId('result').hidden = true;
+  if (!logFile || !symFile) {
+    setStatus('请先选择串口日志文件和符号文件。', true);
+    return;
+  }
+  setStatus('正在分析…', false);
+  readAs(logFile, true).then(function (text) {
+    let parsed = parseSamples(hexToBytes(extractHex(text)));
+    state.samples = parsed.samples;
+    state.sections = parsed.sections;
+    return readAs(symFile, false).then(function (buffer) {
+ // The symbol file is recognized by its content: an ELF file starts with 0x7F 'ELF',
+ // anything else is taken as a text listing.
+      let head = new DataView(buffer);
+      let isElf = buffer.byteLength >= 4 && head.getUint8(0) === 0x7F && head.getUint8(1) === 0x45;
+      state.syms = finalizeSyms(isElf ? parseElf32(buffer) : parseSymText(new TextDecoder('utf-8').decode(buffer)));
+      let stats = analyze();
+      renderSummary(stats);
+      renderAll();
+      byId('result').hidden = false;
+      setStatus('完成。', false);
+    });
+  }).catch(function (err) {
+    setStatus(err.message, true);
+  });
+});
+</script>
+</body>
+</html>

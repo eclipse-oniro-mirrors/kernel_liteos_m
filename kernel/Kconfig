@@ -199,6 +199,45 @@ config CPUP_START_STOP
     help
       Enable the LOS_CpupStart and LOS_CpupStop runtime APIs.
 
+config KERNEL_PERF
+    bool "Enable Perf"
+    default n
+    depends on KERNEL_EXTKERNEL && !KERNEL_SMP
+    select KERNEL_RINGBUF
+    select KERNEL_BACKTRACE
+    help
+      If you wish to build LiteOS with support for perf.
+
+choice
+    prompt "Perf time-consuming calculation method"
+    depends on KERNEL_PERF
+    default PERF_CALC_TIME_BY_CYCLE
+
+config PERF_CALC_TIME_BY_TICK
+    bool "By Tick"
+
+config PERF_CALC_TIME_BY_CYCLE
+    bool "By CPU Cycle"
+
+endchoice
+
+config PERF_HW_PMU
+    bool "Enable Hardware Pmu Events for Sampling"
+    default n
+    depends on KERNEL_PERF
+    help
+      Hardware PMU events of LinxCore170, provided by the closed RISC-V PMU
+      driver of the fbb SDK (device/soc/hisilicon/hi3322/perf). The board must
+      link that prebuilt object.
+
+config PERF_SW_PMU
+    bool "Enable Software Events for Sampling"
+    default y
+    depends on KERNEL_PERF
+    help
+      Software events (task switch, irq response, memory alloc, mutex pend)
+      counted at the kernel trace points.
+
 config KERNEL_DYNLINK
     bool "Enable Dynamic Link Feature"
     default n

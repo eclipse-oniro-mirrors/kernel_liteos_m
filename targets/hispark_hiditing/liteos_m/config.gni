@@ -110,6 +110,8 @@ storage_type = ""
 # nandflash_filesystem_init(bool) API are identical for both backends and
 # align with the fbb original (260903_fbb fmc/nand/nand_init.c).
 board_nand_backend = "yaffs"
+board_perf_pmu_driver = "none"
+board_perf_pmu_prebuilt = "//device/soc/hisilicon/hi3322/perf/prebuilt/liblitekey-pmu.a"
 
 # Dedicated yaffs2 memory pool in bytes (.bss in DTCM). Initial 288KB per the
 # plan section 6.1: the CLOSED archive bakes in n_caches=20 per volume (the

@@ -92,4 +92,7 @@ config("public") {
   if (board_nand_backend == "yaffs") {
     ldflags += [ rebase_path("//device/soc/hisilicon/hi3322/yaffs2/prebuilt/libyaffs2.orig.a") ]
   }
+  if (board_perf_pmu_driver == "prebuilt") {
+    ldflags += [ rebase_path(board_perf_pmu_prebuilt) ]
+  }
 }

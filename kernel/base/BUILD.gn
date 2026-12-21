@@ -159,9 +159,6 @@ kernel_module(module_name) {
   }
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 
-  # DTFuzz 覆盖引导插桩：仅 LOSCFG_KERNEL_DTFUZZ 构建生效（Kconfig 三态
-  # 单选之一），GCC trace-pc 在每个基本块注入 __sanitizer_cov_trace_pc
-  # 回调（实现在 testsuites/src/dtfuzz/dtfuzz_cov.c）。其余产品零影响。
   if (defined(LOSCFG_KERNEL_DTFUZZ)) {
     configs += [ "$LITEOSTOPDIR/testsuites/src/dtfuzz:dtfuzz_instrument" ]
   }

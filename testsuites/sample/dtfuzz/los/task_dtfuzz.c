@@ -24,13 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * los/task_dtfuzz.c -- LOS 任务族 10 目标（1:1 移植 sample/fuzz/los/task）。
- * 优先级/栈尺寸字节驱动；句柄类变异经 FuzzGuardTaskId 重定向保护；
- * 自建任务同 exec 无条件回收（joinable 兜底 join，ZOMBIE 教训）。
- * join/backtrace 等重操作降档预算。
- */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "fuzz_common.h"
@@ -61,7 +54,6 @@ static VOID FzParamInit(TSK_INIT_PARAM_S *p, CHAR *name, TSK_ENTRY_FUNC entry)
     p->usTaskPrio = 20;
 }
 
-/* ---- task_create: prio/stack 变异 ---- */
 static int TaskCreateOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -81,7 +73,6 @@ static const DtfuzzTarget kTaskCreate = {
 };
 DTFUZZ_CASE(ItDtfuzzLosTaskCreate, "ItDtfuzzLosTaskCreate", kTaskCreate, TEST_LOS, TEST_FN_KERNEL_TASKMGMT)
 
-/* ---- task_createonly: prio 变异 ---- */
 static int TaskCreateOnlyOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -100,7 +91,6 @@ static const DtfuzzTarget kTaskCreateOnly = {
 };
 DTFUZZ_CASE(ItDtfuzzLosTaskCreateOnly, "ItDtfuzzLosTaskCreateOnly", kTaskCreateOnly, TEST_LOS, TEST_FN_KERNEL_TASKMGMT)
 
-/* ---- task_delete: 变异句柄经守卫 + 自建无条件兜底删 ---- */
 static int TaskDeleteOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -121,7 +111,6 @@ static const DtfuzzTarget kTaskDelete = {
 };
 DTFUZZ_CASE(ItDtfuzzLosTaskDelete, "ItDtfuzzLosTaskDelete", kTaskDelete, TEST_LOS, TEST_FN_KERNEL_TASKMGMT)
 
-/* ---- task_join: JOINABLE + 守卫变异 + 无条件兜底 join ---- */
 static int TaskJoinOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -142,7 +131,6 @@ static const DtfuzzTarget kTaskJoin = {
 };
 DTFUZZ_CASE(ItDtfuzzLosTaskJoin, "ItDtfuzzLosTaskJoin", kTaskJoin, TEST_LOS, TEST_FN_KERNEL_TASKMGMT)
 
-/* ---- task_lock_unlock ---- */
 static int TaskLockOneInput(const uint8_t *data, size_t size)
 {
     (VOID)data; (VOID)size;
@@ -156,7 +144,6 @@ static const DtfuzzTarget kTaskLock = {
 };
 DTFUZZ_CASE(ItDtfuzzLosTaskLockUnlock, "ItDtfuzzLosTaskLockUnlock", kTaskLock, TEST_LOS, TEST_FN_KERNEL_TASKMGMT)
 
-/* ---- task_priget: 守卫变异 + 低频 info/status/name getter 段 ---- */
 static int TaskPriGetOneInput(const uint8_t *data, size_t size)
 {
     if (size < 5) { return 0; }
@@ -183,7 +170,6 @@ static const DtfuzzTarget kTaskPriGet = {
 };
 DTFUZZ_CASE(ItDtfuzzLosTaskPriGet, "ItDtfuzzLosTaskPriGet", kTaskPriGet, TEST_LOS, TEST_FN_KERNEL_TASKMGMT)
 
-/* ---- task_priset: 守卫变异句柄 + prio 变异 ---- */
 static int TaskPriSetOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -202,7 +188,6 @@ static const DtfuzzTarget kTaskPriSet = {
 };
 DTFUZZ_CASE(ItDtfuzzLosTaskPriSet, "ItDtfuzzLosTaskPriSet", kTaskPriSet, TEST_LOS, TEST_FN_KERNEL_TASKMGMT)
 
-/* ---- task_resume: suspend 自建 + resume 变异句柄 ---- */
 static int TaskResumeOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -223,7 +208,6 @@ static const DtfuzzTarget kTaskResume = {
 };
 DTFUZZ_CASE(ItDtfuzzLosTaskResume, "ItDtfuzzLosTaskResume", kTaskResume, TEST_LOS, TEST_FN_KERNEL_TASKMGMT)
 
-/* ---- task_suspend: suspend 变异句柄 + resume 自建 ---- */
 static int TaskSuspendOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -243,7 +227,6 @@ static const DtfuzzTarget kTaskSuspend = {
 };
 DTFUZZ_CASE(ItDtfuzzLosTaskSuspend, "ItDtfuzzLosTaskSuspend", kTaskSuspend, TEST_LOS, TEST_FN_KERNEL_TASKMGMT)
 
-/* ---- task_backtrace: 打印重，降档 ---- */
 static int TaskBackTraceOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }

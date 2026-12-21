@@ -234,7 +234,6 @@ group("testsuites") {
     deps += [
       "src/dtfuzz:dtfuzz_engine",
       "sample/dtfuzz:dtfuzz_targets",
-      # FuzzGuard 资源守卫复用（句柄类变异重定向，问题40 教训）
       "src/fuzz:fuzz_common",
     ]
   }

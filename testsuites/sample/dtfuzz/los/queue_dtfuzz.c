@@ -24,17 +24,11 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * los/queue_dtfuzz.c -- LOS 消息队列族 5 目标（1:1 移植 sample/fuzz/los/queue）。
- * 尺寸/深度/读写长度全部字节驱动；队列本 exec 创建本 exec 删除。
- */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "los_queue.h"
 #include <string.h>
 
-/* ---- queue_create: 深度/节点尺寸变异 ---- */
 static int QueueCreateOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -52,7 +46,6 @@ static const DtfuzzTarget kQueueCreate = {
 };
 DTFUZZ_CASE(ItDtfuzzLosQueueCreate, "ItDtfuzzLosQueueCreate", kQueueCreate, TEST_LOS, TEST_FN_KERNEL_MSGQUEUE)
 
-/* ---- queue_infoget: 创建参数变异 + InfoGet ---- */
 static int QueueInfoGetOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -71,7 +64,6 @@ static const DtfuzzTarget kQueueInfoGet = {
 };
 DTFUZZ_CASE(ItDtfuzzLosQueueInfoGet, "ItDtfuzzLosQueueInfoGet", kQueueInfoGet, TEST_LOS, TEST_FN_KERNEL_MSGQUEUE)
 
-/* ---- queue_readcopy: 读缓冲尺寸变异 ---- */
 static int QueueReadCopyOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -89,7 +81,6 @@ static const DtfuzzTarget kQueueReadCopy = {
 };
 DTFUZZ_CASE(ItDtfuzzLosQueueReadCopy, "ItDtfuzzLosQueueReadCopy", kQueueReadCopy, TEST_LOS, TEST_FN_KERNEL_MSGQUEUE)
 
-/* ---- queue_writecopy: 写长度变异 + 写读回环数据完整性契约 ---- */
 static int QueueWriteCopyOneInput(const uint8_t *data, size_t size)
 {
     if (size < 6) { return 0; }
@@ -131,7 +122,6 @@ static const DtfuzzTarget kQueueWriteCopy = {
 };
 DTFUZZ_CASE(ItDtfuzzLosQueueWriteCopy, "ItDtfuzzLosQueueWriteCopy", kQueueWriteCopy, TEST_LOS, TEST_FN_KERNEL_MSGQUEUE)
 
-/* ---- queue_writehead: 头插长度变异 ---- */
 static int QueueWriteHeadOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }

@@ -24,9 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* cmsis/timer_dtfuzz.c -- CMSIS 定时器 1 目标（移植 ostimernew_start_stop_isrunning_delete）。
- * 类型/周期字节驱动；stop 先于 delete（回调不残留）。 */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "cmsis_os2.h"

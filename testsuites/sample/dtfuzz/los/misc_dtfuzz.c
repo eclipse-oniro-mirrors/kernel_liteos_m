@@ -24,13 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * los/misc_dtfuzz.c -- LOS 杂项 5 目标（1:1 移植 sample/fuzz/los/misc 基线）。
- * atomic/intlock/rwsem/tick/hwi。HWI 中断号沿用静态安全段 200..249
- * （ws63 0..63 全是系统外设，删 tick → 看门狗复位，问题 40 教训）。
- * 隔离探针 hwi_delete_system_irq 不在本批。
- */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "los_atomic.h"
@@ -40,7 +33,6 @@
 #include "los_tick.h"
 #include "los_task.h"
 
-/* ---- atomic_family: 字节选择操作 + 值变异 ---- */
 static int AtomicFamilyOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -69,7 +61,6 @@ static const DtfuzzTarget kAtomic = {
 };
 DTFUZZ_CASE(ItDtfuzzLosAtomic, "ItDtfuzzLosAtomic", kAtomic, TEST_LOS, TEST_FN_KERNEL_TASKMGMT)
 
-/* ---- hwicreate_delete: 安全号段 200..249 ---- */
 static VOID FzHwiHandler(VOID *parm) { (VOID)parm; }
 static int HwiCreateDeleteOneInput(const uint8_t *data, size_t size)
 {
@@ -86,7 +77,6 @@ static const DtfuzzTarget kHwi = {
 };
 DTFUZZ_CASE(ItDtfuzzLosHwi, "ItDtfuzzLosHwi", kHwi, TEST_LOS, TEST_FN_KERNEL_IRQ)
 
-/* ---- intlock_restore ---- */
 static int IntLockOneInput(const uint8_t *data, size_t size)
 {
     (VOID)data; (VOID)size;
@@ -100,8 +90,6 @@ static const DtfuzzTarget kIntLock = {
 };
 DTFUZZ_CASE(ItDtfuzzLosIntLock, "ItDtfuzzLosIntLock", kIntLock, TEST_LOS, TEST_FN_KERNEL_IRQ)
 
-/* ---- rwsem_family: 读写 pend/post + 低频降级段 + 超限错误分支 ----
- * BASE_IPC_RWSEM 门控（同 osTest.h/标准 rwsem 套件口径，qemu 基线未开） */
 #ifdef LOSCFG_BASE_IPC_RWSEM
 static int RwsemFamilyOneInput(const uint8_t *data, size_t size)
 {
@@ -135,7 +123,6 @@ static const DtfuzzTarget kRwsem = {
 DTFUZZ_CASE(ItDtfuzzLosRwsem, "ItDtfuzzLosRwsem", kRwsem, TEST_LOS, TEST_FN_KERNEL_RWSEM)
 #endif /* LOSCFG_BASE_IPC_RWSEM */
 
-/* ---- tick_family: 换算参数变异 + 低频忙延时 ---- */
 static int TickFamilyOneInput(const uint8_t *data, size_t size)
 {
     if (size < 5) { return 0; }

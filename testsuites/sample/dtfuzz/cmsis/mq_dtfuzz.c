@@ -24,9 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* cmsis/mq_dtfuzz.c -- CMSIS 消息队列 1 目标（移植 osmessagequeuenew_put_get_getcount_delete）。
- * 深度/节点尺寸字节驱动；put/get 超时 1（新队列非满/非空立即成功）。 */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "cmsis_os2.h"

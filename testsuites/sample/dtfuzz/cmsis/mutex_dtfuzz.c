@@ -24,8 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* cmsis/mutex_dtfuzz.c -- CMSIS 互斥锁 1 目标（移植 osmutexnew_acquire_release_getowner_delete）。 */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "cmsis_os2.h"

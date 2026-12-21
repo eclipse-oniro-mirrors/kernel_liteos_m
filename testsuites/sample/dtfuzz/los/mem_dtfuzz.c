@@ -24,13 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * los/mem_dtfuzz.c -- LOS 动态内存 4 目标（1:1 移植 sample/fuzz/los/mem 基线）。
- * 尺寸/对齐字节驱动；同 exec 申请同 exec 释放。realloc(ptr,0) 释放原块
- * 返回 NULL 的语义已处理（防双重释放）。隔离探针（wild_pool/double_free）
- * 不在本批，仍留旧套件 bug_isolate 闭环。
- */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "los_memory.h"
@@ -38,7 +31,6 @@
 
 #define FZ_POOL ((VOID *)(UINTPTR)OS_SYS_MEM_ADDR)
 
-/* ---- mem_alloc: size 变异(≤16KB) ---- */
 static int MemAllocOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -52,7 +44,6 @@ static const DtfuzzTarget kMemAlloc = {
 };
 DTFUZZ_CASE(ItDtfuzzLosMemAlloc, "ItDtfuzzLosMemAlloc", kMemAlloc, TEST_LOS, TEST_FN_KERNEL_DYNMEM)
 
-/* ---- mem_allocalign: size/对齐变异 ---- */
 static int MemAllocAlignOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -67,7 +58,6 @@ static const DtfuzzTarget kMemAllocAlign = {
 };
 DTFUZZ_CASE(ItDtfuzzLosMemAllocAlign, "ItDtfuzzLosMemAllocAlign", kMemAllocAlign, TEST_LOS, TEST_FN_KERNEL_DYNMEM)
 
-/* ---- mem_realloc: 新尺寸变异 + 内容保持契约（realloc 不得损坏前缀） ---- */
 static int MemReallocOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -94,7 +84,6 @@ static const DtfuzzTarget kMemRealloc = {
 };
 DTFUZZ_CASE(ItDtfuzzLosMemRealloc, "ItDtfuzzLosMemRealloc", kMemRealloc, TEST_LOS, TEST_FN_KERNEL_DYNMEM)
 
-/* ---- mem_stats: 统计 getter 族（FreeNodeShow 打印重，低频+降档） ---- */
 static int MemStatsOneInput(const uint8_t *data, size_t size)
 {
     if (size < 1) { return 0; }

@@ -24,16 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * posix/pthread_dtfuzz.c -- POSIX 线程 3 目标（1:1 移植 sample/fuzz/posix/pthread 基线）。
- * cleanup_push/pop 只在子线程内调用（非 pthread 任务调用是缺陷 S13/问题39，
- * 探针留旧套件隔离）。cancel 路径经子线程 + join 回收。
- */
-
-/* _GNU_SOURCE 须先于一切系统头（pthread_np 族门控，同旧套件惯例） */
-/* POSIX 目标依赖 musl+POSIX 适配面（LOSCFG_POSIX_API，WS63/hi3322=y）；
- * newlib kernel-only 板（qemu：libc.a 无 pthread 符号）不编译本组目标，
- * 同标准套件 TEST_ICUNIT_POSIX 的排除口径（见 testsuites/BUILD.gn 注释）。 */
 #ifdef LOSCFG_POSIX_API
 #define _GNU_SOURCE 1
 #include "dtfuzz.h"
@@ -58,7 +48,6 @@ static void *FzCancelTargetEntry(void *arg)
     return NULL;
 }
 
-/* ---- create_detach ---- */
 static int PthreadCreateDetachOneInput(const uint8_t *data, size_t size)
 {
     (VOID)data; (VOID)size;
@@ -74,7 +63,6 @@ static const DtfuzzTarget kCreateDetach = {
 };
 DTFUZZ_CASE(ItDtfuzzPosixCreateDetach, "ItDtfuzzPosixCreateDetach", kCreateDetach, TEST_LIB, TEST_FN_COMPAT_POSIX)
 
-/* ---- create_join ---- */
 static int PthreadCreateJoinOneInput(const uint8_t *data, size_t size)
 {
     (VOID)data; (VOID)size;
@@ -90,7 +78,6 @@ static const DtfuzzTarget kCreateJoin = {
 };
 DTFUZZ_CASE(ItDtfuzzPosixCreateJoin, "ItDtfuzzPosixCreateJoin", kCreateJoin, TEST_LIB, TEST_FN_COMPAT_POSIX)
 
-/* ---- self_equal: self/equal + 字节选择辅助 API + 低频 cancel 段 ---- */
 static int PthreadSelfOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }

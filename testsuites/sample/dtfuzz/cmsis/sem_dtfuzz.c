@@ -24,9 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* cmsis/sem_dtfuzz.c -- CMSIS 信号量 1 目标（移植 ossemaphorenew_acquire_release_delete）。
- * count/max 字节驱动；只操作自建 id（野 id/双删探针留旧套件隔离）。 */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "cmsis_os2.h"

@@ -48,7 +48,6 @@ kernel_module(module_name) {
     ]
   }
 
-  # DTFuzz 覆盖引导插桩（仅 LOSCFG_KERNEL_DTFUZZ 构建，见 kernel/base 同款注释）
   if (defined(LOSCFG_KERNEL_DTFUZZ)) {
     configs += [ "$LITEOSTOPDIR/testsuites/src/dtfuzz:dtfuzz_instrument" ]
   }

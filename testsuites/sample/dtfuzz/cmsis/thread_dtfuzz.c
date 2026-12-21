@@ -24,13 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * cmsis/thread_dtfuzz.c -- CMSIS 线程族 5 目标（1:1 移植 sample/fuzz/cmsis/thread）。
- * CMSIS id 是指针（池地址域）：只操作 osThreadNew 自建 id，不做索引变异
- * （野 id 探针 S01/S10 留旧套件隔离闭环）。线程栈异步回收由引擎周期
- * 让渡（DTFUZZ_YIELD_EVERY）兜底。
- */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "cmsis_os2.h"
@@ -38,7 +31,6 @@
 
 static void FzCmsisThreadEntry(void *arg) { (VOID)arg; osDelay(1); }
 
-/* ---- thread_new ---- */
 static int ThreadNewOneInput(const uint8_t *data, size_t size)
 {
     (VOID)data; (VOID)size;
@@ -52,7 +44,6 @@ static const DtfuzzTarget kThreadNew = {
 };
 DTFUZZ_CASE(ItDtfuzzCmsisThreadNew, "ItDtfuzzCmsisThreadNew", kThreadNew, TEST_COMPAT, TEST_FN_COMPAT_CMSIS)
 
-/* ---- thread_set_getpriority: prio 变异 ---- */
 static int ThreadPriorityOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -70,7 +61,6 @@ static const DtfuzzTarget kThreadPriority = {
 DTFUZZ_CASE(ItDtfuzzCmsisThreadPriority, "ItDtfuzzCmsisThreadPriority",
             kThreadPriority, TEST_COMPAT, TEST_FN_COMPAT_CMSIS)
 
-/* ---- thread_suspend_resume ---- */
 static int ThreadSuspendResumeOneInput(const uint8_t *data, size_t size)
 {
     (VOID)data; (VOID)size;
@@ -89,7 +79,6 @@ static const DtfuzzTarget kThreadSuspendResume = {
 DTFUZZ_CASE(ItDtfuzzCmsisThreadSuspendResume, "ItDtfuzzCmsisThreadSuspendResume",
             kThreadSuspendResume, TEST_COMPAT, TEST_FN_COMPAT_CMSIS)
 
-/* ---- thread_flags_family: flags 变异 ---- */
 static int ThreadFlagsOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -108,7 +97,6 @@ static const DtfuzzTarget kThreadFlags = {
 };
 DTFUZZ_CASE(ItDtfuzzCmsisThreadFlags, "ItDtfuzzCmsisThreadFlags", kThreadFlags, TEST_COMPAT, TEST_FN_COMPAT_CMSIS)
 
-/* ---- thread_get_family: getter 族 + joinable join ---- */
 static int ThreadGetFamilyOneInput(const uint8_t *data, size_t size)
 {
     (VOID)data; (VOID)size;

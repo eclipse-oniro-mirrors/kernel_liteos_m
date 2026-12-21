@@ -25,9 +25,6 @@
 import("//kernel/liteos_m/liteos.gni")
 import("//third_party/cmsis/cmsis.gni")
 
-# DTFuzz 目标用例（README fuzzlib 形态：每目标一个 fuzzer 入口）。
-# 61 目标与旧模拟 fuzz 套件基线 1:1 对应。目标自身不插桩 trace-pc
-# （插桩只施加于被测内核模块 kernel/base + compat/cmsis + lib/posix）。
 static_library("dtfuzz_targets") {
   sources = [
     "it_dtfuzz.c",

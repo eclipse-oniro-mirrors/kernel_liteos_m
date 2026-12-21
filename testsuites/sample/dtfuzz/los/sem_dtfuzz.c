@@ -24,18 +24,11 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * los/sem_dtfuzz.c -- LOS 信号量族 5 目标（1:1 移植 sample/fuzz/los/sem）。
- * 字节驱动参数取代 DT_SetGet 抽样；句柄类变异经 FuzzGuard 重定向保护。
- * 每目标入口即主机 DTFuzz 形态的 LLVMFuzzerTestOneInput。
- */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "fuzz_common.h"
 #include "los_sem.h"
 
-/* ---- sem_create: LOS_SemCreate(count 变异) ---- */
 static int SemCreateOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -51,7 +44,6 @@ static const DtfuzzTarget kSemCreate = {
 };
 DTFUZZ_CASE(ItDtfuzzLosSemCreate, "ItDtfuzzLosSemCreate", kSemCreate, TEST_LOS, TEST_FN_KERNEL_SEM)
 
-/* ---- sem_delete: 变异句柄经守卫，自建句柄无条件兜底删 ---- */
 static int SemDeleteOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -68,7 +60,6 @@ static const DtfuzzTarget kSemDelete = {
 };
 DTFUZZ_CASE(ItDtfuzzLosSemDelete, "ItDtfuzzLosSemDelete", kSemDelete, TEST_LOS, TEST_FN_KERNEL_SEM)
 
-/* ---- sem_getvalue: count 变异 + GetValue 契约（创建后计数必须==count） ---- */
 static int SemGetValueOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -89,7 +80,6 @@ static const DtfuzzTarget kSemGetValue = {
 };
 DTFUZZ_CASE(ItDtfuzzLosSemGetValue, "ItDtfuzzLosSemGetValue", kSemGetValue, TEST_LOS, TEST_FN_KERNEL_SEM)
 
-/* ---- sem_pend: 非阻塞 pend + 1/8 概率阻塞段(1 tick) + 超限错误分支 ---- */
 static int SemPendOneInput(const uint8_t *data, size_t size)
 {
     if (size < 5) { return 0; }
@@ -115,7 +105,6 @@ static const DtfuzzTarget kSemPend = {
 };
 DTFUZZ_CASE(ItDtfuzzLosSemPend, "ItDtfuzzLosSemPend", kSemPend, TEST_LOS, TEST_FN_KERNEL_SEM)
 
-/* ---- sem_post: post 计数契约（每次成功 post 计数必须 +1） ---- */
 static int SemPostOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }

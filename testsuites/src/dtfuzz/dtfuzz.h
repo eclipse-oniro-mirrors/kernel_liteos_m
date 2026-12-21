@@ -109,17 +109,14 @@ static inline uint32_t DtfuzzRdU32(const uint8_t *data, size_t size, size_t off)
     static UINT32 fn##Body(VOID) { return (UINT32)DtfuzzRunTarget(&(target)); } \
     VOID fn(VOID) { TEST_ADD_CASE(caseName, fn##Body, layer, mod, TEST_LEVEL0, TEST_FUNCTION); }
 
-/* ---- coverage runtime (dtfuzz_cov.c, NOT instrumented itself) ---- */
 void     DtfuzzCovBeginExec(void);  /* advance generation before each exec */
 uint32_t DtfuzzCovCollect(void);    /* merge run map, return NEW edge count */
 uint32_t DtfuzzCovTotalEdges(void); /* cumulative unique edges */
 
-/* ---- havoc mutator (dtfuzz_mut.c) ---- */
 void   DtfuzzMutSeed(uint32_t seed);
 /* mutate buf[0..len) in place, splice source may be NULL; returns new len */
 size_t DtfuzzHavoc(uint8_t *buf, size_t len, const uint8_t *splice, size_t spliceLen);
 
-/* ---- engine (dtfuzz_engine.c) ---- */
 /* 返回 0=正常；非 0=契约违约（入口返回非零），触发输入已打印可复现 */
 int  DtfuzzRunTarget(const DtfuzzTarget *t);
 void DtfuzzStatsPrint(void);        /* cumulative summary before Test End */

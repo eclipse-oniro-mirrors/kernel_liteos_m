@@ -325,8 +325,6 @@ VOID TestTaskEntry(VOID)
 #endif
 #endif
 #ifdef LOSCFG_KERNEL_DTFUZZ
-    /* DTFuzz-only: coverage-guided engine over LLVMFuzzerTestOneInput
-     * targets (testsuites/sample/dtfuzz), see src/dtfuzz/dtfuzz_engine.c */
     ItSuiteDtfuzzAll();
 #endif
 #ifdef LOSCFG_KERNEL_TEST

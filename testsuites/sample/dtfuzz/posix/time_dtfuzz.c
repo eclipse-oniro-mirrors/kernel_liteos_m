@@ -24,14 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* posix/time_dtfuzz.c -- POSIX 时间/调度/定时器 4 目标（1:1 移植 sample/fuzz/posix/time）。
- * clock_settime 偏移字节驱动；nanosleep 睡眠档降预算；timer_create 仅
- * CLOCK_REALTIME+SIGEV_THREAD（porting 约束，MONOTONIC/SIGEV_NONE → EINVAL）。 */
-
-/* _GNU_SOURCE 须先于一切系统头（CPU_* 宏门控，同旧套件惯例） */
-/* POSIX 目标依赖 musl+POSIX 适配面（LOSCFG_POSIX_API，WS63/hi3322=y）；
- * newlib kernel-only 板（qemu：libc.a 无 pthread 符号）不编译本组目标，
- * 同标准套件 TEST_ICUNIT_POSIX 的排除口径（见 testsuites/BUILD.gn 注释）。 */
 #ifdef LOSCFG_POSIX_API
 #define _GNU_SOURCE 1
 #include "dtfuzz.h"
@@ -41,7 +33,6 @@
 #include <signal.h>
 #include <string.h>
 
-/* ---- clock_gettime_settime_getres ---- */
 static int ClockOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -61,7 +52,6 @@ static const DtfuzzTarget kClock = {
 };
 DTFUZZ_CASE(ItDtfuzzPosixClock, "ItDtfuzzPosixClock", kClock, TEST_LIB, TEST_FN_COMPAT_POSIX)
 
-/* ---- nanosleep_clock_nanosleep: ≤2ms 睡眠档 ---- */
 static int NanosleepOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
@@ -78,7 +68,6 @@ static const DtfuzzTarget kNanosleep = {
 };
 DTFUZZ_CASE(ItDtfuzzPosixSleep, "ItDtfuzzPosixSleep", kNanosleep, TEST_LIB, TEST_FN_COMPAT_POSIX)
 
-/* ---- sched_yield_priority_affinity ---- */
 static int SchedOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -98,7 +87,6 @@ static const DtfuzzTarget kSched = {
 };
 DTFUZZ_CASE(ItDtfuzzPosixSched, "ItDtfuzzPosixSched", kSched, TEST_LIB, TEST_FN_COMPAT_POSIX)
 
-/* ---- timer_create_settime_gettime_delete ---- */
 static void FzTimerCb(union sigval v) { (VOID)v; }
 static int TimerOneInput(const uint8_t *data, size_t size)
 {

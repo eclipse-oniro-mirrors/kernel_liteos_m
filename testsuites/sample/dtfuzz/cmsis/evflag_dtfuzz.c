@@ -24,9 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* cmsis/evflag_dtfuzz.c -- CMSIS 事件标志 1 目标（移植 oseventflagsnew_set_wait_clear_get_delete）。
- * flags 字节驱动；先 set 后 wait 同 flags → 立即返回不睡眠。 */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "cmsis_os2.h"

@@ -24,17 +24,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * los/mux_dtfuzz.c -- LOS 互斥锁族 3 目标（1:1 移植 sample/fuzz/los/mux）。
- * 旧用例的 helper 任务竞争段属多任务交互，归后续批次；本批覆盖
- * create/pend/post/delete 参数与顺序面。超时 0/1（新锁未持有时立即成功）。
- */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "los_mux.h"
 
-/* ---- mux_create ---- */
 static int MuxCreateOneInput(const uint8_t *data, size_t size)
 {
     (VOID)data; (VOID)size;
@@ -48,7 +41,6 @@ static const DtfuzzTarget kMuxCreate = {
 };
 DTFUZZ_CASE(ItDtfuzzLosMuxCreate, "ItDtfuzzLosMuxCreate", kMuxCreate, TEST_LOS, TEST_FN_KERNEL_MUTEX)
 
-/* ---- mux_pend: 非阻塞 pend + post + 重复 pend 次数变异 ---- */
 static int MuxPendOneInput(const uint8_t *data, size_t size)
 {
     if (size < 1) { return 0; }
@@ -68,7 +60,6 @@ static const DtfuzzTarget kMuxPend = {
 };
 DTFUZZ_CASE(ItDtfuzzLosMuxPend, "ItDtfuzzLosMuxPend", kMuxPend, TEST_LOS, TEST_FN_KERNEL_MUTEX)
 
-/* ---- mux_post: pend(1) + post ---- */
 static int MuxPostOneInput(const uint8_t *data, size_t size)
 {
     (VOID)data; (VOID)size;

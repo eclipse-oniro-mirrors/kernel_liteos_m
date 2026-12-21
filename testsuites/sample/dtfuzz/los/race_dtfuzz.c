@@ -81,7 +81,6 @@ static UINT32 RaceWaitDone(UINT32 bound)
     return g_race.done;
 }
 
-/* ---- sem_race ---- */
 static VOID SemRaceHelper(UINT32 arg)
 {
     (VOID)arg;
@@ -122,7 +121,6 @@ static const DtfuzzTarget kSemRace = {
 };
 DTFUZZ_CASE(ItDtfuzzLosSemRace, "ItDtfuzzLosSemRace", kSemRace, TEST_LOS, TEST_FN_KERNEL_SEM)
 
-/* ---- mux_race ---- */
 static VOID MuxRaceHelper(UINT32 arg)
 {
     (VOID)arg;
@@ -171,7 +169,6 @@ static const DtfuzzTarget kMuxRace = {
 };
 DTFUZZ_CASE(ItDtfuzzLosMuxRace, "ItDtfuzzLosMuxRace", kMuxRace, TEST_LOS, TEST_FN_KERNEL_MUTEX)
 
-/* ---- queue_race ---- */
 static VOID QueueRaceHelper(UINT32 arg)
 {
     (VOID)arg;

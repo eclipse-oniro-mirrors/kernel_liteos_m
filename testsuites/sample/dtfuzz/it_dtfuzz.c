@@ -24,12 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* dtfuzz suite aggregator: called once from the dtfuzz-only branch of
- * osTest.c TestTaskEntry (LOSCFG_KERNEL_DTFUZZ). 每目标一个 iCunit 用例，
- * 用例内跑覆盖引导引擎循环（见 src/dtfuzz/dtfuzz_engine.c）。
- * 64 目标 = 61 个与旧模拟 fuzz 套件（sample/fuzz）基线 1:1 对应的移植
- * + 3 个 race 族新增（见 los/race_dtfuzz.c）；
- * 11 个隔离崩溃探针不在本批，仍留旧套件 bug_isolate 闭环。 */
 #include "osTest.h"
 #include "dtfuzz.h"
 #include "fuzz_common.h"
@@ -64,9 +58,6 @@ extern VOID ItSuiteDtfuzzPosixTime(VOID);
 
 VOID ItSuiteDtfuzzAll(VOID)
 {
-    /* 系统资源快照一次：句柄类变异经 FuzzGuard 重定向，绝不触碰
-     * fuzz 之前系统已创建的资源（lwip/tick 等，问题40 教训）。
-     * 各目标自建资源同 exec 回收，快照全程有效。 */
     FuzzGuardSnapshot();
 
     ItSuiteDtfuzzLosTask();

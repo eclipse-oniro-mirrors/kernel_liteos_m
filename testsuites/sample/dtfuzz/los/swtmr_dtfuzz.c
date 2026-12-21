@@ -24,18 +24,12 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * los/swtmr_dtfuzz.c -- LOS 软件定时器 2 目标（1:1 移植 sample/fuzz/los/swtmr）。
- * interval/mode 字节驱动；创建即删（不 start）或 start→timeget→delete。
- */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "los_swtmr.h"
 
 static VOID FzSwtmrCb(UINTPTR arg) { (VOID)arg; }
 
-/* ---- swtmr_create: interval/mode 变异 ---- */
 static int SwtmrCreateOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -53,7 +47,6 @@ static const DtfuzzTarget kSwtmrCreate = {
 };
 DTFUZZ_CASE(ItDtfuzzLosSwtmrCreate, "ItDtfuzzLosSwtmrCreate", kSwtmrCreate, TEST_LOS, TEST_FN_KERNEL_SWTMR)
 
-/* ---- swtmr_timeget: start → timeget → delete ---- */
 static int SwtmrTimeGetOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }

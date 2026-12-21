@@ -24,13 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* posix/sem_dtfuzz.c -- POSIX 信号量 1 目标（移植 sem_init_trywait_post_timedwait_destroy）。
- * 初始值字节驱动；timedwait 用当前时刻（立即超时/成功，不睡眠）；
- * 低频段覆盖 sem_wait/getvalue + 命名信号量 open/close/unlink。 */
-
-/* POSIX 目标依赖 musl+POSIX 适配面（LOSCFG_POSIX_API，WS63/hi3322=y）；
- * newlib kernel-only 板（qemu：libc.a 无 pthread 符号）不编译本组目标，
- * 同标准套件 TEST_ICUNIT_POSIX 的排除口径（见 testsuites/BUILD.gn 注释）。 */
 #ifdef LOSCFG_POSIX_API
 #include "dtfuzz.h"
 #include "osTest.h"

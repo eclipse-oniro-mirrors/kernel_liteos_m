@@ -24,12 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* posix/cond_dtfuzz.c -- POSIX 条件变量 1 目标（移植 pthread_cond_timedwait_signal_broadcast）。
- * timedwait 超时=当前时刻+亚毫秒（立即 ETIMEDOUT，不睡眠）；condattr 族全覆盖。 */
-
-/* POSIX 目标依赖 musl+POSIX 适配面（LOSCFG_POSIX_API，WS63/hi3322=y）；
- * newlib kernel-only 板（qemu：libc.a 无 pthread 符号）不编译本组目标，
- * 同标准套件 TEST_ICUNIT_POSIX 的排除口径（见 testsuites/BUILD.gn 注释）。 */
 #ifdef LOSCFG_POSIX_API
 #include "dtfuzz.h"
 #include "osTest.h"

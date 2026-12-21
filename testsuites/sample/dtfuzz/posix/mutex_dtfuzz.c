@@ -24,13 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* posix/mutex_dtfuzz.c -- POSIX 互斥锁 1 目标（移植 pthread_mutex_lock_unlock_trylock）。
- * attr type/protocol/prioceiling 字节驱动。不用 timedlock+setprioceiling
- * 组合（无竞争立即持锁 → 内部再 lock 卡死，旧套件教训）。 */
-
-/* POSIX 目标依赖 musl+POSIX 适配面（LOSCFG_POSIX_API，WS63/hi3322=y）；
- * newlib kernel-only 板（qemu：libc.a 无 pthread 符号）不编译本组目标，
- * 同标准套件 TEST_ICUNIT_POSIX 的排除口径（见 testsuites/BUILD.gn 注释）。 */
 #ifdef LOSCFG_POSIX_API
 #include "dtfuzz.h"
 #include "osTest.h"

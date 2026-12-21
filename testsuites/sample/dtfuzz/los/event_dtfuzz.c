@@ -24,16 +24,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * los/event_dtfuzz.c -- LOS 事件族 2 目标（1:1 移植 sample/fuzz/los/event）。
- * eventMask/mode 字节驱动；read 超时 1 tick（不匹配时短睡眠，预算降档）。
- */
-
 #include "dtfuzz.h"
 #include "osTest.h"
 #include "los_event.h"
 
-/* ---- event_read: mask/mode 变异 ---- */
 static int EventReadOneInput(const uint8_t *data, size_t size)
 {
     if (size < 8) { return 0; }
@@ -51,7 +45,6 @@ static const DtfuzzTarget kEventRead = {
 };
 DTFUZZ_CASE(ItDtfuzzLosEventRead, "ItDtfuzzLosEventRead", kEventRead, TEST_LOS, TEST_FN_KERNEL_EVENT)
 
-/* ---- event_write: mask 变异 ---- */
 static int EventWriteOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }

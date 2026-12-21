@@ -90,8 +90,8 @@ size_t DtfuzzHavoc(uint8_t *buf, size_t len, const uint8_t *splice, size_t splic
             case 4: { /* 16/32 位小端算术（打尺寸/计数参数） */
                 if (len >= 4) {
                     size_t p = Rng() % (len - 3);
-                    uint32_t v = (uint32_t)buf[p] | ((uint32_t)buf[p + 1] << 8) |
-                                 ((uint32_t)buf[p + 2] << 16) | ((uint32_t)buf[p + 3] << 24);
+                    uint32_t v = (uint32_t)buf[p] | ((uint32_t)buf[p + 1] << 8) | /* 8: 第 1 字节移位 */
+                                 ((uint32_t)buf[p + 2] << 16) | ((uint32_t)buf[p + 3] << 24); /* 16/24: 第 2/3 字节移位 */
                     v += (Rng() % 35) - 17;
                     buf[p] = (uint8_t)v;
                     buf[p + 1] = (uint8_t)(v >> 8);

@@ -69,7 +69,7 @@ TOKEN_RE = re.compile(r"""
       | (?P<dec>\d+[uUlL]*)
       | (?P<sizeof>sizeof\s*\(\s*[^()]+\s*\))
       | (?P<ident>[A-Za-z_]\w*)
-      | (?P<op><<|>>|<=|>=|==|!=|&&|\|\||[-+*/%()<>!~])
+      | (?P<op><<|>>|<=|>=|==|!=|&&|\|\||[-+*/%()<>!~&^|])
     )""", re.VERBOSE)
 
 
@@ -106,6 +106,22 @@ def tokenize_expr(expr):
 _EQ_CMP = {"==": operator.eq, "!=": operator.ne}
 _REL_CMP = {"<=": operator.le, ">=": operator.ge,
             "<": operator.lt, ">": operator.gt}
+
+
+def _c_div(a, b):
+    """C integer division: quotient truncates toward zero.
+
+    Python's // floors toward -inf, which disagrees with C on mixed
+    signs (-7/2: C -3, Python -4); the evaluator must match the C
+    preprocessor or #if gates and size formulas drift.
+    """
+    q = abs(a) // abs(b)
+    return -q if (a < 0) != (b < 0) else q
+
+
+def _c_mod(a, b):
+    """C remainder: sign follows the dividend; (a/b)*b + a%b == a."""
+    return a - _c_div(a, b) * b
 
 
 class ExprEval:
@@ -149,9 +165,27 @@ class ExprEval:
         return v
 
     def _logand(self):
-        v = self._eq()
+        v = self._bitor()
         while self._accept("&&"):
-            v = 1 if (v and self._eq()) else 0
+            v = 1 if (v and self._bitor()) else 0
+        return v
+
+    def _bitor(self):
+        v = self._bitxor()
+        while self._accept("|"):
+            v = v | self._bitxor()
+        return v
+
+    def _bitxor(self):
+        v = self._bitand()
+        while self._accept("^"):
+            v = v ^ self._bitand()
+        return v
+
+    def _bitand(self):
+        v = self._eq()
+        while self._accept("&"):
+            v = v & self._eq()
         return v
 
     def _eq(self):
@@ -200,9 +234,9 @@ class ExprEval:
             if op == "*":
                 v = v * r
             elif op == "/":
-                v = v // r if r else 0
+                v = _c_div(v, r) if r else 0
             else:
-                v = v % r if r else 0
+                v = _c_mod(v, r) if r else 0
 
     def _unary(self):
         if self._accept("-"):
@@ -428,11 +462,26 @@ def rec_name(r):
     return r.isec
 
 
+_COMMENT_RE = re.compile(r"/\*.*?\*/|//.*$")
+
+
+def _strip_comments(text):
+    """Remove C comments from a directive's expression.
+
+    Translation phase 3 deletes comments before directives are
+    interpreted, so `#if !defined(X) /* GIC has no block */` must be
+    evaluated on the comment-free text or the tokenizer chokes on /*
+    and the condition silently flips to false.
+    """
+    return _COMMENT_RE.sub(" ", text).strip()
+
+
 def _pp_evaluator(env):
     def ev_resolver(name):
-        if name in env:
-            return env[name]
-        raise ValueError(name)
+        # C preprocessor semantics: an identifier that is not defined
+        # evaluates as 0 in #if, so `#if !X` / `#if X == 0` must not
+        # error out on unknown names.
+        return env.get(name, 0)
 
     def sz_resolver(_t):
         raise ValueError("sizeof not supported in #if")
@@ -441,6 +490,8 @@ def _pp_evaluator(env):
 
 
 def _pp_eval_cond(text, env, evaluator):
+    text = _strip_comments(text)
+
     # defined(X) / defined X -> 0/1 before normal evaluation
     def repl_def(m):
         return "1" if m.group(1) in env else "0"
@@ -460,10 +511,11 @@ def _pp_elif(s, cond_stack, env, evaluator):
 
 
 def _pp_define(m, defines, env, evaluator):
-    defines[m.group(1)] = m.group(3).strip()
+    val = _strip_comments(m.group(3))
+    defines[m.group(1)] = val
     # make it available to later #if in this file
     try:
-        env[m.group(1)] = evaluator.eval(m.group(3))
+        env[m.group(1)] = evaluator.eval(val)
     except Exception:
         pass
 
@@ -472,7 +524,8 @@ def _pp_directive(s, defines, env, evaluator, cond_stack):
     """Handle one preprocessor directive in `s`; True if it is one."""
     m = re.match(r"#\s*(ifdef|ifndef)\s+(\w+)", s)
     if m:
-        present = m.group(2) in env and env[m.group(2)] != 0
+        # `#ifdef` is pure presence: `#define X 0` still defines X
+        present = m.group(2) in env
         val = present if m.group(1) == "ifdef" else not present
         cond_stack.append(val)
         return True
@@ -504,6 +557,13 @@ def _pp_directive(s, defines, env, evaluator, cond_stack):
         # a VALUE starting with '(' is a parenthesized expression
         if all(cond_stack):
             _pp_define(m, defines, env, evaluator)
+        return True
+    m = re.match(r"#\s*define\s+(\w+)\s*$", s)
+    if m:
+        # bare `#define X` (no value): X is defined for later #ifdef
+        if all(cond_stack):
+            defines[m.group(1)] = ""
+            env[m.group(1)] = 1
         return True
     return False
 
@@ -545,11 +605,13 @@ def attr_basename(attr):
 
 def _coerce_macro(val):
     """Kconfig .config / config.h value -> macro value
-    (y/1 -> defined, integer, unquoted string)."""
+    (y/1 -> defined, integer incl. hex, unquoted string)."""
     if val == "y" or val == "1":
         return 1
     if re.match(r"^-?\d+$", val):
         return int(val)
+    if re.match(r"^-?0[xX][0-9a-fA-F]+$", val):
+        return int(val, 16)
     return val.strip('"')
 
 

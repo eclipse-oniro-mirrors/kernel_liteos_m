@@ -82,7 +82,10 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤3: 越界删除五连(守卫在帧前提前 return, 全 0 帧) */
-    ret = LOS_TaskDelete((UINT32)LOSCFG_BASE_CORE_TSK_LIMIT);
+    /* TASK 族首个越界 id 是 g_taskMaxNum(= KERNEL_TSK_LIMIT = LOSCFG_BASE_CORE_TSK_LIMIT+1):
+     * +1 槽为 idle 容量预留, 故 LOSCFG_BASE_CORE_TSK_LIMIT 本身落在有效 id 域内, 概率被
+     * 活任务占用(真删返回 LOS_OK 且误杀活任务), 不可作越界输入; 边界口径同 It_los_hpl_044.c */
+    ret = LOS_TaskDelete(g_taskMaxNum);
     ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SwtmrDelete(0xFFFFFFFF); /* 越界 id: >= OS_SWTMR_MAX_TIMERID 守卫在帧前 */
     ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);

@@ -701,9 +701,47 @@ extern UINT32 LOS_GicdMmuEnable(VOID);
  */
 extern BOOL LOS_GicdMmuIsLocked(VOID);
 
+#ifdef LOSCFG_ARCH_RISCV
+#define LOS_MSTATUS_MIE_MASK (0x8U)
+/* Clear MIE and return the previous mstatus. */
+STATIC_INLINE UINT32 ArchIntLock(VOID)
+{
+    UINT32 intSave;
+
+    __asm__ __volatile__("csrrci %0, mstatus, %1"
+                         : "=r"(intSave)
+                         : "i"(LOS_MSTATUS_MIE_MASK)
+                         : "memory");
+
+    return intSave;
+}
+
+/* Set MIE and return the previous mstatus. */
+STATIC_INLINE UINT32 ArchIntUnLock(VOID)
+{
+    UINT32 intSave;
+
+    __asm__ __volatile__("csrrsi %0, mstatus, %1"
+                         : "=r"(intSave)
+                         : "i"(LOS_MSTATUS_MIE_MASK)
+                         : "memory");
+
+    return intSave;
+}
+
+/* Write back a value returned by ArchIntLock or ArchIntUnLock. */
+STATIC_INLINE VOID ArchIntRestore(UINT32 intSave)
+{
+    __asm__ __volatile__("csrw mstatus, %0"
+                         :
+                         : "r"(intSave)
+                         : "memory");
+}
+#else
 UINT32 ArchIntLock(VOID);
 UINT32 ArchIntUnLock(VOID);
 VOID ArchIntRestore(UINT32 intSave);
+#endif
 HwiControllerOps *HwiControllerOpsGet(VOID);
 UINT32 ArchIntLocked(VOID);
 

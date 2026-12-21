@@ -188,7 +188,6 @@
 #define FUZZ_BUG_S09_OSMQ_GET_AFTER_DEL  0 /* osMessageQueueGet 于 delete 后: 已回收 CB 未失效校验 */
 #define FUZZ_BUG_S10_OSTHR_DBLTERM       0 /* osThreadTerminate 已终止线程: TCB 回收后无状态校验 */
 #define FUZZ_BUG_S11_OSKERNEL_REINIT     0 /* osKernelInitialize Running 态重入(与 BUG_01 同源) */
-#define FUZZ_BUG_S13_CLEANUP_NONTASK     0 /* pthread_cleanup_push 于非 pthread 任务: 野指针崩溃(问题39) */
 #define FUZZ_BUG_S14_HWI_DEL_SYSTEM      0 /* LOS_HwiDelete 可删系统在用中断: tick 被删看门狗复位(问题40) */
 
 /* ==================== resleak 批次(20261023) 资源泄漏缺陷隔离宏 ====================

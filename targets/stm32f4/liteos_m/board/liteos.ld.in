@@ -100,15 +100,17 @@ SECTIONS
     _stext = .;
     /* EXCLUDE only members routed to .COMMON_TEXT below: an excluded member that
      * nobody routes becomes an orphan section after .text (outside _etext). */
-    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_*.o *_aeabi_*.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp*.o *.usr.test*) .text.*)
-    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_*.o *_aeabi_*.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp*.o) .text)
+    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_*.o *_aeabi_*.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp*.o *arch.dynload.o *libc_optrt_naked.strcpy.o *.usr.test*) .text.*)
+    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libmusl-c.mem*.o *libsec*.o *libmusl-c.strcat.o *libmusl-c.strchr.o *libmusl-c.strchrnul.o *libmusl-c.strcmp.o *libmusl-c.strcpy.o *libmusl-c.strcspn.o *libmusl-c.strncat.o *libmusl-c.strncmp.o *libmusl-c.strncpy.o *libmusl-c.strnlen.o *libmusl-c.strrchr.o *libmusl-c.strspn.o *libmusl-c.strstr.o *libmusl-c.strlen*.o *_arm_*.o *_aeabi_*.o *_dvmd_tls.o *_fixunsdfdi.o *_popcountsi2.o *_udivmoddi4.o *libmusl-m.frexp*.o *arch.dynload.o *libc_optrt_naked.strcpy.o) .text)
+    /* los_builddef_target.h routes LITE_OS_SEC_TEXT* here; the ITCM variant
+     * falls back to normal flash (STM32F407 has no ITCM). */
     *(.kernel.text .kernel.text.*)
     *(.itcm.kernel.text)
     . = ALIGN(0x4);
     _etext = .;
-    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .rodata.*)
-    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .gnu.linkonce.r.*)
-    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o) .rodata)
+    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o *arch.dynload.o) .rodata.*)
+    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o *arch.dynload.o) .gnu.linkonce.r.*)
+    *(EXCLUDE_FILE(*box[AB]*.o *?t_los*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *los_usr_init*.o *libtest_posix.*.o *libposix_*.o *posix.pthread*.o *posix.semaphore*.o *posix.time*.o *posix.sched*.o *posix.errno*.o *libsec*.o *arch.dynload.o) .rodata)
     *(.rodata1)
     . = ALIGN(0x4);
     __kernel_text_end = .;
@@ -123,9 +125,9 @@ SECTIONS
 
   .data : ALIGN(0x4) {
     __data_start = .;
-    *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .data.*)
-    *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .gnu.linkonce.d.*)
-    *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o) .data)
+    *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *arch.dynload.o) .data.*)
+    *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *arch.dynload.o) .gnu.linkonce.d.*)
+    *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *arch.dynload.o) .data)
     *(.kernel.data .kernel.data.*)
 
     __init_array_start = .;
@@ -156,11 +158,6 @@ SECTIONS
     __sysinitcall7_start = .;
     KEEP(*(SORT(.sysinitcall_level7_*)))
     __sysinitcall_end = .;
-#ifdef LOSCFG_KERNEL_DYNLOAD
-    KEEP(*(.liteos.table.dynload_gsymbol.begin))
-    KEEP(*(.liteos.table.dynload_gsymbol.data))
-    KEEP(*(.liteos.table.dynload_gsymbol.finish))
-#endif
     . = ALIGN(0x4);
     __data_end = .;
   } > KERNEL_RAM AT> KERNEL_FLASH
@@ -169,9 +166,9 @@ SECTIONS
   .bss : ALIGN(0x4) {
    __bss_start = .;
    *(.dynbss)
-   *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *posix.pthread*.o) .bss.*)
-   *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *posix.pthread*.o) .gnu.linkonce.b.*)
-   *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *posix.pthread*.o) .bss)
+   *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *posix.pthread*.o *arch.dynload.o) .bss.*)
+   *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *posix.pthread*.o *arch.dynload.o) .gnu.linkonce.b.*)
+   *(EXCLUDE_FILE(*box[AB]*.o *It_los_boxusr*.o *box_usr_mem.*.o *box_usr_test.*.o *los_usr_swtmr_task*.o *libtest_posix.*.o *test_init.*.o *posix.pthread*.o *arch.dynload.o) .bss)
    *(.kernel.bss .kernel.bss.*)
    *(COMMON)
    . = ALIGN(0x4);
@@ -188,7 +185,7 @@ SECTIONS
   } > KERNEL_RAM
 
 #ifdef LOSCFG_KERNEL_DYNLOAD
-  .kernel.dynload.text (NOLOAD) : ALIGN(0x400) {
+  .kernel.dynload.text (NOLOAD) : ALIGN(0x800) {
     __kernel_dynload_text_start = .;
     . += KERNEL_DYNLOAD_TEXT_SIZE;
     __kernel_dynload_text_end = .;
@@ -221,6 +218,7 @@ SECTIONS
     KEEP(*(.usrtcm.text))
     *box_usr_mem.*(.text .text.*)
     *box_usr_test.*(.text .text.*)
+    *arch.dynload.o(.text .text.*)
     *los_usr_swtmr_task*.o(.text .text.*)
 #ifdef LOSCFG_POSIX_API
     *libtest_posix.*.o(.text .text.* .rodata .rodata.* .gnu.linkonce.t.* .gnu.linkonce.r.*)
@@ -243,6 +241,7 @@ SECTIONS
     *(.text.strcat .text.strchr .text.__strchrnul .text.strcmp .text.strcpy
       .text.strcspn .text.strncat .text.strncmp .text.strncpy .text.strnlen
       .text.strrchr .text.strspn .text.strstr .text.twoway_strstr)
+    *libc_optrt_naked.strcpy.o(.text .text.*)
     *libsec*.o(.text .text.*)
     *(.text.frexp .text.frexpl)
     *_arm_addsubdf3.o(.text)
@@ -265,6 +264,7 @@ SECTIONS
     /* __stack_chk_fail rodata is read in user mode, so it must sit in COMMON. */
     KEEP(*los_usr_init*.o(.rodata .rodata.*))
     KEEP(*box_usr_mem.*(.rodata .rodata.*))
+    *arch.dynload.o(.rodata .rodata.*)
     *box_usr_test.*(.rodata .rodata.*)
     KEEP(*los_usr_swtmr_task*.o(.rodata .rodata.*))
     *It_los*.o(.rodata .rodata.*)
@@ -283,6 +283,7 @@ SECTIONS
     __common_data_start = .;
     *(.COMMON_DATA .COMMON_DATA.*)
     *box_usr_mem.*(.data .data.*)
+    *arch.dynload.o(.data .data.*)
     /* UTS runner initialized data (normally empty; its zeroed state belongs
      * in .COMMON_BSS per the NOBITS note above). */
     *box_usr_test.*(.data .data.*)
@@ -294,6 +295,11 @@ SECTIONS
     *posix.errno*.o(.data .data.*)
 #endif
     *libsec*.o(.data .data.*)
+#ifdef LOSCFG_KERNEL_DYNLOAD
+    KEEP(*(.liteos.table.dynload_gsymbol.begin))
+    KEEP(*(.liteos.table.dynload_gsymbol.data))
+    KEEP(*(.liteos.table.dynload_gsymbol.finish))
+#endif
     . = ALIGN(0x4);
     __common_data_end = .;
   } > COMMON_RAM AT> KERNEL_FLASH
@@ -305,6 +311,7 @@ SECTIONS
     /* Shared-allocator zero-initialized data (zeroed by the startup
      * common_bss loop; COMMON_RAM is outside the __bss range). */
     *box_usr_mem.*(.bss .bss.* COMMON)
+    *arch.dynload.o(.bss .bss.* COMMON)
     /* UTS runner zero-initialized state and the two-phase flag g_utsPhase. */
     *box_usr_test.*(.bss .bss.* COMMON)
     *los_usr_swtmr_task*.o(.bss .bss.* COMMON)

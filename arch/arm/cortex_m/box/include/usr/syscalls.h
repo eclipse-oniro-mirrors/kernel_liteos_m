@@ -129,12 +129,6 @@ extern int stat(const char *path, int *size);
 #undef OsCondVarSignal
 #undef OsCondVarWait
 #endif
-#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
-#undef LOS_ModuleSizeGet
-#undef LOS_MemLoadStatic
-#undef LOS_FindSymByName
-#undef LOS_ModuleUnload
-#endif
 #ifdef LOSCFG_BASE_IPC_SHMEM
 #undef LOS_ShmCreate
 #undef LOS_ShmGet

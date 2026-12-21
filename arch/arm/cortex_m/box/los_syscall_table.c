@@ -47,6 +47,10 @@
 #include "los_swtmr_usr_pri.h"
 #endif
 #include "syscalls_num.h"
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#include "los_ld_dllib_pri.h"
+#include "los_ld_modulelib_pri.h"
+#endif
 
 /* Kernel UART driver used by the checked syscall entry. */
 extern VOID UartPuts(const CHAR *s, UINT32 len, BOOL isLock);

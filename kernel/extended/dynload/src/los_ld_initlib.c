@@ -136,18 +136,15 @@ LITE_OS_SEC_TEXT_MINOR VOID LD_InitHandler(DynModuleInfo *moduleHandle)
 LITE_OS_SEC_TEXT_MINOR STATIC VOID LD_ModuleInfoInit(VOID)
 {
     UINT32 idx;
-    UINT32 intSave;
     UINT32 poolId = GET_MEM_POOL_ID;
     DynModuleInfo *moduleHandle = NULL;
 
-    intSave = LOS_IntLock();
     LOS_ListInit(&g_freeHandleList[poolId]);
     for (idx = 0; idx < N_MAX_MODULES; ++idx) {
         moduleHandle = GET_MODULE_BY_ID(poolId, idx);
         LD_InitHandler(moduleHandle);
         LOS_ListAdd(&g_freeHandleList[poolId], &moduleHandle->manageList);
     }
-    LOS_IntRestore(intSave);
 }
 
 /* per-owner: "the CURRENT pool is initialized" (its OS symtab pseudo module
@@ -262,11 +259,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_Init(VOID)
     if (LD_IsLoaderInit() == TRUE) {
         return LOS_OK;
     }
-    if (g_osDynloadHeap == NULL) {
-        g_osDynloadHeap = (UINT8 *)m_aucSysMem1;
-    }
 
-    /* Per-owner heap default for the CURRENT pool only (see LD_DynloadHeapGet). */
     (VOID)LD_DynloadHeapGet();
 
     LD_ModuleInfoInit();

@@ -209,7 +209,7 @@ LITE_OS_SEC_TEXT_MINOR VOID OsSchedProcSchedFlag(VOID)
 {
     Percpu *percpu = NULL;
 
-#ifndef LOSCFG_KERNEL_SMP
+#ifdef LOSCFG_KERNEL_SMP
     OsTaskProcSignal();
 #endif
 

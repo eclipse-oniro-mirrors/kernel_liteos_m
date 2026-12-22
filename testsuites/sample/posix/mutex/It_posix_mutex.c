@@ -171,4 +171,7 @@ VOID ItSuitePosixMutex(void)
     ItPosixMux087();
     ItPosixMux088();
     ItPosixMux089();
+    ItPosixMux090();
+    ItPosixMux091();
+    ItPosixMux092();
 }

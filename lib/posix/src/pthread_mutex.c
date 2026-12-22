@@ -39,6 +39,7 @@
 #include "errno.h"
 #include "los_debug.h"
 #include "los_hook.h"
+#include "los_interrupt.h"
 #include "los_sched.h"
 #include "los_bitmap.h"
 #include "los_sched_pri.h"
@@ -272,8 +273,8 @@ int pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *mutexA
     }
 
     mutex->stAttr = useAttr;
-    mutex->magic = _MUX_MAGIC;
     mutex->handle = muxHandle;
+    mutex->magic = _MUX_MAGIC; /* Publish magic last, after attributes and handle. */
 #ifdef LOSCFG_MUTEX_CREATE_TRACE
     OsSetMutexCreateInfo(GET_MUX(mutex->handle), regLR);
 #endif
@@ -283,16 +284,32 @@ int pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *mutexA
 
 int pthread_mutex_destroy(pthread_mutex_t *mutex)
 {
+    UINT32 intSave;
     UINT32 ret;
-    if ((mutex == NULL) || (mutex->magic != _MUX_MAGIC)) {
+
+    if (mutex == NULL) {
         return EINVAL;
     }
+
+    /*
+     * Keep the check/delete/clear sequence atomic with respect to concurrent lazy
+     * initialization, so no task can observe or recreate a half-destroyed object.
+     * LOS_MuxDelete() hooks must not sleep, same constraint as OsMuxEnsureInit().
+     */
+    intSave = LOS_IntLock();
+    if (mutex->magic != _MUX_MAGIC) {
+        LOS_IntRestore(intSave);
+        return EINVAL;
+    }
+
     ret = LOS_MuxDelete(mutex->handle);
     if (ret != LOS_OK) {
+        LOS_IntRestore(intSave);
         return MapError(ret);
     }
-    mutex->handle = _MUX_INVALID_HANDLE;
     mutex->magic = 0;
+    mutex->handle = _MUX_INVALID_HANDLE;
+    LOS_IntRestore(intSave);
 
     return 0;
 }
@@ -329,35 +346,54 @@ STATIC UINT32 CheckMutexAttr(const pthread_mutexattr_t *attr)
  */
 STATIC UINT32 OsMuxEnsureInit(pthread_mutex_t *mutex)
 {
+    UINT32 intSave;
     UINT32 ret;
+    UINT32 newHandle = _MUX_INVALID_HANDLE;
     pthread_mutexattr_t useAttr;
 
     /*
      * Already initialized by pthread_mutex_init or PTHREAD_MUTEX_INITIALIZER, and the
-     * kernel mux exists
+     * kernel mux exists. magic is the publication flag and is written last, so it
+     * must be checked before handle.
      */
     if ((mutex->magic == _MUX_MAGIC) && (mutex->handle != _MUX_INVALID_HANDLE)) {
         return 0;
     }
 
-    /* 
-     * All-zero static object: the attributes are all zero too, fill in the POSIX
-     * defaults (a normal lock)
+    /*
+     * Slow path: serialize check-and-create in a single-core critical section.
+     * LOS_MuxCreate() hooks must not sleep here; on SMP this needs a CAS state
+     * machine or a dedicated spinlock instead of interrupt lock alone.
+     */
+    intSave = LOS_IntLock();
+    if ((mutex->magic == _MUX_MAGIC) && (mutex->handle != _MUX_INVALID_HANDLE)) {
+        LOS_IntRestore(intSave);
+        return 0;
+    }
+
+    /*
+     * Create into a local handle first: on failure the object remains
+     * uninitialized and can be retried instead of keeping magic set with a stale
+     * handle (0) that aliases a valid mux index.
+     */
+    ret = LOS_MuxCreate(&newHandle);
+    if (ret != LOS_OK) {
+        LOS_IntRestore(intSave);
+        return MapError(ret);
+    }
+
+    /*
+     * All-zero static object: fill in the POSIX defaults (a normal lock).
+     * PTHREAD_MUTEX_INITIALIZER already carries usable attributes and only lacks
+     * the kernel mux.
      */
     if (mutex->magic != _MUX_MAGIC) {
         (VOID)pthread_mutexattr_init(&useAttr);
         mutex->stAttr = useAttr;
-        mutex->magic = _MUX_MAGIC;
     }
-
-    /* 
-     * magic is set but handle is still _MUX_INVALID_HANDLE: the
-     * PTHREAD_MUTEX_INITIALIZER case, the attributes are usable and only the kernel
-     * mux is missing. */
-    ret = LOS_MuxCreate(&mutex->handle);
-    if (ret != LOS_OK) {
-        return MapError(ret);
-    }
+    mutex->handle = newHandle;
+    mutex->magic = _MUX_MAGIC; /* Publish magic last, after attributes and handle. */
+    LOS_IntRestore(intSave);
 
     return 0;
 }

@@ -332,6 +332,9 @@ static_library("test_posix") {
     "mutex/It_posix_mutex_087.c",
     "mutex/It_posix_mutex_088.c",
     "mutex/It_posix_mutex_089.c",
+    "mutex/It_posix_mutex_090.c",
+    "mutex/It_posix_mutex_091.c",
+    "mutex/It_posix_mutex_092.c",
   ]
 
   configs += [ "$LITEOSTOPDIR/testsuites:include" ]

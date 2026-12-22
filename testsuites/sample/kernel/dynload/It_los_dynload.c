@@ -29,6 +29,9 @@
  */
 #include "los_ld_elflib.h"
 #include "los_ld_initlib_pri.h"
+#include "los_tables.h"
+#include "los_task.h"
+#include "los_tick.h"
 #include "It_los_dynload.h"
 
 #ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
@@ -44,6 +47,38 @@ INT32 LOS_DlModuleCall(INT32 (*pFun)(INT32, INT32), UINTPTR gotBase, INT32 arg0,
     __asm volatile ("" : : "r"(ret));
     return ret;
 }
+#endif
+
+#if defined(LOSCFG_DYNLOAD_MEM_PROT_ENABLE) && defined(LOSCFG_DYNLOAD_SPLIT_LOAD)
+/* Kernel APIs exported to loaded modules through the dynload OS symbol table.
+ * The user-mode task payload (lib/dynld_task_static.c, loaded by
+ * ItLosBoxusrDynload003) calls the APIs listed below, and the loader resolves the
+ * undefined symbols of a module through this table only.
+ *
+ * LOS_DlModuleCall does not change the privilege level, so inside a user-mode
+ * test the payload runs unprivileged and has to call the user-callable entries
+ * in .COMMON_TEXT. The rename from kernel/syscalls.h would map these names onto
+ * the kernel implementations (SYS_LOS_*), which user mode cannot execute, so it
+ * is dropped for these four names before they are used.
+ *
+ * The table is searched with a binary search (LD_DoSymSearchByName), so the
+ * entries are kept in one array sorted by name; nothing else adds entries in
+ * this configuration. */
+#undef LOS_TaskCreate
+#undef LOS_TaskDelay
+#undef LOS_TaskDelete
+#undef LOS_TickCountGet
+extern UINT32 LOS_TaskCreate(UINT32 *taskId, TSK_INIT_PARAM_S *taskInitParam);
+extern UINT32 LOS_TaskDelay(UINT32 tick);
+extern UINT32 LOS_TaskDelete(UINT32 taskId);
+extern UINT64 LOS_TickCountGet(VOID);
+
+STATIC LDSymbol g_dynloadTaskKsyms[] LOS_HAL_TABLE_ENTRY(dynload_gsymbol) = {
+    { .name = "LOS_TaskCreate", .addr = (const INT8 *)LOS_TaskCreate },
+    { .name = "LOS_TaskDelay", .addr = (const INT8 *)LOS_TaskDelay },
+    { .name = "LOS_TaskDelete", .addr = (const INT8 *)LOS_TaskDelete },
+    { .name = "LOS_TickCountGet", .addr = (const INT8 *)LOS_TickCountGet },
+};
 #endif
 
 /* Board hooks to ensure/release the test FS volume (weak default: mounted at boot). */

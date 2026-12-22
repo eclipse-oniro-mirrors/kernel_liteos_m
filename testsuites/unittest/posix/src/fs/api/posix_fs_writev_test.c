@@ -163,13 +163,13 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsWritevEINVAL, Function | MediumTest |
     ret = writev(fd, iov, 5); /* 5, iov count over IOV_MAX_CNT */
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-    /* 所有段长度均为 0 */
+    /* 所有段长度均为 0: 成功的空操作 */
     zeroIov[0].iov_base = buf1;
     zeroIov[0].iov_len = 0;
     zeroIov[1].iov_base = buf2;
     zeroIov[1].iov_len = 0;
     ret = writev(fd, zeroIov, 2); /* 2, iov count */
-    ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
+    ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
     /* 非法 fd */
     ret = writev(POSIX_FS_IS_ERROR, iov, 2); /* 2, iov count */

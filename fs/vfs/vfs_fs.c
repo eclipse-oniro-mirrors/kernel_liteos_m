@@ -446,9 +446,16 @@ static ssize_t VfsWrite(int fd, const void *buff, size_t bytes)
     struct File *file = NULL;
     ssize_t ret = (ssize_t)LOS_NOK;
 
-    if ((buff == NULL) || (bytes == 0)) {
+    if (buff == NULL) {
         VFS_ERRNO_SET(EINVAL);
         return ret;
+    }
+
+    /*
+     * POSIX: a zero-length write is a successful no-op, returns 0.
+     */
+    if (bytes == 0) {
+        return 0;
     }
 
     file = VfsAttachFileReady(fd);
@@ -1263,8 +1270,11 @@ ssize_t readv(int fd, const struct iovec *iovBuf, int iovcnt)
         }
         bufLen += iov[i].iov_len;
     }
+    /*
+     * POSIX: a zero-length transfer is a successful no-op, returns 0.
+     */
     if (bufLen == 0) {
-        return (ssize_t)LOS_NOK;
+        return 0;
     }
     totalLen = bufLen * sizeof(char);
     buf = (char *)LOSCFG_FS_MALLOC_HOOK(totalLen);
@@ -1325,8 +1335,11 @@ ssize_t writev(int fd, const struct iovec *iovBuf, int iovcnt)
         }
         bufLen += iov[i].iov_len;
     }
+    /*
+     * POSIX: a zero-length transfer is a successful no-op, returns 0.
+     */
     if (bufLen == 0) {
-        return (ssize_t)LOS_NOK;
+        return 0;
     }
     totalLen = bufLen * sizeof(char);
     buf = (char *)LOSCFG_FS_MALLOC_HOOK(totalLen);

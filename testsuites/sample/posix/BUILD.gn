@@ -293,6 +293,7 @@ static_library("test_posix") {
     "time/It_posix_time_045.c",
     "time/It_posix_time_046.c",
     "time/It_posix_time_047.c",
+    "time/It_posix_time_048.c",
     ]
 
     if (defined(LOSCFG_ARCH_ARM)) {

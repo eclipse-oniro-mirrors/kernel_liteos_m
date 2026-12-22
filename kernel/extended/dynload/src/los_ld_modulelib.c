@@ -419,7 +419,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_ModuleUnload(DynModuleInfo *handle)
     return ret;
 }
 #ifdef LOSCFG_DYNLOAD_CPP_LIBRARY
-LITE_OS_SEC_TEXT_MINOR STATIC VOID LD_ExcuteDestructor(DynModuleInfo *moduleHandle)
+LITE_OS_SEC_TEXT_MINOR STATIC VOID LD_ExecuteDestructor(DynModuleInfo *moduleHandle)
 {
     UINTPTR *start = NULL;
     InitFunc deinitFunc = NULL;
@@ -470,7 +470,7 @@ LITE_OS_SEC_TEXT_MINOR INT32 LOS_ModuleUnload(VOID *handle)
     }
 
 #ifdef LOSCFG_DYNLOAD_CPP_LIBRARY
-    LD_ExcuteDestructor((DynModuleInfo *)handle);
+    LD_ExecuteDestructor((DynModuleInfo *)handle);
 #endif
     (VOID)ArchDynloadPrepare();
     ret = LD_ModuleUnload(handle);

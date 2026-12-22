@@ -51,7 +51,7 @@ enum TraceState {
     TRACE_UNINIT = 0,  /**< trace isn't inited */
     TRACE_INITED,      /**< trace is inited but not started yet */
     TRACE_STARTED,     /**< trace is started and system is tracing */
-    TRACE_STOPED,      /**< trace is stopped */
+    TRACE_STOPPED,      /**< trace is stopped */
 };
 
 #ifdef LOSCFG_TRACE_CONTROL_AGENT

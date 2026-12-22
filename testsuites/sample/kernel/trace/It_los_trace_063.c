@@ -75,7 +75,7 @@ static UINT32 Testcase(VOID)
     }
 
 EXIT:
-    /* 步骤4: 清理——恢复 STARTED(不残留 STOPED 影响后续用例) */
+    /* 步骤4: 清理——恢复 STARTED(不残留 STOPPED 影响后续用例) */
     LOS_TraceReset();
     LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
     ret = LOS_TraceStart();

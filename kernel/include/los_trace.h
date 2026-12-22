@@ -284,7 +284,7 @@ typedef struct {
  * @brief Define the type of trace hardware interrupt filter hook function.
  *
  * @par Description:
- * User can register fliter function by LOS_TraceHwiFilterHookReg to filter hardware interrupt events. Return true if
+ * User can register filter function by LOS_TraceHwiFilterHookReg to filter hardware interrupt events. Return true if
  * user don't need trace the certain number.
  *
  * @attention
@@ -608,10 +608,10 @@ extern OfflineHead *LOS_TraceRecordGet(VOID);
 
 /**
  * @ingroup los_trace
- * @brief Hwi num fliter hook.
+ * @brief Hwi num filter hook.
  *
  * @par Description:
- * Hwi fliter function.
+ * Hwi filter function.
  * @attention
  * <ul>
  * <li>Filter the hwi events by hwi num</li>

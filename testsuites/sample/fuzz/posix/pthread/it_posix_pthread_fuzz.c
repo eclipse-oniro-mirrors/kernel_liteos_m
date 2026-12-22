@@ -31,8 +31,5 @@ VOID ItSuiteFuzzPosixPthread(VOID)
     ItFuzzPthreadCreate();
     ItFuzzPthreadJoin();
     ItFuzzPthreadSelf();
-#if defined(FUZZ_BUG_S13_CLEANUP_NONTASK) && FUZZ_BUG_S13_CLEANUP_NONTASK == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItFuzzPthreadCleanupTaskCtx();
-#endif
 }

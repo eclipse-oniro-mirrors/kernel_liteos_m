@@ -72,6 +72,24 @@ typedef struct {
 
 typedef PthreadData _pthread_data;
 
+static void *PthreadEntry(UINT32 param);
+
+static inline bool IsPthread(pthread_t thread)
+{
+    LosTaskCB *tcb = NULL;
+    if ((UINT32)(UINTPTR)thread > LOSCFG_BASE_CORE_TSK_LIMIT) {
+        return false;
+    }
+    tcb = OS_TCB_FROM_TID((UINT32)(UINTPTR)thread);
+    if (tcb->taskStatus & OS_TASK_STATUS_UNUSED) {
+        return false;
+    }
+    if ((UINTPTR)tcb->taskEntry != (UINTPTR)PthreadEntry) {
+        return false;
+    }
+    return true;
+}
+
 static inline _pthread_data *__pthread_self(void)
 {
     return (PthreadData *)(UINTPTR)(OsCurrTaskGet()->arg);
@@ -80,6 +98,9 @@ static inline _pthread_data *__pthread_self(void)
 void pthread_cleanup_push_inner(struct pthread_cleanup_buffer *buffer,
                                 void (*routine)(void *), void *arg)
 {
+    if (!IsPthread(pthread_self())) {
+        return;
+    }
     _pthread_data *self = __pthread_self();
 
     buffer->routine = routine;
@@ -90,6 +111,10 @@ void pthread_cleanup_push_inner(struct pthread_cleanup_buffer *buffer,
 
 void pthread_cleanup_pop_inner(struct pthread_cleanup_buffer *buffer, int execute)
 {
+    if (!IsPthread(pthread_self())) {
+        return;
+    }
+
     __pthread_self()->cancelbuf = buffer->next;
     if (execute) {
         if (buffer->routine != NULL) {
@@ -108,22 +133,6 @@ static void *PthreadEntry(UINT32 param)
     pthread_exit(ret);
 
     return ret;
-}
-
-static inline bool IsPthread(pthread_t thread)
-{
-    LosTaskCB *tcb = NULL;
-    if ((UINT32)(UINTPTR)thread > LOSCFG_BASE_CORE_TSK_LIMIT) {
-        return false;
-    }
-    tcb = OS_TCB_FROM_TID((UINT32)(UINTPTR)thread);
-    if (tcb->taskStatus & OS_TASK_STATUS_UNUSED) {
-        return false;
-    }
-    if ((UINTPTR)tcb->taskEntry != (UINTPTR)PthreadEntry) {
-        return false;
-    }
-    return true;
 }
 
 static int PthreadAttrCheck(const pthread_attr_t *threadAttr, TSK_INIT_PARAM_S *taskInitParam)

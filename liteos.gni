@@ -35,7 +35,7 @@ LITEOS_MENUCONFIG_H = rebase_path("$root_out_dir/config.h")
 # hardwired: hb clamps ohos_build_type to 'debug' - build_args_resolver.py,
 # "For historical reasons"). LITEOS_CONFIG (env) overrides the fragment file
 # name, resolved relative to <product>/kernel_configs/: the kernel-test
-# builds use test.config (stm32f407vet6_mini) without touching debug.config,
+# builds use stm32_test_full.config (stm32f407vet6_mini) without touching debug.config,
 # so the demo fragment stays check-in-clean and a test build never mutates
 # it. Without the env var this resolves exactly as before.
 if (getenv("LITEOS_CONFIG") == "") {

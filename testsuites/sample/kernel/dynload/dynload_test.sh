@@ -18,4 +18,4 @@ cd "$OHOS_ROOT"
 # product: deleting out/ also deletes out/ohos_config.json that hb build needs.
 rm -rf out
 bash kernel/liteos_m/vendor/st/stm32f407vet6_mini/switch_product.sh
-LITEOS_CONFIG=dynload_test.config hb build
+LITEOS_CONFIG=stm32_test_dynload.config hb build

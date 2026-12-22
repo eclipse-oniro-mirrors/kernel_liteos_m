@@ -53,7 +53,7 @@ extern "C" {
 #define PERF_EVENT_ALIGN_SIZE    sizeof(UINT64)     /* alignment of PerfEvent */
 
 enum PmuStatus {
-    PERF_PMU_STOPED,
+    PERF_PMU_STOPPED,
     PERF_PMU_STARTED,
 };
 

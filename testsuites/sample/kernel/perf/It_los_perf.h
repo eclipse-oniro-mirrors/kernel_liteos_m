@@ -83,7 +83,7 @@ VOID ItLosPerf016(VOID);
 VOID ItLosPerf017(VOID);
 
 /* Drive the module back to PERF_UNINIT whatever its current state: LOS_PerfStop is a no-op
- * unless perf is STARTED, LOS_PerfDeinit an error return unless it is STOPED. */
+ * unless perf is STARTED, LOS_PerfDeinit an error return unless it is STOPPED. */
 VOID PerfTestReset(VOID);
 
 /* Single software event (PERF_EVENT_TYPE_SW) configuration. */

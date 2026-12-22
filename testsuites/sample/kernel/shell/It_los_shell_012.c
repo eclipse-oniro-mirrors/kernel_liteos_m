@@ -53,7 +53,7 @@
 #define TC12_FILE  "/littlefs/tc12/f1.txt"
 
 /* 用例简要描述: ls/cd/pwd 命令成功路径直调: 子目录枚举(含 stat 目录/文件两个判定
- * 分支)、无参 ls 枚举工作目录、cd 切换后 OsShellGetWorkingDirtectory 校验、
+ * 分支)、无参 ls 枚举工作目录、cd 切换后 OsShellGetWorkingDirectory 校验、
  * cd 到文件(opendir ENOTDIR 失败)、cd ".."、cd "/."、cd "/.."、pwd 打印。
  * 用例自包含: 仅创建并清理自身夹具, 无挂载/句柄等全局副作用 */
 static UINT32 Testcase(VOID)
@@ -93,7 +93,7 @@ static UINT32 Testcase(VOID)
     /* F-Pos: cd 进入子目录 */
     ret = OsShellCmdCd(1, argvDir);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), TC12_DIR, 0, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), TC12_DIR, 0, EXIT);
 
     /* F-Pos: pwd 无参(打印当前工作目录) */
     ret = OsShellCmdPwd(0, NULL);
@@ -106,32 +106,32 @@ static UINT32 Testcase(VOID)
     /* F-Inv: cd 到普通文件(opendir ENOTDIR 失败,cwd 不变) */
     ret = OsShellCmdCd(1, argvFile);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), TC12_DIR, 0, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), TC12_DIR, 0, EXIT);
 
     /* F-Pos: cd ".."(相对路径回溯) */
     ret = OsShellCmdCd(1, argvUp);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/littlefs", 0, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), "/littlefs", 0, EXIT);
 
     /* F-Pos: cd 尾部 "/."(等价进入) */
     ret = OsShellCmdCd(1, argvDot);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), TC12_DIR, 0, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), TC12_DIR, 0, EXIT);
 
     /* F-Pos: cd 尾部 "/.."(等价回溯) */
     ret = OsShellCmdCd(1, argvDotDot);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/littlefs", 0, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), "/littlefs", 0, EXIT);
 
     /* cd back to root "/" must succeed even though root is not a mount point */
     ret = OsShellCmdCd(1, argvRoot);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/", 0, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), "/", 0, EXIT);
 
     /* From root, an absolute path must still resolve */
     ret = OsShellCmdCd(1, argvDir);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), TC12_DIR, 0, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), TC12_DIR, 0, EXIT);
 
 EXIT:
     /* 异常路径同样清理: 关闭残留 fd, 恢复工作目录, 删除夹具(尽力而为) */

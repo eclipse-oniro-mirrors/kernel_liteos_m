@@ -106,7 +106,7 @@ static UINT32 Testcase(VOID)
     (VOID)unlink(SHELL036_DIR "/" SHELL036_FILE_B);
     (VOID)rmdir(SHELL036_DIR "/" SHELL036_SUBDIR);
     (VOID)OsShellCmdCd(1, argvCd); /* 1:count of parameters; 返回值恒为 0, 结果由下一行的工作目录断言确认 */
-    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirtectory(), SHELL036_DIR, 0, EXIT);
+    ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), SHELL036_DIR, 0, EXIT);
     ret = (UINT32)TestShell036MakeFile(SHELL036_DIR "/" SHELL036_FILE_A);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = (UINT32)TestShell036MakeFile(SHELL036_DIR "/" SHELL036_FILE_B);

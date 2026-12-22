@@ -36,7 +36,7 @@
 /*
  * @tc.name      ItLosTrace053
  * @tc.desc      stop 封窗同步 flush 与帧稳定。
- * @tc.coverage branch: LOS_TraceStop 锁外 OsTraceFlush 同步搬空 lite 环 + STOPED 态 dump 门禁(补差)
+ * @tc.coverage branch: LOS_TraceStop 锁外 OsTraceFlush 同步搬空 lite 环 + STOPPED 态 dump 门禁(补差)
  */
 
 static UINT32 Testcase(VOID)
@@ -58,7 +58,7 @@ static UINT32 Testcase(VOID)
     /* 步骤1: 归一(TASK)→STARTED 态 dump(拒绝路径, 不 fault) */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_TraceRecordDump(FALSE); /* 非 STOPED 态: TRACE_ERROR 拒绝, 须不崩溃 */
+    LOS_TraceRecordDump(FALSE); /* 非 STOPPED 态: TRACE_ERROR 拒绝, 须不崩溃 */
 
     /* 步骤2: 紧密灌入 K=20 条后立即 Stop(不等 packer 周期) */
     for (i = 0; i < 20; i++) { /* 20: K 条灌入 */

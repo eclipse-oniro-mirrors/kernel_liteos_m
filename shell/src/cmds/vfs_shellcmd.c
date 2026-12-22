@@ -73,7 +73,7 @@ INT32 OsShellCmdDoChdir(const CHAR *path)
     CHAR *fullpathBak = NULL;
     DIR *dirent = NULL;
     INT32 ret;
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
     if (shellWorkingDirectory == NULL) {
         return -1;
     }
@@ -228,7 +228,7 @@ INT32 OsShellCmdLs(INT32 argc, const CHAR **argv)
     CHAR *fullpath = NULL;
     const CHAR *filename = NULL;
     INT32 ret;
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
     if (shellWorkingDirectory == NULL) {
         return -1;
     }
@@ -273,7 +273,7 @@ INT32 OsShellCmdCat(INT32 argc, const CHAR **argv)
     CHAR buf[CAT_BUF_SIZE];
     size_t size;
 
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
 
     if (shellWorkingDirectory == NULL) {
         return -1;
@@ -315,7 +315,7 @@ INT32 OsShellCmdMkdir(INT32 argc, const CHAR **argv)
     INT32 ret;
     CHAR *fullpath = NULL;
     const CHAR *filename = NULL;
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
     if (shellWorkingDirectory == NULL) {
         return -1;
     }
@@ -338,7 +338,7 @@ INT32 OsShellCmdPwd(INT32 argc, const CHAR **argv)
 {
     (VOID)argv;
     CHAR buf[SHOW_MAX_LEN] = {0};
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
     if (shellWorkingDirectory == NULL) {
         return -1;
     }
@@ -363,7 +363,7 @@ INT32 OsShellCmdTouch(INT32 argc, const CHAR **argv)
     INT32 fd = -1;
     CHAR *fullpath = NULL;
     const CHAR *filename = NULL;
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
     if (shellWorkingDirectory == NULL) {
         return -1;
     }
@@ -402,7 +402,7 @@ STATIC INT32 OsShellCmdDoCp(const CHAR *srcFilePath, const CHAR *dstFileName)
     INT32 dstFd = -1;
     struct stat statBuf;
     mode_t srcMode;
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
     if (shellWorkingDirectory == NULL) {
         return -1;
     }
@@ -825,7 +825,7 @@ INT32 OsShellCmdCp(INT32 argc, const CHAR **argv)
     CHAR *drcFullPath = NULL;
     struct stat statBuf;
     INT32 count = 0;
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
     if (shellWorkingDirectory == NULL) {
         return -1;
     }
@@ -912,7 +912,7 @@ INT32 OsShellCmdRm(INT32 argc, const CHAR **argv)
     INT32  ret;
     CHAR *fullpath = NULL;
     const CHAR *filename = NULL;
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
 
     if (shellWorkingDirectory == NULL) {
         return -1;
@@ -955,7 +955,7 @@ INT32 OsShellCmdRmdir(INT32 argc, const CHAR **argv)
     INT32  ret;
     CHAR *fullpath = NULL;
     const CHAR *filename = NULL;
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
     if (shellWorkingDirectory == NULL) {
         return -1;
     }

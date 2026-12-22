@@ -1352,7 +1352,7 @@ STATIC LoadFunc LD_SoLoadFuncGet(DYN_LOAD_MODE mode)
 }
 
 #ifdef LOSCFG_DYNLOAD_CPP_LIBRARY
-LITE_OS_SEC_TEXT_MINOR STATIC VOID LD_ExcuteConstructor(DynModuleInfo *moduleHandle)
+LITE_OS_SEC_TEXT_MINOR STATIC VOID LD_ExecuteConstructor(DynModuleInfo *moduleHandle)
 {
     UINTPTR *start = NULL;
     InitFunc initFunc = NULL;
@@ -1402,7 +1402,7 @@ LITE_OS_SEC_TEXT_MINOR VOID *LD_DynLoadModule(const SrcInfo *srcInfo, const CHAR
         goto LOS_ERREND;
     }
 #ifdef LOSCFG_DYNLOAD_CPP_LIBRARY
-    LD_ExcuteConstructor(moduleHandle);
+    LD_ExecuteConstructor(moduleHandle);
 #endif
     goto LOS_END;
 

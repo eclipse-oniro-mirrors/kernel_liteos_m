@@ -572,7 +572,7 @@ STATIC INT32 OsDmesgMemSizeSet(const CHAR *size)
         PRINTK("Set dmesg buf size greater than %u\n", UINT32_MAX - sizeof(DmesgInfo));
         return LOS_NOK;
     }
-    if (!(LOS_DmesgMemSet(NULL, (UINT32)sizeVal))) {
+    if ((LOS_DmesgMemSet(NULL, (UINT32)sizeVal)) == LOS_OK) {
         PRINTK("Set dmesg buf size %u success\n", (UINT32)sizeVal);
         return LOS_OK;
     } else {

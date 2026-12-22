@@ -86,6 +86,7 @@ VOID ItPosixTime044(VOID);
 VOID ItPosixTime045(VOID);
 VOID ItPosixTime046(VOID);
 VOID ItPosixTime047(VOID);
+VOID ItPosixTime048(VOID);
 
 VOID ItSuitePosixTime(VOID);
 

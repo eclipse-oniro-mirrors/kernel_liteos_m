@@ -38,7 +38,7 @@
  *               stop -> restart normal path, restart repeatability.
  * @tc.coverage interface: LOS_TraceStart / LOS_TraceStop / OsTraceIsEnable;
  *              branch: TRACE_STARTED -> start no-op (los_trace.c:407),
- *              TRACE_STOPED -> start normal path (los_trace.c:417-424).
+ *              TRACE_STOPPED -> start normal path (los_trace.c:417-424).
  *              The TRACE_UNINIT branch (los_trace.c:411-415) is NOT reachable
  *              here: the boot SYS_INIT has already run LOS_TraceInit, and no
  *              public API can move the state back to TRACE_UNINIT.

@@ -219,7 +219,7 @@ STATIC INT32 OsViewFileTime(const CHAR *filename)
     struct stat statBuf = {0};
     CHAR *fullpath = NULL;
     INT32 ret;
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
 
     if (shellWorkingDirectory == NULL) {
         return DATE_ERR;

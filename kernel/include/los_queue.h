@@ -481,7 +481,7 @@ extern UINT32 LOS_QueueCreateStatic(const CHAR *queueName,
  * @attention
  * <ul>
  * <li>The specific queue should be created firstly.</li>
- * <li>Queue reading adopts the fist in first out (FIFO) mode. The data that is first stored in the queue is read
+ * <li>Queue reading adopts the first in first out (FIFO) mode. The data that is first stored in the queue is read
  * first.</li>
  * <li>bufferAddr stores the obtained data.</li>
  * <li>Do not read or write a queue in unblocking modes such as an interrupt.</li>
@@ -530,7 +530,7 @@ extern UINT32 LOS_QueueReadCopy(UINT32 queueID,
  * @attention
  * <ul>
  * <li>The specific queue should be created firstly.</li>
- * <li>Queue reading adopts the fist in first out (FIFO) mode. The data that is first stored in the queue is read
+ * <li>Queue reading adopts the first in first out (FIFO) mode. The data that is first stored in the queue is read
  * first.</li>
  * <li>This API read a queue in unblocking modes.</li>
  * <li>bufferAddr stores the obtained data.</li>
@@ -660,7 +660,7 @@ STATIC INLINE UINT32 LOS_QueueWriteCopyIsr(UINT32 queueID,
  * @attention
  * <ul>
  * <li>The specific queue should be created firstly.</li>
- * <li>Queue reading adopts the fist in first out (FIFO) mode. The data that is first stored in the queue is
+ * <li>Queue reading adopts the first in first out (FIFO) mode. The data that is first stored in the queue is
  * read first.</li>
  * <li>bufferAddr stores the obtained data address.</li>
  * <li>Do not read or write a queue in unblocking modes such as an interrupt.</li>
@@ -709,7 +709,7 @@ extern UINT32 LOS_QueueRead(UINT32 queueID,
  * @attention
  * <ul>
  * <li>The specific queue should be created firstly.</li>
- * <li>Queue reading adopts the fist in first out (FIFO) mode. The data that is first stored in the queue is
+ * <li>Queue reading adopts the first in first out (FIFO) mode. The data that is first stored in the queue is
  * read first.</li>
  * <li>This API read a queue in unblocking modes.</li>
  * <li>bufferAddr stores the obtained data address.</li>

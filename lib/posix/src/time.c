@@ -62,7 +62,7 @@ extern int __secs_to_tm(long long t, struct tm *tm);
 int settimeofday(const struct timeval *tv, const struct timezone *tz);
 
 
-#define DELAYTIMER_MAX 0x7FFFFFFFF
+#define DELAYTIMER_MAX 0x7FFFFFFF
 
 /* accumulative time delta from discontinuous modify */
 STATIC struct timespec g_accDeltaFromSet;

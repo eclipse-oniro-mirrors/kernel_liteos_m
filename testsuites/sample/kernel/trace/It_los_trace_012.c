@@ -96,7 +96,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&d1Tid, &taskParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     /* D1 抢占执行置标志后停车, 本任务恢复 */
-    LOS_TraceStop(); /* 二次 Stop: no-op 分支(已 STOPED) */
+    LOS_TraceStop(); /* 二次 Stop: no-op 分支(已 STOPPED) */
 
     /* 步骤3: 断言 D1 静默 */
     head = LOS_TraceRecordGet();

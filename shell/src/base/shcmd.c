@@ -410,7 +410,7 @@ ShellCB *OsGetShellCb(VOID)
     return g_shellCB;
 }
 
-CHAR *OsShellGetWorkingDirtectory(VOID)
+CHAR *OsShellGetWorkingDirectory(VOID)
 {
     return OsGetShellCb()->shellWorkingDirectory;
 }
@@ -660,7 +660,7 @@ STATIC INT32 OsStrSeparate(CHAR *tabStr, CHAR *strPath, CHAR *nameLooking, UINT3
     CHAR *strEnd = NULL;
     CHAR *cutPos = NULL;
     CmdParsed parsed = {0};
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
     INT32 ret;
 
     if (shellWorkingDirectory == NULL) {

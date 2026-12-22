@@ -60,7 +60,7 @@ VOID ItSuiteLosTrace(VOID)
     ItLosTrace003();
     ItLosTrace005();
     ItLosTrace006();
-    /* 004 须在本组末尾: 故意留 trace STOPED 态(见其头注 Placement note),
+    /* 004 须在本组末尾: 故意留 trace STOPPED 态(见其头注 Placement note),
      * 003/005/006 依赖进入时 STARTED; 后续 007 SessionBegin 容忍任意残留态 */
     ItLosTrace004();
     ItLosTrace007();

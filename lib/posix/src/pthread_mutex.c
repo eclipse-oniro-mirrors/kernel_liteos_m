@@ -574,7 +574,7 @@ int pthread_mutex_timedlock(pthread_mutex_t *mutex, const struct timespec *absTi
 {
     UINT32 ret;
     UINT32 timeout;
-    UINT64 tickCnt;
+    UINT64 tickCnt = 0;
     LosMuxCB *muxPended = NULL;
 
 #ifdef LOSCFG_MUTEX_CREATE_TRACE

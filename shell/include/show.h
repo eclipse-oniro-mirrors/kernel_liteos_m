@@ -42,7 +42,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-extern CHAR *OsShellGetWorkingDirtectory(VOID);
+extern CHAR *OsShellGetWorkingDirectory(VOID);
 extern UINT32 OsShellInit(VOID);
 extern INT32 OsShellDeinit(INT32 consoleId);
 extern ShellCB *OsGetShellCb(VOID);

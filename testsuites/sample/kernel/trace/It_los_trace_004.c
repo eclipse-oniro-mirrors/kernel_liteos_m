@@ -35,7 +35,7 @@
 /*
  * @tc.name      ItLosTrace004
  * @tc.desc      stop trace, dump (only valid after stop), then restart to restore state.
- * @tc.coverage interface: LOS_TraceStop / LOS_TraceRecordDump; branch: state STOPED -> dump ok, then STARTED
+ * @tc.coverage interface: LOS_TraceStop / LOS_TraceRecordDump; branch: state STOPPED -> dump ok, then STARTED
  */
 static UINT32 Testcase(VOID)
 {
@@ -43,7 +43,7 @@ static UINT32 Testcase(VOID)
     LOS_TraceRecordDump(FALSE);
 
     LOS_TraceStop();
-    /* now state == STOPED: dump is permitted and prints the recorded frames */
+    /* now state == STOPPED: dump is permitted and prints the recorded frames */
     LOS_TraceRecordDump(FALSE);
     /* second stop: not-STARTED branch (no-op) */
     LOS_TraceStop();

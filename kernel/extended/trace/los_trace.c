@@ -63,7 +63,7 @@ LITE_OS_SEC_BSS STATIC UINT32 g_traceTaskId;
 #define EVENT_MASK            0xFFFFFFF0
 #define MIN(x, y)             ((x) < (y) ? (x) : (y))
 
-LITE_OS_SEC_BSS STATIC TRACE_HWI_FILTER_HOOK g_traceHwiFliterHook = NULL;
+LITE_OS_SEC_BSS STATIC TRACE_HWI_FILTER_HOOK g_traceHwiFilterHook = NULL;
 
 #define TRACE_LITE_RING_SIZE    256
 #define TRACE_PACKER_TASK_PRIO  28
@@ -110,8 +110,8 @@ STATIC_INLINE BOOL OsTraceHwiFilter(UINT32 hwiNum)
 #ifdef LOSCFG_KERNEL_SMP
     ret |= (hwiNum == LOS_MP_IPI_SCHEDULE);
 #endif
-    if (g_traceHwiFliterHook != NULL) {
-        ret |= g_traceHwiFliterHook(hwiNum);
+    if (g_traceHwiFilterHook != NULL) {
+        ret |= g_traceHwiFilterHook(hwiNum);
     }
     return ret;
 }
@@ -454,7 +454,7 @@ VOID LOS_TraceStop(VOID)
     }
 
     g_enableTrace = FALSE;
-    g_traceState = TRACE_STOPED;
+    g_traceState = TRACE_STOPPED;
     OsTraceNotifyStop();
 STOP_END:
     TRACE_UNLOCK(intSave);
@@ -468,7 +468,7 @@ VOID LOS_TraceEventMaskSet(UINT32 mask)
 
 VOID LOS_TraceRecordDump(BOOL toClient)
 {
-    if (g_traceState != TRACE_STOPED) {
+    if (g_traceState != TRACE_STOPPED) {
         TRACE_ERROR("trace dump must after trace stopped , the current state is : %d\n", g_traceState);
         return;
     }
@@ -503,7 +503,7 @@ VOID LOS_TraceHwiFilterHookReg(TRACE_HWI_FILTER_HOOK hook)
     UINT32 intSave;
 
     TRACE_LOCK(intSave);
-    g_traceHwiFliterHook = hook;
+    g_traceHwiFilterHook = hook;
     TRACE_UNLOCK(intSave);
 }
 

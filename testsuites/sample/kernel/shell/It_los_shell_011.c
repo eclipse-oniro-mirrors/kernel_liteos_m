@@ -180,12 +180,12 @@ static UINT32 Testcase(VOID)
     /* F-Pos: cd 无参数(切换到根) */
     ret = OsShellCmdCd(0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-    ICUNIT_ASSERT_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/", 0);
+    ICUNIT_ASSERT_STRING_EQUAL(OsShellGetWorkingDirectory(), "/", 0);
 
     /* F-Pos: cd NULL 参数(OsShellCmdDoChdir path==NULL 分支: 打印工作目录) */
     ret = OsShellCmdCd(1, argvNull);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-    ICUNIT_ASSERT_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/", 0);
+    ICUNIT_ASSERT_STRING_EQUAL(OsShellGetWorkingDirectory(), "/", 0);
 
     /* F-Inv: cd 超长路径(strlen > PATH_MAX,SetErr ENOTDIR) */
     (VOID)memset_s(longPath, sizeof(longPath), 'p', sizeof(longPath) - 1);
@@ -193,17 +193,17 @@ static UINT32 Testcase(VOID)
     argvLong[0] = longPath;
     ret = OsShellCmdCd(1, argvLong);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-    ICUNIT_ASSERT_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/", 0);
+    ICUNIT_ASSERT_STRING_EQUAL(OsShellGetWorkingDirectory(), "/", 0);
 
     /* F-Inv: cd 规范化失败("//" 开头) */
     ret = OsShellCmdCd(1, argvDbl);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-    ICUNIT_ASSERT_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/", 0);
+    ICUNIT_ASSERT_STRING_EQUAL(OsShellGetWorkingDirectory(), "/", 0);
 
     /* F-Inv: cd 不存在目录(opendir 失败) */
     ret = OsShellCmdCd(1, argvMiss);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-    ICUNIT_ASSERT_STRING_EQUAL(OsShellGetWorkingDirtectory(), "/", 0);
+    ICUNIT_ASSERT_STRING_EQUAL(OsShellGetWorkingDirectory(), "/", 0);
 
     return LOS_OK;
 }

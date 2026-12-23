@@ -322,7 +322,7 @@ STATIC VOID OsPerfStop(VOID)
         return;
     }
 
-    if (g_perfCb.pmuStatusPerCpu[cpuid] == PERF_PMU_STOPED) {
+    if (g_perfCb.pmuStatusPerCpu[cpuid] == PERF_PMU_STOPPED) {
         PRINT_ERR("percpu status err %d\n", g_perfCb.pmuStatusPerCpu[cpuid]);
         return;
     }
@@ -333,7 +333,7 @@ STATIC VOID OsPerfStop(VOID)
         return;
     }
 
-    g_perfCb.pmuStatusPerCpu[cpuid] = PERF_PMU_STOPED;
+    g_perfCb.pmuStatusPerCpu[cpuid] = PERF_PMU_STOPPED;
 }
 
 STATIC UINT32 OsPerfBackTrace(UINTPTR *callChain, UINT32 maxDepth, PerfRegs *regs)

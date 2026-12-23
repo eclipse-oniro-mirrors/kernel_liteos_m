@@ -53,4 +53,5 @@ VOID ItSuitePosixTime(void)
     ItPosixTime045();
     ItPosixTime046();
     ItPosixTime047();
+    ItPosixTime048();
 }

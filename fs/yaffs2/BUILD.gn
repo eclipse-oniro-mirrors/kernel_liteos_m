@@ -71,3 +71,7 @@ kernel_module(module_name) {
 
   cflags = [ "-Wno-error" ]
 }
+
+config("public") {
+  configs = []
+}

@@ -1,0 +1,114 @@
+# Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this list of
+#    conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list
+#    of conditions and the following disclaimer in the documentation and/or other materials
+#    provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its contributors may be used
+#    to endorse or promote products derived from this software without specific prior written
+#    permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+# THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+# PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+# OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+import("//toolchain.gni")
+import("//kernel/liteos_m/liteos.gni")
+import("//musl_options.gni")
+import("//product.gni")
+
+assert(archive_has_musl == defined(LOSCFG_LIBC_MUSL),
+       "Supply --musl-dir exactly when LOSCFG_LIBC_MUSL is enabled.")
+
+# Keep this check in sync with LiteOSMArchive.cmake, which repeats it so that
+# a wrong configuration fails during the CMake configure step.
+assert(defined(LOSCFG_ARCH_RISCV32) && LOSCFG_ARCH_RISCV32 == true,
+       "This archive entry requires LOSCFG_ARCH_RISCV32 = true. " +
+           "Other architectures are not supported yet.")
+
+# Require directory labels under the staged kernel root. GN resolves the
+# dependencies below and reports missing BUILD.gn files or targets.
+foreach(dep, archive_extra_deps) {
+  assert(filter_include([ dep ], [ "$LITEOSTOPDIR/*" ]) != [] &&
+             get_label_info(dep, "dir") == dep,
+         "archive_extra_deps entry '$dep' must be a directory label under $LITEOSTOPDIR/")
+}
+
+assert(!defined(LOSCFG_ARCH_RISCV_NUCLEI_DEMOSOC),
+       "The Nuclei SDK is not available in the standalone RV32 build.")
+if (defined(LOSCFG_POSIX_API) && !defined(LOSCFG_LIBC_MUSL)) {
+  assert(filter_include(archive_extra_deps,
+                        [ "$LITEOSTOPDIR/lib/posix" ]) != [],
+         "LOSCFG_POSIX_API without LOSCFG_LIBC_MUSL requires the POSIX module. " +
+             "Add $LITEOSTOPDIR/lib/posix to archive_extra_deps.")
+}
+
+toolchain("selection_toolchain") {
+  foreach(kind, [ "cc", "asm" ]) {
+    tool(kind) {
+      depfile = "{{output}}.d"
+      depsformat = "gcc"
+      flags = "{{defines}} {{include_dirs}}"
+      if (kind == "cc") {
+        flags += " {{cflags}} {{cflags_c}}"
+      } else {
+        flags += " {{asmflags}}"
+      }
+      command = "$compile_command $kind {{source}} {{output}} $flags"
+      outputs = [ "{{source_out_dir}}/{{target_output_name}}.{{source_name_part}}.o" ]
+    }
+  }
+  tool("alink") {
+    command = "rm -f {{output}} && $archiver rcs {{output}} {{inputs}}"
+    outputs = [ "{{target_out_dir}}/{{target_output_name}}{{output_extension}}" ]
+    default_output_extension = ".a"
+    output_prefix = "lib"
+  }
+  tool("stamp") {
+    command = "touch {{output}}"
+  }
+}
+
+static_library("liteos_m") {
+  complete_static_lib = true
+  deps = [
+    "$LITEOSTOPDIR/arch/risc-v",
+    "$LITEOSTOPDIR/compat",
+    "$LITEOSTOPDIR/drivers/interrupt",
+    "$LITEOSTOPDIR/drivers/timer",
+    "$LITEOSTOPDIR/kernel",
+    "$LITEOSTOPDIR/fs/vfs",
+    "$LITEOSTOPDIR/shell",
+  ] + archive_extra_deps
+}
+
+if (defined(LOSCFG_LIBC_MUSL)) {
+  import("//third_party/musl/porting/liteos_m/kernel/musl.gni")
+
+  # The upstream RV32 port uses the common libc and libm source lists.
+  static_library("liteos_m_musl") {
+    complete_static_lib = true
+    configs = [ "$LITEOSTOPDIR:archive_headers" ]
+    # musl.gni joins MUSLPORTINGDIR (which ends in "/") with paths that also
+    # start with "/", leaving "//" inside each path. get_path_info normalizes
+    # them to single slashes so that the overlay lists below match.
+    sources = get_path_info(MUSL_LIBC_SRC + MUSL_LIBM_SRC, "abspath")
+    sources -= archive_musl_exclude_sources
+    sources += archive_musl_extra_sources
+    deps = [ "$LITEOSTOPDIR/lib/posix" ]
+  }
+}

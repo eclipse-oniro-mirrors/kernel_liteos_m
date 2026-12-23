@@ -106,6 +106,8 @@ VOID ItSuiteLosBoxUsr(VOID)
     ItLosBoxUsrTask002();
     ItLosBoxUsrTask003();
     ItLosBoxUsrTask004();
+    ItLosBoxUsrTask010();
+    ItLosBoxUsrTask011();
     ItLosBoxUsrSem001();
 #ifdef LOSCFG_BASE_IPC_CONDVAR
     ItLosBoxUsrCondvar001();
@@ -215,7 +217,19 @@ VOID ItSuiteLosBoxUsr(VOID)
     ItLosBoxUsrMisc003();
     ItLosBoxUsrMisc004();
     ItLosBoxUsrMisc005();
+    ItLosBoxUsrMisc011();
+    ItLosBoxUsrMisc007();
+    ItLosBoxUsrMisc008();
+    ItLosBoxUsrMisc009();
+    ItLosBoxUsrMisc010();
+#if !defined(__RISC_V__) /* ARM 线有 FS veneer 族(syscalls_def.h:208~214): fs 用例照常执行 */
     ItLosBoxUsrFs001();
+#else
+    /* RISCV BOX 端口无 fs syscall veneer, ItLosBoxUsrFs001 暂不注册(见 bug_isolate.h) */
+#if defined(KERNEL_BUG_25_BOX_RISCV_FS_VENEER) && KERNEL_BUG_25_BOX_RISCV_FS_VENEER == 1
+    ItLosBoxUsrFs001();
+#endif
+#endif
 
 #ifdef LOSCFG_TEST_POSIX_PTHREAD
     ItSuitePosixPthread();

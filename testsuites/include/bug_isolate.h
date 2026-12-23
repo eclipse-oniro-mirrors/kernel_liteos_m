@@ -36,6 +36,7 @@
  *   - ItPosixSignal091        (BUG_03: sigtimedwait 后续 semaphore 误 post,
  *     疑与 BUG_08 同根因; BUG_08 已修复(20260923)恢复 sigwait 族阻塞唤醒路径,
  *     本项保留隔离待复测 semaphore 误 post 是否随同消解)
+ *   - ItLosBoxUsrFs001        (BUG_25: RISCV BOX 端口 70 syscall 面无 FS 族 veneer, usr 侧 open 被链接到内核 flash 的 VFS 实现, U 态取指即 Instruction access fault)
  *
  * 历史隔离项(已消解):
  *   - ItPosixSignal094        (BUG_08: posix sigwait 族唤醒 mask 位序错位 ——
@@ -234,5 +235,7 @@
                                                * 用例断言修复后契约(单核返回成功), 修复前置 1;
                                                * 隔离点在 posix/pthread/It_posix_pthread.c 的
                                                * ItSuitePosixPthreadBoxExt 注册处, 取证须单用例白名单 */
+
+#define KERNEL_BUG_25_BOX_RISCV_FS_VENEER 0 /* ItLosBoxUsrFs001: RISCV BOX 端口 syscall 分发表无 FS 族条目, usr 侧 fs 调用无法经 veneer 进入内核; 隔离点在 It_los_boxA_usr.c 聚合注册点, 置 1 恢复注册执行 */
 
 #endif /* _BUG_ISOLATE_H */

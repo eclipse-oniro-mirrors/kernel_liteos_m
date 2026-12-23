@@ -59,6 +59,8 @@ VOID ItLosBoxUsrTask001(VOID);
 VOID ItLosBoxUsrTask002(VOID);
 VOID ItLosBoxUsrTask003(VOID);
 VOID ItLosBoxUsrTask004(VOID);
+VOID ItLosBoxUsrTask010(VOID);
+VOID ItLosBoxUsrTask011(VOID);
 VOID ItLosBoxUsrSem001(VOID);
 VOID ItLosBoxUsrCondvar001(VOID);
 VOID ItLosBoxUsrEvent002(VOID);
@@ -156,6 +158,11 @@ VOID ItLosBoxUsrMisc002(VOID);
 VOID ItLosBoxUsrMisc003(VOID);
 VOID ItLosBoxUsrMisc004(VOID);
 VOID ItLosBoxUsrMisc005(VOID);
+VOID ItLosBoxUsrMisc011(VOID);
+VOID ItLosBoxUsrMisc007(VOID);
+VOID ItLosBoxUsrMisc008(VOID);
+VOID ItLosBoxUsrMisc009(VOID);
+VOID ItLosBoxUsrMisc010(VOID);
 VOID ItLosBoxUsrFs001(VOID);
 
 /* BOX extension cases (ext/, gated by TEST_BOX_USR_EXT and LOSCFG_BASE_IPC_MUX for the mux pair; task_007 registers only while its bug_isolate macro is open). */

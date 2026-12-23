@@ -51,6 +51,8 @@ source_set("test_box_usr") {
     "task/It_los_boxusr_task_002.c",
     "task/It_los_boxusr_task_003.c",
     "task/It_los_boxusr_task_004.c",
+    "task/It_los_boxusr_task_010.c",
+    "task/It_los_boxusr_task_011.c",
     "sem/It_los_boxusr_sem_001.c",
     "condvar/It_los_boxusr_condvar_001.c",
     "queue/It_los_boxusr_queue_001.c",
@@ -123,6 +125,11 @@ source_set("test_box_usr") {
     "misc/It_los_boxusr_misc_003.c",
     "misc/It_los_boxusr_misc_004.c",
     "misc/It_los_boxusr_misc_005.c",
+    "misc/It_los_boxusr_misc_011.c",
+    "misc/It_los_boxusr_misc_007.c",
+    "misc/It_los_boxusr_misc_008.c",
+    "misc/It_los_boxusr_misc_009.c",
+    "misc/It_los_boxusr_misc_010.c",
     # fs family (user directive: fs cases get their own directory).
     "fs/It_los_boxusr_fs_001.c",
     # Security checks (sec/): user-address validation, task-id and IPC

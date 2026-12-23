@@ -64,6 +64,17 @@ static_library("test_box") {
     ]
   }
 
+  if (defined(LOSCFG_FS_VFS)) {
+    # fs syscall backends, kernel-context direct (RISCV 分发表无 FS 条目): fs/It_los_box_019.c
+    sources += [ "fs/It_los_box_019.c" ]
+  }
+
+  # arch/risc-v/box glue (BoxMpuSwitch C else-arm + OsBoxOffsetsEmit), kernel-context direct: arch/It_los_box_02{0,1}.c
+  sources += [
+    "arch/It_los_box_020.c",
+    "arch/It_los_box_021.c",
+  ]
+
   # Board box lifecycle (M6Z-BB, ported from the demo): boxB create/exit churn
   # and destroy/restart. They reference the board's boxes_conf.h (box ids, the
   # dedicated g_boxbTestStack and the usr helpers in boxB_main.c), so the

@@ -55,6 +55,13 @@ VOID ItSuiteLosBox(VOID)
     /* ItLosBox017 is run by osTest.c after the usr phase. */
     ItLosBox018();
 #endif
+#if defined(LOSCFG_FS_VFS)
+    /* fs syscall backends, kernel-context direct (RISCV 分发表无 FS 条目): fs/It_los_box_019.c，置于 015/016 生命周期对之前 */
+    ItLosBox019();
+#endif
+    /* arch/risc-v/box glue (BoxMpuSwitch C else-arm + offsets emitter), kernel-context direct: arch/It_los_box_020/021.c */
+    ItLosBox020();
+    ItLosBox021();
 #ifdef LOSCFG_TEST_KERNEL_BOX
     /* Board box lifecycle (M6Z-BB): churn, then destroy/restart. LAST on
      * purpose - the restart re-creates the boxB entry; anything after this

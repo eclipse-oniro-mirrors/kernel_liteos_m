@@ -55,6 +55,15 @@ VOID ItLosBox013(VOID);
 #ifdef LOSCFG_BASE_MEM_NODE_SIZE_CHECK
 VOID ItLosBox014(VOID);
 #endif
+#if defined(LOSCFG_FS_VFS)
+/* fs syscall backends, kernel-context direct (RISCV 分发表无 FS 条目): fs/It_los_box_019.c */
+VOID ItLosBox019(VOID);
+#endif
+
+/* arch/risc-v/box glue cases (BoxMpuSwitch dispatch-asm 镜像路径 + OsBoxOffsetsEmit 发射器), kernel-context direct: arch/It_los_box_020/021.c */
+VOID ItLosBox020(VOID);
+VOID ItLosBox021(VOID);
+
 /* Board box lifecycle cases (M6Z-BB, ported from the demo): churn first,
  * then destroy/restart - the restart re-creates the box entry, so the usr
  * phase still finds boxB parked and ready. */

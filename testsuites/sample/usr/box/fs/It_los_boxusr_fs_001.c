@@ -38,6 +38,8 @@
  * so on plain test.config builds this TU is an empty shell. The demo build
  * (debug.config) exercises the same syscall set from boxAEntry instead. */
 
+/* 用例简要描述: boxA 用户态 fs syscall 全链路(open/write/lseek/read/close/access/stat 回环于 /flash/fs001.bin)，RISCV 线经 bug_isolate.h KERNEL_BUG_25_BOX_RISCV_FS_VENEER 宏控制注册 */
+
 #include "osTest.h"
 #include "syscalls.h"
 

@@ -35,27 +35,23 @@
  *
  * 覆盖目标:
  *   lib/posix/src/pthread_mutex.c:
- *     pthread_mutex_timedlock :480   OsMuxPreCheck 拒绝(坏 magic) → EINVAL
- *     pthread_mutex_timedlock :497-498 ERRORCHECK 型自持重复 timedlock → EDEADLK
- *     pthread_mutex_timedlock :506-510 过期超时换算路径(见下方偏离说明)
+ *     pthread_mutex_timedlock :548   OsMuxPreCheck 拒绝(坏 magic) → EINVAL
+ *     pthread_mutex_timedlock :563-567 ERRORCHECK 型自持重复 timedlock → EDEADLK
+ *     pthread_mutex_timedlock :568-579 过期绝对超时 → ETIMEDOUT
  *
  * 断言口径:
  *   - 坏 magic(非 0 且非 _MUX_MAGIC)的 mutex: timedlock == EINVAL
  *     （零初始化对象不算"坏"：惰性初始化会补齐它，见 pthread_mutex.c:50-60）
  *   - ERRORCHECK 型: 首次 timedlock(未来 ts) == 0; 二次 timedlock == EDEADLK
- *   - 已过期绝对超时 + 空锁: 按当前实现 == 0(锁被获取), unlock == 0 佐证
+ *   - 已过期绝对超时 + 空锁: == ETIMEDOUT(POSIX 契约; 经由
+ *     OsGetTickTimeFromNow 的绝对值比较, 过期判断精确到纳秒)
  *
- * 实现语义偏离说明(对比初版, 重要):
- *   初版步骤 3 断言"过期绝对超时 → ETIMEDOUT"。实测(qemu/ws63 同源码):
- *   pthread_mutex.c 中 timeoutNs 为 UINT64, (absTimeout->tv_sec -
- *   curTime.tv_sec) * NS + (nsec 差) 的有符号负结果回绕成巨大无符号正数,
- *   `timeoutNs <= 0` 判断(无符号比较)永不成立——过期分支为死代码:
- *   过期 deadline + 空锁 → 直接获取成功(返回 0); 过期 deadline + 被持锁
- *   → 以回绕出的错误超时长期阻塞。POSIX 要求过期 abstime 应立即返回
- *   ETIMEDOUT。该实现缺陷已记录待报(同文件 OsGetTickTimeFromNow 的
- *   绝对值比较写法是正确参考)。
- *   按实测行为隔离: 步骤 3 改为断言当前实际行为(获取成功), 作为回归
- *   tripwire——实现修复后本断言将失败, 届时恢复 ETIMEDOUT 断言即可。
+ * 历史说明(已闭环): 初版步骤 3 曾断言"过期 timedlock == 0(锁被获取)"作为
+ *   修复前缺陷行为的 tripwire——旧实现把有符号 deadline-now 差存入 UINT64,
+ *   负差回绕成巨大正数致 `<= 0` 恒假(死分支), 过期+空锁直接获取成功、
+ *   过期+持锁按回绕值长期阻塞。该缺陷已随 timedlock 改用
+ *   OsGetTickTimeFromNow(对齐 pthread_cond_timedwait/sem_timedwait)修复,
+ *   本断言恢复 POSIX 口径 ETIMEDOUT。
  */
 
 /* 用例简要描述: 定时加锁三类失败错误码 */
@@ -99,7 +95,7 @@ static UINT32 Testcase(VOID)
     ret = pthread_mutex_unlock(&mux);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* --- 3. 已过期绝对超时: 当前实现回绕后走获取路径(见文件头偏离说明) --- */
+    /* --- 3. 已过期绝对超时 + 空锁: POSIX 契约 → ETIMEDOUT --- */
     (VOID)memset_s(&now, sizeof(now), 0, sizeof(now));
     (VOID)clock_gettime(CLOCK_REALTIME, &now);
     (VOID)memset_s(&tsPast, sizeof(tsPast), 0, sizeof(tsPast));
@@ -109,11 +105,12 @@ static UINT32 Testcase(VOID)
         tsPast.tv_sec = now.tv_sec - 1;
     }
     ret = pthread_mutex_timedlock(&mux, &tsPast);
-    /* POSIX 语义应为 ETIMEDOUT; timeoutNs(UINT64) 回绕缺陷下实际获取成功 */
-    ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    /* 佐证锁确被本任务获取: ERRORCHECK 型 unlock 应成功 */
+    /* 修复后(经 OsGetTickTimeFromNow): 过期立即 ETIMEDOUT, 不再获取锁 */
+    ICUNIT_GOTO_EQUAL(ret, ETIMEDOUT, ret, EXIT);
+    /* 佐证锁未被获取: 空锁(muxCount==0) unlock → LOS_MuxPost 判
+     * LOS_ERRNO_MUX_INVALID → MapError 映射 EINVAL(非属主释放) */
     ret = pthread_mutex_unlock(&mux);
-    ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
+    ICUNIT_GOTO_EQUAL(ret, EINVAL, ret, EXIT);
 
     ret = pthread_mutex_destroy(&mux);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_ATTR);

@@ -102,7 +102,16 @@ int32_t logSortCmp(const VOID *element1, const VOID *element2)
 {
     HplDecompressSortLog *p1 = (HplDecompressSortLog *)element1;
     HplDecompressSortLog *p2 = (HplDecompressSortLog *)element2;
-    return p1->timestamp > p2->timestamp;
+
+    if (p1->timestamp < p2->timestamp) {
+        return -1;
+    }
+
+    if (p1->timestamp > p2->timestamp) {
+        return 1;
+    }
+
+    return 0;
 }
 
 STATIC VOID OsHplDecompressLogSort(HplDecompressSortLog *logList, uint32_t listLength)

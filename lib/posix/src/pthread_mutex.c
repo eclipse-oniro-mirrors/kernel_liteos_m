@@ -42,6 +42,7 @@
 #include "los_interrupt.h"
 #include "los_sched.h"
 #include "los_bitmap.h"
+#include "time_internal.h"
 #include "los_sched_pri.h"
 #ifdef LOSCFG_MUTEX_CREATE_TRACE
 #include "los_arch.h"
@@ -573,8 +574,7 @@ int pthread_mutex_timedlock(pthread_mutex_t *mutex, const struct timespec *absTi
 {
     UINT32 ret;
     UINT32 timeout;
-    UINT64 timeoutNs;
-    struct timespec curTime = {0};
+    UINT64 tickCnt;
     LosMuxCB *muxPended = NULL;
 
 #ifdef LOSCFG_MUTEX_CREATE_TRACE
@@ -601,15 +601,14 @@ int pthread_mutex_timedlock(pthread_mutex_t *mutex, const struct timespec *absTi
         (muxPended->owner == OS_TCB_FROM_TID(LOS_CurTaskIDGet()))) {
         return EDEADLK;
     }
-    ret = clock_gettime(CLOCK_REALTIME, &curTime);
-    if (ret != LOS_OK) {
+    ret = (UINT32)OsGetTickTimeFromNow(absTimeout, CLOCK_REALTIME, &tickCnt);
+    if (ret != 0) {
+        return (INT32)ret;
+    }
+    if (tickCnt > LOS_WAIT_FOREVER) {
         return EINVAL;
     }
-    timeoutNs = (absTimeout->tv_sec - curTime.tv_sec) * OS_SYS_NS_PER_SECOND + (absTimeout->tv_nsec - curTime.tv_nsec);
-    if (timeoutNs <= 0) {
-        return ETIMEDOUT;
-    }
-    timeout = (timeoutNs + (OS_SYS_NS_PER_MSECOND - 1)) / OS_SYS_NS_PER_MSECOND;
+    timeout = (UINT32)tickCnt;
     ret = OsMuxPendForPosix(mutex, timeout);
 
     return MapError(ret);

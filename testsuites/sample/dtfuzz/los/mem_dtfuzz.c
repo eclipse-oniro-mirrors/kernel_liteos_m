@@ -75,6 +75,10 @@ static int MemReallocOneInput(const uint8_t *data, size_t size)
             }
         }
         (VOID)LOS_MemFree(FZ_POOL, np);
+    } else if (sz > 0) {
+        /* realloc 失败（新块分配失败）：原块仍有效，需释放防泄漏；
+           sz==0 时 realloc 已按契约释放原块，不得重复释放 */
+        (VOID)LOS_MemFree(FZ_POOL, ptr);
     }
     return 0;
 }

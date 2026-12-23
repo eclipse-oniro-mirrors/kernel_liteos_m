@@ -48,9 +48,18 @@ static pthread_mutex_t g_mux091Pool[LOSCFG_BASE_IPC_MUX_LIMIT];
 
 static UINT32 Testcase(VOID)
 {
+    pthread_mutex_t zeroMutex = {0};
+    pthread_mutex_t initMutex = PTHREAD_MUTEX_INITIALIZER;
     UINT32 i;
     UINT32 created = 0;
     INT32 ret;
+
+    /*
+     * 用例可能在同一个镜像内被多轮重复执行：上一轮 destroy 后静态对象会残留
+     * magic=0、handle=_MUX_INVALID_HANDLE，这里恢复本轮所需的初始状态。
+     */
+    g_mux091Zero = zeroMutex;
+    g_mux091Init = initMutex;
 
     /* 1. 耗尽 mux 池 */
     for (i = 0; i < (UINT32)LOSCFG_BASE_IPC_MUX_LIMIT; i++) {

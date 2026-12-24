@@ -1162,6 +1162,14 @@ LITE_OS_SEC_TEXT_INIT STATIC VOID OsTaskDelActionOnRun(LosTaskCB *taskCB)
     return;
 }
 
+STATIC INLINE UINT32 OsTaskDeleteCheck(UINT32 taskId)
+{
+    if (OS_TASK_ID_CHECK_INVALID(taskId)) {
+        return LOS_ERRNO_TSK_ID_INVALID;
+    }
+    return OsTaskIdPermCheck(taskId);
+}
+
 #ifdef LOSCFG_KERNEL_SMP
 LITE_OS_SEC_TEXT_MINOR VOID OsTaskProcSignal(VOID)
 {
@@ -1589,6 +1597,11 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsTaskDelete(UINT32 taskId, UINTPTR retVal)
     UINT32 errRet = LOS_OK;
     UINT16 tempStatus;
 
+    UINT32 ret = OsTaskDeleteCheck(taskId);
+    if (ret != LOS_OK) {
+        return ret;
+    }
+
     taskCB = OS_TCB_FROM_TID(taskId);
     if (taskCB->taskFlags & OS_TASK_FLAG_SYSTEM) {
         return LOS_ERRNO_TSK_OPERATE_SYSTEM_TASK;
@@ -1681,19 +1694,6 @@ LOS_RETURN:
  *****************************************************************************/
 LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskDelete(UINT32 taskId)
 {
-    UINT32 ret;
-
-    if (OS_TASK_ID_CHECK_INVALID(taskId)) {
-        return LOS_ERRNO_TSK_ID_INVALID;
-    }
-
-    /* trusted kernel contexts always pass; box user mode is restricted to its
-     * own box segment (BOX-off: zero-cost inline stub returning LOS_OK) */
-    ret = OsTaskIdPermCheck(taskId);
-    if (ret != LOS_OK) {
-        return ret;
-    }
-
 #ifdef LOSCFG_TASK_JOINABLE
     return OsTaskDelete(taskId, (UINTPTR)(OsCurrTaskGet()->taskId));
 #else

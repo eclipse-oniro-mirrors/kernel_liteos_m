@@ -29,7 +29,7 @@
  */
 
 /*
- * STM32F407VET6 LiteOS-M minimal demo:
+ * STM32F4 LiteOS-M minimal demo:
  * one task printing "helloworld" endlessly over USART1 (115200).
  */
 

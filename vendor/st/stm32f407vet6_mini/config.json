@@ -4,7 +4,7 @@
     "type":"mini",
     "version": "3.0",
     "device_company": "st",
-    "board": "stm32f407vet6",
+    "board": "stm32f4",
     "kernel_type": "liteos_m",
     "kernel_version": "3.0.0",
     "subsystems": [

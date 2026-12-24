@@ -39,7 +39,7 @@ extern "C" {
 #endif /* __cplusplus */
 
 #if defined(__XTENSA_LX6__) || defined(__CSKY_V2__) || \
-    defined(LOSCFG_PLATFORM_STM32F407VET6) || defined(LOSCFG_PLATFORM_HT6553) // system ram is low, reduce memory usage
+    defined(LOSCFG_PLATFORM_STM32F4) || defined(LOSCFG_PLATFORM_HT6553) // system ram is low, reduce memory usage
 #define ICUNIT_CASE_SIZE 200
 #else
 #define ICUNIT_CASE_SIZE 1500

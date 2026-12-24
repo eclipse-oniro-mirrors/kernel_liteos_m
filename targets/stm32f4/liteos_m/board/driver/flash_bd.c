@@ -31,7 +31,7 @@
 /*
  * littlefs block backend over the external SPI NOR (driver/spi_flash.c),
  * exported to the VFS at "/flash". Adapted verbatim from the ht6553
- * flash_bd.c: the whole 2MB W25Q16 is one partition, 4K blocks.
+ * flash_bd.c: the whole chip (SPI_FLASH_SIZE) is one partition, 4K blocks.
  * No auto-format: format explicitly via SpiFlashLittlefsFormat().
  */
 
@@ -54,7 +54,7 @@ extern "C" {
 #endif
 
 #define LFS_PART_OFFSET      0x00000000UL
-#define LFS_PART_SIZE        (2UL * 1024UL * 1024UL)
+#define LFS_PART_SIZE        SPI_FLASH_SIZE
 #define LFS_BLOCK_SIZE       4096UL
 #define LFS_BLOCK_COUNT      (LFS_PART_SIZE / LFS_BLOCK_SIZE)
 #define LFS_DEV_NAME         "flash0"

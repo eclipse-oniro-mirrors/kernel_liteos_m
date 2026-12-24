@@ -90,7 +90,7 @@ SECTIONS {
 """
 SO_SPLIT_LD_NAME = "so_split.ld"
 
-BOARD_LD_IN = "targets/stm32f407vet6/liteos_m/board/liteos.ld.in"
+BOARD_LD_IN = "targets/stm32f4/liteos_m/board/liteos.ld.in"
 INJECT_ANCHOR = "__common_rodata_start = .;"
 
 

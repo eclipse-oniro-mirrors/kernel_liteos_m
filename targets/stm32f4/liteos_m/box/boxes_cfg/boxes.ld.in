@@ -36,11 +36,11 @@
  * Box sections for the two demo boxes, linked as a second -T script from
  * board/BUILD.gn.
  *
- * Slot geometry (matches liteos.ld MEMORY and asm/memmap_config.h):
- *   box A: code 0x08020000 / 64K, data 0x20018000 / 16K (MPU R3/R4)
- *   box B: code 0x08030000 / 64K, data 0x2001C000 / 16K
- * Each RAM slot (.BOX_x_DATA + .BOX_x_BSS + .BOX_x_HEAP) fits one 16K MPU
- * region; the heap claims what data+bss leave.
+ * Slot geometry comes from the liteos.ld MEMORY regions (per board, see
+ * asm/memmap_config.h): BOX_A_FLASH / BOX_B_FLASH hold the code (MPU R3),
+ * the 16K BOX_A_RAM / BOX_B_RAM slots hold .BOX_x_DATA + .BOX_x_BSS +
+ * .BOX_x_HEAP, which fits one 16K MPU region (R4); the heap claims what
+ * data+bss leave.
  *
  * Selectors match every object whose file name contains "boxA"/"boxB"; box
  * objects must reach the link as individual .o files (GN source_set).

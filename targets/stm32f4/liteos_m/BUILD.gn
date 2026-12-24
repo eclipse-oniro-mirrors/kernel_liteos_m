@@ -26,7 +26,7 @@
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# STM32F407VET6 LiteOS-M board demo.
+# STM32F4 LiteOS-M board demo.
 
 group("liteos_m") {
   deps = [ "board" ]

@@ -35,7 +35,7 @@ import("//kernel/liteos_m/liteos.gni")
 # Single shared copy of the bestfit allocator in the COMMON sections (the only
 # compilation of los_memory.c under BOX; locks go through the mux veneers).
 kernel_module("box_usr_mem") {
-  visibility += [ "//kernel/liteos_m/targets/stm32f407vet6/liteos_m/board:*" ]
+  visibility += [ "//kernel/liteos_m/targets/stm32f4/liteos_m/board:*" ]
 
   cflags = [
     "-mfpu=fpv4-sp-d16",
@@ -70,7 +70,7 @@ kernel_module("box_usr_mem") {
 }
 
 kernel_module("box_usr_demo") {
-  visibility += [ "//kernel/liteos_m/targets/stm32f407vet6/liteos_m/board:*" ]
+  visibility += [ "//kernel/liteos_m/targets/stm32f4/liteos_m/board:*" ]
 
   # Same section-routing force-include as bsp_config.
   cflags = [
@@ -101,7 +101,7 @@ kernel_module("box_usr_demo") {
 # UTS single-copy test runner: liteos.ld routes the whole objects into COMMON
 # so the kernel phase and the usr phase share the same code and state.
 kernel_module("box_usr_test") {
-  visibility += [ "//kernel/liteos_m/targets/stm32f407vet6/liteos_m/board:*" ]
+  visibility += [ "//kernel/liteos_m/targets/stm32f4/liteos_m/board:*" ]
 
   cflags = [
     "-mfpu=fpv4-sp-d16",

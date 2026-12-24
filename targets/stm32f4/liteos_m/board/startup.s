@@ -29,7 +29,7 @@
  */
 
 /*
- * STM32F407VET6 startup: runs from flash (copies .data to RAM before main);
+ * STM32F4 startup: runs from flash (copies .data to RAM before main);
  * vector table has only the 16 system entries; clock stays HSI 16MHz.
  */
 

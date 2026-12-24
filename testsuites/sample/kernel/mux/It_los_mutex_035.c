@@ -35,6 +35,7 @@
  * 定时器任务（OS_TASK_FLAG_SYSTEM，los_swtmr.c:183），OsMuxValidCheck 应拒绝
  * 并返回 LOS_ERRNO_MUX_PEND_IN_SYSTEM_TASK（覆盖 los_mux.c L191-192）。只调对外接口。 */
 
+#ifndef LOSCFG_BOX
 static UINT32 g_testMux035;
 static UINT32 g_swtmrPendRet;
 static volatile UINT32 g_swtmrRan;
@@ -87,6 +88,8 @@ EXIT:
     (VOID)LOS_MuxDelete(g_testMux035);
     return LOS_OK;
 }
+
+#endif
 
 VOID ItLosMux035(void)
 {

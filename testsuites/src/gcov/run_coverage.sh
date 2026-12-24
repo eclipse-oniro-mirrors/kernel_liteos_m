@@ -35,8 +35,8 @@
 #
 # Output:
 #   suite log          : /tmp/cq.log (pass/fail lines + GCOV_* frames)
-#   HTML report        : out/stm32f407vet6/stm32f407vet6_mini/coverage_html/index.html
-#   lcov .info         : out/stm32f407vet6/stm32f407vet6_mini/coverage_html/stm32f407vet6_mini.info
+#   HTML report        : out/stm32f4/stm32f407vet6_mini/coverage_html/index.html
+#   lcov .info         : out/stm32f4/stm32f407vet6_mini/coverage_html/stm32f407vet6_mini.info
 set -o pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -53,7 +53,7 @@ fi
 
 CFG_SRC=$REPO/kernel/liteos_m/vendor/st/stm32f407vet6_mini/kernel_configs/stm32_test_full.config
 CFG_COV=/tmp/cov_fragment.config
-OUTDIR=$REPO/out/stm32f407vet6/stm32f407vet6_mini
+OUTDIR=$REPO/out/stm32f4/stm32f407vet6_mini
 IMG=$OUTDIR/OHOS_Image
 GEN=$SCRIPT_DIR/gen_coverage.sh
 QEMU_LOG=/tmp/cq.log

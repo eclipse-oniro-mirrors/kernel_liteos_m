@@ -29,7 +29,7 @@
  */
 
 /*
- * STM32F407VET6 USART1 driver (register level): PA9/PA10 AF7, 115200 8N1,
+ * STM32F4 USART1 driver (register level): PA9/PA10 AF7, 115200 8N1,
  * TX polling output.
  * USART1 kernel clock = PCLK2 = SYSCLK/1 = HSI 16MHz (reset default).
  */

@@ -115,7 +115,7 @@ VOID OsSchedResched(VOID)
 
     runTask->taskStatus &= ~OS_TASK_STATUS_RUNNING;
     newTask->taskStatus |= OS_TASK_STATUS_RUNNING;
-    newTask->startTime = runTask->startTime;
+    OsTaskStartTimeSet(newTask, sharedCurrTime);
 
 #ifdef LOSCFG_KERNEL_SMP
     runTask->lastCpu = runTask->currCpu;
@@ -250,7 +250,6 @@ VOID OsSchedWait(LosTaskCB *runTask, LOS_DL_LIST *list, UINT32 timeout)
 
     if (timeout != LOS_WAIT_FOREVER) {
         runTask->taskStatus |= OS_TASK_STATUS_PEND_TIME;
-        runTask->waitTimes = timeout;
         OsTaskAdd2TimerList(runTask, timeout);
     }
 
@@ -402,10 +401,11 @@ LosTaskCB *OsSchedStart(VOID)
     OsCpupStartToRun(OsCurrTaskGet()->taskId);
 #endif
 
-    newTask->startTime = OsGetCurrSchedTimeCycle();
-    newTask->taskStatus &= ~OS_TASK_STATUS_READY;
+    UINT64 startTime = OsGetCurrSchedTimeCycle();
 
-    OsTickSysTimerStartTimeSet(newTask->startTime);
+    OsTaskStartTimeSet(newTask, startTime);
+    OsTickSysTimerStartTimeSet(startTime);
+    newTask->taskStatus &= ~OS_TASK_STATUS_READY;
 
 #ifdef LOSCFG_BASE_CORE_SWTMR
     OsSwtmrResponseTimeReset();
@@ -428,12 +428,15 @@ LosTaskCB *OsSchedStart(VOID)
 BOOL OsSchedTaskSwitch(VOID)
 {
     LosTaskCB *runTask = OsCurrTaskGet();
+    BOOL needEnQueue;
+
     OsTimeSliceUpdate(runTask, OsGetCurrSchedTimeCycle());
 
-    if (runTask->taskStatus & (OS_TASK_STATUS_PEND_TIME | OS_TASK_STATUS_DELAY)) {
-        SortLinkAttribute *head = &OsPercpuGet()->taskSortLink;
-        OsSchedAddSortLink(head, &runTask->sortList, runTask->waitTimes);
-    } else if (!(runTask->taskStatus & OS_TASK_BLOCKED_STATUS)) {
+    /* delayed / timed-pend tasks are already armed in task sortlink; don't re-arm/requeue */
+    needEnQueue = !(runTask->taskStatus & (OS_TASK_STATUS_PEND_TIME | OS_TASK_STATUS_DELAY |
+                                           OS_TASK_BLOCKED_STATUS));
+
+    if (needEnQueue) {
         LOS_ASSERT(!(runTask->taskStatus & OS_TASK_STATUS_READY));
         if (runTask->taskId != OsPercpuGet()->idleTaskId) {
             if (runTask->timeSlice > g_schedTimeSliceMin) {

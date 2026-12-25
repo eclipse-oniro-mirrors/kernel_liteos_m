@@ -67,7 +67,6 @@ extern "C" {
  *     LOSCFG_IRQ_RESP_COUNT is 1).</li>
  * <li>shareMode: reserved (currently always 0). Union'd with registerInfo:
  *     it must stay 0 or the registerInfo != 0 anchor misfires.</li>
- * <li>next: reserved (currently always NULL).</li>
  * </ul>
  */
 typedef struct HwiHandleInfo {
@@ -76,11 +75,25 @@ typedef struct HwiHandleInfo {
         HWI_ARG_T shareMode;
         HWI_ARG_T registerInfo;
     };
-    struct HwiHandleInfo *next;
+#ifdef LOSCFG_SHARED_IRQ
+    struct HwiHandleInfo *next;                /* next handler in shared IRQ chain */
+#endif
 #ifdef LOSCFG_IRQ_RESP_COUNT
     UINT32 respCount;
 #endif
 } HwiHandleInfo;
+
+#ifdef LOSCFG_SHARED_IRQ
+STATIC INLINE VOID OsHwiShareNextReset(HwiHandleInfo *hwiForm)
+{
+    hwiForm->next = NULL;
+}
+#else
+STATIC INLINE VOID OsHwiShareNextReset(HwiHandleInfo *hwiForm)
+{
+    (VOID)hwiForm;
+}
+#endif
 
 /**
  * @ingroup los_hwi_private

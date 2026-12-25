@@ -525,6 +525,11 @@ config HWI_WITH_ARG
     depends on KERNEL_MEM_ALLOC
     default n
 
+config SHARED_IRQ
+    bool "Enable interrupt share"
+    depends on HWI_WITH_ARG
+    default n
+
 config HWI_ARG_TWO
     bool "Deliver handler args as (swIrq, pDevId)"
     depends on HWI_WITH_ARG
@@ -780,6 +785,12 @@ config TASK_USR_SWITCH_HOOK
       When enabled, LOS_TaskSwitchHookReg() is available and the registered hook is
       called on every task context switch. When disabled, the hook code is not compiled.
 
+config TASK_EVENT
+    bool "Enable task event"
+    default y
+    depends on BASE_IPC_EVENT
+    help
+      Support event embedded in task.
 endmenu
 
 menu "Software Timer"
@@ -919,6 +930,12 @@ config QUEUE_PEAK_STAT
     default n
     help
       This option will support queue peak statistics.
+
+config QUEUE_NAME
+    bool "Enable queue name"
+    default y
+    help
+      Support naming a queue.
 
 config QUEUE_READ_PARTIAL
     bool "Enable queue partial read"

@@ -73,7 +73,7 @@ STATIC INLINE VOID OsHeapStatInit(struct LosHeapManager *heapMan, UINT32 size)
 
     heapMan->stat.memTotalUsed = (UINT32)sizeof(struct LosHeapManager);
     heapMan->stat.memTotalPeak = heapMan->stat.memTotalUsed;
-    heapMan->stat.taskMemstats = g_osTaskMemstats;
+    g_osTaskMemstats = heapMan->stat.taskMemstats;
 }
 
 VOID OsHeapStatAddUsed(struct LosHeapManager *heapMan, struct LosHeapNode *node)

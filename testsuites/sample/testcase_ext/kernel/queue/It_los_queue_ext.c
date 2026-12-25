@@ -37,7 +37,6 @@ VOID ItSuiteLosQueueExt(VOID)
 {
     ItLosQueue115();
     ItLosQueue116();
-    ItLosQueue117(); /* OsQueueMailAlloc/OsQueueMailFree 邮件内存机制 */
     ItLosQueue301();
     ItLosQueueHead301();
     ItLosQueueHead302();

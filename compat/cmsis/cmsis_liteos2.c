@@ -1040,8 +1040,10 @@ osStatus_t osEventFlagsDelete(osEventFlagsId_t ef_id)
     }
     LOS_IntRestore(intSave);
 
-    if (LOS_MemFree(m_aucSysMem0, (void *)pstEventCB) != LOS_OK) {
-        ret = osErrorParameter;
+    if (ret == osOK) {
+        if (LOS_MemFree(m_aucSysMem0, (void *)pstEventCB) != LOS_OK) {
+            ret = osErrorParameter;
+        }
     }
 
     return ret;

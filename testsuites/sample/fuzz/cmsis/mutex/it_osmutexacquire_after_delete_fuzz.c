@@ -31,9 +31,7 @@
  * 【根因】osMutexDelete 后互斥锁 CB 已回池；osMutexAcquire 仍直接读取其内部
  * handle 字段并 LOS_MuxPend —— 对已回收 CB 无失效校验（与 S07 同类缺陷）。
  * 【修复方向】适配层在取 handle 前校验 CB 是否仍处于已分配状态。
- * 【恢复方法】修复后把 bug_isolate.h 中 FUZZ_BUG_S08_OSMUX_ACQ_AFTER_DEL 置 1，
- * 本用例恢复编译执行，作为回归看护用例常跑。
- * 【关联】同源: FUZZ_BUG_S07_OSSEM_DBLDEL
+ * 【看护方式】探针无条件注册常跑，验证失效 id 场景返回错误码不崩溃。
  */
 
 #include "it_cmsis_mutex_fuzz.h"

@@ -81,6 +81,7 @@ static inline UINT16 CmsisPriorityToLos(osPriority_t cmsisPriority)
 const osVersion_t g_stLosVersion = { 001, 001 };
 
 #define LITEOS_VERSION_MAJOR 1
+#define CMSIS_DELETED_CB_POISON 0xFF
 #define LITEOS_VERSION_MINOR 0
 #define LITEOS_VERSION_BUILD 0
 
@@ -1041,6 +1042,7 @@ osStatus_t osEventFlagsDelete(osEventFlagsId_t ef_id)
     LOS_IntRestore(intSave);
 
     if (ret == osOK) {
+        (VOID)memset_s(pstEventCB, sizeof(EVENT_CB_S), CMSIS_DELETED_CB_POISON, sizeof(EVENT_CB_S));
         if (LOS_MemFree(m_aucSysMem0, (void *)pstEventCB) != LOS_OK) {
             ret = osErrorParameter;
         }

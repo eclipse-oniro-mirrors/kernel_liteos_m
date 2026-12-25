@@ -49,6 +49,12 @@ kernel_module("box_usr_mem") {
     "//kernel/liteos_m/kernel/base/los_bitmap.c",
     # Full PRINTK for box user code; output via the UartPuts syscall.
     "//kernel/liteos_m/kernel/base/los_printf.c",
+    "//kernel/liteos_m/kernel/extended/dynload/src/los_ld_commlib.c",
+    "//kernel/liteos_m/kernel/extended/dynload/src/los_ld_dllib.c",
+    "//kernel/liteos_m/kernel/extended/dynload/src/los_ld_elflib.c",
+    "//kernel/liteos_m/kernel/extended/dynload/src/los_ld_initlib.c",
+    "//kernel/liteos_m/kernel/extended/dynload/src/los_ld_modulelib.c",
+    "//kernel/liteos_m/kernel/extended/dynload/src/los_ld_symlib.c",
   ]
 
   # Multipool registry: compiled once here under BOX so its code and head land
@@ -63,6 +69,7 @@ kernel_module("box_usr_mem") {
 
   include_dirs = [
     "//kernel/liteos_m/kernel/base/mem/bestfit",
+    "//kernel/liteos_m/kernel/extended/dynload/include",
     "//kernel/liteos_m/kernel/extended/trace",
     "//kernel/liteos_m/kernel/extended/trace/cnv",
     "//kernel/liteos_m/kernel/extended/backtrace",

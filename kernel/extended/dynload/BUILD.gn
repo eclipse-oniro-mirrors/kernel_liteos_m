@@ -43,6 +43,15 @@ kernel_module(module_name) {
 
   if (!defined(LOSCFG_BOX)) {
     sources -= [ "src/los_ld_memprot.c" ]
+  } else {
+    sources -= [
+      "src/los_ld_commlib.c",
+      "src/los_ld_dllib.c",
+      "src/los_ld_elflib.c",
+      "src/los_ld_initlib.c",
+      "src/los_ld_modulelib.c",
+      "src/los_ld_symlib.c",
+    ]
   }
 
   configs += [

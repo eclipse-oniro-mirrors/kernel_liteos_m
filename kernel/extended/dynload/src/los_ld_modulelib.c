@@ -115,7 +115,6 @@ LITE_OS_SEC_TEXT_MINOR INT32 LD_ModuleDeinit(DynModuleInfo *moduleHandle)
 
 LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DoModuleUnload(DynModuleInfo *handle)
 {
-    UINT32 intSave;
     DynModuleInfo *moduleHandle = (DynModuleInfo *)handle;
     if (!IS_TAKEN(moduleHandle)) {
         return LOS_OK;
@@ -145,18 +144,13 @@ LITE_OS_SEC_TEXT_MINOR STATIC INT32 LD_DoModuleUnload(DynModuleInfo *handle)
         }
     }
 
-    intSave = LOS_IntLock();
-    /* Remove symbols defined by the module from system symbol table */
     if (LD_SymRemoveByModuleHandle(moduleHandle) != LOS_OK) {
-        LOS_IntRestore(intSave);
         return LOS_NOK;
     }
 
     if (LD_ModuleDeinit(moduleHandle) != LOS_OK) {
-        LOS_IntRestore(intSave);
         return LOS_NOK;
     }
-    LOS_IntRestore(intSave);
 
     return LOS_OK;
 }

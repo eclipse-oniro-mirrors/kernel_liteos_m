@@ -173,15 +173,16 @@ extern UINT32 OsCondVarWait(UINT32 sId, UINT32 mutexId, UINT32 absTicks);
 #endif
 
 #ifdef LOSCFG_KERNEL_DYNLOAD
-#define LOS_ModuleSizeGet             PREFIX(LOS_ModuleSizeGet)
-#define LOS_MemLoadStatic             PREFIX(LOS_MemLoadStatic)
-#define LOS_FindSymByName             PREFIX(LOS_FindSymByName)
-#define LOS_ModuleUnload              PREFIX(LOS_ModuleUnload)
-extern UINT32 LOS_ModuleSizeGet(const VOID *elfFileBuf, UINT32 bufLen, LD_MEM_CFG_S *cfg);
-extern VOID *LOS_MemLoadStatic(const CHAR *elfFileName, UINT32 fileNameLen,
-                               const VOID *elfFileBuf, UINT32 bufLen, const LD_MEM_CFG_S *cfg);
-extern VOID *LOS_FindSymByName(VOID *handle, CHAR *name);
-extern INT32 LOS_ModuleUnload(VOID *handle);
+#ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
+#define LD_BoxDlInfoPrepare          PREFIX(LD_BoxDlInfoPrepare)
+#define ArchDynloadFinish            PREFIX(ArchDynloadFinish)
+#define LD_BoxMemProtReset           PREFIX(LD_BoxMemProtReset)
+#define LD_UpdateDlStatus            PREFIX(LD_UpdateDlStatus)
+#endif
+#ifdef LOSCFG_DYNLOAD_SPLIT_LOAD
+#define LD_DlGotBaseSet              PREFIX(LD_DlGotBaseSet)
+#define LD_DlGotBaseGet              PREFIX(LD_DlGotBaseGet)
+#endif
 #endif
 
 #ifdef LOSCFG_BASE_IPC_SHMEM

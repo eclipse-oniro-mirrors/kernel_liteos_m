@@ -204,15 +204,12 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LD_ModuleSymTblSort(const DynModuleInfo *moduleHan
 
 LITE_OS_SEC_TEXT_MINOR UINT32 LD_ComSymAdd(DynModuleInfo *moduleHandle, const INT8 *value)
 {
-    UINT32 intSave;
     DynComSymInfo *comSymInfo = (DynComSymInfo *)LOS_MemAlloc(g_dynloadHeap[GET_MEM_POOL_ID], sizeof(DynComSymInfo));
     if (comSymInfo == NULL) {
         return LOS_NOK;
     }
     comSymInfo->symAddr = (UINTPTR)value;
-    intSave = LOS_IntLock();
     LOS_ListAdd(&moduleHandle->comSymInfoList, &comSymInfo->linkNode);
-    LOS_IntRestore(intSave);
 
     return LOS_OK;
 }

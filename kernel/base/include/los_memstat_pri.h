@@ -55,7 +55,7 @@ typedef struct {
 typedef struct {
     UINT32 memTotalUsed;
     UINT32 memTotalPeak;
-    TaskMemUsedInfo *taskMemstats;
+    TaskMemUsedInfo taskMemstats[TASK_NUM];
 } Memstat;
 
 extern TaskMemUsedInfo *g_osTaskMemstats;

@@ -34,7 +34,6 @@
 #include "los_task_pri.h"
 #include "securec.h"
 #include "los_interrupt.h"
-#include "los_membox.h"
 #include "los_memory.h"
 #include "los_sched_pri.h"
 #include "los_mp_pri.h"
@@ -125,7 +124,7 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsQueueCreateInternal(UINT16 len, UINT32 *qu
     queueCB->queueHandle = queue;
     queueCB->queueState = LOS_USED;
     queueCB->queueMemType = queueMemType;
-    queueCB->queueName = (UINT8 *)queueName;
+    OsQueueNameSet(queueCB, queueName);
     queueCB->readWriteableCnt[OS_QUEUE_READ] = 0;
     queueCB->readWriteableCnt[OS_QUEUE_WRITE] = len;
     queueCB->queueHead = 0;
@@ -135,7 +134,6 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsQueueCreateInternal(UINT16 len, UINT32 *qu
 #endif
     LOS_ListInit(&queueCB->readWriteList[OS_QUEUE_READ]);
     LOS_ListInit(&queueCB->readWriteList[OS_QUEUE_WRITE]);
-    LOS_ListInit(&queueCB->memList);
 
     OsQueueDbgUpdateHook(queueCB->queueId, OsCurrTaskGet()->taskEntry);
     SCHEDULER_UNLOCK(intSave);
@@ -610,8 +608,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueDelete(UINT32 queueId)
     }
 
     if ((!LOS_ListEmpty(&queueCB->readWriteList[OS_QUEUE_READ])) ||
-        (!LOS_ListEmpty(&queueCB->readWriteList[OS_QUEUE_WRITE])) ||
-        (!LOS_ListEmpty(&queueCB->memList))) {
+        (!LOS_ListEmpty(&queueCB->readWriteList[OS_QUEUE_WRITE]))) {
         ret = LOS_ERRNO_QUEUE_IN_TSKUSE;
         goto OUT_UNLOCK;
     }
@@ -628,7 +625,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_QueueDelete(UINT32 queueId)
     }
 #endif
     queueCB->queueHandle = NULL;
-    queueCB->queueName = NULL;
+    OsQueueNameSet(queueCB, NULL);
 
     OsQueueIdUpdate(queueCB);
     OsQueueNodeRecycle(queueCB);
@@ -684,140 +681,10 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_QueueInfoGet(UINT32 queueId, QUEUE_INFO_S *que
             (1 << (tskCB->taskId & OS_WAIT_TASK_ARRAY_ELEMENT_MASK));
     }
 
-    LOS_DL_LIST_FOR_EACH_ENTRY(tskCB, &queueCB->memList, LosTaskCB, pendList) {
-        queueInfo->waitMemTask[OS_WAIT_TASK_ID_TO_ARRAY_IDX(tskCB->taskId)] |=
-            (1 << (tskCB->taskId & OS_WAIT_TASK_ARRAY_ELEMENT_MASK));
-    }
-
 QUEUE_END:
     SCHEDULER_UNLOCK(intSave);
     return ret;
 }
 
-
-/*
- * Description : Mail allocate memory
- * Input       : queueId  --- QueueID
- *             : mailPool --- The memory poll that stores the mail
- *             : timeout  --- Expiry time. The value range is [0,LOS_WAIT_FOREVER]
- * Return      : pointer if success otherwise NULL
- */
-LITE_OS_SEC_TEXT VOID *OsQueueMailAlloc(UINT32 queueId, VOID *mailPool, UINT32 timeout)
-{
-    VOID *mem = NULL;
-    LosQueueCB *queueCB = NULL;
-    LosTaskCB *runTask = NULL;
-    UINT32 intSave;
-    UINT32 ret;
-
-    if (GET_QUEUE_INDEX(queueId) >= LOSCFG_BASE_IPC_QUEUE_LIMIT) {
-        return NULL;
-    }
-
-    if (mailPool == NULL) {
-        return NULL;
-    }
-
-    queueCB = GET_QUEUE_HANDLE(queueId);
-
-    OsQueueDbgTimeUpdateHook(queueId);
-
-    if (timeout != LOS_NO_WAIT) {
-        if (OS_INT_ACTIVE) {
-            return NULL;
-        }
-    }
-
-    SCHEDULER_LOCK(intSave);
-    ret = OsQueueStateVerify(queueCB, queueId);
-    if (ret != LOS_OK) {
-        goto OUT_UNLOCK;
-    }
-
-    mem = LOS_MemboxAlloc(mailPool);
-    if (mem == NULL) {
-        if (timeout == LOS_NO_WAIT) {
-            goto OUT_UNLOCK;
-        }
-
-        runTask = OsCurrTaskGet();
-        OsSchedWait(runTask, &queueCB->memList, timeout);
-
-        if (runTask->taskStatus & OS_TASK_STATUS_TIMEOUT) {
-            runTask->taskStatus &= ~OS_TASK_STATUS_TIMEOUT;
-            goto OUT_UNLOCK;
-        } else {
-            /*
-             * When enters the current branch, means the current task already got an available membox,
-             * so the runTsk->msg can not be NULL.
-             */
-            mem = runTask->msg;
-            runTask->msg = NULL;
-        }
-    }
-
-OUT_UNLOCK:
-    SCHEDULER_UNLOCK(intSave);
-    return mem;
-}
-
-/*
- * Description : Mail free memory
- * Input       : queueId  --- QueueID
- *             : mailPool --- The mail memory poll address
- *             : mailMem  --- The mail memory block address
- * Return      : LOS_OK on success or error code on failure
- */
-LITE_OS_SEC_TEXT UINT32 OsQueueMailFree(UINT32 queueId, VOID *mailPool, VOID *mailMem)
-{
-    VOID *mem = NULL;
-    LosQueueCB *queueCB = NULL;
-    LosTaskCB *resumedTask = NULL;
-    UINT32 intSave;
-    UINT32 ret = LOS_OK;
-
-    if (GET_QUEUE_INDEX(queueId) >= LOSCFG_BASE_IPC_QUEUE_LIMIT) {
-        return LOS_ERRNO_QUEUE_MAIL_HANDLE_INVALID;
-    }
-
-    if (mailPool == NULL) {
-        return LOS_ERRNO_QUEUE_MAIL_PTR_INVALID;
-    }
-
-    queueCB = GET_QUEUE_HANDLE(queueId);
-
-    OsQueueDbgTimeUpdateHook(queueId);
-
-    SCHEDULER_LOCK(intSave);
-
-    ret = OsQueueStateVerify(queueCB, queueId);
-    if (ret != LOS_OK) {
-        ret = LOS_ERRNO_QUEUE_NOT_CREATE;
-        goto OUT_UNLOCK;
-    }
-
-    if (LOS_MemboxFree(mailPool, mailMem)) {
-        ret = LOS_ERRNO_QUEUE_MAIL_FREE_ERROR;
-        goto OUT_UNLOCK;
-    }
-
-    OsQueueDbgTimeUpdateHook(queueId);
-
-    if (!LOS_ListEmpty(&queueCB->memList)) {
-        resumedTask = OS_TCB_FROM_PENDLIST(LOS_DL_LIST_FIRST(&queueCB->memList));
-        OsSchedWake(resumedTask);
-        mem = LOS_MemboxAlloc(mailPool);
-        /* At the state of LOS_IntLock, the allocation can not be failed after releasing successfully. */
-        resumedTask->msg = mem;
-        SCHEDULER_UNLOCK(intSave);
-        LOS_MpSchedule(OS_MP_CPU_ALL);
-        LOS_Schedule();
-        return LOS_OK;
-    }
-
-OUT_UNLOCK:
-    SCHEDULER_UNLOCK(intSave);
-    return ret;
-}
 
 #endif /* LOSCFG_BASE_IPC_QUEUE */

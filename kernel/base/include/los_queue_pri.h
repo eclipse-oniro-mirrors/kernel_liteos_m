@@ -90,19 +90,40 @@ struct LosQueueCB {
 #ifdef LOSCFG_QUEUE_PEAK_STAT
     UINT32 peakUsed;                            /* queue node peak used */
 #endif
+#ifdef LOSCFG_QUEUE_NAME
     UINT8 *queueName;                           /* queue name */
+#endif
     UINT16 readWriteableCnt[OS_QUEUE_N_RW];     /* Count of readable or writable resources */
     LOS_DL_LIST readWriteList[OS_QUEUE_N_RW];   /* the linked list to be read or written */
-    LOS_DL_LIST memList;                        /* Pointer to the memory linked list */
 };
+
+#ifdef LOSCFG_QUEUE_NAME
+STATIC INLINE VOID OsQueueNameSet(LosQueueCB *queueCB, const CHAR *queueName)
+{
+    queueCB->queueName = (UINT8 *)queueName;
+}
+
+STATIC INLINE const CHAR *OsQueueNameGet(const LosQueueCB *queueCB)
+{
+    return (const CHAR *)queueCB->queueName;
+}
+#else
+STATIC INLINE VOID OsQueueNameSet(LosQueueCB *queueCB, const CHAR *queueName)
+{
+    (VOID)queueCB;
+    (VOID)queueName;
+}
+
+STATIC INLINE const CHAR *OsQueueNameGet(const LosQueueCB *queueCB)
+{
+    (VOID)queueCB;
+    return NULL;
+}
+#endif
 
 /*  Queue information control block */
 extern LosQueueCB *g_osAllQueue;
 
-/* alloc a stationary memory for a mail according to queueId */
-extern VOID *OsQueueMailAlloc(UINT32 queueId, VOID *mailPool, UINT32 timeout);
-/* free a stationary memory for a mail according to queueId. */
-extern UINT32 OsQueueMailFree(UINT32 queueId, VOID *mailPool, VOID *mailMem);
 extern UINT32 OsQueueInit(VOID);
 
 #ifdef __cplusplus

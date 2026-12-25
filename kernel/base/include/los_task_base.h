@@ -173,9 +173,10 @@ typedef struct LosTaskCB {
     UINT32                      usrStack : 1;             /* Usr Stack uses the last bit */
     UINT32                      priBitMap;                /* BitMap for priority inheritance */
     INT32                       timeSlice;
-    UINT32                      waitTimes;
     SortLinkList                sortList;
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
     UINT64                      startTime;
+#endif
     UINT32                      stackSize;                /* Task stack size */
     UINTPTR                     topOfStack;               /* Task stack top */
     UINT32                      taskId;                   /* Task ID */
@@ -189,7 +190,6 @@ typedef struct LosTaskCB {
 #endif
     CHAR                        *taskName;                /* Task name */
     LOS_DL_LIST                 pendList;
-    LOS_DL_LIST                 timerList;
 #ifdef LOSCFG_TASK_JOINABLE
     struct LosTaskCB            *joinner;                 /* Pointer to the task that
                                                            * invokes LOS_TaskJoin func to wait for cur task */
@@ -202,15 +202,15 @@ typedef struct LosTaskCB {
     UINTPTR                     fp;
 #endif
 #ifdef LOSCFG_BASE_IPC_EVENT
+#ifdef LOSCFG_TASK_EVENT
     EVENT_CB_S                  event;
+#endif
     UINT32                      eventMask;                /* Event mask */
     UINT32                      eventMode;                /* Event mode */
 #endif
 #ifdef LOSCFG_BASE_IPC_RWSEM
     UINT16                      waitType;                 /* The type of the rwsem that the task waits for */
 #endif
-    VOID                        *msg;                     /* Memory allocated to queues */
-    INT32                       errorNo;
 #ifdef LOSCFG_KERNEL_SIGNAL
     VOID                        *sig;                     /* Task signal */
 #endif

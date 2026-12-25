@@ -212,11 +212,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_Start(VOID)
 /* Initcall mechanism                                                         */
 /* ========================================================================== */
 
-#ifdef LOSCFG_MEM_TASK_STAT
-/* extra 1 blocks is for extra temporary task */
-TaskMemUsedInfo g_taskMemstats[LOSCFG_BASE_CORE_TSK_LIMIT + 1] = {0};
-#endif
-
 LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsRegister(VOID)
 {
 #ifdef LOSCFG_BASE_CORE_SWTMR
@@ -225,9 +220,6 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsRegister(VOID)
 #endif
 #endif
 
-#ifdef LOSCFG_MEM_TASK_STAT
-    g_osTaskMemstats = g_taskMemstats;
-#endif
     g_osTaskCBArray = g_taskCBArray;
 #ifdef LOSCFG_BASE_IPC_QUEUE
     g_osAllQueue = g_allQueue;

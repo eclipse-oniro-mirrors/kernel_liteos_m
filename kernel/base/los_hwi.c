@@ -133,7 +133,7 @@ STATIC UINT32 OsHwiCreate(HwiHandleInfo *hwiForm, HWI_MODE_T hwiMode, HWI_PROC_F
 #ifdef LOSCFG_IRQ_RESP_COUNT
         hwiForm->respCount = 0;
 #endif
-        hwiForm->next = NULL;
+        OsHwiShareNextReset(hwiForm);
     } else {
         LOS_SpinUnlockRestore(&g_hwiSpin, intSave);
         return OS_ERRNO_HWI_ALREADY_CREATED;
@@ -159,7 +159,7 @@ STATIC UINT32 OsHwiDel(HwiHandleInfo *hwiForm, HWI_HANDLE_T hwiNum)
     hwiForm->respCount = 0;
 #endif
     hwiForm->shareMode = 0;
-    hwiForm->next = NULL;
+    OsHwiShareNextReset(hwiForm);
     LOS_SpinUnlockRestore(&g_hwiSpin, intSave);
     return LOS_OK;
 }

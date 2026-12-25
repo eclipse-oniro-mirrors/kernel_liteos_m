@@ -47,8 +47,8 @@ struct LosMuxCB {
     LosTaskCB *owner;    /* The current thread that is locking a mutex */
     UINT16 muxCount;     /* Times of locking a mutex */
     UINT8 muxStat;       /* State LOS_UNUSED, LOS_USED */
+    UINT8 priority;      /* POSIX PRIO_PROTECT saved owner priority (0..31) */
     UINT32 muxId;        /* Handle ID */
-    UINT16 priority;     /* D23: keep for POSIX pthread PRIO_PROTECT/INHERIT */
 #ifdef LOSCFG_BASE_IPC_MUX_CREATOR
     UINTPTR creator;     /* Mutex creator address */
 #endif

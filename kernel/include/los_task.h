@@ -1266,23 +1266,6 @@ extern UINT32 LOS_NextTaskIDGet(VOID);
 
 /**
  * @ingroup  los_task
- * @brief Obtain next running task ID.
- *
- * @par Description:
- * This API is used to obtain the ID of next running task.
- *
- * @attention None.
- *
- *
- * @retval #NULL            invalid Task name.
- * @retval #CHAR*           task name.
- * @par Dependency:
- * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see
- */
-
-/**
- * @ingroup  los_task
  * @brief Obtain a task information structure.
  *
  * @par Description:

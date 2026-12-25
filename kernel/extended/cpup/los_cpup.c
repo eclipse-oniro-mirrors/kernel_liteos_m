@@ -224,7 +224,7 @@ LITE_OS_SEC_TEXT_INIT VOID OsCpupGuardInit(VOID)
     UINT32 tempId;
 
     taskInitParam.pfnTaskEntry  = (TSK_ENTRY_FUNC)OsCpupGuardCreator;
-    taskInitParam.uwStackSize   = LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE;
+    taskInitParam.uwStackSize   = LOSCFG_BASE_CORE_TSK_MIN_STACK_SIZE;
     taskInitParam.pcName        = "CpupGuardCreator";
     taskInitParam.usTaskPrio    = LOS_TASK_PRIORITY_HIGHEST;
 #ifdef LOSCFG_KERNEL_SMP

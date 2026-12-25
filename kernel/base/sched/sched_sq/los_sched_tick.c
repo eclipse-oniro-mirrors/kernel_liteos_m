@@ -385,9 +385,11 @@ STATIC VOID TaskSchedTimeConvertFreq(UINT32 oldFreq)
             taskCB->timeSlice = 0;
         }
 
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
         if (taskCB->taskStatus & OS_TASK_STATUS_RUNNING) {
-            taskCB->startTime = OsTimeConvertFreq(taskCB->startTime, oldFreq, g_sysClock);
+            OsTaskStartTimeSet(taskCB, OsTimeConvertFreq(taskCB->startTime, oldFreq, g_sysClock));
         }
+#endif
     }
 }
 

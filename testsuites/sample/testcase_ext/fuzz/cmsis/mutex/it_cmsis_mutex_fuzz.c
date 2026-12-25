@@ -29,8 +29,5 @@
 VOID ItSuiteFuzzCmsisMutex(VOID)
 {
     ItFuzzOsMutexLifecycle();
-#if defined(FUZZ_BUG_S08_OSMUX_ACQ_AFTER_DEL) && FUZZ_BUG_S08_OSMUX_ACQ_AFTER_DEL == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItFuzzOsMutexAcquireAfterDel();
-#endif
 }

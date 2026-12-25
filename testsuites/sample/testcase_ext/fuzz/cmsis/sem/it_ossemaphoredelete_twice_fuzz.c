@@ -33,8 +33,7 @@
  * ((LosSemCB *)id)->semId 解引用已回收 CB（野读，字段可能已被复用），
  * 对已失效 id 无任何状态校验。
  * 【修复方向】适配层在取 semID 前校验 CB 是否仍处于已分配状态。
- * 【恢复方法】修复后把 bug_isolate.h 中 FUZZ_BUG_S07_OSSEM_DBLDEL 置 1，
- * 本用例恢复编译执行，作为回归看护用例常跑。
+ * 【看护方式】探针无条件注册常跑，验证失效 id 场景返回错误码不崩溃。
  */
 
 #include "it_cmsis_sem_fuzz.h"

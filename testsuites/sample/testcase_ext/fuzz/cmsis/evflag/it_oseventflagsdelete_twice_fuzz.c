@@ -27,13 +27,13 @@
 /*
  * ItFuzzOsEvflagDeleteTwice: osEventFlagsDelete 二次删除同一 id
  *
- * 【现象】二次 osEventFlagsDelete 同一 id 触发崩溃（ws63 use-after-destroy）。
- * 【根因】首次删除后 LOS_EventDestroy 将 EVENT_CB_S 的 stEventList 前后指针置 NULL；
- * 二次删除适配层未检查已销毁状态，LOS_EventDestroy 内 LOS_ListEmpty 对
- * 已置空的链表头解引用。
- * 【修复方向】LOS_EventDestroy 判定链表未初始化时返回错误，或适配层增加已销毁标记。
- * 【恢复方法】修复后把 bug_isolate.h 中 FUZZ_BUG_S06_OSEVFLAG_DBLDEL 置 1，
- * 本用例恢复编译执行，作为回归看护用例常跑。
+ * 【现象】二次 osEventFlagsDelete 同一 id 时适配层对已释放的堆内存指针
+ * 再次调用 LOS_MemFree，行为取决于堆块被覆写后的内容。
+ * 【根因】基线 osEventFlagsDelete 在 LOS_EventDestroy 失败（含二次删除时
+ * 对已释放 CB 的链表判定失败）后仍无条件执行 LOS_MemFree。
+ * 【修复方向】LOS_MemFree 以 LOS_EventDestroy 成功为前置，失败时返回
+ * 错误码不再触碰该指针。
+ * 【看护方式】探针无条件注册常跑，验证失效 id 场景返回错误码不崩溃。
  */
 
 #include "it_cmsis_evflag_fuzz.h"

@@ -183,10 +183,6 @@
 #define FUZZ_BUG_S05_LOSMEM_WILDPOOL     0 /* LOS_MemAlloc 野 pool: 无池头校验, 链表行走访问异常 */
 #define FUZZ_BUG_S06_OSEVFLAG_DBLDEL     0 /* osEventFlagsDelete 二次删除: 已销毁链表判空缺失; 同源: LOS_TaskDelete
                                              * 删除延时态任务挂起(问题13, ItLosTick014 随本宏隔离, 置 1 时一并恢复) */
-#define FUZZ_BUG_S07_OSSEM_DBLDEL        0 /* osSemaphoreDelete 二次删除: 已回收 CB 未失效校验 */
-#define FUZZ_BUG_S08_OSMUX_ACQ_AFTER_DEL 0 /* osMutexAcquire 于 delete 后: 已回收 CB 未失效校验 */
-#define FUZZ_BUG_S09_OSMQ_GET_AFTER_DEL  0 /* osMessageQueueGet 于 delete 后: 已回收 CB 未失效校验 */
-#define FUZZ_BUG_S10_OSTHR_DBLTERM       0 /* osThreadTerminate 已终止线程: TCB 回收后无状态校验 */
 #define FUZZ_BUG_S11_OSKERNEL_REINIT     0 /* osKernelInitialize Running 态重入(与 BUG_01 同源) */
 #define FUZZ_BUG_S14_HWI_DEL_SYSTEM      0 /* LOS_HwiDelete 可删系统在用中断: tick 被删看门狗复位(问题40) */
 

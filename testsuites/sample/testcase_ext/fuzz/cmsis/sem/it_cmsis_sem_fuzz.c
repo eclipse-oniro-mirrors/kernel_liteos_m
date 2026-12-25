@@ -33,8 +33,5 @@ VOID ItSuiteFuzzCmsisSem(VOID)
     /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItFuzzOsSemAcquireWildId();
 #endif
-#if defined(FUZZ_BUG_S07_OSSEM_DBLDEL) && FUZZ_BUG_S07_OSSEM_DBLDEL == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItFuzzOsSemDeleteTwice();
-#endif
 }

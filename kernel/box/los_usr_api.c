@@ -144,7 +144,16 @@ extern int open_alias(const char *, int, ...);
 extern int close_alias(int);
 extern int read_alias(int, void *, unsigned int);
 extern int write_alias(int, const void *, unsigned int);
-extern int lseek_alias(int, int, int);
+#include <sys/types.h>
+/* off_t is 64-bit (musl bits/alltypes.h). With the int-typed prototype the
+ * compiler treats the whence argument register as a free scratch for the
+ * g_curBoxId load, and the tail call below hands littlefs an invalid
+ * whence (255); lfs_file_seek_ has no error branch for it, keeps
+ * npos = file->pos and returns the unchanged offset, so every kernel-world
+ * lseek degenerates into a no-op (ItLosFs002: lseek(128, SEEK_SET) -> 0 on
+ * riscv, where whence lives in a3). Match the real vfs_fs.c prototype so
+ * the argument registers are placed the same way FsLseek places them. */
+extern off_t lseek_alias(int, off_t, int);
 extern int access_alias(const char *, int);
 extern int stat_alias(const char *, void *);
 
@@ -192,12 +201,12 @@ int write(int fd, const void *buf, unsigned int nbyte)
 }
 
 LITE_OS_SEC_TEXT_USRSPACE
-int lseek(int fd, int offset, int whence)
+off_t lseek(int fd, off_t offset, int whence)
 {
     if (g_curBoxId == OS_KERNEL_BOX) {
         return lseek_alias(fd, offset, whence);
     }
-    return FsLseek(fd, offset, whence);
+    return (off_t)FsLseek(fd, (INT32)offset, whence);
 }
 
 LITE_OS_SEC_TEXT_USRSPACE

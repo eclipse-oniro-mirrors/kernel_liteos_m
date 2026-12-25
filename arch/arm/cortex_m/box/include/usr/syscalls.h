@@ -32,6 +32,7 @@
 #define _USR_SYSCALLS_H
 
 #include "los_typedef.h"
+#include <sys/types.h>
 #ifdef LOSCFG_DYNLOAD_MEM_PROT_ENABLE
 #include "los_ld_elflib.h"
 #endif
@@ -83,7 +84,7 @@ extern int open(const char *path, int flags, ...);
 extern int close(int fd);
 extern int read(int fd, void *buf, unsigned int nbyte);
 extern int write(int fd, const void *buf, unsigned int nbyte);
-extern int lseek(int fd, int offset, int whence);
+extern off_t lseek(int fd, off_t offset, int whence);
 extern int access(const char *path, int mode);
 extern int stat(const char *path, int *size);
 #endif

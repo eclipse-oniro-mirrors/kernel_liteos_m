@@ -46,9 +46,6 @@
  * 【修复方向】realSize==0 时不注册并回滚槽位(返回 0 维持"未注册"语义);
  *            若改为可区分错误码, 需同步调整 bestfit/tlsf/bestfit_little 三处
  *            resize==0 判断及本用例首段断言。
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_10_LMS_ADDPOOL_DEADNODE
- *            置 1, 聚合注册点(It_los_lms.c)恢复调用, 用例恢复执行,
- *            作为回归看护用例常跑。
  * 【关联】    BUG_10 / question_record 问题 #51(完整分析与双板日志见
  *            question_artifacts/20260922_213645/)。
  */

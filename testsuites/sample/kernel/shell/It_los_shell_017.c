@@ -53,7 +53,7 @@
 
 /* 根挂载段依赖 qemu 板级 virt_flash 回调(ram_virt_flash.h 为 qemu 专用头文件),
  * 仅在 qemu 产品编译; 其他启用 littlefs 的板(如 hi3322)不进入本段 */
-#if defined(LOSCFG_FS_LITTLEFS) && (LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4 == 1)
+#if defined(LOSCFG_FS_LITTLEFS) && defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
 #define LK017_QEMU_ROOTFS 1
 #include <fcntl.h>
 #include <sys/stat.h>

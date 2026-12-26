@@ -39,6 +39,7 @@
 #include "los_interrupt.h"
 #include "los_debug.h"
 #include "los_typedef.h"
+#include "los_tick_pri.h"
 
 /* timer CTL bits (identical layout for CNTP/CNTV) */
 #define PTIMER_ENABLE                      0x1U

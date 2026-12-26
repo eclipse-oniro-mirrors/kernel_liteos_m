@@ -35,7 +35,7 @@
 #include "los_memory.h"
 #include "securec.h"
 
-#if (LOSCFG_RECORDER_MODE_OFFLINE == 1)
+#ifdef LOSCFG_RECORDER_MODE_OFFLINE
 #define BITS_NUM_FOR_TASK_ID 16
 #define OS_TRACE_BUFF_ALIGN  8
 
@@ -234,10 +234,10 @@ STATIC VOID OsTraceInfoEventTitle(VOID)
     PRINTK("CurEvtIndex = %u\n", g_traceRecoder.ctrl.curIndex);
 
     PRINTK("Index   Time(cycles)      EventType      CurTask   Identity      ");
-#if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
+#ifdef LOSCFG_TRACE_FRAME_CORE_MSG
     PRINTK("cpuId    hwiActive    taskLockCnt    ");
 #endif
-#if (LOSCFG_TRACE_FRAME_EVENT_COUNT == 1)
+#ifdef LOSCFG_TRACE_FRAME_EVENT_COUNT
     PRINTK("eventCount    ");
 #endif
     if (LOSCFG_TRACE_FRAME_MAX_PARAMS > 0) {
@@ -254,9 +254,9 @@ STATIC VOID OsTraceInfoEventData(VOID)
     for (i = 0; i < g_traceRecoder.ctrl.maxRecordCount; i++, frame++) {
         PRINTK("%-7u 0x%-15llx 0x%-12x 0x%-7x 0x%-11x ", i, frame->curTime, frame->eventType,
             frame->curTask, frame->identity);
-#if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
+#ifdef LOSCFG_TRACE_FRAME_CORE_MSG
         UINT32 taskLockCnt = frame->core.taskLockCnt;
-#if (LOSCFG_KERNEL_SMP == 1)
+#ifdef LOSCFG_KERNEL_SMP
         /*
          * For smp systems, TRACE_LOCK will request taskLock, and this counter
          * will increase by 1 in that case.
@@ -265,7 +265,7 @@ STATIC VOID OsTraceInfoEventData(VOID)
 #endif
         PRINTK("%-11u %-11u %-11u", frame->core.cpuId, frame->core.hwiActive, taskLockCnt);
 #endif
-#if (LOSCFG_TRACE_FRAME_EVENT_COUNT == 1)
+#ifdef LOSCFG_TRACE_FRAME_EVENT_COUNT
         PRINTK("%-11u", frame->eventCount);
 #endif
         for (j = 0; j < LOSCFG_TRACE_FRAME_MAX_PARAMS; j++) {
@@ -290,7 +290,7 @@ STATIC VOID OsTraceInfoDisplay(VOID)
     PRINTK("*******TraceInfo end*******\n");
 }
 
-#if (LOSCFG_TRACE_CLIENT_INTERACT == 1)
+#ifdef LOSCFG_TRACE_CLIENT_INTERACT
 STATIC VOID OsTraceSendInfo(VOID)
 {
     UINT32 i;
@@ -318,7 +318,7 @@ VOID OsTraceRecordDump(BOOL toClient)
         return;
     }
 
-#if (LOSCFG_TRACE_CLIENT_INTERACT == 1)
+#ifdef LOSCFG_TRACE_CLIENT_INTERACT
     OsTraceSendInfo();
 #endif
 }
@@ -328,4 +328,4 @@ OfflineHead *OsTraceRecordGet(VOID)
     return g_traceRecoder.head;
 }
 
-#endif /* LOSCFG_RECORDER_MODE_OFFLINE == 1 */
+#endif /* defined(LOSCFG_RECORDER_MODE_OFFLINE) */

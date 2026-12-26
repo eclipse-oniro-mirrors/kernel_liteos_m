@@ -40,6 +40,7 @@ group("extended") {
     "hpl",
     "lmk",
     "lms",
+    "perf",
     "power",
     "signal",
     "trace",
@@ -60,6 +61,7 @@ config("public") {
     "trace:public",
     "lmk:public",
     "lms:public",
+    "perf:public",
     "signal:public",
   ]
 }

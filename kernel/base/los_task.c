@@ -51,7 +51,7 @@
 #include "los_sem_pri.h"
 #include "los_timer.h"
 #ifdef LOSCFG_KERNEL_SIGNAL
-#include "los_signal.h"
+#include "los_signal_pri.h"
 #endif
 #ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"
@@ -79,7 +79,9 @@
 
 LITE_OS_SEC_BSS  LosTaskCB                           *g_osTaskCBArray = NULL;
 LITE_OS_SEC_BSS  UINT32                              g_taskMaxNum;
+#if LOSCFG_TASK_USR_SWITCH_HOOK
 LITE_OS_SEC_BSS  TSKSWITCHHOOK                       g_pfnUsrTskSwitchHook = NULL;
+#endif
 LITE_OS_SEC_BSS  IDLEHANDLERHOOK                     g_idleHandlerHook = NULL;
 
 LITE_OS_SEC_DATA_INIT LOS_DL_LIST                    g_losFreeTask;
@@ -275,7 +277,10 @@ LITE_OS_SEC_TEXT VOID OsTaskScan(VOID)
         }
 
         if (!(tempStatus & OS_TASK_STATUS_SUSPEND)) {
-            OsSchedTaskEnQueue(taskCB);
+            taskCB->taskStatus |= OS_TASK_STATUS_READY;
+            OsPriQueueEnqueue(&taskCB->pendList, taskCB->priority, PRI_QUEUE_TAIL);
+            OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, taskCB);
+            LOS_TRACE(TASK_RESUME, taskCB->taskId, taskCB->taskStatus, taskCB->priority);
             needSchedule = TRUE;
         }
 
@@ -411,7 +416,7 @@ STATIC VOID PrintTskInfo(const LosTaskCB *taskCB)
            taskCB->taskId, taskCB->priority, OsConvertTskStatus(taskCB->taskStatus),
            taskCB->stackSize, OsGetTaskWaterLine(taskCB->taskId),
            (UINT32)(UINTPTR)taskCB->stackPointer, taskCB->topOfStack,
-#if (LOSCFG_BASE_IPC_EVENT == 1)
+#ifdef LOSCFG_BASE_IPC_EVENT
            taskCB->eventMask,
 #else
            0,
@@ -523,17 +528,8 @@ LITE_OS_SEC_BSS STATIC LOS_DL_LIST g_taskSortlink[LOSCFG_KERNEL_CORE_NUM][OS_TSK
 
 LITE_OS_SEC_TEXT_INIT_LEVEL_ONE UINT32 OsTaskInit(VOID)
 {
-    UINT32 size;
     UINT32 index;
 
-    size = (KERNEL_TSK_LIMIT + 1) * sizeof(LosTaskCB);
-    g_osTaskCBArray = (LosTaskCB *)LOS_MemAlloc(m_aucSysMem0, size);
-    if (g_osTaskCBArray == NULL) {
-        return LOS_ERRNO_TSK_NO_MEMORY;
-    }
-
-    // Ignore the return code when matching CSEC rule 6.6(1).
-    (VOID)memset_s(g_osTaskCBArray, size, 0, size);
     LOS_ListInit(&g_losFreeTask);
     LOS_ListInit(&g_taskRecycleList);
     for (index = 0; index < KERNEL_TSK_LIMIT; index++) {
@@ -643,8 +639,14 @@ LITE_OS_SEC_TEXT UINT32 LOS_CurTaskIDGet(VOID)
 LITE_OS_SEC_TEXT UINT32 LOS_NextTaskIDGet(VOID)
 {
     UINT32 intSave;
+    UINT32 taskId;
     SCHEDULER_LOCK(intSave);
-    UINT32 taskId = OsGetTopTask()->taskId;
+    LOS_DL_LIST *topTask = OsPriQueueTop();
+    if (topTask != NULL) {
+        taskId = OS_TCB_FROM_PENDLIST(topTask)->taskId;
+    } else {
+        taskId = OsPercpuGet()->idleTaskId;
+    }
     SCHEDULER_UNLOCK(intSave);
 
     return taskId;
@@ -737,7 +739,9 @@ LITE_OS_SEC_TEXT STATIC VOID OsTaskStackProtect(const LosTaskCB *newTask)
 #ifdef LOSCFG_BASE_CORE_TSK_MONITOR
 LITE_OS_SEC_TEXT_MINOR UINT32 OsTaskMonInit(VOID)
 {
+#if LOSCFG_TASK_USR_SWITCH_HOOK
     g_pfnUsrTskSwitchHook = NULL;
+#endif
 #if (LOSCFG_BASE_CORE_EXC_TSK_SWITCH == 1)
     // Ignore the return code when matching CSEC rule 6.6(4).
     (VOID)memset_s(&g_taskSwitchInfo, sizeof(TaskSwitchInfo), 0, sizeof(TaskSwitchInfo));
@@ -749,6 +753,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsTaskMonInit(VOID)
 LOS_SYS_INIT(OsTaskMonInit, SYS_INIT_LEVEL_KERNEL, SYS_INIT_SYNC_0);
 #endif /* LOSCFG_BASE_CORE_TSK_MONITOR */
 
+#if LOSCFG_TASK_USR_SWITCH_HOOK
 /*****************************************************************************
  Function    : LOS_TaskSwitchHookReg
  Description : Register a user-defined task switching hook. The hook will be
@@ -764,6 +769,7 @@ LITE_OS_SEC_TEXT_MINOR VOID LOS_TaskSwitchHookReg(TSKSWITCHHOOK hook)
 {
     g_pfnUsrTskSwitchHook = hook;
 }
+#endif
 
 #ifdef LOSCFG_BASE_CORE_TSK_MONITOR
 /*****************************************************************************
@@ -1270,16 +1276,15 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
 #else
     taskCB->arg             = initParam->uwArg;
 #endif
-    taskCB->stackSize       = initParam->uwStackSize;
     taskCB->taskSem         = NULL;
     taskCB->taskMux         = NULL;
     taskCB->priority        = initParam->usTaskPrio;
     taskCB->priBitMap       = 0;
     taskCB->taskEntry       = initParam->pfnTaskEntry;
-#if (LOSCFG_BASE_IPC_EVENT == 1)
-    taskCB->event.uwEventID = OS_NULL_INT;
+#ifdef LOSCFG_BASE_IPC_EVENT
+    taskCB->event.uwEventID = 0;
     taskCB->eventMask       = 0;
-    LOS_EventInit(&(taskCB->event));
+    LOS_ListInit(&(taskCB->event.stEventList));
 #endif
     taskCB->taskName        = initParam->pcName;
     taskCB->msg             = NULL;
@@ -1366,8 +1371,9 @@ STATIC UINT32 OsTaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID
         return errRet;
     }
 
+#if LOSCFG_TASK_RECYCLE_IN_CREATE
     LOS_TaskResRecycle();
-
+#endif
     SCHEDULER_LOCK(intSave);
     errRet = OsTaskGetFreeTaskCB(&taskCB);
     if (errRet != LOS_OK) {
@@ -1406,9 +1412,7 @@ STATIC UINT32 OsTaskCreateOnly(UINT32 *taskId, TSK_INIT_PARAM_S *initParam, VOID
     LOSCFG_TASK_CREATE_EXTENSION_HOOK(taskCB);
 
 #ifdef LOSCFG_BASE_CORE_CPUP
-    SCHEDULER_LOCK(intSave);
     OsCpupCBTaskCreate(taskCB->taskId, taskCB->taskStatus);
-    SCHEDULER_UNLOCK(intSave);
 #endif
     *taskId = taskCB->taskId;
     OsHookCall(LOS_HOOK_TYPE_TASK_CREATE, taskCB);
@@ -1476,6 +1480,9 @@ LITE_OS_SEC_TEXT_INIT STATIC INLINE VOID OsTaskResourceReclaim(LosTaskCB *taskCB
 #endif
 #ifdef LOSCFG_BASE_CORE_CPUP
     OsCpupCBTaskDelete(taskCB->taskId);
+#endif
+#ifdef LOSCFG_MEM_TASK_STAT
+    OS_MEM_CLEAR(taskCB->taskId);
 #endif
 #ifdef LOSCFG_KERNEL_SIGNAL
     OsSignalTaskDelete(taskCB);
@@ -1823,7 +1830,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskYield(VOID)
     }
 
     SCHEDULER_LOCK(intSave);
-    ret = OsSchedYield();
+    ret = OsSchedYield(runTask);
     if (ret == LOS_OK) {
         OsSchedResched();
     }
@@ -2020,7 +2027,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInf
     taskInfo->usTaskPrio = taskCB->priority;
     taskInfo->uwStackSize = taskCB->stackSize;
     taskInfo->uwTopOfStack = taskCB->topOfStack;
-#if (LOSCFG_BASE_IPC_EVENT == 1)
+#ifdef LOSCFG_BASE_IPC_EVENT
     taskInfo->uwEvent = taskCB->event;
     taskInfo->uwEventMask = taskCB->eventMask;
 #endif
@@ -2201,13 +2208,6 @@ LITE_OS_SEC_TEXT_MINOR UINT16 LOS_TaskCpuAffiGet(UINT32 taskId)
     (VOID)taskId;
     return 1; /* 1: mask of current cpu */
 #endif
-}
-
-LITE_OS_SEC_TEXT_INIT UINT32 LOS_TaskAllocSecureContext(UINT32 taskId, UINT32 size)
-{
-    (VOID)taskId;
-    (VOID)size;
-    return LOS_OK;
 }
 
 #ifdef LOSCFG_TASK_JOINABLE

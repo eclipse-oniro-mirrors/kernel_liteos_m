@@ -72,7 +72,7 @@ static BOOL PosixSysFuncTestSuiteTearDown(void)
  */
 LITE_TEST_CASE(PosixSysFuncTestSuite, testOsSysStrerror001, Function | MediumTest | Level1)
 {
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     for (int i = EPERM; i < EHWPOISON; i++) {
         char *s = strerror(i);
         ICUNIT_ASSERT_NOT_EQUAL(s, NULL, s);
@@ -87,7 +87,7 @@ LITE_TEST_CASE(PosixSysFuncTestSuite, testOsSysStrerror001, Function | MediumTes
     LOG("strerror(10) = %s\n", strerror(10));
     ICUNIT_ASSERT_STRING_EQUAL(strerror(10), "No child process", 10);
 #endif
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
     LOG("strerror(0) = %s\n", strerror(0));
     ICUNIT_ASSERT_STRING_EQUAL(strerror(0), "Success", 0);
     LOG("strerror(2) = %s\n", strerror(2));

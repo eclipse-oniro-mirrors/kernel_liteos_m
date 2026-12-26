@@ -35,7 +35,7 @@
 #include "los_list.h"
 #include "los_spinlock.h"
 #include "los_percpu_pri.h"
-#if (LOSCFG_HWI_BOTTOM_HALF == 1)
+#ifdef LOSCFG_HWI_BOTTOM_HALF
 #include "los_task.h"
 #include "los_event.h"
 #endif
@@ -77,7 +77,7 @@ typedef struct HwiHandleInfo {
         HWI_ARG_T registerInfo;
     };
     struct HwiHandleInfo *next;
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
     UINT32 respCount;
 #endif
 } HwiHandleInfo;
@@ -104,7 +104,7 @@ extern SPIN_LOCK_S g_hwiSpin;
 #define HWI_UNLOCK(state)     LOS_IntRestore(state)
 #endif
 
-#if (LOSCFG_HWI_BOTTOM_HALF == 1)
+#ifdef LOSCFG_HWI_BOTTOM_HALF
 #define HWI_BH_EVENT_MASK  0x01
 
 #ifdef LOSCFG_KERNEL_SMP
@@ -156,6 +156,12 @@ extern UINT32 OsHwiBottomHalfInit(VOID);
  * @param handleForm  [IN] Pointer to the per-IRQ HwiHandleInfo dispatch node.
  */
 extern VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm);
+
+#ifdef LOSCFG_DEBUG_TOOLS
+extern UINT32 OsGetHwiFormCnt(UINT32 index);
+extern CHAR *OsGetHwiFormName(UINT32 index);
+extern BOOL OsHwiIsCreated(UINT32 index);
+#endif
 
 #ifdef __cplusplus
 }

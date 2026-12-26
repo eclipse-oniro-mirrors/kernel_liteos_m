@@ -25,7 +25,7 @@ extern "C" {
  *    覆盖 GetAllTskCpupInfo 三档 CPUP 数组分配/填充主路径 + 任务信息表打印;
  * 2) F-Pos: 系统级/历史档查询抽样, 确认统计窗口数据有效性;
  * 3) F-Inv: LOS_CpupStop 后 LOS_TaskInfoMonitor → OS_ERROR(GetAllTskCpupInfo
- *    对 STOPED 态的拒绝分支), 随后 LOS_CpupStart 恢复现场。
+ *    对 STOPPED 态的拒绝分支), 随后 LOS_CpupStart 恢复现场。
  * 收尾恢复 cpup 启动态(与内核默认一致)。 */
 
 static UINT32 TestCase(VOID)

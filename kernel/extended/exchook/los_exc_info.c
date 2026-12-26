@@ -37,7 +37,9 @@
 #include "los_task_pri.h"
 #include "los_exchook.h"
 #include "los_membox.h"
+#include "los_membox_pri.h"
 #include "los_memory.h"
+#include "los_memory_pri.h"
 
 
 #if (LOSCFG_PLATFORM_EXC == 1)

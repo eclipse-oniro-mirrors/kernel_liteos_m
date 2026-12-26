@@ -390,6 +390,10 @@ typedef struct {
     /* Optional: program the per-IRQ trigger mode (edge/level). NULL when the
      * controller has no per-IRQ trigger configuration (e.g. NVIC/CLIC). */
     UINT32 (*setIrqMode)(HWI_HANDLE_T hwiNum, HWI_MODE_T mode);
+    /* Optional: point the controller's vector-table slot at handler (mnxti
+     * dispatch). NULL when the controller has no software-managed vector
+     * table (e.g. NVIC). */
+    UINT32 (*setIrqHandler)(HWI_HANDLE_T hwiNum, HWI_PROC_FUNC handler);
 } HwiControllerOps;
 
 /* Arch interrupt hooks: implemented in arch/arm/common + interrupt controller driver. */
@@ -401,7 +405,7 @@ extern UINT32 ArchIntClear(HWI_HANDLE_T hwiNum);
 extern UINT32 ArchIntSetPriority(HWI_HANDLE_T hwiNum, HWI_PRIOR_T priority);
 extern UINT32 ArchIntCurIrqNum(VOID);
 
-#if (LOSCFG_HWI_PRE_POST_PROCESS == 1)
+#ifdef LOSCFG_HWI_PRE_POST_PROCESS
 typedef enum {
     HWI_PRE_PROC_HOOK,
     HWI_POST_PROC_HOOK,
@@ -446,11 +450,6 @@ extern VOID LOS_HwiPostHookReg(HWI_PROC_HOOK intPostHook);
 /* stack protector */
 extern UINT32 __stack_chk_guard;
 extern VOID __stack_chk_fail(VOID);
-#if (LOSCFG_DEBUG_TOOLS == 1)
-extern UINT32 OsGetHwiFormCnt(UINT32 index);
-extern CHAR *OsGetHwiFormName(UINT32 index);
-extern BOOL OsHwiIsCreated(UINT32 index);
-#endif
 
 /**
  * @ingroup  los_interrupt
@@ -618,7 +617,7 @@ extern UINT32 LOS_HwiSendIpi(HWI_HANDLE_T hwiNum, UINT32 cpuMask);
 extern UINT32 LOS_HwiSetAffinity(HWI_HANDLE_T hwiNum, UINT32 cpuMask);
 #endif
 
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
 /**
  * @ingroup los_interrupt
  * @brief Get the number of interrupt responses.
@@ -702,9 +701,47 @@ extern UINT32 LOS_GicdMmuEnable(VOID);
  */
 extern BOOL LOS_GicdMmuIsLocked(VOID);
 
+#ifdef LOSCFG_ARCH_RISCV
+#define LOS_MSTATUS_MIE_MASK (0x8U)
+/* Clear MIE and return the previous mstatus. */
+STATIC_INLINE UINT32 ArchIntLock(VOID)
+{
+    UINT32 intSave;
+
+    __asm__ __volatile__("csrrci %0, mstatus, %1"
+                         : "=r"(intSave)
+                         : "i"(LOS_MSTATUS_MIE_MASK)
+                         : "memory");
+
+    return intSave;
+}
+
+/* Set MIE and return the previous mstatus. */
+STATIC_INLINE UINT32 ArchIntUnLock(VOID)
+{
+    UINT32 intSave;
+
+    __asm__ __volatile__("csrrsi %0, mstatus, %1"
+                         : "=r"(intSave)
+                         : "i"(LOS_MSTATUS_MIE_MASK)
+                         : "memory");
+
+    return intSave;
+}
+
+/* Write back a value returned by ArchIntLock or ArchIntUnLock. */
+STATIC_INLINE VOID ArchIntRestore(UINT32 intSave)
+{
+    __asm__ __volatile__("csrw mstatus, %0"
+                         :
+                         : "r"(intSave)
+                         : "memory");
+}
+#else
 UINT32 ArchIntLock(VOID);
 UINT32 ArchIntUnLock(VOID);
 VOID ArchIntRestore(UINT32 intSave);
+#endif
 HwiControllerOps *HwiControllerOpsGet(VOID);
 UINT32 ArchIntLocked(VOID);
 

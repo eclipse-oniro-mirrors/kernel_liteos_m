@@ -35,6 +35,7 @@
 #include "los_interrupt.h"
 #include "los_debug.h"
 #include "los_typedef.h"
+#include "los_tick_pri.h"
 
 STATIC UINT32 GicTickStart(HWI_PROC_FUNC handler);
 STATIC UINT64 GicTickReload(UINT64 nextResponseTime);

@@ -73,14 +73,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsQueueInit(VOID)
         return LOS_ERRNO_QUEUE_MAXNUM_ZERO;
     }
 
-    g_osAllQueue = (LosQueueCB *)LOS_MemAlloc(m_aucSysMem0, LOSCFG_BASE_IPC_QUEUE_LIMIT * sizeof(LosQueueCB));
-    if (g_osAllQueue == NULL) {
-        return LOS_ERRNO_QUEUE_NO_MEMORY;
-    }
-
-    (VOID)memset_s(g_osAllQueue, LOSCFG_BASE_IPC_QUEUE_LIMIT * sizeof(LosQueueCB),
-                   0, LOSCFG_BASE_IPC_QUEUE_LIMIT * sizeof(LosQueueCB));
-
     LOS_ListInit(&g_freeQueueList);
     for (index = 0; index < LOSCFG_BASE_IPC_QUEUE_LIMIT; index++) {
         queueNode = g_osAllQueue + index;
@@ -328,7 +320,7 @@ STATIC INLINE VOID OsQueueReadUpdateLen(QueueMsgHead *msgDataSize, const UINT32 
 }
 #endif
 
-STATIC UINT32 OsQueueBufferOperate(LosQueueCB *queueCB, UINT32 operateType, VOID *bufferAddr, UINT32 *bufferSize)
+STATIC INLINE UINT32 OsQueueBufferOperate(LosQueueCB *queueCB, UINT32 operateType, VOID *bufferAddr, UINT32 *bufferSize)
 {
     UINT8 *queueMsgHeadNode = NULL;
     UINT8 *queueNode = NULL;
@@ -377,7 +369,7 @@ STATIC UINT32 OsQueueBufferOperate(LosQueueCB *queueCB, UINT32 operateType, VOID
     return LOS_OK;
 }
 
-STATIC VOID OsQueueBufferOperateErrProcess(UINT32 errorCode)
+STATIC INLINE VOID OsQueueBufferOperateErrProcess(UINT32 errorCode)
 {
     if (errorCode != LOS_OK) {
         PRINT_DEBUG("msg opt fail %u\n", errorCode);
@@ -414,7 +406,7 @@ STATIC INLINE VOID OsQueueIdUpdate(LosQueueCB *queueCB)
 }
 #endif
 
-STATIC UINT32 OsQueueOperateParamCheck(const LosQueueCB *queueCB, UINT32 queueId,
+STATIC INLINE UINT32 OsQueueOperateParamCheck(const LosQueueCB *queueCB, UINT32 queueId,
                                        UINT32 operateType, const UINT32 *bufferSize)
 {
     UINT32 ret = OsQueueStateVerify(queueCB, queueId);

@@ -89,6 +89,8 @@ if (defined(LOSCFG_ARCH_ARM_AARCH32)) {
   ARCH = "xtensa"
 }
 
+import("//kernel/liteos_m/build/gn/common/modules.gni")
+
 template("kernel_module") {
   build_gn = rebase_path("BUILD.gn")
   cmd = "grep -c '^\s*\(kernel_module\|hdf_driver\)\s*(\s*\S*\s*)\s*{\s*\$' $build_gn"
@@ -119,64 +121,14 @@ template("kernel_module") {
     }
   }
 
-  if (defined(invoker.module_switch) && !invoker.module_switch) {
-    group(target_name) {
-      not_needed(invoker, "*")
+  liteos_module_target(target_name) {
+    forward_variables_from(invoker, "*")
+    if (defined(invoker.module_switch)) {
+      module_switch = invoker.module_switch
     }
-  } else {
-    source_set(target_name) {
-      public_configs = []
-      forward_variables_from(invoker, "*", [ "configs" ])
-      configs += invoker.configs
-      if (has_public_config) {
-        included_public_config = false
-        foreach(cfg, public_configs) {
-          what = "label_no_toolchain"
-          if (get_label_info(cfg, what) == get_label_info(":public", what)) {
-            included_public_config = true
-          }
-        }
-        if (!included_public_config) {
-          public_configs += [ ":public" ]
-        }
-      }
-    }
+    attach_public = has_public_config
   }
   not_needed([ "auto_config" ])
-}
-
-template("config") {
-  config(target_name) {
-    if (defined(invoker.module_switch) && !invoker.module_switch &&
-        target_name == "public") {
-      not_needed(invoker, "*")
-      forward_variables_from(invoker, [ "configs" ])
-    } else {
-      forward_variables_from(invoker, "*")
-    }
-  }
-}
-
-template("module_group") {
-  assert(defined(invoker.modules), "modules are must")
-  group(target_name) {
-    deps = []
-    foreach(m, invoker.modules) {
-      deps += [ m ]
-    }
-    if (defined(invoker.deps)) {
-      deps += invoker.deps
-    }
-  }
-  config("public") {
-    configs = []
-    foreach(m, invoker.modules) {
-      configs += [ "$m:public" ]
-    }
-    if (defined(invoker.configs)) {
-      configs += invoker.configs
-    }
-  }
 }
 
 set_defaults("kernel_module") {

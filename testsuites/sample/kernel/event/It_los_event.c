@@ -64,6 +64,11 @@ VOID ItSuiteLosEvent()
     ItLosEvent042();
     ItLosEvent043();
     ItLosEvent044(); /* LOS_EventCondWrite 契约一揽子(用例内 extern 声明,见文件头注) */
+    ItLosEvent046(); /* EventCondRead 有限超时被 CondWrite 唤醒 */
+    ItLosEvent047(); /* EventCondRead 等待超时 */
+    ItLosEvent048(); /* EventCondRead 永久等待被唤醒 */
+    ItLosEvent049(); /* 空闲(系统)任务上下文读事件 */
+    ItLosEvent050(); /* LOS_EventPoll/LOS_EventClear 负参分支 */
 #if (LOS_KERNEL_TEST_FULL == 1)
     ItLosEvent002();
     ItLosEvent011();
@@ -82,6 +87,7 @@ VOID ItSuiteLosEvent()
     ItLosEvent023();
     ItLosEvent024();
     ItLosEvent038();
+    ItLosEvent045(); /* 中断上下文 EventCondRead */
 #endif
 #endif
 }

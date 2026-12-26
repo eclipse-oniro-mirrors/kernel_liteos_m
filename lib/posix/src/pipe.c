@@ -39,7 +39,7 @@
 #include "los_memory.h"
 #include "pipe_impl.h"
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
 
 #define PIPE_DEV_NUM            32
 #define PIPE_FD_NUM             (PIPE_DEV_NUM << 1)
@@ -115,18 +115,21 @@ STATIC INT32 g_devStartFd = 0;
 
 STATIC INT32 PipeDevNumAlloc(VOID)
 {
-    UINT32 temp = g_devNumBitmap;
+    UINT32 temp;
     INT32 devNum = 0;
 
+    (VOID)LOS_MuxPend(g_devListMutex, LOS_WAIT_FOREVER);
+    temp = g_devNumBitmap;
     while (temp & 0x1) {
         devNum++;
         temp = temp >> 1;
     }
-
     if (devNum >= PIPE_DEV_NUM) {
+        (VOID)LOS_MuxPost(g_devListMutex);
         return -1;
     }
     g_devNumBitmap |= 1U << devNum;
+    (VOID)LOS_MuxPost(g_devListMutex);
 
     return devNum;
 }
@@ -136,7 +139,9 @@ STATIC VOID PipeDevNumFree(INT32 devNum)
     if ((devNum < 0) || (devNum >= PIPE_DEV_NUM)) {
         return;
     }
+    (VOID)LOS_MuxPend(g_devListMutex, LOS_WAIT_FOREVER);
     g_devNumBitmap &= ~(1U << devNum);
+    (VOID)LOS_MuxPost(g_devListMutex);
 }
 
 STATIC struct PipeDev *PipeDevFind(const CHAR *path)

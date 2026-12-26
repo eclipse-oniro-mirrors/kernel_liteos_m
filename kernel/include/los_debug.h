@@ -83,8 +83,7 @@ typedef enum {
 
 typedef VOID (*ExcHookFn)(EXC_TYPE excType);
 
-VOID OsExcHookRegister(ExcHookFn excHookFn);
-
+/* Kept in the public header: the LOS_ASSERT macro below calls it directly. */
 VOID OsDoExcHook(EXC_TYPE excType);
 
 #define LOG_EMG_LEVEL       0
@@ -135,7 +134,6 @@ typedef enum {
  * @see LOS_Printf
  */
 #if (LOSCFG_KERNEL_PRINTF == 1)
-extern INT32 OsLogLevelCheck(INT32 level);
 extern VOID LOS_Printf(LogModuleType type, INT32 level, const CHAR *fmt, ...);
 #elif (LOSCFG_KERNEL_PRINTF == 2)
 extern INT32 printf(const CHAR *fmt, ...);
@@ -177,8 +175,6 @@ extern VOID HalConsoleOutput(LogModuleType type, INT32 level, const CHAR *fmt, .
 #endif
 
 typedef VOID (*BACK_TRACE_HOOK)(UINTPTR *LR, UINT32 LRSize, UINT32 jumpCount, UINTPTR SP);
-extern VOID OsBackTraceHookSet(BACK_TRACE_HOOK hook);
-extern VOID OsBackTraceHookCall(UINTPTR *LR, UINT32 LRSize, UINT32 jumpCount, UINTPTR SP);
 
 #ifdef __cplusplus
 #if __cplusplus

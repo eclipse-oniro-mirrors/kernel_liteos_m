@@ -51,6 +51,7 @@
 #include "vfs_maps.h"
 #include "vfs_mount.h"
 #include "vfs_operations.h"
+#include "poll_impl.h"
 
 #ifdef LOSCFG_NET_LWIP_SACK
 #include "lwipopts.h"
@@ -66,23 +67,48 @@
 #define RANDOM_DEV_PATH  "/dev/random"
 #endif
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
 #include "pipe_impl.h"
 #ifdef LOSCFG_RANDOM_DEV
 #define PIPE_DEV_FD (RANDOM_DEV_FD + 1)
 #else
 #define PIPE_DEV_FD (CONFIG_NFILE_DESCRIPTORS + CONFIG_NSOCKET_DESCRIPTORS)
 #endif
+#endif
+
+static struct File *VfsAttachFileReady(int fd);
+static void VfsDetachFile(const struct File *file);
 
 int PollQueryFd(int fd, struct PollTable *table)
 {
+#ifdef LOSCFG_FS_VFS_POLL
+    if ((fd >= MIN_START_FD) && (fd < CONFIG_NFILE_DESCRIPTORS)) {
+        struct File *file = VfsAttachFileReady(fd);
+        int ret = -ENODEV;
+        if (file != NULL) {
+            if ((file->fFops != NULL) && (file->fFops->poll != NULL)) {
+                ret = file->fFops->poll(file, table);
+            }
+            VfsDetachFile(file);
+        }
+        return ret;
+    }
+#endif
+
+#if (LOSCFG_POSIX_PIPE_API == 1)
     if (fd >= PIPE_DEV_FD) {
         return PipePoll(fd, table);
+    }
+#endif
+
+    (VOID)table;
+    if (fd >= CONFIG_NFILE_DESCRIPTORS) {
+        PRINT_ERR("This interface (poll) does not support socket handles\n");
+        return -EBADF;
     }
 
     return -ENODEV;
 }
-#endif
 
 #define FREE_AND_SET_NULL(ptr) do { \
     LOSCFG_FS_FREE_HOOK(ptr);       \
@@ -420,9 +446,16 @@ static ssize_t VfsWrite(int fd, const void *buff, size_t bytes)
     struct File *file = NULL;
     ssize_t ret = (ssize_t)LOS_NOK;
 
-    if ((buff == NULL) || (bytes == 0)) {
+    if (buff == NULL) {
         VFS_ERRNO_SET(EINVAL);
         return ret;
+    }
+
+    /*
+     * POSIX: a zero-length write is a successful no-op, returns 0.
+     */
+    if (bytes == 0) {
+        return 0;
     }
 
     file = VfsAttachFileReady(fd);
@@ -551,7 +584,7 @@ int open(const char *path, int flags, ...)
     }
     FREE_AND_SET_NULL(canonicalPath);
 #endif
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
     if (!strncmp(path, PIPE_DEV_PATH, strlen(PIPE_DEV_PATH))) {
         return PipeOpen(path, flags, PIPE_DEV_FD);
     }
@@ -560,7 +593,7 @@ int open(const char *path, int flags, ...)
     int ret = VfsOpen(path, flags);
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(open, _open, (const char *path, int flags, ...), int);
 #endif
 
@@ -576,7 +609,7 @@ int close(int fd)
         return closesocket(fd);
     }
 #endif /* LOSCFG_NET_LWIP_SACK */
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
     if (fd >= PIPE_DEV_FD) {
         return PipeClose(fd);
     }
@@ -588,7 +621,7 @@ int close(int fd)
     }
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(close, _close, (int fd), int);
 #endif
 
@@ -596,22 +629,22 @@ ssize_t read(int fd, void *buff, size_t bytes)
 {
 #ifdef LOSCFG_RANDOM_DEV
     if (fd == RANDOM_DEV_FD) {
-        if (nbyte == 0) {
-            return FS_SUCCESS;
+        if (bytes == 0) {
+            return 0;
         }
-        if (buf == NULL) {
+        if (buff == NULL) {
             errno = EINVAL;
-            return FS_FAILURE;
+            return (ssize_t)LOS_NOK;
         }
-        if (nbyte > 1024) { /* 1024, max random_size */
-            nbyte = 1024; /* hks_generate_random: random_size must <= 1024 */
+        if (bytes > 1024) { /* 1024, max random_size */
+            bytes = 1024; /* hks_generate_random: random_size must <= 1024 */
         }
-        struct hks_blob key = {HKS_BLOB_TYPE_RAW, (uint8_t *)buf, nbyte};
+        struct hks_blob key = {HKS_BLOB_TYPE_RAW, (uint8_t *)buff, (uint32_t)bytes};
         if (hks_generate_random(&key) != 0) {
             errno = EIO;
-            return FS_FAILURE;
+            return (ssize_t)LOS_NOK;
         }
-        return (ssize_t)nbyte;
+        return (ssize_t)bytes;
     }
 #endif
 #ifdef LOSCFG_NET_LWIP_SACK
@@ -620,7 +653,7 @@ ssize_t read(int fd, void *buff, size_t bytes)
     }
 #endif /* LOSCFG_NET_LWIP_SACK */
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
     if (fd >= PIPE_DEV_FD) {
         return PipeRead(fd, buff, bytes);
     }
@@ -633,7 +666,7 @@ ssize_t read(int fd, void *buff, size_t bytes)
 
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(read, _read, (int fd, void *buff, size_t bytes), ssize_t);
 #endif
 
@@ -652,7 +685,7 @@ ssize_t write(int fd, const void *buff, size_t bytes)
     }
 #endif /* LOSCFG_NET_LWIP_SACK */
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
     if (fd >= PIPE_DEV_FD) {
         return PipeWrite(fd, buff, bytes);
     }
@@ -665,7 +698,7 @@ ssize_t write(int fd, const void *buff, size_t bytes)
 
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(write, _write, (int fd, const void *buff, size_t bytes), ssize_t);
 #endif
 
@@ -688,7 +721,7 @@ off_t lseek(int fd, off_t off, int whence)
     VfsDetachFile(file);
     return ret;
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(lseek, _lseek, (int fd, off_t off, int whence), off_t);
 #endif
 
@@ -728,7 +761,7 @@ int stat(const char *path, struct stat *stat)
     LOS_FsUnlock();
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(stat, _stat, (const char *path, struct stat *stat), int);
 #endif
 
@@ -832,7 +865,7 @@ int unlink(const char *path)
     LOS_FsUnlock();
     return MapToPosixRet(ret);
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(unlink, _unlink, (const char *path), int);
 #endif
 
@@ -1140,7 +1173,7 @@ int fstat(int fd, struct stat *buf)
     VfsDetachFile(filep);
     return ret;
 }
-#if (LOSCFG_LIBC_NEWLIB == 1)
+#ifdef LOSCFG_LIBC_NEWLIB
 FUNC_ALIAS(fstat, _fstat, (int fd, struct stat *buf), int);
 #endif
 
@@ -1237,8 +1270,11 @@ ssize_t readv(int fd, const struct iovec *iovBuf, int iovcnt)
         }
         bufLen += iov[i].iov_len;
     }
+    /*
+     * POSIX: a zero-length transfer is a successful no-op, returns 0.
+     */
     if (bufLen == 0) {
-        return (ssize_t)LOS_NOK;
+        return 0;
     }
     totalLen = bufLen * sizeof(char);
     buf = (char *)LOSCFG_FS_MALLOC_HOOK(totalLen);
@@ -1247,6 +1283,10 @@ ssize_t readv(int fd, const struct iovec *iovBuf, int iovcnt)
     }
 
     totalBytesRead = read(fd, buf, bufLen);
+    if (totalBytesRead < 0) {
+        LOSCFG_FS_FREE_HOOK(buf);
+        return totalBytesRead;
+    }
     if ((size_t)totalBytesRead < totalLen) {
         totalLen = (size_t)totalBytesRead;
     }
@@ -1295,8 +1335,11 @@ ssize_t writev(int fd, const struct iovec *iovBuf, int iovcnt)
         }
         bufLen += iov[i].iov_len;
     }
+    /*
+     * POSIX: a zero-length transfer is a successful no-op, returns 0.
+     */
     if (bufLen == 0) {
-        return (ssize_t)LOS_NOK;
+        return 0;
     }
     totalLen = bufLen * sizeof(char);
     buf = (char *)LOSCFG_FS_MALLOC_HOOK(totalLen);

@@ -76,10 +76,7 @@ VOID ItSuiteLosShell(VOID)
     ItLosShell004();
     ItLosShell005();
     ItLosShell006(); /* osCmdReg 运行时注册+OsCmdExec 触发回调+help 直调 */
-#if defined(KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE) && KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItLosShell007(); /* ExecCmdline 解析分发链: 带参/空行容错/command not found */
-#endif
     ItLosShell009();
 #endif
 #if defined(LOSCFG_SHELL_LK) && defined(LOSCFG_SHELL_DMESG)
@@ -137,17 +134,14 @@ VOID ItSuiteLosShell(VOID)
     ItLosShell019(); /* dmesg 命令全选项 + 环形缓冲块写路径 */
 #endif
 #ifdef LOSCFG_SHELL
-#if defined(KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE) && KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItLosShell020(); /* 框架辅助接口(OsCmdKeyShift/OsCmdParse/OsShellKey*) */
-#endif
     ItLosShell021(); /* task 命令单参任务号分支(合法回溯/非数字/越界/掩码/双参) */
     ItLosShell022(); /* systeminfo 命令(无参打印资源用量/带参返回-1) */
     ItLosShell023(); /* md/mw 命令(内存读写往返一致性/无参防御) */
     ItLosShell024(); /* memcheck 命令(LOS_MemIntegrityCheck返回LOS_OK/带参防御) */
     ItLosShell025(); /* date 增强(+FORMAT格式化/-s设时/--help/无效时间防御) */
     ItLosShell026(); /* SHELLCMD_ENTRY 链接段表注册验证(命令在注册表中可找到) */
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
     ItLosShell027(); /* watch 命令(无参防御/--over无任务防御) */
 #endif
     ItLosShell028(); /* Tab 命令补全(tas->task/fre->free/hel->help/zzz无匹配/NULL防御) */
@@ -158,6 +152,36 @@ VOID ItSuiteLosShell(VOID)
 #endif
 #ifdef LOSCFG_ENABLE_MAGICKEY
     ItLosShell032(); /* magic key(ctrl+r 开关/ctrl+z 帮助/ctrl+t 任务/ctrl+e 内存校验) */
+#endif
+    ItLosShell033(); /* SHELLCMD_ENTRY 使用者视角(外部源文件静态注册: 可查到/两条通道可执行/Tab 可补全) */
+#if (LOSCFG_USE_SHELL == 1)
+    ItLosShell034(); /* 行编辑(ShellCmdLineParse: 字符/退格/Tab 路由/方向键/超长边界/回车派发) */
+    ItLosShell035(); /* 历史翻页(UP/DOWN 游标/去重/边界/环长淘汰) */
+#if (LOSCFG_FS_VFS == 1) && defined(LOSCFG_FS_LITTLEFS)
+    ItLosShell036(); /* Tab 文件名补全(唯一/多匹配/无匹配/目录/首 token) + date -r */
+#endif
+    ItLosShell037(); /* watch 生命周期(-c/-n 真实执行/--over 停止/非法选项/可再启动) */
+    ItLosShell038(); /* 卸载/重初始化往返(OsShellDeinit→OsShellInit, 重建后可执行) */
+#endif
+    ItLosShell039(); /* date 的 -s 时间格式(hh:mm:ss/hh:mm/mm/dd/yyyy/mm)与参数边界 */
+#if (LOSCFG_USE_SHELL == 1)
+    ItLosShell040(); /* watch 标题时间戳/超长参数/-c 缺命令 */
+#endif
+#ifdef LOSCFG_SHELL_DMESG
+    ItLosShell041(); /* dmesg 环形缓冲区回绕写入与尺寸限制 */
+    ItLosShell048(); /* 未读日志全部读出后 dmesg 继续工作(读指针到达缓冲区末尾的回归用例) */
+#endif
+    ItLosShell042(); /* Tab 补全的命令名边界(行首空格/多个候选/重绘提示符) */
+#ifdef LOSCFG_FS_LITTLEFS
+    ItLosShell043(); /* Tab 补全的文件名边界(行尾空格/多个候选/行将满) */
+#endif
+    ItLosShell044(); /* 命令解析的边界输入(带引号的命令名/NULL/只含引号/只含空格) */
+#ifdef LOSCFG_SHELL_LK
+    ItLosShell045(); /* log 命令设置输出级别和模块级别 */
+#endif
+    ItLosShell046(); /* 命令的可选参数(md/mw 个数/有信号量时的 systeminfo/无参 task) */
+#ifdef LOSCFG_FS_LITTLEFS
+    ItLosShell047(); /* 文件系统相关的参数边界(超长路径/通配符拷贝多个源文件) */
 #endif
 #endif
 #if defined(LOSCFG_FS_LITTLEFS)

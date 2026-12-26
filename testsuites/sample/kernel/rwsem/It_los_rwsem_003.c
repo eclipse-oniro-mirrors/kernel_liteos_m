@@ -32,7 +32,7 @@
 
 #include "It_los_rwsem.h"
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
 
 /* 用例简要描述: PendRead/PostRead 多读共享与超释放 INVALID_STATUS */
 static UINT32 Testcase(VOID)
@@ -69,7 +69,7 @@ EXIT:
 
 VOID ItLosRwsem003(VOID)
 {
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
     TEST_ADD_CASE("ItLosRwsem003", Testcase, TEST_LOS, TEST_FN_KERNEL_RWSEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

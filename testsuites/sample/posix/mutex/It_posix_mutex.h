@@ -124,6 +124,9 @@ VOID ItPosixMux086(void);
 VOID ItPosixMux087(void);
 VOID ItPosixMux088(void);
 VOID ItPosixMux089(void);
+VOID ItPosixMux090(void);
+VOID ItPosixMux091(void);
+VOID ItPosixMux092(void);
 
 VOID ItSuitePosixMutex(void);
 

@@ -40,6 +40,7 @@
 #include "los_multipledlinkhead_pri.h"
 #include "los_slab_pri.h"
 #include "los_task_pri.h"
+#include "los_debug_pri.h"
 #include "los_exc.h"
 #include "los_spinlock.h"
 #include "los_trace.h"
@@ -1615,24 +1616,6 @@ LITE_OS_SEC_TEXT VOID *LOS_MemAlloc(VOID *pool, UINT32 size)
 
     LOS_TRACE(MEM_ALLOC, pool, (UINTPTR)ptr, size);
     return ptr;
-}
-
-UINT32 OsPoolInfoGet(VOID *pool, UINT32 *usedNodeNum, UINT32 *freeNodeNum, UINT32 *peak)
-{
-    LOS_MEM_POOL_STATUS status = {0};
-
-    if (OsMemInfoGet(pool, &status) == LOS_NOK) {
-        return LOS_NOK;
-    }
-    *usedNodeNum = status.usedNodeNum;
-    *freeNodeNum = status.freeNodeNum;
-#ifdef LOSCFG_MEM_TASK_STAT
-    *peak = status.usageWaterLine;
-#else
-    (VOID)peak;
-    PRINTK("Without LOSCFG_MEM_TASK_STAT, peak not tracked\n");
-#endif
-    return LOS_OK;
 }
 
 LITE_OS_SEC_TEXT VOID *LOS_MemAllocAlign(VOID *pool, UINT32 size, UINT32 boundary)

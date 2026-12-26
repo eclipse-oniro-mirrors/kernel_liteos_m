@@ -39,11 +39,11 @@
 #include "kernel_test.h"
 #include "log.h"
 
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
 #define STREAM_CTRL_ROOT "system"
 #endif
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 /* littlefs ram disk 板（hi3322 等）的挂载窗口由 fs 域用例 mount/umount 管理，
  * 非 fs 域用例执行时可能未挂载——用例入口运行时探测，未挂载显式跳过 */
 #define STREAM_CTRL_ROOT "/littlefs"

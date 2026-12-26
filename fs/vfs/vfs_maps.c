@@ -105,3 +105,63 @@ int LOS_FsRegister(const char *fsType, const struct MountOps *fsMops,
 
     return OsFsRegister(fsType, fsMops, fsFops, fsMgt);
 }
+
+/*
+ * Remove a fsType from the vfs map and release what OsFsRegister() allocated
+ * for it. The op tables themselves are owned by the caller (every in-tree fs
+ * passes static tables), so only the FsMap node and its fsType copy go away.
+ *
+ * A fsType that still has mount points cannot be removed: unmounting it later
+ * would call through a freed ops table. VfsMountPointInit()/umount() keep
+ * fsRefs balanced, so fsRefs is exactly the number of live mount points.
+ */
+int OsFsUnregister(const char *fsType)
+{
+    struct FsMap *prev = NULL;
+    struct FsMap *curr = NULL;
+
+    if (fsType == NULL) {
+        VFS_ERRNO_SET(EINVAL);
+        return (int)LOS_NOK;
+    }
+
+    (void)LOS_FsLock();
+    curr = g_fsMap;
+    while (curr != NULL) {
+        if ((curr->fsType != NULL) && (strcmp(curr->fsType, fsType) == 0)) {
+            break;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+
+    if (curr == NULL) {
+        LOS_FsUnlock();
+        VFS_ERRNO_SET(ENOENT);
+        return (int)LOS_NOK;
+    }
+
+    if (curr->fsRefs != 0) {
+        LOS_FsUnlock();
+        VFS_ERRNO_SET(EBUSY);
+        return (int)LOS_NOK;
+    }
+
+    if (prev == NULL) {
+        g_fsMap = curr->next;
+    } else {
+        prev->next = curr->next;
+    }
+    LOS_FsUnlock();
+
+    /* Unlinked under the lock, so no mount can pick it up again; the free is
+     * done outside the critical section as OsFsRegister() does. */
+    LOSCFG_FS_FREE_HOOK((void *)curr->fsType);
+    LOSCFG_FS_FREE_HOOK(curr);
+    return LOS_OK;
+}
+
+int LOS_FsUnregister(const char *fsType)
+{
+    return OsFsUnregister(fsType);
+}

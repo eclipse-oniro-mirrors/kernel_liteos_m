@@ -711,6 +711,11 @@ static u8_t lwip_ioctl_impl(const struct lwip_sock *sock, long cmd, void *argp)
     struct ifreq *ifr = (struct ifreq *)argp;
     u8_t is_ipv6 = 0;
 
+    /* every command handled below dereferences argp as a struct ifreq */
+    if (argp == NULL) {
+        return EINVAL;
+    }
+
     /* allow it only on IPv6 sockets... */
     is_ipv6 = NETCONNTYPE_ISIPV6((unsigned int)(sock->conn->type));
 

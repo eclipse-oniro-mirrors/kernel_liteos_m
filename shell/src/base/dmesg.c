@@ -163,6 +163,9 @@ STATIC INT32 OsDmesgRead(CHAR *buf, UINT32 len)
                 return -1;
             }
             g_dmesgInfo->logHead += readLen;
+            if (g_dmesgInfo->logHead > BUF_MAX_INDEX) {
+                g_dmesgInfo->logHead = 0;
+            }
             g_dmesgInfo->logSize -= readLen;
         } else {
             ret = memcpy_s(buf, len, logBuf + head, g_logBufSize - head);
@@ -569,7 +572,7 @@ STATIC INT32 OsDmesgMemSizeSet(const CHAR *size)
         PRINTK("Set dmesg buf size greater than %u\n", UINT32_MAX - sizeof(DmesgInfo));
         return LOS_NOK;
     }
-    if (!(LOS_DmesgMemSet(NULL, (UINT32)sizeVal))) {
+    if ((LOS_DmesgMemSet(NULL, (UINT32)sizeVal)) == LOS_OK) {
         PRINTK("Set dmesg buf size %u success\n", (UINT32)sizeVal);
         return LOS_OK;
     } else {

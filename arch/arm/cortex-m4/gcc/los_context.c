@@ -153,7 +153,7 @@ VOID *ArchSignalContextInit(VOID *stackPointer, VOID *stackTop, UINTPTR sigHandl
     return (VOID *)context;
 }
 
-#if (LOSCFG_SECURE == 1)
+#ifdef LOSCFG_SECURE
 VOID HalUserTaskStackInit(TaskContext *context, UINTPTR taskEntry, UINTPTR stack)
 {
     context->uwR0 = stack;

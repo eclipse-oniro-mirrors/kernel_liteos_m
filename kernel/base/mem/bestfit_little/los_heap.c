@@ -231,7 +231,7 @@ BOOL OsHeapInit(VOID *pool, UINT32 size)
         resize = g_lms->init(pool, size);
         size = (resize == 0) ? poolSize : resize;
         if (size < OS_MEM_MIN_POOL_SIZE) {
-            return LOS_NOK;
+            return FALSE;
         }
     }
 #endif
@@ -449,7 +449,7 @@ BOOL OsHeapFree(VOID *pool, const VOID *ptr)
 
     struct LosHeapManager *heapMan = HEAP_CAST(struct LosHeapManager *, pool);
     if ((heapMan == NULL) || (ptr == NULL)) {
-        return LOS_NOK;
+        return FALSE;
     }
 
     /* find the real ptr through gap size */

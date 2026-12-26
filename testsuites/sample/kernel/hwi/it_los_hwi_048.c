@@ -31,7 +31,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-#if (LOSCFG_HWI_BOTTOM_HALF == 1)
+#ifdef LOSCFG_HWI_BOTTOM_HALF
 
 /* 用例简要描述: LOS_HwiBhworkAdd 边界—ISR 内连续投递 WORK_LIMIT+1 个 bottom half，
  * 前 WORK_LIMIT 次 LOS_OK，第 WORK_LIMIT+1 次空闲链表耗尽返回 LOS_ERRNO_HWI_NO_MEMORY；

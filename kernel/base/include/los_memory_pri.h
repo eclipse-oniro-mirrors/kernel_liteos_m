@@ -194,9 +194,8 @@ STATIC INLINE UINT32 OsMemMulPoolDeinit(const VOID *pool)
 #if (LOSCFG_PLATFORM_EXC == 1)
 /* tlsf-only: per-node integrity check filling errorAddr/errLen/errOwner */
 extern VOID OsMemExcErrInfoGet(VOID *pool, MemInfoCB *memExcInfo);
+extern UINT32 OsMemExcInfoGet(UINT32 memNumMax, MemInfoCB *memExcInfo);
 #endif
-
-extern UINT32 OsPoolInfoGet(VOID *pool, UINT32 *usedNodeNum, UINT32 *freeNodeNum, UINT32 *peak);
 
 #ifdef LOSCFG_EXC_INTERACTION
 extern UINT32 OsMemExcInteractionInit(UINTPTR memStart);

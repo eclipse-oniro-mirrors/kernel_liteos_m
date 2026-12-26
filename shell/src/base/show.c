@@ -180,7 +180,7 @@ ERR_OUT_SHELLCB_DEINIT:
     return LOS_NOK;
 }
 
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
 INT32 OsShellDeinit(INT32 consoleId)
 {
     (VOID)consoleId;

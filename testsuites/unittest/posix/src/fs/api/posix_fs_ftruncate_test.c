@@ -153,7 +153,7 @@ EXIT:
 
 void PosixFsFtruncateTest(void)
 {
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
     RUN_ONE_TESTCASE_M(TestFsFtruncateOK, TEST_FN_FS_VFS);
 #endif
     RUN_ONE_TESTCASE_M(TestFsFtruncateEBADF001, TEST_FN_FS_VFS);

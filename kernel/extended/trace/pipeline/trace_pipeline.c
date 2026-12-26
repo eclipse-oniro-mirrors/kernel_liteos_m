@@ -33,7 +33,7 @@
 #include "trace_tlv.h"
 #include "los_trace_pri.h"
 
-#if (LOSCFG_KERNEL_SMP == 1)
+#ifdef LOSCFG_KERNEL_SMP
 LITE_OS_SEC_BSS SPIN_LOCK_INIT(g_pipeSpin);
 #define PIPE_LOCK(state)                   LOS_SpinLockSave(&g_pipeSpin, &(state))
 #define PIPE_UNLOCK(state)                 LOS_SpinUnlockRestore(&g_pipeSpin, (state))
@@ -63,13 +63,13 @@ STATIC TlvTable g_traceTlvTblObj[] = {
 };
 
 STATIC TlvTable g_traceTlvTblEvent[] = {
-#if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
+#ifdef LOSCFG_TRACE_FRAME_CORE_MSG
     { CORE,         LOS_OFF_SET_OF(TraceEventFrame, core),       sizeof(UINT32) },
 #endif
     { EVENT_CODE,   LOS_OFF_SET_OF(TraceEventFrame, eventType),  sizeof(UINT32) },
     { CUR_TIME,     LOS_OFF_SET_OF(TraceEventFrame, curTime),    sizeof(UINT64) },
 
-#if (LOSCFG_TRACE_FRAME_EVENT_COUNT == 1)
+#ifdef LOSCFG_TRACE_FRAME_EVENT_COUNT
     { EVENT_COUNT,  LOS_OFF_SET_OF(TraceEventFrame, eventCount), sizeof(UINT32) },
 #endif
     { CUR_TASK,     LOS_OFF_SET_OF(TraceEventFrame, curTask),    sizeof(UINT32) },

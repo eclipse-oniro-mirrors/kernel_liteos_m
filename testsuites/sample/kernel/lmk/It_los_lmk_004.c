@@ -90,7 +90,7 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);    
     ret = LOS_LmkOpsNodeRegister(&anotherOpsNode);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-#if (LOSCFG_KERNEL_LMK_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_LMK_DEBUG
     (VOID)LOS_LmkOpsNodeInfoShow();
 #endif
     (VOID)LOS_LmkOpsNodeUnregister(&firstOpsNode);
@@ -103,7 +103,7 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_LmkOpsNodeRegister(&thirdOpsNode);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-#if (LOSCFG_KERNEL_LMK_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_LMK_DEBUG
     (VOID)LOS_LmkOpsNodeInfoShow();
 #endif
     (VOID)LOS_LmkOpsNodeUnregister(&firstOpsNode);
@@ -116,7 +116,7 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_LmkOpsNodeRegister(&firstOpsNode);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-#if (LOSCFG_KERNEL_LMK_DEBUG == 1)
+#ifdef LOSCFG_KERNEL_LMK_DEBUG
     (VOID)LOS_LmkOpsNodeInfoShow();
 #endif
     (VOID)LOS_LmkOpsNodeUnregister(&firstOpsNode);

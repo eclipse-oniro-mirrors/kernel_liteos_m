@@ -31,7 +31,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-#if (LOSCFG_HWI_PRE_POST_PROCESS == 1)
+#ifdef LOSCFG_HWI_PRE_POST_PROCESS
 
 static volatile UINT32 g_preHookHit;
 static volatile UINT32 g_postHookHit;

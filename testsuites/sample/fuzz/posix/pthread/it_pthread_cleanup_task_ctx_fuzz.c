@@ -34,8 +34,6 @@
  * self->cancelbuf（偏移 0x28）——非 pthread 任务 arg 为 NULL → NULL+0x28
  * 野读；同文件其余 API 均有 IsPthread 防护唯此遗漏（问题 39）。
  * 【修复方向】cleanup_push/pop_inner 入口加 IsPthread 检查。
- * 【恢复方法】修复后把 bug_isolate.h 中 FUZZ_BUG_S13_CLEANUP_NONTASK 置 1，
- * 本探针恢复编译执行，验证主任务上下文调用不再崩溃。
  */
 #include "it_posix_pthread_fuzz.h"
 

@@ -663,7 +663,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRwEdge, Function | MediumTest | Le
     fd = open(TEST_ROOT "/edgef", O_CREAT | O_RDWR, 0666);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
 
-    /* 空缓冲与零长度 */
+    /* 0 长度读写均为成功的空操作 */
     ret = read(fd, NULL, sizeof(buf));
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ret = read(fd, buf, 0);
@@ -671,7 +671,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRwEdge, Function | MediumTest | Le
     ret = write(fd, NULL, sizeof(buf));
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ret = write(fd, buf, 0);
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     /* 非法 fd 的 lseek(< MIN_START_FD) */
     ret = lseek(0, 0, SEEK_SET);
@@ -783,11 +783,11 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsReadvWritev, Function | MediumTest
     ret = readv(fd, NULL, 1);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
 
-    /* 零总长 */
+    /* 零总长: 成功的空操作 */
     iov[0].iov_len = 0;
     iov[1].iov_len = 0;
     ret = readv(fd, iov, 2);
-    ICUNIT_ASSERT_EQUAL(ret, -1, ret);
+    ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     ret = close(fd);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);

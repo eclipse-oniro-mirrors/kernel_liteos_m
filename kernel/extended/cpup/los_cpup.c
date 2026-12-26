@@ -35,6 +35,7 @@
 #include "los_debug.h"
 #include "los_tick.h"
 #include "los_percpu_pri.h"
+#include "los_task_pri.h"
 
 #ifdef LOSCFG_BASE_CORE_SWTMR
 #include "los_swtmr.h"
@@ -65,11 +66,11 @@ Please redefine the item LOSCFG_CPUP_SAMPLE_PERIOD!"
 Please redefine the item LOSCFG_CPUP_SAMPLE_PERIOD!"
 #endif
 
-#define CPUP_STATUS_STOPED  0
+#define CPUP_STATUS_STOPPED 0
 #define CPUP_STATUS_STARTED 1
 
 LITE_OS_SEC_BSS STATIC UINT32 g_cpupSwtmrId;
-LITE_OS_SEC_BSS STATIC UINT16 g_cpupStatus = CPUP_STATUS_STOPED;
+LITE_OS_SEC_BSS STATIC UINT16 g_cpupStatus = CPUP_STATUS_STOPPED;
 LITE_OS_SEC_BSS OsCpupCB  *g_cpup = NULL;
 
 LITE_OS_SEC_BSS STATIC UINT64 g_cpuHistoryTime[OS_CPUP_HISTORY_RECORD_NUM];
@@ -176,7 +177,7 @@ LITE_OS_SEC_TEXT_INIT VOID OsCpupGuard(VOID)
     UINT32 curHwiIdx;
 #endif
 
-    if (g_cpupStatus == CPUP_STATUS_STOPED) {
+    if (g_cpupStatus == CPUP_STATUS_STOPPED) {
         return;
     }
     LOS_SpinLockSave(&g_cpupTaskSpin, &intSave);
@@ -264,7 +265,7 @@ LITE_OS_SEC_TEXT_INIT VOID OsCpupCBTaskCreate(UINT32 taskId, UINT16 taskStatus)
 {
     OsCpupCB *cpup = OsCpupCBGet(taskId);
 
-    (VOID)memset_s((VOID *)cpup, sizeof(OsCpupCB), 0, sizeof(OsCpupCB));
+    (VOID)memset((VOID *)cpup, 0, sizeof(OsCpupCB));
     cpup->status = taskStatus;
 }
 
@@ -323,13 +324,13 @@ VOID OsCpupStart(VOID)
 VOID OsCpupStop(VOID)
 {
     UINT32 intSave;
-    if (g_cpupStatus == CPUP_STATUS_STOPED) {
+    if (g_cpupStatus == CPUP_STATUS_STOPPED) {
         return;
     }
     intSave = LOS_IntLock();
     (VOID)LOS_SwtmrStop(g_cpupSwtmrId);
     LOS_IntRestore(intSave);
-    g_cpupStatus = CPUP_STATUS_STOPED;
+    g_cpupStatus = CPUP_STATUS_STOPPED;
 }
 
 #ifdef LOSCFG_CPUP_START_STOP
@@ -359,18 +360,10 @@ LITE_OS_SEC_TEXT_MINOR VOID OsCpupSetCycle(UINT64 startCycles)
     LOS_SpinUnlockRestore(&g_cpupSpin, intSave);
 }
 
-/*
- * Description: get current cycles count
- * Return     : current cycles count
- */
-LITE_OS_SEC_TEXT_MINOR UINT64 OsCpupGetCycle(VOID)
+LITE_OS_SEC_TEXT_MINOR STATIC INLINE UINT64 OsCpupGetCycleNoLock(VOID)
 {
-    UINT32 intSave;
-    UINT64 cycles;
+    UINT64 cycles = LOS_SysCycleGet();
 
-    LOS_SpinLockSave(&g_cpupSpin, &intSave);
-
-    cycles = LOS_SysCycleGet();
     if (g_startCycles == 0) {
         g_startCycles = cycles;
     }
@@ -381,9 +374,19 @@ LITE_OS_SEC_TEXT_MINOR UINT64 OsCpupGetCycle(VOID)
      */
     LOS_ASSERT(cycles >= g_startCycles);
 
+    return (cycles - g_startCycles);
+}
+
+LITE_OS_SEC_TEXT_MINOR UINT64 OsCpupGetCycle(VOID)
+{
+    UINT32 intSave;
+    UINT64 cycles;
+
+    LOS_SpinLockSave(&g_cpupSpin, &intSave);
+    cycles = OsCpupGetCycleNoLock();
     LOS_SpinUnlockRestore(&g_cpupSpin, intSave);
 
-    return (cycles - g_startCycles);
+    return cycles;
 }
 
 LITE_OS_SEC_TEXT_INIT UINT16 OsCpupHisPosGet(VOID)
@@ -401,7 +404,7 @@ LITE_OS_SEC_TEXT_MINOR VOID OsCpupStartToRun(UINT32 taskId)
 {
     UINT32 cpuId;
 
-    if (g_cpupStatus == CPUP_STATUS_STOPED) {
+    if (g_cpupStatus == CPUP_STATUS_STOPPED) {
         return;
     }
 
@@ -416,18 +419,18 @@ LITE_OS_SEC_TEXT_MINOR VOID OsCpupStartToRun(UINT32 taskId)
 LITE_OS_SEC_TEXT_MINOR VOID OsTaskCycleEndStart(const LosTaskCB *newTask)
 {
     UINT64 cpuCycle;
-    LosTaskCB *runTask = NULL;
-    OsCpupCB *cpup = NULL;
+    LosTaskCB *runTask;
+    OsCpupCB *cpup;
     UINT32 cpuId = ArchCurrCpuid();
-
-    if (newTask == NULL) {
-        return;
-    }
 
     LOS_SpinLock(&g_cpupTaskSpin);
     if (g_cpupStatus == CPUP_STATUS_STARTED) {
         runTask = OsCurrTaskGet();
+#ifdef LOSCFG_KERNEL_SMP
         cpuCycle = OsCpupGetCycle();
+#else
+        cpuCycle = OsCpupGetCycleNoLock();
+#endif
 
         cpup = &g_cpup[runTask->taskId];
         cpup->allTime += cpuCycle - g_coreCpup[cpuId].taskSwitchTime;
@@ -477,7 +480,7 @@ LITE_OS_SEC_TEXT_MINOR STATIC VOID OsCpupGetPos(UINT32 mode, UINT16 *curPosPoint
 
 LITE_OS_SEC_TEXT_MINOR STATIC INLINE UINT32 OsCpuUsageParaCheck(UINT32 taskId)
 {
-    if (g_cpupStatus == CPUP_STATUS_STOPED) {
+    if (g_cpupStatus == CPUP_STATUS_STOPPED) {
         return LOS_ERRNO_CPUP_NO_INIT;
     }
 
@@ -550,7 +553,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_HistorySysCpuUsage(UINT32 mode)
     UINT32 cpuId = 0;
 #endif
 
-    if (g_cpupStatus == CPUP_STATUS_STOPED) {
+    if (g_cpupStatus == CPUP_STATUS_STOPPED) {
         return LOS_ERRNO_CPUP_NO_INIT;
     }
 
@@ -628,7 +631,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_AllTaskCpuUsage(CPUP_INFO_S *cpupInfo, UINT16 
     UINT64 cpuCycleAll;
     UINT64 cpuCycleCurTsk;
 
-    if (g_cpupStatus == CPUP_STATUS_STOPED) {
+    if (g_cpupStatus == CPUP_STATUS_STOPPED) {
         return LOS_ERRNO_CPUP_NO_INIT;
     }
     if (cpupInfo == NULL) {
@@ -716,7 +719,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_AllCpuUsage(UINT16 maxNum, CPUP_INFO_S *cpupIn
     UINT16 numTmpMin = 0;
     UINT16 numMax = OS_CPUP_TASK_CB_NUM;
 
-    if (g_cpupStatus == CPUP_STATUS_STOPED) {
+    if (g_cpupStatus == CPUP_STATUS_STOPPED) {
         return LOS_ERRNO_CPUP_NO_INIT;
     }
 
@@ -807,7 +810,7 @@ LITE_OS_SEC_TEXT_MINOR VOID OsCpupIrqEnd(UINT32 prevHwi, UINT32 currHwi)
     UINT64 intTimeEnd = OsCpupGetCycle();
     UINT32 cpuId = ArchCurrCpuid();
 
-    if (g_cpupStatus == CPUP_STATUS_STOPED) {
+    if (g_cpupStatus == CPUP_STATUS_STOPPED) {
         return;
     }
 
@@ -830,7 +833,7 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_GetAllIrqCpuUsage(UINT16 mode, CPUP_INFO_S *cp
     UINT64 cpuCycleAll;
     UINT64 cpuCycleCurIrq;
 
-    if (g_cpupStatus == CPUP_STATUS_STOPED) {
+    if (g_cpupStatus == CPUP_STATUS_STOPPED) {
         return LOS_ERRNO_CPUP_NO_INIT;
     }
     if (cpupInfo == NULL) {

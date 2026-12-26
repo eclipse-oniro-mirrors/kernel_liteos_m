@@ -101,7 +101,7 @@ static UINT32 TestCase(VOID)
     }
 
     LOS_MemFreeNodeShow(g_memTcPoolA);
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
     /* LOS_MemUsedNodeShow 仅 LEAKCHECK=1 编译 */
     LOS_MemUsedNodeShow(g_memTcPoolA);
     LOS_MemUsedNodeShow(NULL);
@@ -159,7 +159,7 @@ static UINT32 TestCase(VOID)
     /* 注: LOS_MemUsedNodeShow 仅 TLSF+LEAKCHECK 编译, bestfit 无此符号 */
     LOS_MemFreeNodeShow(g_memTcPoolA);
 
-    /* F-Pos: LOS_MemPoolList 冒烟(bestfit OsPoolInfoGet 聚合路径) */
+    /* F-Pos: LOS_MemPoolList 冒烟 */
     (VOID)LOS_MemPoolList();
 
     ret = LOS_MemDeInit(g_memTcPoolA);

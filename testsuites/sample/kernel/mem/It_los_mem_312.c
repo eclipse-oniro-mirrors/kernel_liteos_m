@@ -33,7 +33,7 @@
 #include "los_slab.h"
 #include "los_slab_pri.h"
 
-#if (LOSCFG_KERNEL_MEM_SLAB_EXTENTION == 1)
+#ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
 /* 用例简要描述: SLAB_MSK 专属池验证(LOS_SlabSizeCfg 配置后建池生效, 小对象 alloc/free 命中 slab 类经行为断言验证, 超 SLAB_MEM_MAX_SIZE 回落堆, 出口恢复默认配置) */
 /* 说明: A2 建议的"配置小桶"不可行——cfg 值 < SLAB_MEM_ALLOCATOR_SIZE 会被钳制到 512(los_slabmem.c:600-604), 只可调大; 故改为配大桶 + 专属池行为断言, 钳制路径已由 ItLosMem301 覆盖 */
 #define MEMBOX_TC312_POOL_SIZE  0x2000  /* 8192, >= SLAB_BASIC_NEED_SIZE(0x1000), 满足 slab 建桶最小池要求 */
@@ -119,7 +119,7 @@ EXIT:
 
 VOID ItLosMem312(VOID)
 {
-#if (LOSCFG_KERNEL_MEM_SLAB_EXTENTION == 1)
+#ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
     TEST_ADD_CASE("ItLosMem312", TestCase, TEST_LOS, TEST_FN_KERNEL_DYNMEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

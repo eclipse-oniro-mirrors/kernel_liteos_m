@@ -235,6 +235,7 @@ WEAK int littlefs_block_sync(const struct lfs_config *c)
 static int ConvertFlagToLfsOpenFlag (int oflags)
 {
     int lfsOpenFlag = 0;
+    int accessMode = oflags & O_ACCMODE;
 
     if (oflags & O_CREAT) {
         lfsOpenFlag |= LFS_O_CREAT;
@@ -252,15 +253,11 @@ static int ConvertFlagToLfsOpenFlag (int oflags)
         lfsOpenFlag |= LFS_O_APPEND;
     }
 
-    if (oflags & O_RDWR) {
+    if (accessMode == O_RDWR) {
         lfsOpenFlag |= LFS_O_RDWR;
-    }
-
-    if (oflags & O_WRONLY) {
+    } else if (accessMode == O_WRONLY) {
         lfsOpenFlag |= LFS_O_WRONLY;
-    }
-
-    if (oflags == O_RDONLY) {
+    } else {
         lfsOpenFlag |= LFS_O_RDONLY;
     }
 

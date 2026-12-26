@@ -68,7 +68,7 @@ static BOOL PosixIoPollTestTearDown(void)
     return TRUE;
 }
 
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
 /* *
  * @tc.number    : TEST_IO_POLL_001
  * @tc.name      : poll reports POLLIN on pipe which has data to read
@@ -180,7 +180,7 @@ LITE_TEST_CASE(PosixIoPollTest, testIoPoll004, Function | MediumTest | Level1)
 void PosixIoPollFuncTest(void)
 {
     LOG("begin PosixIoPollFuncTest....");
-#if (LOSCFG_POSIX_PIPE_API == 1)
+#ifdef LOSCFG_POSIX_PIPE_API
     RUN_ONE_TESTCASE_M(testIoPoll001, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testIoPoll002, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testIoPoll003, TEST_FN_FS_VFS);

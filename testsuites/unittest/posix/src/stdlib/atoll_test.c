@@ -117,7 +117,7 @@ LITE_TEST_CASE(PosixStdlibAtollTest, testStdlibAtoll003, Function | MediumTest |
     return 0;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number    : TEST_STDLIB_ATOLL_004
  * @tc.name      : convert string to long long integer
@@ -230,7 +230,7 @@ void PosixStdlibAtollFuncTest()
     RUN_ONE_TESTCASE_M(testStdlibAtoll001, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtoll002, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtoll003, TEST_FN_LIB_MISC);
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     RUN_ONE_TESTCASE_M(testStdlibAtoll004, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtoll005, TEST_FN_LIB_MISC);
 #endif

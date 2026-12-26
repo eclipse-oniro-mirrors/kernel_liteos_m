@@ -34,9 +34,12 @@
 
 #include "los_sched.h"
 #include "los_task_base.h"
+#include "los_trace.h"
+#include "los_hook.h"
 #include "los_percpu_pri.h"
 #include "los_interrupt.h"
 #include "los_context.h"
+#include "los_priqueue_pri.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -106,7 +109,7 @@ STATIC INLINE BOOL OsPreemptable(VOID)
     return preemptible;
 }
 
-STATIC INLINE BOOL OsPreemptableInSched(VOID)
+LITE_OS_SEC_ALW_INLINE STATIC INLINE BOOL OsPreemptableInSched(VOID)
 {
     BOOL preemptible = FALSE;
 
@@ -138,15 +141,31 @@ STATIC INLINE BOOL OsCheckKernelRunning(VOID)
 
 VOID OsSchedResetSchedResponseTime(UINT64 responseTime);
 
-VOID OsSchedSetIdleTaskSchedParam(LosTaskCB *idleTask);
-
 UINT32 OsSchedSwtmrScanRegister(SchedScan func);
 
 VOID OsSchedUpdateExpireTime(VOID);
 
 UINT64 OsSchedGetNextExpireTime(UINT64 startTime);
 
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
 VOID OsSchedExpireTimeUpdate(LosTaskCB *newTask, LosTaskCB *runTask);
+
+VOID OsSchedExpireTimeUpdateTimed(LosTaskCB *newTask, LosTaskCB *runTask, UINT64 currTime);
+
+#else
+STATIC INLINE VOID OsSchedExpireTimeUpdate(LosTaskCB *newTask, LosTaskCB *runTask)
+{
+    (void)newTask;
+    (void)runTask;
+}
+
+STATIC INLINE VOID OsSchedExpireTimeUpdateTimed(LosTaskCB *newTask, LosTaskCB *runTask, UINT64 currTime)
+{
+    (void)newTask;
+    (void)runTask;
+    (void)currTime;
+}
+#endif
 
 VOID SchedTimeBaseInit(VOID);
 
@@ -161,8 +180,10 @@ VOID OsSchedFreezeTask(LosTaskCB *taskCB);
 
 VOID OsSchedUnfreezeTask(LosTaskCB *taskCB);
 
-BOOL OsSchedTimeSliceReset(LosTaskCB *taskCB);
+extern INT32 g_schedTimeSlice;
+extern INT32 g_schedTimeSliceMin;
 
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
 STATIC INLINE VOID OsTimeSliceUpdate(LosTaskCB *taskCB, UINT64 currTime)
 {
     LOS_ASSERT(currTime >= taskCB->startTime);
@@ -173,16 +194,24 @@ STATIC INLINE VOID OsTimeSliceUpdate(LosTaskCB *taskCB, UINT64 currTime)
     }
     taskCB->startTime = currTime;
 }
+#else
+STATIC INLINE VOID OsTimeSliceUpdate(LosTaskCB *taskCB, UINT64 currTime)
+{
+    (VOID)currTime;
+    if (taskCB->taskId != OsPercpuGet()->idleTaskId) {
+        taskCB->timeSlice -= OS_CYCLE_PER_TICK;
+    }
+}
+#endif
 
 VOID OsSchedTaskDeQueue(LosTaskCB *taskCB);
 
 STATIC INLINE BOOL OsSchedReadyTaskRemove(LosTaskCB *taskCB)
 {
-    OsSchedTaskDeQueue(taskCB);
+    OsPriQueueDequeue(&taskCB->pendList);
+    taskCB->taskStatus &= ~OS_TASK_STATUS_READY;
     return TRUE;
 }
-
-VOID OsSchedTaskEnQueue(LosTaskCB *taskCB);
 
 VOID OsSchedWait(LosTaskCB *runTask, LOS_DL_LIST *list, UINT32 timeout);
 
@@ -191,12 +220,34 @@ VOID OsSchedWake(LosTaskCB *resumedTask);
 BOOL OsSchedPrioModify(LosTaskCB *taskCB, UINT16 priority);
 
 
-UINT32 OsSchedYield(VOID);
+STATIC INLINE UINT32 OsSchedYield(LosTaskCB *runTask)
+{
+    runTask->timeSlice = g_schedTimeSlice;
+    if (OsPriQueueIsEmpty(runTask->priority)) {
+        return LOS_ERRNO_TSK_YIELD_NOT_ENOUGH_TASK;
+    }
+
+    runTask->taskStatus |= OS_TASK_STATUS_READY;
+    OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_TAIL);
+    OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, runTask);
+    LOS_TRACE(TASK_RESUME, runTask->taskId, runTask->taskStatus, runTask->priority);
+    return LOS_OK;
+}
 
 
 UINT32 OsSchedSuspend(LosTaskCB *taskCB);
 
-VOID OsSchedResume(LosTaskCB *taskCB, UINT32 intSave);
+STATIC INLINE VOID OsSchedResume(LosTaskCB *taskCB, UINT32 intSave)
+{
+    if (taskCB->taskId != OsPercpuGet()->idleTaskId) {
+        OsPriQueueEnqueue(&taskCB->pendList, taskCB->priority, PRI_QUEUE_TAIL);
+        OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, taskCB);
+        LOS_TRACE(TASK_RESUME, taskCB->taskId, taskCB->taskStatus, taskCB->priority);
+    }
+    taskCB->taskStatus |= OS_TASK_STATUS_READY;
+    SCHEDULER_UNLOCK(intSave);
+}
+
 VOID OsTickScanAdvance(SortLinkAttribute *sortLinkHeader);
 VOID OsSchedDeleteSortLink(SortLinkAttribute *sortLinkHeader, SortLinkList *sortList);
 

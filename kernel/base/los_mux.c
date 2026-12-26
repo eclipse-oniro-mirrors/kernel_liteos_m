@@ -39,7 +39,6 @@
 #include "los_mp_pri.h"
 #include "los_percpu_pri.h"
 #include "los_trace.h"
-#include "los_memory.h"
 #include "los_hook.h"
 
 #ifdef LOSCFG_BASE_IPC_MUX
@@ -60,11 +59,6 @@ LITE_OS_SEC_TEXT UINT32 OsMuxInit(VOID)
 
     if (LOSCFG_BASE_IPC_MUX_LIMIT == 0) {
         return LOS_ERRNO_MUX_MAXNUM_ZERO;
-    }
-
-    g_osAllMux = (LosMuxCB *)LOS_MemAlloc(m_aucSysMem0, (LOSCFG_BASE_IPC_MUX_LIMIT * sizeof(LosMuxCB)));
-    if (g_osAllMux == NULL) {
-        return LOS_ERRNO_MUX_NO_MEMORY;
     }
 
     LOS_ListInit(&g_unusedMuxList);

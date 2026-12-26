@@ -42,7 +42,7 @@
 #include "los_memory.h"
 #include "shell_pri.h"
 #include "los_mux.h"
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
 #include "uart.h"
 #ifdef LOSCFG_ENABLE_MAGICKEY
 #include "magickey.h"
@@ -455,7 +455,7 @@ LITE_OS_SEC_TEXT_MINOR VOID ExecCmdline(const CHAR *cmdline)
     (VOID)LOS_MemFree(m_aucSysMem0, output);
 }
 
-#if (LOSCFG_USE_SHELL == 1)
+#ifdef LOSCFG_USE_SHELL
 STATIC VOID ShellTaskIpcDeinit(ShellCB *shellCB);
 
 STATIC VOID ShellExitProcess(ShellCB *shellCB)

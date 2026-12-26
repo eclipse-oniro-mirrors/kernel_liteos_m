@@ -102,6 +102,11 @@ extern VOID ItLosHwi052(VOID);
 extern VOID ItLosHwi053(VOID);
 extern VOID ItLosHwi058(VOID);
 extern VOID ItLosHwi059(VOID);
+extern VOID ItLosHwi060(VOID);
+extern VOID ItLosHwi061(VOID);
+extern VOID ItLosHwi062(VOID);
+extern VOID ItLosHwi063(VOID);
+extern VOID ItLosHwi064(VOID);
 #if defined(LOSCFG_ARM_GIC_V3) && defined(LOSCFG_MCS)
 extern VOID ItLosHwi054(VOID);
 extern VOID ItLosHwi055(VOID);
@@ -131,4 +136,3 @@ extern VOID ItLosHwi033(VOID);
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 #endif /* IT_LOS_HWI_H */
-

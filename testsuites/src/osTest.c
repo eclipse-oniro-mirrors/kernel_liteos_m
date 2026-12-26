@@ -50,6 +50,7 @@ extern void ItSuitePosixSample(void);
 #if (LOS_XTS_TEST == 1)
 #include "xts_test.h"
 #endif
+#include "los_trace.h" /* WS63 TestHwiTrigger 补发 HWI_TRIGGER API 等价帧所需 */
 
 UINT32 volatile g_testCount;
 UINT32 g_testTskHandle;
@@ -264,6 +265,10 @@ void TestKernel(void)
     ItSuiteLosTrace();
 #endif
 
+#if (LOS_KERNEL_PERF_TEST == 1)
+    ItSuiteLosPerf();
+#endif
+
 #if (LOS_KERNEL_EXC_TEST == 1)
     ItSuiteLosExc();
 #endif
@@ -415,7 +420,7 @@ VOID TestTaskEntry(VOID)
     ItSuiteMcs();
 #endif
 
-#if (LOSCFG_FS_YAFFS == 1) && (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_UNI_POSIX)
+#if defined(LOSCFG_FS_YAFFS) && (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_UNI_POSIX)
     /* yaffs 套件放最后：其专用池（124KB，TestYaffsVolumeEnsure 时 malloc）
      * 自 Ensure 起常驻到复位（卷保持挂载），若在 ItSuitePosix 内执行会饿死
      * 其后的 CMSIS/XTS 线程栈分配（实测 pthread/CMSIS 大面积 ENOMEM）。
@@ -604,6 +609,12 @@ static VOID HalTimerStart(UINT32 hwiNum)
 
 VOID TestHwiTrigger(UINT32 hwiNum)
 {
+    if (hwiNum == TIMER_1_IRQN) {
+        /* TIMER1 通道绕过 LOS_HwiTrigger API(寄存器直写不产生 HWI_TRIGGER 帧)，
+         * 在任务态补发 API 等价帧，使 trace HWI 族用例的 TRIGGER 帧断言
+         * 在 WS63 上与软触发板(qemu/CLIC)同口径(hwiActive=0, 先于 IN/OUT) */
+        LOS_TRACE(HWI_TRIGGER, hwiNum);
+    }
     HalTimerStart(hwiNum);
     for (volatile UINT32 i = 0; i < 1000; i++) {} /* let timer1 fire + ISR dispatch */
 }

@@ -1,0 +1,67 @@
+# Copyright (c) 2021-2021 Huawei Device Co., Ltd. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this list of
+#    conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list
+#    of conditions and the following disclaimer in the documentation and/or other materials
+#    provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its contributors may be used
+#    to endorse or promote products derived from this software without specific prior written
+#    permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+# PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+# OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+import("//kernel/liteos_m/liteos.gni")
+
+# kernel/extended/perf: LOS_PerfInit/Config/Start/Stop/DataRead/Deinit, flush and notify
+# hooks, software PMU sampling, hardware PMU (hi3322) and the perf* shell commands.
+# Every file compiles whatever PMU is enabled; ItSuiteLosPerf registers only the cases
+# the configuration supports (LOSCFG_PERF_SW_PMU / LOSCFG_PERF_HW_PMU / LOSCFG_SHELL_LK).
+static_library("test_perf") {
+  sources = [
+    "It_los_perf.c",
+    "It_los_perf_001.c",
+    "It_los_perf_002.c",
+    "It_los_perf_003.c",
+    "It_los_perf_004.c",
+    "It_los_perf_005.c",
+    "It_los_perf_006.c",
+    "It_los_perf_007.c",
+    "It_los_perf_008.c",
+    "It_los_perf_009.c",
+    "It_los_perf_010.c",
+    "It_los_perf_011.c",
+    "It_los_perf_012.c",
+    "It_los_perf_013.c",
+    "It_los_perf_014.c",
+    "It_los_perf_015.c",
+    "It_los_perf_016.c",
+    "It_los_perf_017.c",
+  ]
+
+  # perf_pmu_pri.h / OsPerfPmuGet: the cases inspect the registered PMU to read the
+  # event counts that LOS_PerfStop prints. los_trace.h carries the trace event ids the
+  # software PMU counts (TASK_SWITCH, ...); kernel/extended/perf reaches it the same way,
+  # the trace module's own public config is only on the path when trace is enabled.
+  include_dirs = [
+    "$LITEOSTOPDIR/kernel/extended/perf",
+    "$LITEOSTOPDIR/kernel/extended/trace",
+  ]
+
+  configs += [ "$LITEOSTOPDIR/testsuites:include" ]
+}

@@ -84,6 +84,8 @@
 #error "LOSCFG_HWI_PRIO_LIMIT exceeds CLIC hardware level bits (REG_CLIC_INFO_CLICINTCTLBITS)."
 #endif
 
+__attribute__((aligned(64))) HWI_PROC_FUNC g_vectorIntTable[OS_HWI_MAX_NUM] = {0};
+
 STATIC UINT32 g_clicCfgLevelBitsNum = 1;
 
 /* Byte access with fence — CLIC requires a fence around each MMIO access. */
@@ -135,6 +137,25 @@ STATIC UINT32 HalIrqMask(UINT32 hwiNum)
     return LOS_OK;
 }
 
+/* Read back the per-interrupt enable / pending bits (same API as the hs-fbb LCMP CLIC driver). */
+UINT32 HalIrqMaskGet(UINT32 hwiNum, UINT8 *isMask)
+{
+    if ((hwiNum >= OS_HWI_MAX_NUM) || (isMask == NULL)) {
+        return LOS_NOK;
+    }
+    *isMask = clic_r8(&CLIC_REG->intCtrl[hwiNum].ie);
+    return LOS_OK;
+}
+
+UINT32 HalIrqPendingGet(UINT32 hwiNum, UINT8 *isPending)
+{
+    if ((hwiNum >= OS_HWI_MAX_NUM) || (isPending == NULL)) {
+        return LOS_NOK;
+    }
+    *isPending = clic_r8(&CLIC_REG->intCtrl[hwiNum].ip);
+    return LOS_OK;
+}
+
 STATIC UINT32 HalIrqSetPrio(UINT32 hwiNum, HWI_PRIOR_T priority)
 {
     if (hwiNum >= OS_HWI_MAX_NUM) {
@@ -175,6 +196,19 @@ UINT32 HalIrqSetClicIntAttr(UINT32 hwiNum, UINT8 clicintattr)
     return LOS_OK;
 }
 
+/* Point vector-table slot hwiNum at handler (same API as the hs-fbb LCMP CLIC driver). */
+UINT32 HalIrqSetHandler(UINT32 hwiNum, HWI_PROC_FUNC handler)
+{
+    UINT32 intSave;
+    if (hwiNum >= OS_HWI_MAX_NUM) {
+        return LOS_ERRNO_HWI_NUM_INVALID;
+    }
+    intSave = LOS_IntLock();
+    g_vectorIntTable[hwiNum] = handler;
+    LOS_IntRestore(intSave);
+    return LOS_OK;
+}
+
 /* Driver-owned ops table (arm_nvic.c pattern): the selected driver owns
  * g_hwiControllerOps + HwiControllerOpsGet; the arch layer only consumes them via
  * HwiControllerOpsGet() (e.g. HalHwiInterruptDone). Statically initialized —
@@ -187,6 +221,7 @@ STATIC HwiControllerOps g_hwiControllerOps = {
     .setIrqPriority = HalIrqSetPrio,
     .getCurIrqNum   = HalCurIrqGet,
     .getHandleForm  = HalGetHandleForm,
+    .setIrqHandler  = HalIrqSetHandler,
 };
 
 HwiControllerOps *HwiControllerOpsGet(VOID)

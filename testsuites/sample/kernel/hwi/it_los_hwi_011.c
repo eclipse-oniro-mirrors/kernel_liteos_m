@@ -34,13 +34,23 @@
 #if (LOS_KERNEL_MULTI_HWI_TEST == 1)
 #include "it_los_hwi.h"
 
+#ifdef LOSCFG_ARCH_INTERRUPT_PREEMPTION
+#define HWI_F01_COUNT 5
+#define HWI_F02_COUNT 4
+#define HWI_F03_COUNT 3
+#else
+#define HWI_F01_COUNT 1
+#define HWI_F02_COUNT 3
+#define HWI_F03_COUNT 5
+#endif
+
 static VOID HwiF03(VOID)
 {
     TestHwiClear(HWI_NUM_TEST1);
 
     g_testCount++;
 
-    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 5, g_testCount); // Compare wiht the expected value 5.
+    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, HWI_F03_COUNT, g_testCount);
     g_testCount++;
 
     return;
@@ -54,7 +64,7 @@ static VOID HwiF02(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST1);
 
-    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 3, g_testCount); // Compare wiht the expected value 3.
+    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, HWI_F02_COUNT, g_testCount);
     g_testCount++;
 
     return;
@@ -68,7 +78,7 @@ static VOID HwiF01(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST2);
 
-    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 1, g_testCount);
+    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, HWI_F01_COUNT, g_testCount);
     g_testCount++;
 
     return;

@@ -32,6 +32,7 @@
 
 #include "it_los_exc.h"
 #include "los_debug.h" /* EXC_TYPE/ExcHookFn */
+#include "los_debug_pri.h" /* OsExcHookRegister */
 
 /* exchook 头目录不在 testsuites include 路径(qemu 侧),按工程先例 extern 声明
    (实现: kernel/extended/exchook/los_exchook.c) */
@@ -47,13 +48,13 @@ static VOID ExcDispatchHook(EXC_TYPE excType)
     g_excDispatchType = (UINT32)excType;
 }
 
-/* 用例简要描述: 板级双路径异常钩子派发(ws63 组件级 Reg/UnReg;qemu 内核级单例) */
+/* 用例简要描述: 双路径异常钩子派发(LOSCFG_PLATFORM_EXC 决定路径:组件级 Reg/UnReg 或内核级单例) */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
 
-    #if defined(LOSCFG_SHELL_EXCINFO_DUMP)
-    /* ===== ws63 路径: exchook 组件编入(分级钩子链) ===== */
+#if defined(LOSCFG_PLATFORM_EXC)
+    /* ===== 组件路径: exchook 组件编入(分级钩子链) ===== */
     /* F-Inv: NULL 钩子 -> LOS_ERRNO_SYS_PTR_NULL(los_exchook.c:95) */
     ret = LOS_RegExcHook(EXC_ASSERT, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_PTR_NULL, ret);
@@ -75,7 +76,7 @@ static UINT32 Testcase(VOID)
     OsDoExcHook(EXC_ASSERT);
     ICUNIT_ASSERT_EQUAL(g_excDispatchCnt, 1, g_excDispatchCnt);
 #else
-    /* ===== qemu 路径: exchook 未编入,内核级单例机制(los_debug.c) ===== */
+    /* ===== 内核路径: exchook 组件未编入,内核级单例机制(los_debug.c) ===== */
     (VOID)ret; /* 本路径无返回值接口 */
     /* F-Pos: 注册 -> 派发精确透传类型 */
     g_excDispatchCnt = 0;

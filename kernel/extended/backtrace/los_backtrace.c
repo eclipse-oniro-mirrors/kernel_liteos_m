@@ -29,9 +29,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "los_backtrace.h"
+#include "los_backtrace_pri.h"
 #include "los_task_pri.h"
 #include "los_debug.h"
+#include "los_debug_pri.h"
 #include "los_arch.h"
 #if (LOSCFG_BACKTRACE_TYPE == 4)
 #include "los_arch_regs.h"

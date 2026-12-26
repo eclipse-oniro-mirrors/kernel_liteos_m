@@ -33,7 +33,7 @@
 #include "It_los_mem.h"
 
 
-#if defined(LOSCFG_KERNEL_MEM_BESTFIT) && (LOSCFG_MEM_MUL_MODULE == 1)
+#if defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_MEM_MUL_MODULE)
 
 
 /*
@@ -44,7 +44,7 @@
  *
  * precond（预置条件）
  *   1. g_testCount = 0
- *   2. LOSCFG_KERNEL_MEM_BESTFIT && LOSCFG_MEM_MUL_MODULE == 1（仅 bestfit+多模块下编译/注册）
+ *   2. defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_MEM_MUL_MODULE)（仅 bestfit+多模块下编译/注册）
  *   3. 静态数组 g_memTcPoolA 已用 LOS_MemPoolInit(attr=0) 初始化（不使能 slab）
  *   4. 模块 A(moduleId=0) 与模块 B(moduleId=1) 起始用量均为 0
  *
@@ -234,11 +234,11 @@ EXIT:
     return LOS_OK;
 }
 
-#endif /* LOSCFG_KERNEL_MEM_BESTFIT && LOSCFG_MEM_MUL_MODULE == 1 */
+#endif /* LOSCFG_KERNEL_MEM_BESTFIT && defined(LOSCFG_MEM_MUL_MODULE) */
 
 VOID ItLosMem057(void)
 {
-#if defined(LOSCFG_KERNEL_MEM_BESTFIT) && (LOSCFG_MEM_MUL_MODULE == 1)
+#if defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_MEM_MUL_MODULE)
     TEST_ADD_CASE("ItLosMem057", TestCase, TEST_LOS, TEST_FN_KERNEL_DYNMEM, TEST_LEVEL1, TEST_FUNCTION);
 #endif
 }

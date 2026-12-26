@@ -116,7 +116,7 @@ LITE_TEST_CASE(PosixStdlibAtoiTest, testStdlibAtoi003, Function | MediumTest | L
     return 0;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number    : TEST_STDLIB_ATOI_004
  * @tc.name      : convert string to integer
@@ -220,7 +220,7 @@ LITE_TEST_CASE(PosixStdlibAtoiTest, testStdlibAtoi009, Function | MediumTest | L
     return 0;
 }
 
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
 /* *
  * @tc.number    : TEST_STDLIB_ATOI_010
  * @tc.name      : convert string to integer
@@ -247,7 +247,7 @@ void PosixStdlibAtoiFuncTest()
     RUN_ONE_TESTCASE_M(testStdlibAtoi001, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtoi002, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtoi003, TEST_FN_LIB_MISC);
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     RUN_ONE_TESTCASE_M(testStdlibAtoi004, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtoi005, TEST_FN_LIB_MISC);
 #endif
@@ -255,7 +255,7 @@ void PosixStdlibAtoiFuncTest()
     RUN_ONE_TESTCASE_M(testStdlibAtoi007, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtoi008, TEST_FN_LIB_MISC);
     RUN_ONE_TESTCASE_M(testStdlibAtoi009, TEST_FN_LIB_MISC);
-#if (LOSCFG_LIBC_MUSL == 1)
+#ifdef LOSCFG_LIBC_MUSL
     RUN_ONE_TESTCASE_M(testStdlibAtoi010, TEST_FN_LIB_MISC);
 #endif
     return;

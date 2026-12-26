@@ -87,11 +87,31 @@ extern "C" {
 #define LOS_KERNEL_ATOMIC_TEST 1
 #endif
 #define LOS_KERNEL_CORE_TASK_TEST 1
+#ifdef LOSCFG_BASE_IPC_MUX
 #define LOS_KERNEL_IPC_MUX_TEST 1
+#else
+#define LOS_KERNEL_IPC_MUX_TEST 0
+#endif
+#ifdef LOSCFG_BASE_IPC_SEM
 #define LOS_KERNEL_IPC_SEM_TEST 1
+#else
+#define LOS_KERNEL_IPC_SEM_TEST 0
+#endif
+#ifdef LOSCFG_BASE_IPC_EVENT
 #define LOS_KERNEL_IPC_EVENT_TEST 1
+#else
+#define LOS_KERNEL_IPC_EVENT_TEST 0
+#endif
+#ifdef LOSCFG_BASE_IPC_QUEUE
 #define LOS_KERNEL_IPC_QUEUE_TEST 1
+#else
+#define LOS_KERNEL_IPC_QUEUE_TEST 0
+#endif
+#ifdef LOSCFG_BASE_CORE_SWTMR
 #define LOS_KERNEL_CORE_SWTMR_TEST 1
+#else
+#define LOS_KERNEL_CORE_SWTMR_TEST 0
+#endif
 #ifndef LOS_KERNEL_HWI_TEST
 #define LOS_KERNEL_HWI_TEST 1
 #endif
@@ -109,7 +129,7 @@ extern "C" {
 #endif
 #define LOS_KERNEL_DYNLINK_TEST 0
 /* DSO test images are generated at build time; suite runs on AARCH32/RISC-V only. */
-#if (LOSCFG_KERNEL_DYNLOAD == 1) && (defined(LOSCFG_ARCH_ARM_AARCH32) || defined(LOSCFG_ARCH_RISCV))
+#if defined(LOSCFG_KERNEL_DYNLOAD) && (defined(LOSCFG_ARCH_ARM_AARCH32) || defined(LOSCFG_ARCH_RISCV))
 #define LOS_KERNEL_DYNLOAD_TEST 1
 #else
 #define LOS_KERNEL_DYNLOAD_TEST 0
@@ -137,12 +157,7 @@ extern "C" {
 #endif
 #define LOS_KERNEL_LMK_TEST 0
 #ifndef LOS_KERNEL_SIGNAL_TEST
-/* ArchSignalContextInit 仅 ARM 架构实现（cortex-m 各变体 + cortex_a_r/context.c）；
- * riscv/csky/xtensa 无实现，kernel signal 组件在这些架构上链接即断（此前靠
- * --gc-sections 裁剪掩盖），故 signal 测试套件默认仅 ARM 板注册执行；
- * 且内核 signal 组件关闭（LOSCFG_KERNEL_SIGNAL=n）时测试库不参与链接，注册必须同步关闭；
- * 板级可预定义 LOS_KERNEL_SIGNAL_TEST 覆盖默认值 */
-#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_KERNEL_SIGNAL)
+#if defined(LOSCFG_ARCH_ARM_CORTEX_M) && defined(LOSCFG_KERNEL_SIGNAL)
 #define LOS_KERNEL_SIGNAL_TEST 1
 #else
 #define LOS_KERNEL_SIGNAL_TEST 0
@@ -157,10 +172,16 @@ extern "C" {
 #define LOS_KERNEL_CACHE_TEST 0
 #endif
 
-#if (LOSCFG_KERNEL_TRACE == 1)
+#ifdef LOSCFG_KERNEL_TRACE
 #define LOS_KERNEL_TRACE_TEST 1
 #else
 #define LOS_KERNEL_TRACE_TEST 0
+#endif
+
+#ifdef LOSCFG_KERNEL_PERF
+#define LOS_KERNEL_PERF_TEST 1
+#else
+#define LOS_KERNEL_PERF_TEST 0
 #endif
 
 #if (defined(LOSCFG_SHELL_EXCINFO_DUMP) || (LOSCFG_BACKTRACE_TYPE != 0))
@@ -172,19 +193,19 @@ extern "C" {
 #define LOS_KERNEL_EXC_TEST 0
 #endif
 
-#if (LOSCFG_SHELL == 1)
+#ifdef LOSCFG_SHELL
 #define LOS_KERNEL_SHELL_TEST 1
 #else
 #define LOS_KERNEL_SHELL_TEST 0
 #endif
 
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
 #define LOS_KERNEL_FATFS_TEST 1
 #else
 #define LOS_KERNEL_FATFS_TEST 0
 #endif
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
 #define LOS_KERNEL_IPC_RWSEM_TEST 1
 #else
 #define LOS_KERNEL_IPC_RWSEM_TEST 0
@@ -412,7 +433,16 @@ extern EVENT_CB_S g_exampleEvent;
 #define LOS_MS_PER_TICK (LOS_SYS_MS_PER_SECOND / LOSCFG_BASE_CORE_TICK_PER_SECOND)
 
 #ifdef __RISC_V__
+#ifdef LOSCFG_SUPPORT_LONG_DOUBLE
+/*
+ * Enabling 113-bit long double on RISC-V requires supporting 113-bit binary
+ * significand precision, which greatly increases the stack usage of floating-point
+ * formatting and exceeds the 0x2000 stack space.
+ */
+#define OS_TSK_TEST_STACK_SIZE 0x4000
+#else
 #define OS_TSK_TEST_STACK_SIZE 0x2000
+#endif
 #elif  __XTENSA_LX6__
 #define OS_TSK_TEST_STACK_SIZE 0x800
 #elif defined(__aarch64__)
@@ -578,6 +608,15 @@ extern VOID TEST_HwiDeleteAll(VOID);
 extern VOID TestHwiTrigger(UINT32 hwiNum);
 extern VOID TestHwiSync(VOID);
 extern VOID TestHwiClear(UINT32 hwiNum);
+
+/* [软触发通道能力声明] 与 src/osTest.c TestHwiTrigger 派发链同口径镜像:
+ * RISC-V 且非 WS63(TIMER1 硬件通道)非 CLIC(hi3322 软触发)时, TestHwiTrigger 落到
+ * no-op 兜底桩(仅 HalIrqEnable, 无真中断注入; LOS_HwiTrigger 对应 triggerIrq op
+ * 亦为空), 依赖中断注入的用例(如 trace 039~066 注入链族)在该类板上不可执行,
+ * 注册点按本宏隔离——qemu_riscv(riscv_virt PLIC 无软触发)即此类板。 */
+#if defined(__RISC_V__) && !defined(LOSCFG_PLATFORM_WS63_M) && !defined(LOSCFG_RISCV_LCMP_CLIC)
+#define TEST_HWI_TRIG_NO_SOFTTRIG 1
+#endif
 #ifdef LOSCFG_KERNEL_SMP
 extern VOID TestDumpCpuid(VOID);
 extern UINT32 g_testPeriod;
@@ -618,12 +657,13 @@ extern VOID ItSuiteSmpCpup(void);
 extern VOID ItSuiteLosHwi(void);
 extern VOID ItSuiteLosMem(void);
 extern VOID ItSuiteLosTrace(void);
+extern VOID ItSuiteLosPerf(void);
 extern VOID ItSuiteLosCpup(void);
 extern VOID ItSuiteLosCpupObsolete(void);
 extern VOID ItSuiteLosDynlink(void);
 extern VOID ItSuiteLosHpl(void);
 extern VOID ItSuiteLosCppsupport(void);
-#if (LOSCFG_KERNEL_DYNLOAD == 1)
+#ifdef LOSCFG_KERNEL_DYNLOAD
 extern VOID ItSuiteLosDynload(void);
 #endif
 extern VOID ItSuite_Los_FatFs(void);

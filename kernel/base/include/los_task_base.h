@@ -112,7 +112,7 @@ extern "C" {
  */
 #define OS_TASK_STATUS_ZOMBIE                         0x0100
 
-#if (LOSCFG_SECURE == 1)
+#ifdef LOSCFG_SECURE
 /**
  * @ingroup los_task
  * Flag that indicates the task or task control block status.
@@ -196,6 +196,10 @@ typedef struct LosTaskCB {
     struct LosTaskCB            *joined;                  /* Point to the task waiting
                                                            * By the cur task invoking LOS_TaskJoin func */
     VOID                        *taskRetval;              /* Task join exit status */
+#endif
+#ifdef LOSCFG_KERNEL_PERF
+    UINTPTR                     pc;
+    UINTPTR                     fp;
 #endif
 #ifdef LOSCFG_BASE_IPC_EVENT
     EVENT_CB_S                  event;

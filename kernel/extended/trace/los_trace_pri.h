@@ -43,7 +43,18 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-#if (LOSCFG_TRACE_CONTROL_AGENT == 1)
+/**
+ * @ingroup los_trace
+ * Trace state.
+ */
+enum TraceState {
+    TRACE_UNINIT = 0,  /**< trace isn't inited */
+    TRACE_INITED,      /**< trace is inited but not started yet */
+    TRACE_STARTED,     /**< trace is started and system is tracing */
+    TRACE_STOPPED,      /**< trace is stopped */
+};
+
+#ifdef LOSCFG_TRACE_CONTROL_AGENT
 #define TRACE_CMD_END_CHAR                  0xD
 #endif
 
@@ -60,7 +71,7 @@ extern "C" {
 
 #define TRACE_GET_MODE_FLAG(type)           ((type) & 0xFFFFFFF0)
 
-#if (LOSCFG_KERNEL_SMP == 1)
+#ifdef LOSCFG_KERNEL_SMP
 extern SPIN_LOCK_S g_traceSpin;
 #define TRACE_LOCK(state)                   LOS_SpinLockSave(&g_traceSpin, &(state))
 #define TRACE_UNLOCK(state)                 LOS_SpinUnlockRestore(&g_traceSpin, (state))
@@ -129,7 +140,7 @@ extern VOID OsTraceObjAdd(UINT32 eventType, UINT32 taskId);
 extern BOOL OsTraceIsEnable(VOID);
 extern OfflineHead *OsTraceRecordGet(VOID);
 
-#if (LOSCFG_RECORDER_MODE_ONLINE == 1)
+#ifdef LOSCFG_RECORDER_MODE_ONLINE
 extern VOID OsTraceSendHead(VOID);
 extern VOID OsTraceSendObjTable(VOID);
 extern VOID OsTraceSendNotify(UINT32 type, UINT32 value);
@@ -153,7 +164,7 @@ extern VOID OsTraceRecordDump(BOOL toClient);
 #define OsTraceNotifyStop()
 #endif
 
-#if (LOSCFG_SHELL == 1)
+#ifdef LOSCFG_SHELL
 extern UINT32 OsShellCmdTraceStart(INT32 argc, const CHAR **argv);
 extern UINT32 OsShellCmdTraceStop(INT32 argc, const CHAR **argv);
 extern UINT32 OsShellCmdTraceSetMask(INT32 argc, const CHAR **argv);

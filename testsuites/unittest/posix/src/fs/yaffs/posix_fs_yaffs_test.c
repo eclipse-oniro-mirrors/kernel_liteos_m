@@ -296,10 +296,9 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwZeroLen, Function | MediumTes
     (void)remove(YAFFS_FILE0);
     fd = open(YAFFS_FILE0, O_CREAT | O_RDWR | O_TRUNC, YAFFS_MODE);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
-    /* 板测 2026-10-12：write(len=0) 透传 yaffs 返回 -1；read(len=0) 由
-     * vfs_fs.c 内部短路返回 0（FS_SUCCESS） */
+    /* POSIX: 0 长度读写均为成功的空操作 */
     n = write(fd, g_ytWbuf, 0);
-    ICUNIT_ASSERT_EQUAL((int)n, -1, (int)n);
+    ICUNIT_ASSERT_EQUAL((int)n, 0, (int)n);
     n = read(fd, g_ytRbuf, 0);
     ICUNIT_ASSERT_EQUAL((int)n, 0, (int)n);
     ICUNIT_ASSERT_EQUAL(close(fd), 0, fd);
@@ -1279,10 +1278,11 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwvBad, Function | MediumTest |
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
 
     iov[0].iov_base = g_ytWbuf;
-    iov[0].iov_len = 0; /* 总长 0 → VFS 拒绝（vfs_fs.c:1170） */
+    iov[0].iov_len = 0; /* 总长 0 是合法空操作, 返回 0 */
     errno = 0;
     n = readv(fd, iov, 1);
-    ICUNIT_ASSERT_EQUAL((int)n, -1, (int)n);
+    ICUNIT_ASSERT_EQUAL((int)n, 0, (int)n);
+    ICUNIT_ASSERT_EQUAL(errno, 0, errno);
 
     errno = 0;
     n = readv(fd, NULL, 0); /* iovcnt<=0 → VFS 拒绝 */

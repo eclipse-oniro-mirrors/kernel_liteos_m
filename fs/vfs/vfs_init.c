@@ -29,10 +29,10 @@
  */
 #include "stdlib.h"
 #include "vfs_operations.h"
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
 #include "lfs_adapter.h"
 #endif
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
 #include "fatfs.h"
 #endif
 #include "los_compiler.h"
@@ -43,11 +43,11 @@ int OsVfsInit(void)
     if (LOS_MuxCreate(&g_fsMutex) != LOS_OK) {
         return (int)LOS_NOK;
     }
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
     FatFsInit();
 #endif
 
-#if (LOSCFG_SUPPORT_LITTLEFS == 1)
+#ifdef LOSCFG_SUPPORT_LITTLEFS
     LfsInit();
 #endif
     return LOS_OK;

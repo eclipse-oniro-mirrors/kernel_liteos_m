@@ -542,6 +542,7 @@ typedef VOID *(*TSK_ENTRY_FUNC)(UINT32 arg);
         (initParam.uwArg = (UINT32)(UINTPTR)(arg))
 #endif
 
+#if LOSCFG_TASK_USR_SWITCH_HOOK
 /**
  * @ingroup los_task
  * @brief User task switching hook function type.
@@ -602,6 +603,7 @@ typedef VOID (*TSKSWITCHHOOK)(UINT32 oldTaskId, UINT32 newTaskId);
  * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
  */
 extern VOID LOS_TaskSwitchHookReg(TSKSWITCHHOOK hook);
+#endif
 
 /**
  * @ingroup  los_task
@@ -1511,7 +1513,11 @@ extern UINT32 LOS_TaskDetach(UINT32 taskId);
  */
 #define OS_STACK_MAGIC_WORD                         0xCCCCCCCC
 #define OS_STACK_INIT                               0xCACACACA
+#ifdef LOSCFG_TASK_STACK_MAGIC_SINGLE
+#define OS_STACK_MAGIC_SIZE                         4
+#else
 #define OS_STACK_MAGIC_SIZE                         16
+#endif
 #define OS_STACK_MAGIC_WORD_BLOCK_0                 0
 #define OS_STACK_MAGIC_WORD_BLOCK_1                 1
 #define OS_STACK_MAGIC_WORD_BLOCK_2                 2
@@ -1585,15 +1591,7 @@ extern TaskSwitchInfo g_taskSwitchInfo;
  */
 #define LOS_CHECK_SCHEDULE (!OsPercpuGet()->taskLockCnt)
 
-/**
- * @ingroup los_task
- * Get the idle task ID of the current CPU.
- *
- * @since 1.0
- * @version 1.0
- */
-extern UINT32 OsGetIdleTaskId(VOID);
-
+#if LOSCFG_TASK_USR_SWITCH_HOOK
 /**
  * @ingroup los_task
  * User task switching hook pointer (NULL if not registered). Called from
@@ -1602,6 +1600,7 @@ extern UINT32 OsGetIdleTaskId(VOID);
  *
  */
 extern TSKSWITCHHOOK        g_pfnUsrTskSwitchHook;
+#endif
 
 /**
  * @ingroup los_task
@@ -1619,175 +1618,20 @@ extern LOS_DL_LIST          g_taskRecycleList;
 
 /**
  * @ingroup  los_task
- * @brief Initialization a task.
+ * @brief Recycle task stack resource.
  *
  * @par Description:
- * This API is used to initialization a task.
+ * This API is used to recycle task stack resource.
  *
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
+ * @attention None.
  *
  * @param  None.
  *
- * @retval  UINT32    Initialization result.
- * @par Dependency:
- * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see
- */
-extern UINT32 OsTaskInit(VOID);
-
-/**
- * @ingroup  los_task
- * @brief Create idle task.
- *
- * @par Description:
- * This API is used to create idle task.
- *
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  None.
- *
- * @retval  UINT32   Create result.
- * @par Dependency:
- * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see
- */
-extern UINT32 OsIdleTaskCreate(VOID);
-
-/**
- * @ingroup  los_task
- * @brief Check task switch.
- *
- * @par Description:
- * This API is used to check task switch.
- *
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  None.
- *
- * @retval  None.
- * @par Dependency:
- * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see
- */
-extern VOID OsTaskSwitchCheck(const LosTaskCB *oldTask, const LosTaskCB *newTask);
-
-/**
- * @ingroup  los_task
- * @brief TaskMonInit.
- *
- * @par Description:
- * This API is used to taskMonInit.
- *
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  None.
- *
- * @retval  UINT32  Monitor init if success.
- * @par Dependency:
- * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see
- */
-extern UINT32 OsTaskMonInit(VOID);
-
-/**
- * @ingroup  los_task
- * @brief Task entry.
- *
- * @par Description:
- * This API is used to task entry.
- *
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  taskId  [IN] Type #UINT32   task id.
- *
- * @retval  None.
- * @par Dependency:
- * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see
- */
-extern VOID OsTaskEntry(UINT32 taskId);
-
-/**
- * @ingroup  los_task
- * @brief Get the task water line.
- *
- * @par Description:
- * This API is used to get the task water line.
- *
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  taskId [IN] Type #UINT32 task id.
- *
- * @retval  UINT32  Task water line.
+ * @retval None.
  * @par Dependency:
  * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
  * @see None.
  */
-extern UINT32 OsGetTaskWaterLine(UINT32 taskId);
-
-/**
- * @ingroup  los_task
- * @brief Convert task status to string.
- *
- * @par Description:
- * This API is used to convert task status to string.
- *
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  taskStatus [IN] Type #UINT16 task status.
- *
- * @retval  UINT8 *  String.
- * @par Dependency:
- * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see None.
- */
-extern UINT8 *OsConvertTskStatus(UINT16 taskStatus);
-
-/**
- * @ingroup  los_task
- * @brief Get all task information.
- *
- * @par Description:
- * This API is used to get all task information.
- *
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  None.
- *
- * @retval  UINT32  All task information.
- * @par Dependency:
- * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see None.
- */
-extern UINT32 OsGetAllTskInfo(VOID);
-
-extern VOID *OsTskUserStackInit(VOID* stackPtr, VOID* userSP, UINT32 userStackSize);
-
-
 extern VOID LOS_TaskResRecycle(VOID);
 
 /**
@@ -1831,28 +1675,6 @@ extern UINT32 LOS_TaskCpuAffiSet(UINT32 taskId, UINT16 cpuAffiMask);
  * @see LOS_TaskCpuAffiSet
  */
 extern UINT16 LOS_TaskCpuAffiGet(UINT32 taskId);
-
-/**
- * @ingroup  los_task
- * @brief Alloc security stack.
- *
- * @par Description:
- * This API is used to apply for a security task stack.
- *
- * @attention
- * Stub implementation on non-TrustZone configuration: this build does not enable
- * LOSCFG_TRUSTZONE, so the call always succeeds without any effect. The
- * underlying LosTaskCB does not carry a secureContextSP field in this build.
- *
- * @param  taskId [IN] Type #UINT32 Task ID. The task id value is obtained from task creation.
- * @param  size   [IN] Type #UINT32 Size of the security task stack to be applied for.
- *
- * @retval #LOS_OK   The security task stack is successfully allocated (stub: no-op).
- * @par Dependency:
- * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see None.
- */
-extern UINT32 LOS_TaskAllocSecureContext(UINT32 taskId, UINT32 size);
 
 #ifdef __cplusplus
 #if __cplusplus

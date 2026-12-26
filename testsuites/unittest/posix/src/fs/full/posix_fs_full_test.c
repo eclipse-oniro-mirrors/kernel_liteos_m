@@ -55,7 +55,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsFull001, Function | MediumTest | Leve
     fd1 = open(tmpFileName, O_CREAT | O_RDWR, TEST_MODE_HIGH);
     ICUNIT_ASSERT_NOT_EQUAL(fd1, POSIX_FS_IS_ERROR, fd1);
 
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
     fd2 = open(tmpFileName, O_CREAT | O_RDWR, TEST_MODE_HIGH);
     ICUNIT_ASSERT_EQUAL(fd2, POSIX_FS_IS_ERROR, fd2);
 #endif
@@ -463,7 +463,7 @@ void PosixFsFullTest(void)
 {
     RUN_ONE_TESTCASE_M(TestFsFull001, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsFull002, TEST_FN_FS_VFS);
-#if (LOSCFG_SUPPORT_FATFS == 1)
+#ifdef LOSCFG_SUPPORT_FATFS
     RUN_ONE_TESTCASE_M(TestFsFull003, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsFull004, TEST_FN_FS_VFS);
 #endif

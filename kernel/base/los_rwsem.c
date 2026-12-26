@@ -36,13 +36,12 @@
 #include "los_config.h"
 #include "los_debug.h"
 #include "los_interrupt.h"
-#include "los_memory.h"
 #include "los_sched.h"
 #include "los_sched_pri.h"
 #include "los_mp_pri.h"
 #include "los_exc.h"
 
-#if (LOSCFG_BASE_IPC_RWSEM == 1)
+#ifdef LOSCFG_BASE_IPC_RWSEM
 
 LITE_OS_SEC_BSS OsRwsemCB *g_osAllRwsem = NULL;
 LITE_OS_SEC_BSS STATIC LOS_DL_LIST g_unusedRwsemList;
@@ -59,11 +58,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsRwsemInit(VOID)
     UINT32 index;
 
     if (LOSCFG_BASE_IPC_RWSEM_LIMIT == 0) {
-        return LOS_ERRNO_RWSEM_ALL_BUSY;
-    }
-
-    g_osAllRwsem = (OsRwsemCB *)LOS_MemAlloc(m_aucSysMem0, (LOSCFG_BASE_IPC_RWSEM_LIMIT * sizeof(OsRwsemCB)));
-    if (g_osAllRwsem == NULL) {
         return LOS_ERRNO_RWSEM_ALL_BUSY;
     }
 
@@ -449,4 +443,4 @@ OUT:
     return ret;
 }
 
-#endif /* LOSCFG_BASE_IPC_RWSEM == 1 */
+#endif /* defined(LOSCFG_BASE_IPC_RWSEM) */

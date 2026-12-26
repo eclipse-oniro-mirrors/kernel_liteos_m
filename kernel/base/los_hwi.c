@@ -42,7 +42,7 @@
 #include "los_init.h"
 
 #include "los_sched_debug_pri.h"
-#if (LOSCFG_HWI_BOTTOM_HALF == 1)
+#ifdef LOSCFG_HWI_BOTTOM_HALF
 #include "los_task.h"
 #include "los_event.h"
 STATIC UINT32 g_bhTaskId;
@@ -68,6 +68,11 @@ size_t IntActive(VOID)
     return (size_t)intCount;
 }
 
+size_t OsIrqNestingCntGet(VOID)
+{
+    return g_intCount[ArchCurrCpuid()];
+}
+
 /* Handler forms by delivered argument count (0/1/2), for the dispatch below. */
 typedef VOID (*HWI_PROC_FUNC0)(VOID);
 typedef VOID (*HWI_PROC_FUNC1)(VOID *pDevId);
@@ -88,7 +93,7 @@ typedef VOID (*HWI_PROC_FUNC2)(INT32 swIrq, VOID *pDevId);
  * ===========================================================================
  */
 
-#if defined(LOSCFG_HWI_WITH_ARG) && (LOSCFG_HWI_ARG_TWO == 1)
+#if defined(LOSCFG_HWI_WITH_ARG) && defined(LOSCFG_HWI_ARG_TWO)
 STATIC HWI_ARG_T OsHwiCpIrqParam(const HWI_IRQ_PARAM_S *irqParam)
 {
     HWI_IRQ_PARAM_S *paramByAlloc = NULL;
@@ -111,7 +116,7 @@ STATIC UINT32 OsHwiCreate(HwiHandleInfo *hwiForm, HWI_MODE_T hwiMode, HWI_PROC_F
     (VOID)hwiMode;
     LOS_SpinLockSave(&g_hwiSpin, &intSave);
     if (hwiForm->hook == NULL) {
-#if defined(LOSCFG_HWI_WITH_ARG) && (LOSCFG_HWI_ARG_TWO == 1)
+#if defined(LOSCFG_HWI_WITH_ARG) && defined(LOSCFG_HWI_ARG_TWO)
         if (irqParam != NULL) {
             hwiForm->registerInfo = OsHwiCpIrqParam(irqParam);
             if (hwiForm->registerInfo == (HWI_ARG_T)NULL) {
@@ -125,7 +130,7 @@ STATIC UINT32 OsHwiCreate(HwiHandleInfo *hwiForm, HWI_MODE_T hwiMode, HWI_PROC_F
         hwiForm->registerInfo = (irqParam != NULL) ? (HWI_ARG_T)(UINTPTR)irqParam->pDevId : 0;
 #endif
         hwiForm->hook = hwiHandler;
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
         hwiForm->respCount = 0;
 #endif
         hwiForm->next = NULL;
@@ -144,13 +149,13 @@ STATIC UINT32 OsHwiDel(HwiHandleInfo *hwiForm, HWI_HANDLE_T hwiNum)
     (VOID)LOS_HwiDisable(hwiNum);
     LOS_SpinLockSave(&g_hwiSpin, &intSave);
     hwiForm->hook = NULL;
-#if defined(LOSCFG_HWI_WITH_ARG) && (LOSCFG_HWI_ARG_TWO == 1)
+#if defined(LOSCFG_HWI_WITH_ARG) && defined(LOSCFG_HWI_ARG_TWO)
     if (hwiForm->registerInfo != (HWI_ARG_T)NULL) {
         (VOID)LOS_MemFree(m_aucSysMem0, (VOID *)(UINTPTR)hwiForm->registerInfo);
     }
 #endif
     hwiForm->registerInfo = 0;
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
     hwiForm->respCount = 0;
 #endif
     hwiForm->shareMode = 0;
@@ -195,7 +200,7 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiCreate(HWI_HANDLE_T hwiNum, HWI_PRIOR_T hwiPrio,
         }
     }
 
-#if (LOSCFG_HWI_ENABLE_ON_CREATE == 1)
+#ifdef LOSCFG_HWI_ENABLE_ON_CREATE
     if (hwiOps->enableIrq != NULL) {
         LOS_TRACE(HWI_ENABLE, hwiNum);
         ret = hwiOps->enableIrq(hwiNum);
@@ -287,7 +292,7 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiCurIrqNum(VOID)
     return HwiControllerOpsGet()->getCurIrqNum();
 }
 
-#if (LOSCFG_HWI_PRE_POST_PROCESS == 1)
+#ifdef LOSCFG_HWI_PRE_POST_PROCESS
 STATIC HWI_PROC_HOOK g_hwiHookTable[HWI_PROC_HOOK_BUTT] = {0};
 
 LITE_OS_SEC_TEXT VOID LOS_HwiPreHookReg(HWI_PROC_HOOK intPreHook)
@@ -317,6 +322,29 @@ STATIC INLINE VOID OsIntPost(HWI_HANDLE_T hwiNum)
 }
 #endif
 
+
+STATIC INLINE VOID OsIrqNestingActive(HWI_HANDLE_T hwiNum)
+{
+#if defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION) && !defined(LOSCFG_ARCH_LINXCORE_131)
+    if (hwiNum != OS_TICK_INT_NUM) {
+        (VOID)LOS_IntUnLock();
+    }
+#else
+    (VOID)hwiNum;
+#endif
+}
+
+STATIC INLINE VOID OsIrqNestingInactive(HWI_HANDLE_T hwiNum)
+{
+#if defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION) && !defined(LOSCFG_ARCH_LINXCORE_131)
+    if (hwiNum != OS_TICK_INT_NUM) {
+        (VOID)LOS_IntLock();
+    }
+#else
+    (VOID)hwiNum;
+#endif
+}
+
 /* ===========================================================================
  * Kernel-level interrupt dispatch.
  *
@@ -337,15 +365,11 @@ STATIC INLINE VOID OsIntPost(HWI_HANDLE_T hwiNum)
 VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
 {
     (void)hwiNum;
-
-    UINT32 intSave;
     if (handleForm == NULL) {
         return;
     }
 
-    intSave = LOS_IntLock();
     OS_INT_COUNT()++;
-    LOS_IntRestore(intSave);
 
 #ifdef LOSCFG_DEBUG_SCHED_STATISTICS
     OsSchedStatPause();
@@ -355,15 +379,16 @@ VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
     OsHookCall(LOS_HOOK_TYPE_ISR_ENTER, hwiNum);
     LOS_TRACE(HWI_RESPONSE_IN, hwiNum);
 
-#if (LOSCFG_HWI_PRE_POST_PROCESS == 1)
+#ifdef LOSCFG_HWI_PRE_POST_PROCESS
     OsIntPre(hwiNum);
 #endif
 
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
     handleForm->respCount++;
 #endif
     /* Dispatch the IRQ handler. */
     if (handleForm->hook != NULL) {
+        OsIrqNestingActive(hwiNum);
 #ifdef LOSCFG_HWI_WITH_ARG
         if (handleForm->registerInfo != (HWI_ARG_T)NULL) {
 #ifdef LOSCFG_HWI_ARG_TWO
@@ -378,9 +403,10 @@ VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
 #else
         handleForm->hook();
 #endif
+        OsIrqNestingInactive(hwiNum);
     }
 
-#if (LOSCFG_HWI_PRE_POST_PROCESS == 1)
+#ifdef LOSCFG_HWI_PRE_POST_PROCESS
     OsIntPost(hwiNum);
 #endif
 
@@ -391,12 +417,10 @@ VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
     OsSchedStatResume();
 #endif
 
-    intSave = LOS_IntLock();
     OS_INT_COUNT()--;
-    LOS_IntRestore(intSave);
 }
 
-#if (LOSCFG_IRQ_RESP_COUNT == 1)
+#ifdef LOSCFG_IRQ_RESP_COUNT
 LITE_OS_SEC_TEXT UINT32 LOS_HwiRespCntGet(HWI_HANDLE_T hwiNum, UINT32 *respCount)
 {
     HwiControllerOps *hwiOps = HwiControllerOpsGet();
@@ -437,7 +461,7 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiSetAffinity(HWI_HANDLE_T hwiNum, UINT32 cpuMask)
 }
 #endif
 
-#if (LOSCFG_HWI_BOTTOM_HALF == 1)
+#ifdef LOSCFG_HWI_BOTTOM_HALF
 
 STATIC VOID OsHwiBhTask(VOID)
 {

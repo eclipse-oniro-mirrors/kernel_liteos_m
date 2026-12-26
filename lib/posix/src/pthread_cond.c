@@ -274,7 +274,7 @@ int pthread_cond_timedwait(pthread_cond_t *cond, pthread_mutex_t *mutex,
                            const struct timespec *ts)
 {
     INT32 ret;
-    UINT64 absTicks;
+    UINT64 absTicks = 0;
     LosMuxCB *muxPosted = NULL;
     pthread_testcancel();
     if ((cond == NULL) || (mutex == NULL) || (ts == NULL) || (mutex->magic != _MUX_MAGIC)) {

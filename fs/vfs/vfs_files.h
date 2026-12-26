@@ -51,6 +51,9 @@ struct FileOps;
 struct File;
 struct Dir;
 struct MountPoint;
+#ifdef LOSCFG_FS_VFS_POLL
+struct PollTable;
+#endif
 
 struct FileOps {
     int     (*open)(struct File *, const char *, int);
@@ -70,6 +73,9 @@ struct FileOps {
     int     (*mkdir)(struct MountPoint *, const char *);
     int     (*rmdir)(struct MountPoint *, const char *);
     int     (*chmod)(struct MountPoint *, const char *, mode_t);
+#ifdef LOSCFG_FS_VFS_POLL
+    int     (*poll)(struct File *, struct PollTable *);
+#endif
 };
 
 struct File {

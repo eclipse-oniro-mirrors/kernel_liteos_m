@@ -284,25 +284,6 @@ typedef struct TagSysTime {
     UINT8   ucWeek;    /**< value 0 - 6  */
 } SYS_TIME_S;
 
-UINT64 OsTickTimerReload(UINT64 period);
-
-#if (LOSCFG_BASE_CORE_TICK_WTIMER == 0)
-VOID OsTickTimerBaseReset(UINT64 currTime);
-#endif
-
-UINT32 OsTickTimerInit(VOID);
-
-VOID OsTickSysTimerStartTimeSet(UINT64 currTime);
-
-STATIC INLINE UINT64 OsTimeConvertFreq(UINT64 time, UINT32 oldFreq, UINT32 newFreq)
-{
-    if (oldFreq >= newFreq) {
-        return (time / (oldFreq / newFreq));
-    }
-
-    return (time * (newFreq / oldFreq));
-}
-
 /**
  * @ingroup los_tick
  * @brief Adjust the system tick timer clock frequency function hooks.
@@ -394,13 +375,17 @@ extern UINT32 LOS_CyclePerTickGet(VOID);
  * This API is used to convert Ticks to milliseconds.
  * @attention
  * <ul>
- * <li>The number of milliseconds obtained through the conversion is 32-bit.</li>
+ * <li>The number of milliseconds obtained through the conversion is 32-bit. Pay attention to the value to be
+ * converted because data possibly overflows.</li>
  * </ul>
  *
- * @param  ticks  [IN] Number of Ticks. The value range is (0,OS_SYS_CLOCK).
+ * @param  tick  [IN] Number of Ticks.
+ * If KERNEL_TICK_PER_SECOND > OS_SYS_MS_PER_SECOND, the value range is (0, 0xFFFFFFFF].
+ * If KERNEL_TICK_PER_SECOND <= OS_SYS_MS_PER_SECOND,  the value range
+ * is (0, 0xFFFFFFFF * KERNEL_TICK_PER_SECOND / OS_SYS_MS_PER_SECOND].
  *
- * @retval UINT32 Number of milliseconds obtained through the conversion. Ticks are successfully converted to
- * milliseconds.
+ * @retval UINT32 Number of milliseconds obtained through the conversion. If 32-bit integer overflow occurs
+ * in the conversion, retval will be fixed at 0xFFFFFFFF.
  * @par  Dependency:
  * <ul><li>los_tick.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_MS2Tick
@@ -506,27 +491,6 @@ extern VOID LOS_MDelay(UINT32 millisec);
 extern UINT64 LOS_CurrNanosec(VOID);
 
 /**
- * @ingroup  los_tick
- * @brief Handle the system tick timeout.
- *
- * @par Description:
- * This API is called when the system tick timeout and triggers the interrupt.
- *
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param none.
- *
- * @retval None.
- * @par Dependency:
- * <ul><li>los_tick.h: the header file that contains the API declaration.</li></ul>
- * @see None.
- */
-extern VOID OsTickHandler(VOID);
-
-/**
  * @ingroup los_tick
  * Define the CPU Tick structure.
  */
@@ -572,103 +536,6 @@ typedef struct TagCpuTick {
  * The initialization value of stack space.
  */
 #define OS_SYS_EMPTY_STACK     0xCACACACA
-
-/**
- * @ingroup los_tick
- * @brief Convert cycles to milliseconds.
- *
- * @par Description:
- * This API is used to convert cycles to milliseconds.
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  cpuTick  [IN]  Number of CPU cycles.
- * @param  msHi     [OUT] Upper 32 bits of the number of milliseconds.
- * @param  msLo     [OUT] Lower 32 bits of the number of milliseconds.
- *
- * @retval #LOS_ERRNO_SYS_PTR_NULL    0x02000011: Invalid parameter.
- * @retval #LOS_OK                   0:  Cycles are successfully converted to microseconds.
- * @par Dependency:
- * <ul><li>los_tick.h: the header file that contains the API declaration.</li></ul>
- * @see None.
- */
-extern UINT32 OsCpuTick2MS(CpuTick *cpuTick, UINT32 *msHi, UINT32 *msLo);
-
-/**
- * @ingroup los_tick
- * @brief Convert cycles to microseconds.
- *
- * @par Description:
- * This API is used to convert cycles to microseconds.
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  cpuTick  [IN]  Number of CPU cycles.
- * @param  usHi     [OUT] Upper 32 bits of the number of microseconds.
- * @param  usLo     [OUT] Lower 32 bits of the number of microseconds.
- *
- * @retval #LOS_ERRNO_SYS_PTR_NULL    0x02000011: Invalid parameter.
- * @retval #LOS_OK                   0: Cycles are successfully converted to microseconds.
- * @par Dependency:
- * <ul><li>los_tick.h: the header file that contains the API declaration.</li></ul>
- * @see None.
- */
-extern UINT32 OsCpuTick2US(CpuTick *cpuTick, UINT32 *usHi, UINT32 *usLo);
-
-/**
- * @ingroup los_tick
- * @brief Convert cycles to milliseconds.
- *
- * @par Description:
- * This API is used to convert cycles to milliseconds.
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  cycle     [IN] Number of cycles.
- *
- * @retval Number of milliseconds obtained through the conversion.    Cycles are successfully converted to milliseconds.
- * @par Dependency:
- * <ul><li>los_tick.h: the header file that contains the API declaration.</li></ul>
- * @see None.
- */
-STATIC_INLINE UINT64 OsCycle2MS(UINT64 cycle)
-{
-    return (UINT64)((cycle / (g_sysClock / OS_SYS_MS_PER_SECOND)));
-}
-
-/**
- * @ingroup los_tick
- * @brief Convert cycles to microseconds.
- *
- * @par Description:
- * This API is used to convert cycles to microseconds.
- * @attention
- * <ul>
- * <li>None.</li>
- * </ul>
- *
- * @param  cycle     [IN] Number of cycles.
- *
- * @retval Number of microseconds obtained through the conversion. Cycles are successfully converted to microseconds.
- * @par Dependency:
- * <ul><li>los_tick.h: the header file that contains the API declaration.</li></ul>
- * @see None.
- */
-STATIC_INLINE UINT64 OsCycle2US(UINT64 cycle)
-{
-    UINT64 tmp = g_sysClock / OS_SYS_US_PER_SECOND;
-    if (tmp == 0) {
-        return 0;
-    }
-    return (UINT64)(cycle / tmp);
-}
-
 
 #ifdef __cplusplus
 #if __cplusplus

@@ -213,13 +213,13 @@ STATIC INT32 OsDateSetTime(const CHAR *timeStr)
     return DATE_OK;
 }
 
-#if (LOSCFG_FS_VFS == 1)
+#ifdef LOSCFG_FS_VFS
 STATIC INT32 OsViewFileTime(const CHAR *filename)
 {
     struct stat statBuf = {0};
     CHAR *fullpath = NULL;
     INT32 ret;
-    CHAR *shellWorkingDirectory = OsShellGetWorkingDirtectory();
+    CHAR *shellWorkingDirectory = OsShellGetWorkingDirectory();
 
     if (shellWorkingDirectory == NULL) {
         return DATE_ERR;
@@ -268,7 +268,7 @@ INT32 OsShellCmdDate(INT32 argc, const CHAR **argv)
         if (!(strcmp(argv[1], "-s"))) {
             return OsDateSetTime(argv[2]); /* 2:index of parameters */
         }
-#if (LOSCFG_FS_VFS == 1)
+#ifdef LOSCFG_FS_VFS
         else if (!(strcmp(argv[1], "-r"))) {
             return OsViewFileTime(argv[2]); /* 2:index of parameters */
         }

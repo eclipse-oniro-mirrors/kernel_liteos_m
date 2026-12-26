@@ -164,7 +164,7 @@ int sem_trywait(sem_t *sem)
 int sem_timedwait(sem_t *sem, const struct timespec *timeout)
 {
     UINT32 ret;
-    UINT64 tickCnt;
+    UINT64 tickCnt = 0;
 
     if ((sem == NULL) || (sem->s_magic != (INT32)_SEM_MAGIC)) {
         errno = EINVAL;

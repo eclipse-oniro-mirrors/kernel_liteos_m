@@ -47,10 +47,6 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-#if (LOSCFG_PLATFORM_EXC == 1)
-UINT32 OsMemExcInfoGet(UINT32 memNumMax, MemInfoCB *memExcInfo);
-#endif
-
 /**
  * @ingroup los_memory
  * Starting address of the memory.
@@ -83,7 +79,7 @@ extern UINT8 *m_aucSysMem0;
  */
 extern UINT8 *m_aucSysMem1;
 
-#if (LOSCFG_MEM_LEAKCHECK == 1)
+#ifdef LOSCFG_MEM_LEAKCHECK
 /**
  * @ingroup los_memory
  * @brief Print function call stack information of all used nodes.
@@ -520,7 +516,7 @@ extern UINT32 LOS_MemIntegrityCheck(const VOID *pool);
  */
 extern VOID LOS_MemUnlockEnable(VOID *pool);
 
-#if (LOSCFG_MEM_MUL_MODULE == 1)
+#ifdef LOSCFG_MEM_MUL_MODULE
 /**
  * @ingroup los_memory
  * The memory usage statistics depend on module, the default max module number 32.
@@ -662,7 +658,7 @@ extern VOID *LOS_MemMrealloc(VOID *pool, VOID *ptr, UINT32 size, UINT32 moduleId
  * <ul><li>los_memory.h: the header file that contains the API declaration.</li></ul>
  */
 extern UINT32 LOS_MemMusedGet(UINT32 moduleId);
-#endif /* LOSCFG_MEM_MUL_MODULE == 1 */
+#endif /* defined(LOSCFG_MEM_MUL_MODULE) */
 
 
 /**

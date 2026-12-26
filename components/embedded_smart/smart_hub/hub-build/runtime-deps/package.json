@@ -1,0 +1,31 @@
+{
+  "name": "hub-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "description": "OpenDesk CLI 运行时依赖（从上游锁文件裁剪）",
+  "dependencies": {
+    "@earendil-works/pi-tui": "0.80.10",
+    "unpdf": "1.9.1",
+    "node-sqlite3-wasm": "0.8.62",
+    "jieba-wasm": "2.4.0",
+    "hnsw": "1.1.1",
+    "better-sqlite3": "13.2.0",
+    "sqlite-vec": "0.1.9",
+    "apache-arrow": "21.2.0",
+    "@opendesk-community/lancedb": "0.1.2",
+    "@node-rs/jieba": "2.0.4",
+    "@napi-rs/canvas": "0.1.100",
+    "@kenhkl/agent-gate": "0.9.31",
+    "@kenhkl/agent-moss": "0.17.54",
+    "@bitclub.ai/opendesk-server-sdk": "0.0.4",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "@kenhkl/agent-gate": {
+      "better-sqlite3": "$better-sqlite3"
+    },
+    "@kenhkl/agent-moss": {
+      "better-sqlite3": "$better-sqlite3"
+    }
+  }
+}

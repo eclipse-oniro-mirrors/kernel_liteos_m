@@ -1,0 +1,29 @@
+{
+  "name": "hub-core",
+  "version": "0.1.0",
+  "description": "家庭智能中枢服务（hub-core）：端侧设备管理、DSL 执行引擎、统一仲裁、主动服务引擎、Agent 接入、持续进化",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc -p tsconfig.json",
+    "test": "node --test tests/unit/",
+    "test:integration": "node --test tests/integration/",
+    "test:e2e": "node --test tests/e2e/",
+    "perf": "node tools/perf.mjs",
+    "start": "node dist/hub.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "yaml": "^2.8.2",
+    "zod": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.9.3"
+  }
+}

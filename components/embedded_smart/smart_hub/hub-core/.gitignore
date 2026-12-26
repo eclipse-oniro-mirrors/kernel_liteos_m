@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.t0/
+.tmp/
+hub-data/
+*.log
+.perf/
+# 性能测量工具（npm run perf）的输出记录
+perf/

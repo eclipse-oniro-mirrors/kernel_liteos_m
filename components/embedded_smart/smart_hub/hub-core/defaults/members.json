@@ -1,0 +1,12 @@
+{
+  "formatVersion": 1,
+  "members": [
+    {
+      "memberId": "owner",
+      "name": "所有者",
+      "role": "OWNER",
+      "identify": {}
+    }
+  ],
+  "vulnerable": false
+}

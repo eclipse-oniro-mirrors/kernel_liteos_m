@@ -1,0 +1,18 @@
+# 仓库只纳入脚本和配置的模板。下面的内容不纳入：
+
+# 运行时目录、运行时包、下载的安装包、电脑上调试用的副本、SDK 的链接
+runtime/
+hub-runtime.tar.gz
+dl/
+tmp-win32/
+sdk/
+
+# 由 make_seccomp_replica.py 生成的复现器（源码和可执行文件）
+seccomp/
+
+# OpenDesk 的配置目录，其中的 setting.json 含有模型的密钥
+cfg/
+
+# 日志和 Python 缓存
+*.log
+__pycache__/

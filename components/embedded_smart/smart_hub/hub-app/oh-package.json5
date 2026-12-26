@@ -1,0 +1,8 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "hub-app",
+  "version": "1.0.0",
+  "description": "家庭智能中枢应用",
+  "dependencies": {},
+  "devDependencies": {}
+}

@@ -1,0 +1,24 @@
+# 构建产物
+**/build/
+.cxx/
+.hvigor/
+oh_modules/
+out/
+
+# 本机 SDK 路径
+local.properties
+
+# 运行时压缩包与版本标识由 hub-build/tools/build_runtime.py 生成，不入库
+entry/src/main/resources/rawfile/agent-runtime.zip
+entry/src/main/resources/rawfile/agent-runtime.version
+# 系统调用垫片由构建脚本编译生成
+entry/src/main/resources/rawfile/libsyscall_shim.so
+
+# 签名生成物
+signing/generated/
+
+*.log
+.DS_Store
+
+# Python 缓存
+__pycache__/

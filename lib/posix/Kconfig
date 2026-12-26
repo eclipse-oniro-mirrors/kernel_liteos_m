@@ -39,28 +39,28 @@ if POSIX_API
 
 config POSIX_THREAD_API
     bool "Enable POSIX Thread API"
-    default n if KERNEL_RAM_PRESET_TINY || KERNEL_RAM_PRESET_SMALL
+    default n if KERNEL_RAM_PRESET_SMALL
     default y
     help
       Answer Y to enable LiteOS support POSIX Thread API.
 
 config POSIX_SEM_API
     bool "Enable POSIX Semaphore API"
-    default n if KERNEL_RAM_PRESET_TINY || KERNEL_RAM_PRESET_SMALL
+    default n if KERNEL_RAM_PRESET_SMALL
     default y
     help
       Answer Y to enable LiteOS support POSIX Semaphore API.
 
 config POSIX_CLOCK_API
     bool "Enable POSIX Clock API"
-    default n if KERNEL_RAM_PRESET_TINY || KERNEL_RAM_PRESET_SMALL
+    default n if KERNEL_RAM_PRESET_SMALL
     default y
     help
       Answer Y to enable LiteOS support POSIX Clock API.
 
 config POSIX_MQUEUE_API
     bool "Enable POSIX Mqueue API"
-    default n if KERNEL_RAM_PRESET_TINY || KERNEL_RAM_PRESET_SMALL
+    default n if KERNEL_RAM_PRESET_SMALL
     default y
     help
       Answer Y to enable LiteOS support POSIX Mqueue API.
@@ -68,7 +68,7 @@ config POSIX_MQUEUE_API
 
 config POSIX_PIPE_API
     bool "Enable POSIX Pipe API"
-    default n if KERNEL_RAM_PRESET_TINY || KERNEL_RAM_PRESET_SMALL
+    default n if KERNEL_RAM_PRESET_SMALL
     default y
     help
       Answer Y to enable LiteOS support POSIX Pipe API.
@@ -89,7 +89,7 @@ config POSIX_FS_API
 
 config POSIX_MALLOC_API
     bool "Enable POSIX MALLOC API"
-    default n if KERNEL_RAM_PRESET_TINY || KERNEL_RAM_PRESET_SMALL
+    default n if KERNEL_RAM_PRESET_SMALL
     default y
     depends on POSIX_THREAD_API
     help

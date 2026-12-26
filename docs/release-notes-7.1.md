@@ -100,7 +100,7 @@
 ### 2.5 内存管理
 
 - **动态内存算法可选**：提供 `KERNEL_MEM_TLSF`（默认）、`KERNEL_MEM_BESTFIT`、`KERNEL_MEM_BESTFIT_LITTLE` 三种算法（`kernel/base/mem/Kconfig`）。6.1 只有固定的内存管理算法，不可选择。
-- **内核 RAM 预设**：`KERNEL_RAM_PRESET`（默认关闭，`kernel/Kconfig`）。开启后按内存大小选择一组配置：Tiny（约 2KB RAM）、Small（约 5KB RAM）、Standard（约 10KB RAM），各项仍可单独调整。
+- **内核 RAM 预设**：`KERNEL_RAM_PRESET`（默认关闭，`kernel/Kconfig`）。开启后按内存大小选择一组配置：Small（约 5KB RAM）、Standard（约 10KB RAM），各项仍可单独调整。
 - **membox 动态分配**：`KERNEL_MEMBOX_DYNAMIC`（默认关闭，`kernel/base/mem/Kconfig`）。开启后 membox 的内存块从堆中动态分配。
 
 ### 2.6 任务与 IPC
@@ -152,7 +152,7 @@
 | 排序链 | `BASE_CORE_USE_SINGLE_LIST` / `BASE_CORE_USE_MULTI_LIST` | 单链表 | §2.4 |
 | 动态内存算法 | `KERNEL_MEM_TLSF` / `KERNEL_MEM_BESTFIT` / `KERNEL_MEM_BESTFIT_LITTLE` | TLSF | §2.5 |
 | membox 算法 | `KERNEL_MEMBOX_STATIC` / `KERNEL_MEMBOX_DYNAMIC` | 静态 | §2.5 |
-| 内核 RAM 预设 | `KERNEL_RAM_PRESET`，开启后可选择 Tiny / Small / Standard | 关闭 | §2.5 |
+| 内核 RAM 预设 | `KERNEL_RAM_PRESET`，开启后可选择 Small / Standard | 关闭 | §2.5 |
 | 队列部分读 | `QUEUE_READ_PARTIAL` | 开启 | §2.6 |
 | arch 源码目录 | `ARCH_CORTEX_M_UNIFIED` | 关闭，每个 CPU 一份目录 | §2.2 |
 | 中断创建即使能 | `HWI_ENABLE_ON_CREATE` | 关闭 | §2.3 |

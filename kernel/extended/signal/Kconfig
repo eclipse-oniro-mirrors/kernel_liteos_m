@@ -29,7 +29,7 @@
 
 config KERNEL_SIGNAL
     bool "Enable Signal"
-    default n if KERNEL_RAM_PRESET_TINY || KERNEL_RAM_PRESET_SMALL
+    default n if KERNEL_RAM_PRESET_SMALL
     default y
     depends on KERNEL_EXTKERNEL && ARCH_ARM_CORTEX_M
     help

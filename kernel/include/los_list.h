@@ -420,14 +420,14 @@ LITE_OS_SEC_ALW_INLINE STATIC INLINE VOID LOS_ListDelInit(LOS_DL_LIST *list)
  * This API is used to traverse a doubly linked list safe against removal of list entry. The
  * API is a loop. The start node of the doubly linked list is the third parameter list. And
  * in each loop, the obtained pointer to the next node of the doubly linked list is outputted
- * in the first parameter item. And the next node of the the node specified by first parameter
+ * in the first parameter item. And the next node of the node specified by first parameter
  * item is outputted in the second parameter next.
  * @attention
  * None.
  *
  * @param item        [IN/OUT] Type #LOS_DL_LIST *  The pointer to the next node in the doubly
  *                                                  linked list.
- * @param next        [IN/OUT] Type #LOS_DL_LIST *  The pointer to the next node of the the node
+ * @param next        [IN/OUT] Type #LOS_DL_LIST *  The pointer to the next node of the node
  *                                                  specified by first parameter item.
  * @param list        [IN]     Type #LOS_DL_LIST *  The pointer to the node of the doubly linked
  *                                                  list to be traversed.

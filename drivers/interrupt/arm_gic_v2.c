@@ -253,7 +253,7 @@ LITE_OS_SEC_TEXT_INIT VOID HalHwiInit(VOID)
     /* enable distributor */
     GICD->ctlr = 1;
 
-    HWI_PROC_FUNC *hwiForm = (HWI_PROC_FUNC *)ArchGetHwiFrom();
+    HWI_PROC_FUNC *hwiForm = (HWI_PROC_FUNC *)ArchGetHwiForm();
     for (i = 0; i < OS_VECTOR_CNT; i++) {
         hwiForm[i] = (HWI_PROC_FUNC)HalHwiDefaultHandler;
     }

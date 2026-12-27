@@ -48,8 +48,8 @@ extern "C" {
  * Ringbuf Status.
  */
 typedef enum {
-    RBUF_UNINIT,          /**< Ringbuf is not inited. */
-    RBUF_INITED           /**< Ringbuf is inited. */
+    RBUF_UNINIT,          /**< Ringbuf is not initialized. */
+    RBUF_INITED           /**< Ringbuf is initialized. */
 } RingbufStatus;
 
 /**
@@ -107,7 +107,7 @@ extern UINT32 LOS_RingbufInit(Ringbuf *ringbuf, CHAR *fifo, UINT32 size, Ringbuf
  * @par Description:
  * This API is used to reset a ringbuf to the init status.
  * @attention
- * The specific ringbuf must be inited first.
+ * The specific ringbuf must be initialized first.
  *
  * @param  ringbuf        [IN] Ringbuf created by LOS_RingbufInit.
  *
@@ -126,7 +126,7 @@ extern VOID LOS_RingbufReset(Ringbuf *ringbuf);
  * @par Description:
  * This API is used to write data to ringbuf.
  * @attention
- * The specific ringbuf must be inited first.
+ * The specific ringbuf must be initialized first.
  *
  * @param  ringbuf        [IN] The ringbuf write data to.
  * @param  buf            [IN] The source buf address.
@@ -147,7 +147,7 @@ extern UINT32 LOS_RingbufWrite(Ringbuf *ringbuf, const CHAR *buf, UINT32 size);
  * @par Description:
  * This API is used to get data from ringbuf.
  * @attention
- * The specific ringbuf must be inited first.
+ * The specific ringbuf must be initialized first.
  *
  * @param  ringbuf        [IN] The ringbuf read data from.
  * @param  buf            [OUT] The dest buf address.
@@ -156,7 +156,7 @@ extern UINT32 LOS_RingbufWrite(Ringbuf *ringbuf, const CHAR *buf, UINT32 size);
  * @retval #UINT32        The actual read size.
  *
  * @par Dependency:
- * <ul><li>los_ring.h: the header file that contains the API declaration.</li></ul>
+ * <ul><li>los_ringbuf.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_RingbufRead
  */
 extern UINT32 LOS_RingbufRead(Ringbuf *ringbuf, CHAR *buf, UINT32 size);
@@ -168,7 +168,7 @@ extern UINT32 LOS_RingbufRead(Ringbuf *ringbuf, CHAR *buf, UINT32 size);
  * @par Description:
  * This API is used to get data from ringbuf but does not consume the data.
  * @attention
- * The specific ringbuf must be inited first.
+ * The specific ringbuf must be initialized first.
  *
  * @param  ringbuf        [IN] The ringbuf read data from.
  * @param  buf            [OUT] The dest buf address.
@@ -177,7 +177,7 @@ extern UINT32 LOS_RingbufRead(Ringbuf *ringbuf, CHAR *buf, UINT32 size);
  * @retval #UINT32        The actual read size.
  *
  * @par Dependency:
- * <ul><li>los_ring.h: the header file that contains the API declaration.</li></ul>
+ * <ul><li>los_ringbuf.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_RingbufPeek
  */
 extern UINT32 LOS_RingbufPeek(Ringbuf *ringbuf, CHAR *buf, UINT32 size);
@@ -189,7 +189,7 @@ extern UINT32 LOS_RingbufPeek(Ringbuf *ringbuf, CHAR *buf, UINT32 size);
  * @par Description:
  * This API is used to get a ringbuf's used size.
  * @attention
- * The specific ringbuf must be inited first.
+ * The specific ringbuf must be initialized first.
  *
  * @param  ringbuf        [IN] The ringbuf address
  *

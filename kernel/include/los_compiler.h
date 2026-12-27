@@ -111,7 +111,7 @@ static inline void maybe_acquire_fence(int model)
     }
 }
 
-#define __LIBATOMIC_N_LOCKS	(1 << 4) /* 4, 1<<4 locks num */
+#define __LIBATOMIC_N_LOCKS (1 << 4) /* 4, 1<<4 locks num */
 static inline BOOL *__libatomic_flag_for_address(void *addr)
 {
     static BOOL flag_table[__LIBATOMIC_N_LOCKS] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};

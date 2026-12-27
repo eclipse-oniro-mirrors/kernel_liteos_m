@@ -29,8 +29,8 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#ifndef _LOS_BUILDEF_H
-#define _LOS_BUILDEF_H
+#ifndef _LOS_BUILDDEF_H
+#define _LOS_BUILDDEF_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -169,4 +169,4 @@ extern "C" {
 }
 #endif /* __cplusplus */
 
-#endif /* _LOS_BUILDEF_H */
+#endif /* _LOS_BUILDDEF_H */

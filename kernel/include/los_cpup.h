@@ -401,7 +401,7 @@ extern UINT32 LOS_TaskCpuUsage(UINT32 taskId);
 extern UINT32 LOS_AllTaskCpuUsage(CPUP_INFO_S *cpupInfo, UINT16 mode);
 
 /**
- * @ingroup los_monitor
+ * @ingroup los_cpup
  * @brief Obtain CPU usage history of certain task.
  *
  * @par Description:
@@ -420,7 +420,7 @@ extern UINT32 LOS_AllTaskCpuUsage(CPUP_INFO_S *cpupInfo, UINT16 mode);
  * @retval #OS_ERROR           -1:CPU usage info obtain failed.
  * @retval #LOS_OK              0:CPU usage info is successfully obtained.
  * @par Dependency:
- * <ul><li>los_monitor.h: the header file that contains the API declaration.</li></ul>
+ * <ul><li>los_cpup.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_CpupUsageMonitor
  */
 extern UINT32 LOS_CpupUsageMonitor(CPUP_TYPE_E type, CPUP_MODE_E mode, UINT32 taskId);

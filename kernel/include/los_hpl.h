@@ -85,7 +85,7 @@ typedef struct {
 
 /**
  * @ingroup los_hpl
- * log system error code: Hpl has already created.
+ * log system error code: Hpl has already been created.
  *
  * Value: 0x02000e03.
  *
@@ -117,7 +117,7 @@ typedef struct {
  *
  * Value: 0x02000e05.
  *
- * Solution: Ensure the staging size in not zero.
+ * Solution: Ensure the staging size is not zero.
  * @attention
  * <ul>
  * <li>Please use macros starting with LOS, and macros starting with OS will not be supported.</li>
@@ -257,7 +257,7 @@ UINT32 LOS_HplSetLogRecordHook(ARGS_RECORD_FUNC recordFunc);
  * @attention
  * Log level is global valid with all task and can be set dynamic.
  *
- * @param level  [IN] Type  #UINTT32       log level.
+ * @param level  [IN] Type  #UINT32        log level.
  *
  * @retval #LOS_OK                         The log level is successfully set.
  * <ul><li>los_hpl.h: the header file that contains the API declaration.</li></ul>
@@ -282,7 +282,6 @@ UINT32 LOS_HplSetLogLevel(UINT32 level);
  * @retval #LOS_ERRNO_HPL_NOT_CREATED       The task hpl handle not created yet.
  * @retval #LOS_ERRNO_HPL_PARAM_INVALID     The input pointer is NULL.
  * @retval #LOS_OK                          The task staging buffer status is successfully get.
- * @retval #
  * <ul><li>los_hpl.h: the header file that contains the API declaration.</li></ul>
  * @see
  */

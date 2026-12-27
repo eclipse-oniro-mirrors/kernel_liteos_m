@@ -58,7 +58,7 @@ Description:
 
 1. copy kev ring buffer output from console and save as "sample.data"
 
-2. copy relevat elf files, directory structure is as follows:
+2. copy relevant elf files, directory structure is as follows:
 
 ├── elf
 
@@ -93,7 +93,7 @@ def writeb(array, f):
 
     """
 
-    Write a unsigned char array to file
+    Write an unsigned char array to file
 
     """
 
@@ -108,7 +108,7 @@ def writeh(x, f):
 
     """
 
-    Write a unsigned int variable to file in big-endian
+    Write an unsigned int variable to file in big-endian
 
     """
 
@@ -121,7 +121,7 @@ def writeq(x, f):
 
     """
 
-    Write a unsigned long long variable to file in big-endian
+    Write an unsigned long long variable to file in big-endian
 
     """
 
@@ -134,7 +134,7 @@ def writel(x, f):
 
     """
 
-    Write a unsigned long variable to file in big-endian
+    Write an unsigned long variable to file in big-endian
 
     """
 
@@ -504,7 +504,7 @@ class PerfHeaderSection:
 
                  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,  # read_format
 
-                 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x1b, 0x03,  # disable.....inhert....
+                 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x1b, 0x03,  # disable.....inherit....
 
                  0x00, 0x00, 0x00, 0x00,                          # wakeup_events/wakeup_watermark
 
@@ -1415,11 +1415,11 @@ def main():
 
     # we provide a parameter to support remove stacks
 
-    parser.add_argument("-s", "--sectionId, tpye=int", default=-1,
+    parser.add_argument("-s", "--sectionId", type=int, default=-1,
 
                         dest="section_id", help="section id")
 
-    parser.add_argument("-f", "--filename, tpye=str", default="sample.data",
+    parser.add_argument("-f", "--filename", type=str, default="sample.data",
 
                         dest="sample_data_file", help="sample data filename")
 

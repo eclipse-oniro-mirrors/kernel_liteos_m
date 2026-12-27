@@ -463,14 +463,14 @@ extern VOID __stack_chk_fail(VOID);
  * <li>The hardware interrupt module is usable only when the configuration item for
  * hardware interrupt tailoring is enabled.</li>
  * <li>Before executing an interrupt on a platform, refer to the chip manual of the platform.</li>
- * <li>The parameter handler of this interface is a interrupt handler, it should be correct, otherwise,
+ * <li>The parameter handler of this interface is an interrupt handler, it should be correct, otherwise,
  * the system may be abnormal.</li>
  * <li>The input irqParam could be NULL, if not, it should be address which point to a struct HWI_IRQ_PARAM_S,
  * the parameter pDevId and pName should be constant.</li>
  * <li>With #LOSCFG_HWI_ARG_TWO and a non-NULL irqParam, the handler runs
  * as handler(irqParam->swIrq, irqParam->pDevId); swIrq must be initialized.
  * The structure is copied into kernel-owned memory at creation and released by
- * #LOS_HwiDelete, so irqParam itself may live in the caller's stack frame —
+ * #LOS_HwiDelete, so irqParam itself may live in the caller's stack frame -
  * only the pName string it points to has to stay valid.</li>
  * <li>A NULL irqParam always dispatches the no-arg hook(), in every
  * #LOSCFG_HWI_WITH_ARG/#LOSCFG_HWI_ARG_TWO quadrant.</li>

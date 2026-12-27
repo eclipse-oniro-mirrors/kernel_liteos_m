@@ -113,7 +113,7 @@ extern VOID OsSetVector(UINT32 num, HWI_PROC_FUNC vector);
  */
 extern VOID HalHwiDefaultHandler(VOID);
 
-VOID *ArchGetHwiFrom(VOID);
+VOID *ArchGetHwiForm(VOID);
 VOID *HalGetHandleForm(HWI_HANDLE_T hwiNum);
 
 #ifdef __cplusplus

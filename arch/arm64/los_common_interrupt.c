@@ -73,7 +73,7 @@ LITE_OS_SEC_VEC
 HWI_PROC_FUNC __attribute__((aligned(LOSCFG_ARCH_HWI_VECTOR_ALIGN))) g_hwiForm[OS_VECTOR_CNT] = {0};
 #endif
 
-VOID *ArchGetHwiFrom(VOID)
+VOID *ArchGetHwiForm(VOID)
 {
     return g_hwiForm;
 }

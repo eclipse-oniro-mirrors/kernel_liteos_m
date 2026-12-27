@@ -43,7 +43,7 @@ extern "C" {
 
 /**
  * @ingroup los_signal
- * Signal error code: The parameters of interface is error.
+ * Signal error code: The parameters of interface is invalid.
  *
  * Value: 0x02003200
  *
@@ -87,12 +87,12 @@ extern "C" {
 #define LOS_ERRNO_SIGNAL_CAN_NOT_CALL               LOS_ERRNO_OS_ERROR(LOS_MOD_SIGNAL, 0x04)
 
 /**
-* @ingroup los_signal
-* Mutex error code: Waiting for signal in interrupt callback.
-*
-* Value: 0x02003205
-*
-*/
+ * @ingroup los_signal
+ * Signal error code: Waiting for signal in interrupt callback.
+ *
+ * Value: 0x02003205
+ *
+ */
 #define LOS_ERRNO_SIGNAL_PEND_INTERR                LOS_ERRNO_OS_ERROR(LOS_MOD_SIGNAL, 0x05)
 
 /**
@@ -165,7 +165,7 @@ SIG_HANDLER LOS_SignalSet(INT32 sigNo, SIG_HANDLER handler);
  *
  * @retval: LOS_ERRNO_SIGNAL_CAN_NOT_CALL Type#UINT32: The interface is used before system start.
  * @retval: LOS_ERRNO_SIGNAL_NO_MEMORY Type#UINT32: The memory requests failed.
- * @retval: LOS_ERRNO_SIGNAL_INVALID Type#UINT32: The parameters of interface is error.
+ * @retval: LOS_ERRNO_SIGNAL_INVALID Type#UINT32: The parameters of interface is invalid.
  * @retval: LOS_OK Type#UINT32: success.
  * <ul><li>los_signal.h: the header file that contains the API declaration.</li></ul>
  * @see None
@@ -187,7 +187,7 @@ UINT32 LOS_SignalMask(INT32 how, const sigset_t *set, sigset_t *oldSet);
  * @param info    [OUT] The info of signal becomes pending.
  * @param timeout [IN] The waiting time.
  *
- * @retval: LOS_ERRNO_SIGNAL_INVALID Type#UINT32: The parameters of interface is error.
+ * @retval: LOS_ERRNO_SIGNAL_INVALID Type#UINT32: The parameters of interface is invalid.
  * @retval: LOS_ERRNO_SIGNAL_CAN_NOT_CALL Type#UINT32: The interface is used before system start.
  * @retval: LOS_ERRNO_SIGNAL_NO_MEMORY Type#UINT32: The memory requests failed.
  * @retval: LOS_ERRNO_SIGNAL_PEND_INTERR Type#UINT32: Waiting for signal in interrupt callback.
@@ -211,7 +211,7 @@ UINT32 LOS_SignalWait(const sigset_t *set, siginfo_t *info, UINT32 timeout);
  * @param sigNo    [IN] The signal num.
  *
  * @retval: LOS_ERRNO_SIGNAL_NO_MEMORY Type#UINT32: The memory requests failed.
- * @retval: LOS_ERRNO_SIGNAL_INVALID Type#UINT32: The parameters of interface is error.
+ * @retval: LOS_ERRNO_SIGNAL_INVALID Type#UINT32: The parameters of interface is invalid.
  * @retval: LOS_ERRNO_SIGNAL_NO_SET Type#UINT32: The signal is not set.
  * @retval: LOS_OK Type#UINT32: success.
  * <ul><li>los_signal.h: the header file that contains the API declaration.</li></ul>

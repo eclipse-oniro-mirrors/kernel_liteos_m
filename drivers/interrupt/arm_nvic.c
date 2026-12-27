@@ -161,7 +161,7 @@ LITE_OS_SEC_TEXT_INIT VOID HalHwiInit(VOID)
 {
 #if (LOSCFG_USE_SYSTEM_DEFINED_INTERRUPT == 1)
     UINT32 index;
-    HWI_PROC_FUNC *hwiForm = (HWI_PROC_FUNC *)ArchGetHwiFrom();
+    HWI_PROC_FUNC *hwiForm = (HWI_PROC_FUNC *)ArchGetHwiForm();
 
     hwiForm[0] = 0; /* [0] Top of Stack */
     hwiForm[1] = (HWI_PROC_FUNC)Reset_Handler; /* [1] reset */

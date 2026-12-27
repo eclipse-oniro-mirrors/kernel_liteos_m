@@ -80,8 +80,8 @@ VOID OsSchedResched(VOID)
         return;
     }
 
-	runTask = OsCurrTaskGet();
-	LOS_ASSERT(runTask != NULL);
+    runTask = OsCurrTaskGet();
+    LOS_ASSERT(runTask != NULL);
 
 #if defined(LOSCFG_SCHED_LATENCY) && defined(LOSCFG_KERNEL_SIGNAL)
     if (OsSignalRestorePending()) {

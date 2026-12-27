@@ -75,7 +75,7 @@ extern "C" {
  * Perf state.
  */
 enum PerfStatus {
-    PERF_UNINIT,   /**< perf isn't inited */
+    PERF_UNINIT,   /**< perf isn't initialized */
     PERF_STARTING,  /**< perf is starting process */
     PERF_STARTED,  /**< perf is started */
     PERF_STOPPING, /**< perf in stopping process */

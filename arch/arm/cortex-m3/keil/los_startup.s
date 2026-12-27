@@ -29,7 +29,7 @@
 ; ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ;
 ;*----------------------------------------------------------------------------
-;*      Name:    LOS_VENDOR.S
+;*      Name:    los_startup.s
 ;*      Purpose: Thread scheduler
 ;*      Rev.:    V1.0.0
 ;*----------------------------------------------------------------------------

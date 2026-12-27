@@ -49,12 +49,50 @@ typedef struct {
     UINT32 memUsed;
 } ResLeakStat;
 
+#ifdef LOSCFG_TEST_RESLEAK
+
 extern UINT32 OsResLeakMuxCountGet(VOID);
 extern UINT32 OsResLeakSemCountGet(VOID);
 extern VOID OsResLeakInit(VOID);
 extern VOID OsResLeakCheckBegin(VOID);
 extern VOID OsResLeakCheckEnd(const CHAR *caseName);
 extern UINT32 OsResLeakGetTotalLeakCnt(VOID);
+
+#else /* !LOSCFG_TEST_RESLEAK */
+
+/*
+ * 资源泄漏检测关闭（Kconfig TEST_RESLEAK=n）：los_resleak_test.c 不参与编译，
+ * 以下空实现使框架无需改动——不逐条用例检查资源泄漏，泄漏总数恒为 0。
+ */
+static inline UINT32 OsResLeakMuxCountGet(VOID)
+{
+    return 0;
+}
+
+static inline UINT32 OsResLeakSemCountGet(VOID)
+{
+    return 0;
+}
+
+static inline VOID OsResLeakInit(VOID)
+{
+}
+
+static inline VOID OsResLeakCheckBegin(VOID)
+{
+}
+
+static inline VOID OsResLeakCheckEnd(const CHAR *caseName)
+{
+    (VOID)caseName;
+}
+
+static inline UINT32 OsResLeakGetTotalLeakCnt(VOID)
+{
+    return 0;
+}
+
+#endif /* LOSCFG_TEST_RESLEAK */
 
 #ifdef __cplusplus
 #if __cplusplus

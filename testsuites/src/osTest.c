@@ -45,7 +45,11 @@
 #include "posix_test.h"
 #endif
 #if (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_ICUNIT_POSIX)
-extern void ItSuitePosixSample(void);
+/* sample/posix 基线子套件入口：与历史上 ItSuitePosix 的串调顺序保持一致 */
+extern int PthreadFuncTestSuite(void);
+extern void ItSuitePosixPthread(void);
+extern void ItSuitePosixMutex(void);
+extern void ItSuitePosixMqueue(void);
 #endif
 #if (LOS_XTS_TEST == 1)
 #include "xts_test.h"
@@ -337,7 +341,10 @@ extern VOID XtsTestSuiteExt(VOID);
 
 #if (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_ICUNIT_POSIX)
 #ifdef LOSCFG_TEST_SUITE_BASELINE
-    ItSuitePosixSample();
+    PthreadFuncTestSuite();
+    ItSuitePosixPthread();
+    ItSuitePosixMutex();
+    ItSuitePosixMqueue();
 #endif
 #ifdef LOSCFG_TEST_SUITE_EXTENSION
     ItSuitePosixSampleExt();

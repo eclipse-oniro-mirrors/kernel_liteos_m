@@ -83,24 +83,10 @@ VOID ItSuiteLosShell(VOID)
     ItLosShell016(); /* free/memusage 全参数分支 */
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_FS_VFS)
-#if defined(LOSCFG_FS_LITTLEFS) && defined(KERNEL_BUG_32_SHELL_CDROOT_CWD) && (KERNEL_BUG_32_SHELL_CDROOT_CWD == 0)
-    /* BUG 宏见 bug_isolate.h(KERNEL_BUG_32): 修复前不注册不执行(Shell012 EXIT 的
-     * cd 无参回根失败残留坏 cwd, 本用例次轮 rmdir 断言连坐; hi3322 另有 Store
-     * fault 崩板), 修复后置 1 恢复。隔离条件: 会注册执行 Shell012 的 littlefs 板
-     * (qemu r2 实证同款 fail; 2026-11-28 由 CHIP_HI3322 扩围) */
-#else
-    ItLosShell011(); /* WS63: 无 littlefs 不注册 Shell012, 结构性免疫照常执行; 修复后置 1 恢复回归 */
-#endif
+    ItLosShell011();
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_FS_LITTLEFS)
-#if defined(KERNEL_BUG_32_SHELL_CDROOT_CWD) && (KERNEL_BUG_32_SHELL_CDROOT_CWD == 0)
-    /* BUG 宏见 bug_isolate.h(KERNEL_BUG_32): 修复前不注册不执行(cd 无参回根
-     * opendir("/") 无挂载点匹配恒 ENOENT + 坏 cwd 上 ls 崩板(hi3322 Store
-     * fault)/断言挂(qemu Errline 60)), 修复后置 1 恢复。外层 LOSCFG_FS_LITTLEFS
-     * 已限定 littlefs 板, WS63 不进本段不受影响 */
-#else
-    ItLosShell012(); /* 修复后置 1 恢复回归 */
-#endif
+    ItLosShell012();
     (VOID)TestFsVolumeRelease(); /* 新鲜重挂: 清上一用例孤儿块(ws63 小盘几何) */
     (VOID)TestFsVolumeEnsure();
     ItLosShell013(); /* touch/cat/mkdir 成功与失败路径 */

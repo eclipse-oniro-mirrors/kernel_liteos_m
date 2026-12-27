@@ -57,30 +57,12 @@
  *   1 = 缺陷已修复: 用例恢复注册执行, 作为回归看护用例常跑。
  *
  * 当前隔离清单(缺陷编号见 总览.md 附录 B):
- *   - ItLosTestCmsisKernel008 (BUG_01: osKernelInitialize guard 失效,
- *     仅 qemu/ARM, cmsis_func_test.c:1449 附近)
- *   - ItLosMem013             (BUG_25: bestfit free 路径对非法/已毁节点未校验
- *     即写链, RK3568 从核布局敏感 Data Abort 崩核, 与 20261104_162007(ItLosMux007
- *     插桩崩核)同根因; 问题 20261107_0115)
  *   - ItLosShell007/ItLosShell020 (BUG_26: OsCmdKeyShift 前导空格路径野指针 free,
  *     每轮 ResLeak; 问题 20261115_090500/#159)
  *   - ItLosShell017           (BUG_27: log -path fd 泄漏(含 OsLkLoggerInit memset 同族),
  *     问题 20261126_220609_1/#178 + 220609_2/#179, 兼 #182 挂载段)
  *   - ItPosixTime040          (BUG_28: timer_gettime/getoverrun 无句柄校验野指针读,
  *     问题 20261126_220609_3/#180)
- *   - TestFsLfsRamFullDiskOps/TestFsVfsFileOps/TestFsVfsNullOps/testYaffsClosedirTwice
- *                           (BUG_29: close/closedir 错误路径不归还 mRefs/g_dirNum,
- *     ENFILE 级联; 问题 20261126_220609_4/#181)
- *   - TestFsMountAlreadyMounted/TestFsVfsMountUmount
- *                           (BUG_30: 重复挂载误报 EINVAL + r2+ 幂等级联,
- *     问题 20261126_220609_5/#182)
- *   - TestFsVfsUmount2Force   (BUG_31: umount2(MNT_FORCE) fd 槽僵尸化长稳必挂,
- *     问题 20261126_220609_6/#183)
- *   - TestFsLfsRamDiskPartition/MountFormatFallback/MountCorrupt/MountFail/
- *     Exhaustion/DirSplit/Relocate/WriteFail/FormatOps/RdonlyMount/RenameCrossDir/
- *     MkdirInSplitDir/AppendRewrite/VerifyFail/ReadFailScan/MountCfgMismatch
- *                           (BUG_33: lfs_adapter 全局 g_partitionCfg/g_lfsDevice
- *     多挂载点互踩, 循环 r2+ 全局污染恒 160 fail, 问题 20261128_202533/#186)
  *   - TestFsLfsRamUmountRoot  (BUG_35: hi3322 板级 g_ramLfsMounted 标志说谎不回挂,
  *     循环 r2+ FS 大族全灭, 仅 hi3322 隔离; qemu 由 testsuites 强符号回挂补全,
  *     问题 20261130_113900/#190)
@@ -121,10 +103,6 @@
  */
 
 /* ==================== 功能用例隔离宏(每用例一个) ==================== */
-#define CMSIS_BUG_01_KERNELINIT_GUARD   1 /* ItLosTestCmsisKernel008: osKernelInitialize Running
-                                           * 态重入 guard 失效(BUG_01, 仅 qemu/ARM; 与 FUZZ_BUG_S11 同源)。
-                                           * 隔离点在 cmsis_func_test.c 注册处: 外层 !LOSCFG_ARCH_ARM,
-                                           * 内层本宏守卫单独一行(纯两层嵌套), 非 ARM 修复后置 1 恢复 */
 #define KERNEL_BUG_11_PM_TICKTIMER_ASSERT  0 /* ItLosPm005: qemu(TICKLESS_GLOBAL)下 OsPmTickTimerStop
                                                * 的 LOS_ASSERT(expireTime > currTime) 时序竞态挂死
                                                * (BUG_11): 最近到期点落进关中断窗口即触发
@@ -224,26 +202,6 @@
                                                * (extern+完整实现+零 consumer)。修复: 提供公共 API 暴露
                                                * slab usedSize 或删除孤儿函数。仅 slab 板注册(qemu 无
                                                * slab 不注册)。 */
-#define KERNEL_BUG_25_MEMFREE_WILD_DEREF  0 /* ItLosMem013(tip 32f62cb9 同步后新增回归):
-                                              * 【现象】LOS_MemFree(g_memPool, p0±16) 非法节点鲁棒性用例触发
-                                               * Data Abort: ELR 0x7410FA90, ESR 0x96000005(L2 translation
-                                               * fault READ), FAR 0x9EC6B544(野指针) → 异常 dump →
-                                               * ExcSlavePoweroff → CPU_OFF 整套件终止(rk3568_m_testsuits,
-                                               * 2026-11-02 实测; 单用例白名单复跑 PASS——堆状态相关,
-                                               * 全序列上下文确定性复现);
-                                               * 2026-11-07 FN 功能模块宏关联镜像(非插桩)再次确定性复现:
-                                               * ELR 0x7410F948(OsMemFreeNode), ESR 0x96000005, FAR
-                                               * 0x9EC69544, ItLosMem012 通过后即崩, 同镜像两轮复现
-                                               * (问题 20261107_0115);
-                                               * 【根因】bestfit free 路径对"节点头落在用户数据区"的伪
-                                               * 节点先解引用后校验(kernel/base/mem/bestfit/los_memory.c
-                                               * OsMemFreeNode/OsMemListDelete free 分支; 基线 bench_wip
-                                               * 同用例全绿——布局敏感窗口);
-                                               * 【修复方向】free 入口先做 magic/对齐/范围校验再走链,
-                                               * 伪节点应返回 LOS_NOK;
-                                               * 【恢复方法】修复后宏置 1, 用例恢复注册作为回归看护常跑
-                                                * (双看护: ItLosMem013 契约用例 + ItLosMem334 伪节点
-                                                * 手工构造的确定性复刻用例, 不依赖堆残留)。 */
 
 /* ==================== loop-fix 168h 长稳隔离宏(20261128, 8 条商用缺陷入册后隔离) ==================== */
 /* 取值语义同上: 0 = 缺陷未修复(隔离, 不注册不执行, 基线全绿); 1 = 修复后恢复回归。 */
@@ -269,90 +227,6 @@
                                                  * EINVAL); hi3322/WS63 偶发 Failed@111
                                                  * (BUG_28, 问题 20261126_220609_3/#180)。
                                                  * 隔离点 It_posix_time.c 聚合注册点 */
-#define POSIX_BUG_29_CLOSE_ERRPATH_LEAK 1      /* TestFsLfsRamFullDiskOps/TestFsVfsFileOps/
-                                                 * TestFsVfsNullOps/testYaffsClosedirTwice:
-                                                 * 失败的 close 不减挂载点引用 mRefs, 失败/
-                                                 * 二次 closedir 不归还 mRefs 与 g_dirNum 配额
-                                                 * -> 挂载点泄漏 + opendir 上限(10)耗尽 r3 起
-                                                 * ENFILE 级联(每轮 +852B)(BUG_29, 问题
-                                                 * 20261126_220609_4/#181)。
-                                                 * 隔离点 posix_fs_lfsram_test.c/
-                                                 * posix_fs_vfs_test.c/posix_fs_yaffs_test.c
-                                                 * 套件注册行 */
-#define POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS 1   /* TestFsMountAlreadyMounted/TestFsVfsMountUmount/
-                                                * TestFsVfsUmountNullOp:
-                                                 * ①重复挂载误报 EINVAL(POSIX 规定 EBUSY),
-                                                 * VfsMountPointInit 将重复挂载与目标嵌套混报:
-                                                 * 两版 VfsMpFind(含 RECURSIVE)匹配到挂载点
-                                                 * 时 *pathInMp 均置为 path(恒非 NULL), 223 行
-                                                 * mp!=NULL&&pathInMp!=NULL 误把"精确匹配已
-                                                 * 挂载"判为"嵌套挂载"→EINVAL
-                                                 * ②r2+ 挂载幂等断言级联失败(mRefs 泄漏所致
-                                                 * EBUSY 撞击, 与 BUG_29 同源级联)
-                                                 * ③(2026-11-28 补录)第三暴露点 UmountNullOp:
-                                                 * r1 自挂 /vfsN(umount op=NULL 卸不掉残留),
-                                                 * r2+ 重复 mount 命中同分支, Errline 1121
-                                                 * errno=0x16(此前被 lfsram 雪崩淹没)
-                                                 * (BUG_30, 问题 20261126_220609_5/#182)。
-                                                 * 隔离点 posix_fs_mount_test.c/
-                                                 * posix_fs_vfs_test.c 套件注册行 */
-#define POSIX_BUG_31_UMOUNT2_FD_ZOMBIE 1       /* TestFsVfsUmount2Force: umount2(MNT_FORCE) 对
-                                                 * 挂载点上仍打开文件仅 fs 级强关, VFS fd 槽
-                                                 * 僵尸化(不归还 VfsFilePut/mRefs/fullPath),
-                                                 * 每轮恒泄 1 槽(约 250 轮 EMFILE, 长稳必挂;
-                                                 * 该用例 r2+ 亦有 EBUSY 幂等断言, 关联
-                                                 * BUG_30)(BUG_31, 问题 20261126_220609_6/#183)。
-                                                 * 隔离点 posix_fs_vfs_test.c 套件注册行 */
-#define KERNEL_BUG_32_SHELL_CDROOT_CWD 1       /* ItLosShell011/ItLosShell012: ①cd 回根
-                                                 * opendir("/") 无挂载点匹配恒 ENOENT, 被判
-                                                 * "目录不存在"回 -1, cwd 永远切不回根;
-                                                 * ②Shell012 在坏 cwd 上 ls, stat 读出乱
-                                                 * size(实测 f1.txt 写 5B 显示 1375776768)+
-                                                 * NO_WORKING_DIR, strncpy_s 写野指针
-                                                 * Store fault 崩板(mtval=0x144, task
-                                                 * IT_TST_INI)。最初仅 hi3322 崩板暴露
-                                                 * (CHIP_HI3322 实证); 2026-11-28 qemu
-                                                 * 隔离宏版 r2 实证同款(011 Errline 174
-                                                 * rmdir 断言连坐/012 Errline 60), 凡注册
-                                                 * 并执行 Shell012 的 littlefs 板必暴露;
-                                                 * WS63 无 littlefs 不注册 Shell012,
-                                                 * 结构性免疫照常执行不受影响。隔离点条件
-                                                 * 从 CHIP_HI3322 扩围为 LOSCFG_FS_LITTLEFS
-                                                 * (BUG_32, 问题 20261128_195300/#185)。
-                                                 * 隔离点 It_los_shell.c 聚合注册点两处 */
-#define POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG 1 /* TestFsLfsRamDiskPartition 等 16 例:
-                                                * fs/littlefs/lfs_adapter.c 用全局单例
-                                                * 承载挂载状态——g_partitionCfg(块 IO
-                                                * 回调)被后一次挂载静默覆写, g_lfsDevice
-                                                * 被 LfsConfigAdapter 重置后只认设备表
-                                                * 链头(新注册设备头插变链头), 使已有
-                                                * /littlefs 挂载点的块 IO 打到别的设备/
-                                                * 错误地址(数据错位 LFS_ERR_CORRUPT)。
-                                                * 本套件经对外接口注册 flash9/flash8 +
-                                                * 以 data=&cfg 挂载 /lfsram 系卷(第二个
-                                                * littlefs 挂载点), 循环 r1 污染全局后
-                                                * r2 起所有早于本套件的文件用例连坐
-                                                * (stdio×4族/FtellFseek/Hpl031/Shell013,
-                                                * r2/r3 恒 160 fail 实证; r1 尾部为
-                                                * CMSIS 域无 fs IO 故全绿)。上游 c005667e
-                                                * 仅吸收 g_lfsDevice 重置(残缺修复),
-                                                * 完整方案(每挂载点私有 LfsPartCfg 存
-                                                * lfs_config.context, 多挂载点互不干扰,
-                                                * 2026-11-25 loop-fix 系列)未合入。
-                                                * 本族 16 例轮 1 自身全绿, 隔离原因系
-                                                * 副作用触发该商用缺陷; UmountRoot(仅
-                                                * umount TEST_ROOT)/MkconsistentGc(裸调
-                                                * lfs_* API)不隔离; FullDiskOps 亦属本
-                                                * 污染族但已由 BUG_29 守卫。WS63 无
-                                                * littlefs 不编本套件不受影响(BUG_33,
-                                                * 问题 20261128_202533/#186)。
-                                                * 隔离点 posix_fs_lfsram_test.c 套件
-                                                * 注册行 */
-/*
- * TestFsVfsVecLen0: readv/writev 总长 0 与 write 0 长度均应返回 0。
- * 隔离点在 posix_fs_vfs_test.c 套件注册行。
- */
-#define POSIX_BUG_34_VFS_VEC_LEN0 1
 #define POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG 0 /* TestFsLfsRamUmountRoot(LfsRamUmountRoot) 1 例:
                                                 * hi3322 板级 ram_lfs_backend.c 的
                                                 * TestFsVolumeEnsure 用静态标志
@@ -380,30 +254,9 @@
  * KERNEL_BUG_17/18/20 三个隔离宏（SMP spin 布局崩溃/Atomic64 丢失/!1298 依赖
  * 隔离）随上游修复落地一并移除，跟随上游（上游同步引入 It_smp_los_spin_001~007、
  * It_smp_los_hwi_bound_01/err_02、It_smp_los_task_err_02/atomic_004 等用例常跑）。
- * KERNEL_BUG_26（trace tick 过滤失效）仍 OPEN，保留。 */
-
-/* ------------------------------------------------------------------------- *
- * KERNEL_BUG_26: trace 默认 hwi 过滤名单 tick 失效（PR1290 场景批次发现）
- * 【现象】qemu(arm_mps2_an386) 上 mask 含 HWI 的 trace 窗口被 SysTick 的
- *   HWI_RESPONSE_IN/OUT 帧（identity=15, vector 槽号）灌入——172 窗口 40+ tick
- *   帧把 SWtmr 全链叙事帧挤出窗口（环绕），实测 dump 实证（qemu_test
- *   20261126_213741）；默认过滤名单未按契约滤除 tick。
- * 【根因】los_trace.c:93 OsTraceHwiFilter 比较 hwiNum==OS_TICK_INT_NUM，
- *   但 los_trace.c 翻译单元只 include los_config.h（其 TRACE 守卫内兜底
- *   OS_TICK_INT_NUM=0xff，los_config.h:641-646），板级真实值 15 定义在
- *   device/.../asm/interrupt_config.h（#undef 后重定义 15）——该头未被
- *   los_trace.c 的包含链触达 → 过滤比较用 0xff，tick(15) 穿透。
- * 【修复方向】los_trace.c 的 TU 应见到板级 OS_TICK_INT_NUM=15（如在
- *   los_trace_pri.h 包含链引入 asm/interrupt_config.h），tick 的 IN/OUT
- *   帧按契约被默认名单滤除。
- * 【修复落地】PR1372(e68f4521) 按"修复方向"原样落地：los_trace.c 包含链前置
- *   asm/interrupt_config.h 板契约头（qemu=15/ws63=26/riscv_virt=7 本轮补齐）。
- * 【恢复方法】修复已合入（20261130 PR1372 同步）→ 宏置 1，ItLosTrace039/040/042
- *   （原 172/173/175，20261130 重编号）恢复注册常跑作回归看护
- *   （三用例断言含 tick 零噪声帧的产品契约）。
- * 【关联】批次问题记录 20261126_0001（trace_PR1290_场景编码批次）→ 重记录 20261130_0002。
- * ------------------------------------------------------------------------- */
-#define KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE  1
+ * [20261227 清理] 缺陷已修复（宏已置 1）的隔离宏按约定移除，编号不复用：CMSIS_BUG_01、
+ * KERNEL_BUG_26(trace tick 过滤失效, 修复 !1372)、KERNEL_BUG_32、POSIX_BUG_29/30/31/33/34；
+ * KERNEL_BUG_25 随 ItLosMem013 解除隔离一并移除。 */
 
 /* ------------------------------------------------------------------------- *
  * KERNEL_BUG_36: trace shell 命令同键双重注册（上游缺陷，本仓已消解）

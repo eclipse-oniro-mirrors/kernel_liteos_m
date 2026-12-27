@@ -467,13 +467,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRegister, Function | MediumTest | 
  * @tc.name     VfsMountUmount
  * @tc.desc     mount(source 非空)/重复挂载/umount 引用计数/umount 失败/MpDeleteFromList
  */
-/* 用例简要描述: 【BUG_30 缺陷回归看护用例(默认隔离)】vfs 挂载/卸载基础幂等链
- * 【现象】    r2+ 挂载幂等断言失败(mRefs 泄漏所致 EBUSY 撞击, 修复前每轮 ENFILE/EBUSY 级联)
- * 【根因】    fs/vfs/vfs_fs.c 错误路径 close 不归还 mRefs(BUG_29 同源级联) +
- *             fs/vfs/vfs_mount.c VfsMountPointInit 重复挂载误报 EINVAL(POSIX 应 EBUSY)
- * 【修复方向】close/closedir 无条件归还 mRefs/g_dirNum; VfsMpPathIsRoot 区分后精确返回 EBUSY
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS 置 1 恢复注册执行
- * 【关联】    BUG_30 / 问题 20261126_220609_5(#182), 级联源 20261126_220609_4(#181)
+/* 用例简要描述: vfs 挂载/卸载基础幂等链
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsMountUmount, Function | MediumTest | Level1)
 {
@@ -727,13 +721,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRemountStatfs, Function | MediumTe
  * @tc.name     VfsFileOps
  * @tc.desc     自定义文件系统全量文件操作读写/seek/ioctl/ftruncate/fsync/stat/readdir
  */
-/* 用例简要描述: 【BUG_29 缺陷回归看护用例(默认隔离)】vfs 文件操作(/vfsC2 失败 close 分支)
- * 【现象】    每轮 +852B ResLeak; r2+ 幂等断言级联失败(EBUSY/ENFILE)
- * 【根因】    fs/vfs/vfs_fs.c:366-374: 失败的 close 不减挂载点引用 mRefs -> 挂载点泄漏;
- *             closedir 失败/二次关不归还 mRefs 与 g_dirNum 配额
- * 【修复方向】close 无论 fs 层成败都归还 mRefs; closedir 无条件释放 DIR 并归还配额
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
- * 【关联】    BUG_29 / 问题 20261126_220609_4(#181); r2+ 幂等关联 220609_5(#182)
+/* 用例简要描述: vfs 文件操作(/vfsC2 失败 close 分支)
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFileOps, Function | MediumTest | Level1)
 {
@@ -921,14 +909,7 @@ EXIT:
  * @tc.name     VfsNullOps
  * @tc.desc     操作表为 NULL 的文件系统: 各 POSIX 接口 ENOTSUP 分支
  */
-/* 用例简要描述: 【BUG_29 缺陷回归看护用例(默认隔离)】vfs 非法参数路径(/vfsK 失败 close)
- * 【现象】    每轮 ResLeak + r2+ 幂等级联(同 TestFsVfsFileOps)
- * 【根因】    同 TestFsVfsFileOps: vfs_fs.c 错误路径 close 不归还 mRefs
- * 【修复方向】close 无论 fs 层成败都归还 mRefs
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
- * 【关联】    BUG_29 / 问题 20261126_220609_4(#181); r2+ 幂等关联 220609_5(#182)
- * 【预期残留】套件内一次性 ResLeak(+312B): /vfsK 的 umount 操作为 NULL 卸不掉, 挂载点与
- *             fs 注册项均无注销 API, 属既有夹具形态, 非缺陷(不随轮次累积)
+/* 用例简要描述: vfs 非法参数路径(/vfsK 失败 close)
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | Level1)
 {
@@ -1204,20 +1185,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmountNullOp, Function | MediumTes
  * @tc.name     VfsUmount2Force
  * @tc.desc     MNT_FORCE returns fd slots over repeated rounds; a failed unmount keeps fds open
  */
-/* 用例简要描述: 【BUG_31 缺陷回归看护用例(默认隔离)】umount2(MNT_FORCE) 强制卸载
- * 【现象】    每轮恒泄 1 个 fd 槽: 探针实测轮末 fd 表 used 逐轮爬升(约 250 轮 EMFILE,
- *             长稳必挂); r2+ 亦有挂载幂等断言(关联 BUG_30)
- * 【根因】    fs/vfs/vfs_mount.c CloseFdsInMp(umount2 MNT_FORCE 路径)仅 fs 级强关,
- *             不归还 VFS fd 槽(VfsFilePut)/mRefs/fullPath -> "READY+fMp=NULL"僵尸槽
- * 【修复方向】fs 级 close 后补齐 VfsClose 同款三件套(mRefs/fullPath/VfsFilePut, 持锁内联)
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_31_UMOUNT2_FD_ZOMBIE 置 1 恢复注册执行
- * 【关联】    BUG_31 / 问题 20261126_220609_6(#183); 幂等关联 220609_5(#182)
- * 【可达性】本用例能走到 CloseFdsInMp, 是因为自定义 fs 的 VfsForceMount 在 MS_REMOUNT 时把
- *           mRefs 减到 0(真实文件系统不会如此), 否则 umount2 在 mRefs != 0 处直接 EBUSY。
- *           被回收的只有 VFS 侧资源(fd 槽/fullPath/mRefs); fs 自己的打开句柄由 fs 的
- *           umount2 负责(fatfs 不释放 FIL, 详见 vfs_mount.c 中 CloseFdsInMp 的注释)
- * 【残留】已消除(issue #1234): 挂载点正常卸载后 LOS_FsUnregister 注销 forcefs,
- *         注册内存不再计入本条用例的 ResLeak
+/* 用例简要描述: umount2(MNT_FORCE) 强制卸载
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsUmount2Force, Function | MediumTest | Level0)
 {
@@ -1455,41 +1423,19 @@ void PosixFsVfsTest(void)
     RUN_ONE_TESTCASE_M(TestFsVfsSocketFd, TEST_FN_FS_VFS);
 #endif
     RUN_ONE_TESTCASE_M(TestFsVfsRegister, TEST_FN_FS_VFS);
-#if defined(POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS) && POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(TestFsVfsMountUmount, TEST_FN_FS_VFS);
-#endif
     RUN_ONE_TESTCASE_M(TestFsVfsUmount2, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsVfsUmountSubPath, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsVfsFsRefsSymmetric, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsVfsRemountStatfs, TEST_FN_FS_VFS);
-#if defined(POSIX_BUG_29_CLOSE_ERRPATH_LEAK) && POSIX_BUG_29_CLOSE_ERRPATH_LEAK == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(TestFsVfsFileOps, TEST_FN_FS_VFS);
-#endif
     RUN_ONE_TESTCASE_M(TestFsVfsRdonlyMp, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsVfsEnfile, TEST_FN_FS_VFS);
-#if defined(POSIX_BUG_29_CLOSE_ERRPATH_LEAK) && POSIX_BUG_29_CLOSE_ERRPATH_LEAK == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(TestFsVfsNullOps, TEST_FN_FS_VFS);
-#endif
     RUN_ONE_TESTCASE_M(TestFsVfsRenameCross, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsVfsPreadErr, TEST_FN_FS_VFS);
-#if defined(POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS) && POSIX_BUG_30_MOUNT_EBUSY_SEMANTICS == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复。
-     * 本用例 r2+ 形态(2026-11-28 补录): r1 自挂 /vfsN 后 umount op=NULL 卸不掉
-     * 残留, r2+ 重复 mount 命中商用缺陷同分支(VfsMpFind 匹配即置 pathInMp 非
-     * NULL, VfsMountPointInit 误判嵌套挂载报 EINVAL 而非 POSIX 预期的 EBUSY),
-     * Errline 1121 RetCode 0x16; 与 BUG_30 同根的第二暴露点 */
     RUN_ONE_TESTCASE_M(TestFsVfsUmountNullOp, TEST_FN_FS_VFS);
-#endif
-#if defined(POSIX_BUG_31_UMOUNT2_FD_ZOMBIE) && POSIX_BUG_31_UMOUNT2_FD_ZOMBIE == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(TestFsVfsUmount2Force, TEST_FN_FS_VFS);
-#endif
     RUN_ONE_TESTCASE_M(TestFsVfsFdiskCustom, TEST_FN_FS_VFS);
-#if defined(POSIX_BUG_34_VFS_VEC_LEN0) && POSIX_BUG_34_VFS_VEC_LEN0 == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(TestFsVfsVecLen0, TEST_FN_FS_VFS);
-#endif
 }

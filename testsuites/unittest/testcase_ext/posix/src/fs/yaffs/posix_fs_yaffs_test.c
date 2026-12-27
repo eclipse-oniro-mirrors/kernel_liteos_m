@@ -803,13 +803,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsDirEmptyEof, Function | MediumT
 /* 板测 2026-10-12：liteos_m VFS closedir 后即回收 DIR 对象，重复
  * closedir 是未定义行为（首轮板测在此挂死触发 WDT 复位），不可测；
  * 本用例改为验证"关闭后可重新打开同一目录"的资源回收正确性 */
-/* 用例简要描述: 【BUG_29 缺陷回归看护用例(默认隔离)】yaffs 二次 closedir(越约探针)
- * 【现象】    二次关不归还 mRefs/g_dirNum 配额, 配额耗尽后 opendir 全线 ENFILE
- * 【根因】    fs/vfs/vfs_fs.c:1040 区域 closedir 仅成功路径递减, 失败/二次关不归还
- * 【修复方向】closedir 无条件释放 DIR 结构并归还 mp 引用与 g_dirNum(释放前清 dMp +
- *             空判 EBADF 二次关防线)
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
- * 【关联】    BUG_29 / 问题 20261126_220609_4(#181)
+/* 用例简要描述: yaffs 二次 closedir(越约探针)
  */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsClosedirTwice, Function | MediumTest | Level1)
 {
@@ -1373,10 +1367,7 @@ static void PosixYaffsDirTest(void)
     RUN_ONE_TESTCASE_M(testYaffsRmdirRoot, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testYaffsReaddirCount, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testYaffsDirEmptyEof, TEST_FN_FS_VFS);
-#if defined(POSIX_BUG_29_CLOSE_ERRPATH_LEAK) && POSIX_BUG_29_CLOSE_ERRPATH_LEAK == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(testYaffsClosedirTwice, TEST_FN_FS_VFS);
-#endif
     RUN_ONE_TESTCASE_M(testYaffsLongName, TEST_FN_FS_VFS);
 }
 

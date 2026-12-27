@@ -133,12 +133,9 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, LOS_MP_IPI_WAKEUP), 0, 0, EXIT);
 #endif
 
-#if defined(KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE) && \
-    (KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE == 1)
-    /* 4-3 BUG_26 修复联动: 每核 tick 向量零响应帧(修复前置隔离期间本断言不编译, 172/173/175 同源) */
+    /* 4-3: 每核 tick 向量零响应帧(tick 的 IN/OUT 帧按默认过滤名单契约被滤除) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, TRACE_SCN_TICK_VEC), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, TRACE_SCN_TICK_VEC), 0, 0, EXIT);
-#endif
 
 EXIT:
     (VOID)TestHwiDelete(HWI_NUM_TEST);

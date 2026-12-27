@@ -50,6 +50,7 @@ static_library("kernel_verify_test") {
   include_dirs = [
     ".",
     "$LITEOSTOPDIR/testsuites/include",
+    "$LITEOSTOPDIR/testsuites/common_ext/framework/include",
     "$LITEOSTOPDIR/testsuites/unittest/xts",
     "$LITEOSTOPDIR/kernel/base/include",
     "$LITEOSTOPDIR/kernel/include",

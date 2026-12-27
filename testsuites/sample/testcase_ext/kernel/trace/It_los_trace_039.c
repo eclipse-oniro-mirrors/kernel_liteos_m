@@ -28,17 +28,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
-/*
- * 【BUG 隔离】KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE(见 bug_isolate.h):
- * 【现象】qemu 上 mask 0xA0 窗口被 SysTick 的 IN/OUT 帧(identity=15)灌满并环绕,
- *   SWtmr 全链叙事帧被挤出, 6-1~6-5 断言全数失真(实测 dump: 40+ tick 帧/窗)。
- * 【根因】los_trace.c OsTraceHwiFilter 的 OS_TICK_INT_NUM 在该 TU 解析为
- *   los_config.h 兜底 0xff, 板级真实值 15(asm/interrupt_config.h)未被包含链触达。
- * 【修复方向】tick(15) 的 IN/OUT 帧按默认名单契约被滤除。
- * 【恢复方法】修复合入后 bug_isolate.h 宏置 1, 本用例恢复注册常跑。
- * 【关联】批次问题记录 20261126_0001。
- */
 #include "osTest.h"
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"

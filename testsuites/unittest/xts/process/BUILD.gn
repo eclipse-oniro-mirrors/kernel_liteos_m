@@ -45,6 +45,7 @@ static_library("pthread_test") {
   include_dirs = [
     ".",
     "$LITEOSTOPDIR/testsuites/include",
+    "$LITEOSTOPDIR/testsuites/common_ext/framework/include",
     "$LITEOSTOPDIR/testsuites/unittest/xts",
   ]
 

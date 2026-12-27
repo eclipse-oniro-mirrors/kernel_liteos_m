@@ -526,7 +526,6 @@ extern "C" {
  */
 #define LOS_ERRNO_TSK_MP_SYNC_FAILED                LOS_ERRNO_OS_ERROR(LOS_MOD_TSK, 0x33)
 
-
 /**
  * @ingroup los_task
  * Define the type of the task entry function.
@@ -703,7 +702,7 @@ typedef struct tagTskInfo {
  * @brief System kernel initialization function.
  *
  * @par Description:
- * This API is used to start liteOS .
+ * This API is used to start LiteOS.
  *
  * @attention
  * <ul>
@@ -1330,7 +1329,7 @@ extern UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInfo);
 extern UINT32 LOS_TaskStatusGet(UINT32 taskId, UINT32* taskStatus);
 
 /**
- * @ingroup los_monitor
+ * @ingroup los_task
  * @brief Obtain all tasks info.
  *
  * @par Description:
@@ -1345,7 +1344,7 @@ extern UINT32 LOS_TaskStatusGet(UINT32 taskId, UINT32* taskStatus);
  * @retval #OS_ERROR           -1:all tasks info obtain failed.
  * @retval #LOS_OK              0:all tasks info is successfully obtained.
  * @par Dependency:
- * <ul><li>los_monitor.h: the header file that contains the API declaration.</li></ul>
+ * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_TaskInfoMonitor
  */
 extern UINT32 LOS_TaskInfoMonitor(VOID);
@@ -1408,7 +1407,7 @@ extern BOOL LOS_TaskIsScheduled(VOID);
  * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
  * @see
  */
-extern  UINT32 LOS_NewTaskIDGet(VOID);
+extern UINT32 LOS_NewTaskIDGet(VOID);
  /**
   * @ingroup  los_task
   * @brief Obtain the task name.
@@ -1556,7 +1555,6 @@ extern UINT32 LOS_TaskDetach(UINT32 taskId);
 #define OS_TSK_GET_INDEX(taskId)                        (taskId)
 
 #define OS_IDLE_TASK_ENTRY                              ((TSK_ENTRY_FUNC)OsIdleTask)
-
 
 typedef struct {
     LOS_DL_LIST *sortLink;

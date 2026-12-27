@@ -157,11 +157,11 @@ typedef struct LosSemCB LosSemCB;
 
 /**
  * @ingroup los_sem
- * Semaphore error code: LOS_ERRNO_SEM_MAXNUM_ZERO is error.
+ * Semaphore error code: LOS_ERRNO_SEM_MAXNUM_ZERO is an error.
  *
  * Value: 0x0200070A
  *
- * Solution: LOS_ERRNO_SEM_MAXNUM_ZERO should not be error.
+ * Solution: LOS_ERRNO_SEM_MAXNUM_ZERO should not be an error.
  */
 #define LOS_ERRNO_SEM_MAXNUM_ZERO  LOS_ERRNO_OS_ERROR(LOS_MOD_SEM, 0x0A)
 

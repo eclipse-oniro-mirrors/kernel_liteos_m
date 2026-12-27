@@ -43,7 +43,7 @@ extern "C" {
 #endif /* __cplusplus */
 
 #define MTIMER_HI_OFFSET 4
-#define OS_COMBINED_64(hi, ho) (((UINT64)(hi) << 32) | (ho))
+#define OS_COMBINED_64(hi, lo) (((UINT64)(hi) << 32) | (lo))
 
 #ifdef __cplusplus
 #if __cplusplus

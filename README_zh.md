@@ -11,8 +11,8 @@
 
 OpenHarmony LiteOS-M内核是面向IoT领域构建的轻量级物联网操作系统内核，具有小体积、低功耗、高性能的特点，其代码结构简单，主要包括内核最小功能集、内核抽象层、可选组件以及工程目录等，分为硬件相关层以及硬件无关层，硬件相关层提供统一的HAL（Hardware Abstraction Layer）接口，提升硬件易适配性，不同编译工具链和芯片架构的组合分类，满足AIoT类型丰富的硬件和编译工具链的拓展。其架构图如图1所示：
 
-**图 1**  OpenHarmony LiteOS-M核内核架构图<a name="fig0865152210223"></a>
-![](figures/OpenHarmony-LiteOS-M核内核架构图.png "OpenHarmony-LiteOS-M核内核架构图")
+**图 1**  OpenHarmony LiteOS-M 内核架构图<a name="fig0865152210223"></a>
+![](figures/OpenHarmony-LiteOS-M核内核架构图.png "OpenHarmony-LiteOS-M 内核架构图")
 
 图中，驱动层（`drivers`）提供中断控制器和定时器驱动；架构层（`arch`）按处理器架构分类，覆盖 Cortex-M、ARM9、RISC-V、C-SKY 和 Xtensa。
 
@@ -114,9 +114,9 @@ LiteOS-M内核移植的具体开发板的工程由社区开发者提供，可以
 
 [Commit message规范](https://gitee.com/openharmony/kernel_liteos_m/wikis/Commit%20message%E8%A7%84%E8%8C%83)
 
-[Liteos-M 内核编码规范](https://gitee.com/openharmony/kernel_liteos_m/wikis/OpenHarmony%E8%BD%BB%E5%86%85%E6%A0%B8%E7%BC%96%E7%A0%81%E8%A7%84%E8%8C%83)
+[LiteOS-M 内核编码规范](https://gitee.com/openharmony/kernel_liteos_m/wikis/OpenHarmony%E8%BD%BB%E5%86%85%E6%A0%B8%E7%BC%96%E7%A0%81%E8%A7%84%E8%8C%83)
 
-如何基于Liteos-M内核贡献一款芯片:
+如何基于LiteOS-M内核贡献一款芯片:
 
 [轻量系统芯片移植指导](https://gitee.com/openharmony/docs/blob/master/zh-cn/device-dev/porting/Readme-CN.md)
 

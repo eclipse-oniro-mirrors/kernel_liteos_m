@@ -40,7 +40,6 @@
 #include "target_config.h"
 #include "los_compiler.h"
 
-
 /**
  * Version number
  */
@@ -120,7 +119,6 @@ extern "C" {
     ((LOSCFG_BASE_CORE_TICK_PER_SECOND < 1UL) || (LOSCFG_BASE_CORE_TICK_PER_SECOND > 1000000000UL))
     #error "LOSCFG_BASE_CORE_TICK_PER_SECOND SHOULD big than 0, and less than 1000000000UL"
 #endif
-
 
 #if (LOSCFG_BASE_CORE_TICK_PER_SECOND <= 1000UL)
 /**

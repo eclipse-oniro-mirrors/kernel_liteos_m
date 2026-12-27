@@ -67,7 +67,7 @@ extern void LOS_LkPrint(int level, const char *func, int line, const char *fmt, 
 
 /**
  * @ingroup los_printf
- * log print level definition, LOS_ERR_LEVEL is set to 2, it means it is a error log.
+ * log print level definition, LOS_ERR_LEVEL is set to 2, it means it is an error log.
  */
 #define LOS_ERR_LEVEL    (LOS_COMMON_LEVEL + 1)
 

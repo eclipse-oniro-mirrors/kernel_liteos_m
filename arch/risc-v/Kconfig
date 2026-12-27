@@ -115,7 +115,7 @@ config ARCH_LINXCORE_131
     select ARCH_RISCV32
     select RISCV_HIMIDEERV200_PLIC if !ARCH_INTERRUPT_VENDOR
     help
-      HiSilicon LinxCore131. Single-precision FPU (rv32imfc).
+      LinxCore131. Single-precision FPU (rv32imfc).
       Does not belong to LinxCore m-profile, so does not select ARCH_LINX_M.
 
 config ARCH_LINXCORE_170
@@ -123,7 +123,7 @@ config ARCH_LINXCORE_170
     select ARCH_LINX_M
     select ARCH_RISCV_ISA_F
     help
-      HiSilicon LinxCore170 (LinxCore m-profile, rv32imfc floor). Config
+      LinxCore170 (LinxCore m-profile, rv32imfc floor). Config
       variants CONFIG61/41/32/60 select this and add their ISA/segment set.
 
 config ARCH_RISCV_EPMP

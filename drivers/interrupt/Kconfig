@@ -37,7 +37,7 @@ config RISCV_HIMIDEERV200_PLIC
     depends on ARCH_LINXCORE_131
     select ARCH_INTERRUPT_TAKEOVER
     help
-      HiSilicon himideerv200 Platform Level Interrupt Controller for
+      himideerv200 Platform Level Interrupt Controller for
       the riscv31 core. CSR-based (no memory map): vectors 0..31
       via mie/mip, 32..95 via LOCIEN0/1. Software trigger is not supported.
 
@@ -47,7 +47,7 @@ config ARM_GIC_V2
     select ARCH_INTERRUPT_TAKEOVER
     help
       ARM Generic Interrupt Controller v2. Used by Cortex-A7
-      (Hi3516DV300, QEMU ARM virt). Compatible with GICv1.
+      (QEMU ARM virt). Compatible with GICv1.
 
 config ARM_GIC_V3
     bool "ARM GICv3 interrupt controller"

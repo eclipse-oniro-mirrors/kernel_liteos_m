@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
- * Description: HiSilicon himideerv200 PLIC interrupt controller driver
+ * Description: himideerv200 PLIC interrupt controller driver
  *              for the riscv31 core (CSR-based — no memory map).
  *
  *              Source implementation, behaviorally equivalent

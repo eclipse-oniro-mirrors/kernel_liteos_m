@@ -24,7 +24,7 @@
  * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
  * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
- * Description: HiSilicon himideerv200 PLIC (Platform Level Interrupt
+ * Description: himideerv200 PLIC (Platform Level Interrupt
  *              Controller) register description for the riscv31 core.
  *
  *              Unlike SiFive-style PLICs, himideerv200 is NOT memory

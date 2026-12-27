@@ -190,7 +190,7 @@ config PLATFORM_HI3516DV300
     bool "hi3516dv300"
     select ARCH_CORTEX_A7
     help
-        HiSpark Taurus dev board (ARM Cortex-A7, GICv2).
+        Taurus dev board (ARM Cortex-A7, GICv2).
 
 endchoice
 

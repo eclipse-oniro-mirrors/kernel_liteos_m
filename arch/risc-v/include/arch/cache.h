@@ -24,10 +24,10 @@
  * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
  * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
- * Description : Cache operations HeadFile (ws63 / RISC-V LinxCore131).
+ * Description : Cache operations HeadFile (RISC-V LinxCore131).
  *
  * This header is the single public entry point for all I/D-cache
- * maintenance on the ws63 RISC-V core. The implementation ships as
+ * maintenance on the RISC-V core. The implementation ships as
  * open source in arch/risc-v/src/linx131/los_cache.c (gated by
  * LOSCFG_ARCH_CACHE, compiled into the arch module).
  * ---------------------------------------------------------------------------- */
@@ -48,7 +48,7 @@
 extern "C" {
 #endif /* __cplusplus */
 
-/* Cache line size (bytes) of the ws63 RISC-V LinxCore131 I/D cache. */
+/* Cache line size (bytes) of the RISC-V LinxCore131 I/D cache. */
 #define CACHE_LINE_SIZE         32U
 
 typedef enum {
@@ -71,7 +71,7 @@ typedef enum {
     CACHE_PREF_LINES_MAX,
 } CachePrefLines;
 
-/* riscv cache register config (custom CSR space, ws63 LinxCore131).
+/* riscv cache register config (custom CSR space, LinxCore131).
  *
  * csr_bit[0]  ICEN   Instruction cache enable (1=enabled). Default disabled.
  * Bit[2:1]    ICS    Instruction cache size: 2b00=4KB, 2b01=8KB,

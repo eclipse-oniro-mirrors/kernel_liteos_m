@@ -2,7 +2,7 @@
  * Copyright (c) 2026-2026. All rights reserved.
  * Description: RISC-V (LinxCore131/170) I/D-cache maintenance source.
  *
- * Unified implementation for LinxCore131 (ws63) and LinxCore170 (3322/DiTing).
+ * Unified implementation for LinxCore131 and LinxCore170.
  * Both cores share the same custom CSR space (0x7C0..0x7C7), alignment
  * helpers, and boundary-writeback logic. All multi-step maintenance
  * (DCacheOperate, ICacheFlushByVa, PrefetchEnable, full-cache Flush/Invalid)

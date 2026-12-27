@@ -30,15 +30,15 @@ config RISCV_LCMP_CLIC
     select ARCH_INTERRUPT_TAKEOVER
     help
       RISC-V Core-Local Interrupt Controller (CLIC) for LinxCore.
-      Used by HI3322. Does not auto-clear pending bits (unlike PLIC).
+      Used by the wearable SoC. Does not auto-clear pending bits (unlike PLIC).
 
 config RISCV_HIMIDEERV200_PLIC
     bool
     depends on ARCH_LINXCORE_131
     select ARCH_INTERRUPT_TAKEOVER
     help
-      HiSilicon himideerv200 Platform Level Interrupt Controller for
-      WS63 (riscv31 core). CSR-based (no memory map): vectors 0..31
+      himideerv200 Platform Level Interrupt Controller for
+      the riscv31 core. CSR-based (no memory map): vectors 0..31
       via mie/mip, 32..95 via LOCIEN0/1. Software trigger is not supported.
 
 config ARM_GIC_V2
@@ -47,7 +47,7 @@ config ARM_GIC_V2
     select ARCH_INTERRUPT_TAKEOVER
     help
       ARM Generic Interrupt Controller v2. Used by Cortex-A7
-      (Hi3516DV300, QEMU ARM virt). Compatible with GICv1.
+      (QEMU ARM virt). Compatible with GICv1.
 
 config ARM_GIC_V3
     bool "ARM GICv3 interrupt controller"

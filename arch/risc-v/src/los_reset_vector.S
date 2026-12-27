@@ -13,7 +13,7 @@
  *
  *              Excluded when LOSCFG_USING_BOARD_RESET_VECTOR is set, because
  *              in that case the board supplies its own reset_vector.S
- *              (e.g. ws63 board/reset_vector.S, which performs SRAM sharing
+ *              (e.g. a board's reset_vector.S, which performs SRAM sharing
  *              config specific to the SoC and uses board-specific data/bss
  *              symbol names). This arch-level version is the generic fallback
  *              for boards that do not need custom reset logic.
@@ -75,7 +75,7 @@ reset_vector:
 HandleReset:
     .option push
     .option norelax
-    /* Initialize global pointer. Use _gp_ (matches ws63 board.ld) to avoid
+    /* Initialize global pointer. Use _gp_ (matches board.ld) to avoid
      * GCC gp-relaxation swapping it back to __global_pointer$. */
     la      gp, _gp_
     .option pop

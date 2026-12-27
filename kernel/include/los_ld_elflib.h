@@ -51,7 +51,7 @@ extern "C" {
  * Solution: Ensure that the arguments is valid.
  * @attention
  * <ul>
- * <li></li>
+ * <li>None.</li>
  * </ul>
  */
 #define LOS_ERRNO_LD_INVALID_ARG               LOS_ERRNO_OS_ERROR(LOS_MOD_DYNLOAD, 0x00)
@@ -65,7 +65,7 @@ extern "C" {
  * Solution: Ensure that the input module is valid.
  * @attention
  * <ul>
- * <li></li>
+ * <li>None.</li>
  * </ul>
  */
 #define LOS_ERRNO_LD_INVALID_ELF               LOS_ERRNO_OS_ERROR(LOS_MOD_DYNLOAD, 0x01)
@@ -135,7 +135,7 @@ typedef struct LdMemCfg {
  * This API is used to register the dynamic load parameters.
  * @attention
  * <ul>
- * <li></li>
+ * <li>None.</li>
  * </ul>
  *
  * @param dynloadParam    [IN] dynamic load parameters to be registered.
@@ -200,7 +200,7 @@ extern VOID *LOS_MemLoad(const CHAR *elfFileName, UINT32 fileNameLen,
  * This API is used to load relocatable object file to user specified destination.
  * @attention
  * <ul>
- * <li></li>
+ * <li>None.</li>
  * </ul>
  *
  * @param elfFileName   [IN] Shared or relocatable object file name.
@@ -229,7 +229,7 @@ extern VOID *LOS_MemLoadStatic(const CHAR *elfFileName, UINT32 fileNameLen,
  * This API is used to calculate module's load-time size information.
  * @attention
  * <ul>
- * <li></li>
+ * <li>None.</li>
  * </ul>
  *
  * @param elfFileBuf    [IN] Relocatable object file buffer in memory.
@@ -341,7 +341,7 @@ extern VOID *LOS_FindSymByName(VOID *handle, CHAR *name);
  * This API is used to add a path to default paths.
  * @attention
  * <ul>
- * <li></li>
+ * <li>None.</li>
  * </ul>
  *
  * @param path    [IN] Path to be added to default paths.
@@ -384,7 +384,7 @@ extern BOOL LOS_DynMemPoolSet(VOID *memPool);
  * This API is used to load relocatable object file to user specified destination.
  * @attention
  * <ul>
- * <li></li>
+ * <li>None.</li>
  * </ul>
  *
  * @param elfFileName               [IN] Shared object file name.
@@ -408,7 +408,7 @@ extern VOID *LOS_SoLoadStatic(const CHAR *elfFileName, const LD_MEM_CFG_S *cfg);
  * This API is used to calculate module's load-time size information.
  * @attention
  * <ul>
- * <li></li>
+ * <li>None.</li>
  * </ul>
  *
  * @param elfFileName               [IN] Shared object file name.

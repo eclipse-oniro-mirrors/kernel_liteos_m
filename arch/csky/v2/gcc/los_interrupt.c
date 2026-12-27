@@ -396,7 +396,7 @@ LITE_OS_SEC_TEXT_INIT VOID HalHwiInit(VOID)
 {
     UINT32 i;
 
-    HWI_PROC_FUNC *hwiForm = (HWI_PROC_FUNC *)ArchGetHwiFrom();
+    HWI_PROC_FUNC *hwiForm = (HWI_PROC_FUNC *)ArchGetHwiForm();
     for (i = 1; i < OS_SYS_VECTOR_CNT; i++) {
         hwiForm[i] = (HWI_PROC_FUNC)HandleEntry;
     }

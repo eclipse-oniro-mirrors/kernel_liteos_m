@@ -50,11 +50,6 @@ typedef VOID (**HWI_VECTOR_FUNC)(VOID);
 
 /* *
  * @ingroup los_arch_interrupt
- * Count of interrupts.
- */
-
-/* *
- * @ingroup los_arch_interrupt
  * Maximum number of used hardware interrupts.
  */
 #ifndef OS_HWI_MAX_NUM
@@ -107,7 +102,7 @@ extern VOID OsSetVector(UINT32 num, HWI_PROC_FUNC vector);
  */
 extern VOID HalHwiDefaultHandler(VOID);
 
-VOID *ArchGetHwiFrom(VOID);
+VOID *ArchGetHwiForm(VOID);
 VOID *HalGetHandleForm(HWI_HANDLE_T hwiNum);
 
 #if defined(LOSCFG_KERNEL_RUNSTOP) || defined(LOSCFG_KERNEL_DEEPSLEEP_RETENTION)

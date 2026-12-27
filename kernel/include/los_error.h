@@ -245,7 +245,7 @@ enum LOS_MODULE_ID {
  *
  * @retval errNo
  * @par Dependency:
- * <ul><li>los_err_pri.h: the header file that contains the API declaration.</li></ul>
+ * <ul><li>los_error.h: the header file that contains the API declaration.</li></ul>
  * @see None.
  */
 #define OS_RETURN_ERROR(errNo) \
@@ -271,7 +271,7 @@ enum LOS_MODULE_ID {
  *
  * @retval errNo
  * @par Dependency:
- * <ul><li>los_err_pri.h: the header file that contains the API declaration.</li></ul>
+ * <ul><li>los_error.h: the header file that contains the API declaration.</li></ul>
  * @see None.
  */
 #define OS_RETURN_ERROR_P2(errLine, errNo) \
@@ -295,7 +295,7 @@ enum LOS_MODULE_ID {
  *
  * @retval None.
  * @par Dependency:
- * <ul><li>los_err_pri.h: the header file that contains the API declaration.</li></ul>
+ * <ul><li>los_error.h: the header file that contains the API declaration.</li></ul>
  * @see None.
  */
 #define OS_GOTO_ERR_HANDLER(errorNo) \

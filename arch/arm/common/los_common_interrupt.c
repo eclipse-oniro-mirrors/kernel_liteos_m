@@ -66,7 +66,7 @@ LITE_OS_SEC_VEC
 HWI_PROC_FUNC __attribute__((aligned(LOSCFG_ARCH_HWI_VECTOR_ALIGN))) g_hwiForm[OS_VECTOR_CNT] = {0};
 #endif
 
-VOID *ArchGetHwiFrom(VOID)
+VOID *ArchGetHwiForm(VOID)
 {
     return g_hwiForm;
 }
@@ -154,7 +154,7 @@ VOID *HalGetHandleForm(HWI_HANDLE_T hwiNum)
 
 VOID OsResumeInterruptSystem(VOID)
 {
-    SCB_REG->vtor = (UINT32)(UINTPTR)ArchGetHwiFrom();
+    SCB_REG->vtor = (UINT32)(UINTPTR)ArchGetHwiForm();
     SCB_REG->shpr[10] = OS_PM_SYSPRIO_LOWEST;  /* PendSV */
     SCB_REG->shpr[11] = OS_PM_SYSPRIO_LOWEST;  /* SysTick */
 }

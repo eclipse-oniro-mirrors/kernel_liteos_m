@@ -33,7 +33,7 @@
 
 #define QUEUW_INVALID_VALUE 1025
 
-#if defined(LOSCFG_QUEUE_STATIC_ALLOCATION) && !defined(LOSCFG_OBSOLETE_API)
+#if defined(LOSCFG_QUEUE_STATIC_ALLOCATION)
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -43,7 +43,11 @@ static UINT32 Testcase(VOID)
 
     g_testQueueID01 = QUEUW_INVALID_VALUE;
 
+#if defined(LOSCFG_OBSOLETE_API)
+    ret = LOS_QueueCreateStatic("Q1", QUEUE_BASE_NUM, NULL, (UINT8 *)buff3, 0, QUEUE_BASE_MSGSIZE);
+#else
     ret = LOS_QueueCreateStatic("Q1", QUEUE_BASE_NUM, NULL, 0, QUEUE_BASE_MSGSIZE, (VOID *)buff3, QUEUE_SHORT_STATIC_BUFFER_LENGTH);
+#endif
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_QUEUE_CREAT_PTR_NULL, ret, EXIT);
 
     ret = LOS_QueueWrite(g_testQueueID01, &buff1, QUEUE_BASE_MSGSIZE, 0);

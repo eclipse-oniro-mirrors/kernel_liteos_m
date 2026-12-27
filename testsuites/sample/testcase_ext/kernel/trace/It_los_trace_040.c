@@ -28,16 +28,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
-/*
- * 【BUG 隔离】KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE(见 bug_isolate.h):
- * 【现象】qemu 上 mask 0x20 窗口在 8 次 delay(1) 期间被 tick IN/OUT 帧灌入(16+ 帧),
- *   环绕把 CREATE/ENABLE/TRIGGER 等叙事帧挤出窗口, 3-1/3-3 断言失真。
- * 【根因】同 172: OsTraceHwiFilter 的 OS_TICK_INT_NUM 在 los_trace.c TU 为兜底 0xff。
- * 【修复方向】tick(15) 帧被默认名单滤除。
- * 【恢复方法】修复合入后 bug_isolate.h 宏置 1, 本用例恢复注册常跑。
- * 【关联】批次问题记录 20261126_0001。
- */
 #include "osTest.h"
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"

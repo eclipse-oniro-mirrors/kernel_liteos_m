@@ -77,7 +77,14 @@ config("include") {
   configs = [ ":no_test_coverage" ]
 
   defines = []
-  include_dirs = [ "include" ]
+  # include/: 与内核主线一致的公共头文件
+  # common_ext/framework/include/: MAINTEST 新增的框架头文件（BUG 隔离宏、用例过滤、资源泄漏检测）
+  # common_ext/coverage/: 覆盖率运行库头文件 test_gcov.h（osTest.c 在覆盖率构建下包含）
+  include_dirs = [
+    "include",
+    "common_ext/framework/include",
+    "common_ext/coverage",
+  ]
 
   if (defined(LOSCFG_KERNEL_TEST_FULL)) {
     defines += [ "LOS_KERNEL_TEST_FULL=1" ]
@@ -117,12 +124,17 @@ module_switch = defined(LOSCFG_TEST)
 kernel_module("test_init") {
   sources = [
     "src/iCunit.c",
-    "src/icunit_filter.c",
     "src/osTest.c",
-    "src/ram_lfs_backend.c",
     "src/test_common.c",
-    "src/los_resleak_test.c",
+    "common_ext/fs_backend/ram_lfs_backend.c",
+    "common_ext/fs_backend/test_volume.c",
   ]
+  if (defined(LOSCFG_TEST_CASE_FILTER)) {
+    sources += [ "common_ext/framework/src/icunit_filter.c" ]
+  }
+  if (defined(LOSCFG_TEST_RESLEAK)) {
+    sources += [ "common_ext/framework/src/los_resleak_test.c" ]
+  }
 
   include_dirs = [
     "unittest/posix/src",
@@ -141,7 +153,7 @@ group("testsuites") {
   _base = []
 
   if (defined(LOSCFG_TEST_KERNEL_FLASH_STAT)) {
-    deps += [ "src/memstat/src:flash_link_ref" ]
+    deps += [ "common_ext/memstat/src:flash_link_ref" ]
   }
 
   # mutually exclusive build modes (Kconfig): normal suites vs fuzz-only
@@ -214,7 +226,7 @@ group("testsuites") {
   }
   if (defined(LOSCFG_KERNEL_FUZZ)) {
     deps += [
-      "src/fuzz:fuzz_common",
+      "common_ext/fuzz:fuzz_common",
       "sample/testcase_ext/fuzz:fuzzapi_test",
     ]
   }
@@ -231,7 +243,7 @@ group("testsuites") {
   # reorder the archive members and shift the linked layout (byte-diff vs a
   # pristine build even though the module itself is empty).
   if (defined(LOSCFG_TEST_KERNEL_COVERAGE)) {
-    deps += [ "src/gcov" ]
+    deps += [ "common_ext/coverage" ]
   }
 
   if (defined(LOSCFG_KAL_CMSIS) && defined(LOSCFG_TEST_ICUNIT_CMSIS)) {

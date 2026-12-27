@@ -42,7 +42,7 @@ fi
 
 LOG_PATH=$(readlink -f "$1")
 HERE=$(cd "$(dirname "$0")" && pwd)
-REPO_ROOT=$(cd "$HERE/../../../../.." && pwd)  # testsuites/src/gcov -> morpheus root
+REPO_ROOT=$(cd "$HERE/../../../../.." && pwd)  # testsuites/common_ext/coverage -> repo root
 
 # Version-matched host gcov tools (auto-selected in step 2)
 # RV_GCOV is inside the repo; ARM_GCOV is on the system PATH (outside repo)

@@ -31,7 +31,7 @@
 
 #include "It_los_queue.h"
 
-#if defined(LOSCFG_QUEUE_STATIC_ALLOCATION) && !defined(LOSCFG_OBSOLETE_API)
+#if defined(LOSCFG_QUEUE_STATIC_ALLOCATION)
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -41,7 +41,11 @@ static UINT32 Testcase(VOID)
     CHAR buff2[QUEUE_SHORT_BUFFER_LENGTH] = {0};
     CHAR buff3[QUEUE_SHORT_STATIC_BUFFER_LENGTH] = {0};
 
+#if defined(LOSCFG_OBSOLETE_API)
+    ret = LOS_QueueCreateStatic("Q1", QUEUE_BASE_NUM, &g_testQueueID01, (UINT8 *)buff3, 0, QUEUE_BASE_MSGSIZE);
+#else
     ret = LOS_QueueCreateStatic("Q1", QUEUE_BASE_NUM, &g_testQueueID01, 0, QUEUE_BASE_MSGSIZE, (VOID *)buff3, QUEUE_SHORT_STATIC_BUFFER_LENGTH);
+#endif
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     ret = LOS_QueueWriteCopy(g_testQueueID01, &buff1, (UINT32)QUEUE_BASE_MSGSIZE, 0);

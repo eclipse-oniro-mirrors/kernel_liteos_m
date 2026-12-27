@@ -142,22 +142,15 @@ VOID ItSuiteLosTrace(VOID)
     /* 041 需双测试中断号嵌套, WS63 单测试向量板不注册(编译门控同 It_los_trace_041.c) */
     ItLosTrace041();
 #endif
-#if defined(KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE) && KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE == 1
-    /* BUG_26 修复前置隔离: 039/040(原 172/173)断言含 tick 零噪声帧契约, 未修复期间
-     * tick IN/OUT 帧穿透默认过滤名单灌入窗口(批次问题记录 20261126_0001) */
     ItLosTrace039();
     ItLosTrace040();
-#endif
 #endif /* !TEST_HWI_TRIG_NO_SOFTTRIG */
 
-#if defined(KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE) && KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE == 1
 #if (!defined(CHIP_HI3322) && !defined(CHIP_WS63) && !defined(TEST_HWI_TRIG_NO_SOFTTRIG)) || \
     ((defined(CHIP_HI3322) || defined(CHIP_WS63)) && \
     defined(KERNEL_BUG_38_TRACE_IDLE_FLOOD) && KERNEL_BUG_38_TRACE_IDLE_FLOOD == 1)
-    /* —— BUG_26×板级窗组: 042 注入链+tick 零噪声帧契约, 双板另受 BUG_38 IDLE 洪泛
-     * 连坐(20261211 归因修正: 挤出窗二 TASK 帧, 非 0009 软触发), 修复前置 1 恢复 —— */
+    /* 042: 中断注入链 + tick 零噪声帧契约; 双板另受 BUG_38 IDLE 洪泛连坐 */
     ItLosTrace042();
-#endif
 #endif
 
 #if (!defined(CHIP_HI3322) && !defined(CHIP_WS63) && !defined(TEST_HWI_TRIG_NO_SOFTTRIG)) || \

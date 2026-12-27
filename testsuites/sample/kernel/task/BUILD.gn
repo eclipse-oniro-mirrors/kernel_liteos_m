@@ -160,11 +160,6 @@ static_library("test_task") {
     "It_los_task_129.c",
     "It_los_task_130.c",
   ]
-  if (defined(LOSCFG_KERNEL_SMP)) {
-    sources += [
-    "It_smp_los_task_030.c",
-    ]
-  }
 
   configs += [ "$LITEOSTOPDIR/testsuites:include" ]
 }

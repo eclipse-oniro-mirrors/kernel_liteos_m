@@ -46,6 +46,8 @@ extern "C" {
  * 返回 FALSE = 跳过（遍历但不进入执行）。
  * 过滤表为空时永远返回 TRUE（执行全量用例）。
  */
+#ifdef LOSCFG_TEST_CASE_FILTER
+
 extern iUINT32 IcFilterHit(const iCHAR *caseName);
 
 /*
@@ -86,6 +88,47 @@ extern iUINT32 IcSkipHit(const iCHAR *caseName);
 extern void IcSkipReport(void);
 
 extern iUINT32 g_crashResult;
+
+#else /* !LOSCFG_TEST_CASE_FILTER */
+
+/*
+ * 用例过滤 / 跳过 / 崩溃续跑功能关闭（Kconfig TEST_CASE_FILTER=n）：
+ * icunit_filter.c 不参与编译，以下空实现使所有用例照常从头执行，
+ * 三张配置表（白名单 / 屏蔽名单 / 续跑点）不再生效。
+ */
+#define g_crashResult 0
+
+static inline iUINT32 IcFilterHit(const iCHAR *caseName)
+{
+    (void)caseName;
+    return TRUE;
+}
+
+static inline void IcFilterReportNotFound(void)
+{
+}
+
+static inline iUINT32 IcResumeHit(const iCHAR *caseName)
+{
+    (void)caseName;
+    return TRUE;
+}
+
+static inline void IcResumeReport(void)
+{
+}
+
+static inline iUINT32 IcSkipHit(const iCHAR *caseName)
+{
+    (void)caseName;
+    return TRUE;
+}
+
+static inline void IcSkipReport(void)
+{
+}
+
+#endif /* LOSCFG_TEST_CASE_FILTER */
 
 #ifdef __cplusplus
 #if __cplusplus

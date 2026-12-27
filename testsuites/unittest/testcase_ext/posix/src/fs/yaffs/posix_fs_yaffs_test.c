@@ -826,6 +826,8 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsDirEmptyEof, Function | MediumT
 /* TC-YFF-030 closedir 双调用失败（EBADF，宽松） */
 /* liteos_m VFS closedir 后即回收 DIR 对象，重复 closedir 是未定义行为，
  * 不可测；本用例改为验证"关闭后可重新打开同一目录"的资源回收正确性 */
+/* 用例简要描述: yaffs 二次 closedir(越约探针)
+ */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsClosedirTwice, Function | MediumTest | Level1)
 {
     DIR *dir;
@@ -1387,10 +1389,7 @@ static void PosixYaffsDirTest(void)
     RUN_ONE_TESTCASE_M(testYaffsRmdirRoot, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testYaffsReaddirCount, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(testYaffsDirEmptyEof, TEST_FN_FS_VFS);
-#if defined(POSIX_BUG_29_CLOSE_ERRPATH_LEAK) && POSIX_BUG_29_CLOSE_ERRPATH_LEAK == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     RUN_ONE_TESTCASE_M(testYaffsClosedirTwice, TEST_FN_FS_VFS);
-#endif
     RUN_ONE_TESTCASE_M(testYaffsLongName, TEST_FN_FS_VFS);
 }
 

@@ -135,6 +135,7 @@ typedef enum {
  */
 #if (LOSCFG_KERNEL_PRINTF == 1)
 extern VOID LOS_Printf(LogModuleType type, INT32 level, const CHAR *fmt, ...);
+#define LOS_PRINTF_CHECKS_LEVEL 1
 #elif (LOSCFG_KERNEL_PRINTF == 2)
 extern INT32 printf(const CHAR *fmt, ...);
 extern VOID LOS_Printf(LogModuleType type, INT32 level, const CHAR *fmt, ...);
@@ -144,19 +145,39 @@ extern INT32 OsLogLevelCheck(INT32 level);
         printf(fmt, ##args);                         \
     }                                                \
 } while (0)
+#define LOS_PRINTF_CHECKS_LEVEL 1
 #elif (LOSCFG_KERNEL_PRINTF == 0)
 #define LOS_Printf(type, level, fmt, args...)
+#define LOS_PRINTF_CHECKS_LEVEL 0
 #else
 extern VOID HalConsoleOutput(LogModuleType type, INT32 level, const CHAR *fmt, ...);
 #define LOS_Printf HalConsoleOutput
+#define LOS_PRINTF_CHECKS_LEVEL 0 /* HalConsoleOutput() does not check PRINT_LEVEL. */
 #endif
 
-#define PRINT_DEBUG(fmt, args...)    LOS_Printf(LOG_MODULE_KERNEL, LOG_DEBUG_LEVEL, fmt, ##args)
-#define PRINT_INFO(fmt, args...)     LOS_Printf(LOG_MODULE_KERNEL, LOG_INFO_LEVEL, fmt, ##args)
-#define PRINT_WARN(fmt, args...)     LOS_Printf(LOG_MODULE_KERNEL, LOG_WARN_LEVEL, fmt, ##args)
-#define PRINT_ERR(fmt, args...)      LOS_Printf(LOG_MODULE_KERNEL, LOG_ERR_LEVEL, fmt, ##args)
-#define PRINTK(fmt, args...)         LOS_Printf(LOG_MODULE_KERNEL, LOG_COMMON_LEVEL, fmt, ##args)
-#define PRINT_EMG(fmt, args...)      LOS_Printf(LOG_MODULE_KERNEL, LOG_EMG_LEVEL, fmt, ##args)
+/*
+ * Where LOS_Printf() checks the level, a print above PRINT_LEVEL is dropped
+ * at run time and only takes space in the image. Leave it out, as LOS_ASSERT
+ * below already does.
+ */
+#if LOS_PRINTF_CHECKS_LEVEL
+#define OS_PRINT_AT_LEVEL(level, fmt, args...)                       \
+    do {                                                             \
+        if ((level) <= PRINT_LEVEL) {                                \
+            LOS_Printf(LOG_MODULE_KERNEL, (level), fmt, ##args);     \
+        }                                                            \
+    } while (0)
+#else
+#define OS_PRINT_AT_LEVEL(level, fmt, args...) \
+    LOS_Printf(LOG_MODULE_KERNEL, (level), fmt, ##args)
+#endif
+
+#define PRINT_DEBUG(fmt, args...)    OS_PRINT_AT_LEVEL(LOG_DEBUG_LEVEL, fmt, ##args)
+#define PRINT_INFO(fmt, args...)     OS_PRINT_AT_LEVEL(LOG_INFO_LEVEL, fmt, ##args)
+#define PRINT_WARN(fmt, args...)     OS_PRINT_AT_LEVEL(LOG_WARN_LEVEL, fmt, ##args)
+#define PRINT_ERR(fmt, args...)      OS_PRINT_AT_LEVEL(LOG_ERR_LEVEL, fmt, ##args)
+#define PRINTK(fmt, args...)         OS_PRINT_AT_LEVEL(LOG_COMMON_LEVEL, fmt, ##args)
+#define PRINT_EMG(fmt, args...)      OS_PRINT_AT_LEVEL(LOG_EMG_LEVEL, fmt, ##args)
 
 #define LOS_ASSERT_COND(expression)  LOS_ASSERT(expression)
 

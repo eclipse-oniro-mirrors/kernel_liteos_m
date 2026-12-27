@@ -124,7 +124,10 @@ LITE_TEST_CASE(PosixStdlibAtolTest, testStdlibAtol003, Function | MediumTest | L
  */
 LITE_TEST_CASE(PosixStdlibAtolTest, testStdlibAtol004, Function | MediumTest | Level1)
 {
-    const long value = atol("2147483648");
+    /* 经 volatile 函数指针调用 libc: 常量串参数会被 LTO 内联折叠, 而溢出输入使 atol 内部
+       的取负成为有符号溢出(未定义行为), 折叠出的比较结果与实际返回值不一致 */
+    static long (* volatile atolFunc)(const char *) = atol;
+    const long value = atolFunc("2147483648");
     if (value != 2147483648) {
         LOG("[DEMO] posix stdlib test case 4(except):atol(%ld) != 2147483648 ok.\n", value);
     } else {

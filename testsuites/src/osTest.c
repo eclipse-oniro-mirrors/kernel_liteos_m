@@ -159,83 +159,39 @@ extern VOID ItSuiteLosUart(VOID);
 #ifdef LOSCFG_TEST_ICUNIT_KERNEL
 
 
+#ifdef LOSCFG_TEST_SUITE_BASELINE
 void TestKernel(void)
 {
 #if (LOS_KERNEL_ATOMIC_TEST == 1)
     ItSuiteLosAtomic();
-#if defined(LOSCFG_TEST_UART_DRV)
-    ItSuiteLosUart();
-#endif
 
 #endif
 #if (LOS_KERNEL_CORE_TASK_TEST == 1)
     ItSuiteLosTask();
 #endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpTask();
-#endif
 #if (LOS_KERNEL_IPC_QUEUE_TEST == 1)
     ItSuiteLosQueue();
-#endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpQueue();
 #endif
 #if (LOS_KERNEL_IPC_MUX_TEST == 1)
     ItSuiteLosMux();
 #endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpMux();
-#endif
 #if (LOS_KERNEL_IPC_EVENT_TEST == 1)
     ItSuiteLosEvent();
-#endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpEvent();
 #endif
 #if (LOS_KERNEL_IPC_SEM_TEST == 1)
     ItSuiteLosSem();
 #endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpSem();
-#endif
-#if (LOS_KERNEL_IPC_RWSEM_TEST == 1)
-    ItSuiteLosRwsem();
-#endif
 #if (LOS_KERNEL_CORE_SWTMR_TEST == 1)
     ItSuiteLosSwtmr();
-#endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpSwtmr();
 #endif
 #if (LOS_KERNEL_HWI_TEST == 1)
     ItSuiteLosHwi();
 #endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpHwi();
-#endif
 #if (LOS_KERNEL_MEM_TEST == 1)
     ItSuiteLosMem();
 #endif
-#if (LOS_KERNEL_CORE_CPUP_TEST == 1)
-    ItSuiteLosCpup();
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpCpup();
-#endif
-#endif
-#if (LOS_KERNEL_CORE_CPUP_OBSOLETE_TEST == 1)
-    ItSuiteLosCpupObsolete();
-#endif
 #if (LOS_KERNEL_DYNLINK_TEST == 1)
     ItSuiteLosDynlink();
-#endif
-#if (LOS_KERNEL_DYNLOAD_TEST == 1)
-    ItSuiteLosDynload();
-#endif
-#if (LOS_KERNEL_HPL_TEST == 1)
-    ItSuiteLosHpl();
-#endif
-#if (LOS_KERNEL_CPPSUPPORT_TEST == 1)
-    ItSuiteLosCppsupport();
 #endif
 
 #if (LOS_KERNEL_LMS_TEST == 1)
@@ -249,42 +205,12 @@ void TestKernel(void)
 #if (LOS_KERNEL_LMK_TEST == 1)
     ItSuiteLosLmk();
 #endif
-
 #if (LOS_KERNEL_SIGNAL_TEST == 1)
     ItSuiteLosSignal();
 #endif
-#if (LOS_KERNEL_MISC_TEST == 1)
-    ItSuiteLosMisc();
-#endif
 
-#if (LOS_KERNEL_CACHE_TEST == 1)
-    ItSuiteLosCache();
-#endif
-
-#if (LOS_KERNEL_TRACE_TEST == 1)
-    ItSuiteLosTrace();
-#endif
-
-#if (LOS_KERNEL_PERF_TEST == 1)
-    ItSuiteLosPerf();
-#endif
-
-#if (LOS_KERNEL_EXC_TEST == 1)
-    ItSuiteLosExc();
-#endif
-
-#if (LOS_KERNEL_SHELL_TEST == 1)
-    ItSuiteLosShell();
-#endif
-
-#if (LOS_KERNEL_FATFS_TEST == 1)
-    ItSuiteFatfs();
-#endif
-
-#if (LOS_KERNEL_TCB_VERIFY_TEST == 1)
-    ItSuiteLosTcbVerify();
-#endif
 }
+#endif
 #endif /* LOSCFG_TEST_ICUNIT_KERNEL */
 
 #if (CMSIS_OS_VER == 2)
@@ -390,26 +316,58 @@ VOID TestTaskEntry(VOID)
      * DT_SetGet* and calls the target API directly, see sample/fuzz/) OR
      * the normal test suites, never both. */
 #ifdef LOSCFG_KERNEL_FUZZ
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
     ItSuiteFuzzAll();
+#endif
 #endif
 #ifdef LOSCFG_KERNEL_TEST
 #ifdef LOSCFG_TEST_ICUNIT_KERNEL
+extern VOID TestKernelExt(VOID);
+extern VOID ItSuitePosixSampleExt(VOID);
+extern VOID ItSuitePosixUnittestExt(VOID);
+extern VOID CmsisFuncTestSuiteExt(VOID);
+extern VOID XtsTestSuiteExt(VOID);
+#ifdef LOSCFG_TEST_SUITE_BASELINE
     TestKernel();
+#endif
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
+    TestKernelExt();
+#endif
 #endif
 
 #if (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_ICUNIT_POSIX)
+#ifdef LOSCFG_TEST_SUITE_BASELINE
     ItSuitePosixSample();
 #endif
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
+    ItSuitePosixSampleExt();
+#endif
+#endif
 #if (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_UNI_POSIX)
+#ifdef LOSCFG_TEST_SUITE_BASELINE
     ItSuitePosixUnittest();
+#endif
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
+    ItSuitePosixUnittestExt();
+#endif
 #endif
 
 #if (LOS_CMSIS_TEST == 1) && defined(LOSCFG_TEST_ICUNIT_CMSIS)
+#ifdef LOSCFG_TEST_SUITE_BASELINE
     CmsisFuncTestSuite();
+#endif
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
+    CmsisFuncTestSuiteExt();
+#endif
 #endif
 
 #if(LOS_XTS_TEST == 1) && defined(LOSCFG_TEST_UNI_XTS)
+#ifdef LOSCFG_TEST_SUITE_BASELINE
     XtsTestSuite();
+#endif
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
+    XtsTestSuiteExt();
+#endif
 #endif
 
 #if defined(LOSCFG_MCS)
@@ -426,7 +384,9 @@ VOID TestTaskEntry(VOID)
      * 其后的 CMSIS/XTS 线程栈分配（实测 pthread/CMSIS 大面积 ENOMEM）。
      * 放在全部堆敏感套件之后，池常驻不影响任何用例。 */
     extern VOID PosixFsYaffsTest(VOID);
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
     PosixFsYaffsTest();
+#endif
 #endif
 #endif
 
@@ -490,7 +450,9 @@ VOID TestTaskEntry(VOID)
      * 双门控对非 AMP 板(qemu/ws63/hi3322)编译惰性。 */
     extern VOID ItLosHwi057(VOID);
     dprintf("\n--- ItLosHwi057: terminal GICD fault injection ---\n");
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
     ItLosHwi057();
+#endif
 #endif
 }
 

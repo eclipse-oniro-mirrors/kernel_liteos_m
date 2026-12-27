@@ -66,28 +66,20 @@ static_library("fs") {
     "api/posix_fs_fstat_test.c",
     "api/posix_fs_fsync_test.c",
     "api/posix_fs_ftruncate_test.c",
-    "api/posix_fs_lfs_test.c",
-    "api/posix_fs_lfsdirect_test.c",
-    "api/posix_fs_lfsram_test.c",
     "api/posix_fs_lseek_test.c",
-    "api/posix_fs_lstat_test.c",
     "api/posix_fs_mkdir_test.c",
-    "api/posix_fs_mount_test.c",
     "api/posix_fs_open_test.c",
     "api/posix_fs_opendir_test.c",
     "api/posix_fs_pread_test.c",
     "api/posix_fs_pwrite_test.c",
     "api/posix_fs_read_test.c",
     "api/posix_fs_readdir_test.c",
-    "api/posix_fs_readv_test.c",
     "api/posix_fs_rename_test.c",
     "api/posix_fs_rmdir_test.c",
     "api/posix_fs_stat_test.c",
     "api/posix_fs_statfs_test.c",
     "api/posix_fs_unlink_test.c",
-    "api/posix_fs_vfs_test.c",
     "api/posix_fs_write_test.c",
-    "api/posix_fs_writev_test.c",
     "full/posix_fs_full_test.c",
     "posix_fs_func_test.c",
     "pressure/posix_fs_pressure_test.c",
@@ -95,9 +87,6 @@ static_library("fs") {
 
   # yaffs 域用例：LOSCFG_FS_YAFFS 门控（kernel/liteos_m/fs/yaffs2/Kconfig；
   # testsuits 产品 debug.config 已开，yaffs-off 配置不编入本源）
-  if (defined(LOSCFG_FS_YAFFS)) {
-    sources += [ "yaffs/posix_fs_yaffs_test.c" ]
-  }
 
   include_dirs = [
     ".",

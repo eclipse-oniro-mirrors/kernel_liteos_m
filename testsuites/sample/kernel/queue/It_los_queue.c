@@ -116,9 +116,6 @@ VOID ItSuiteLosQueue(VOID)
     ItLosQueue106();
     ItLosQueue107();
     ItLosQueue114();
-    ItLosQueue115();
-    ItLosQueue116();
-    ItLosQueue117(); /* OsQueueMailAlloc/OsQueueMailFree 邮件内存机制 */
     ItLosQueueHead001();
     ItLosQueueHead002();
     ItLosQueueHead003();
@@ -205,9 +202,4 @@ VOID ItSuiteLosQueue(VOID)
     ItLosQueueStatic005();
     ItLosQueueStatic006();
 #endif
-    ItLosQueue301();
-    ItLosQueueHead301();
-    ItLosQueueHead302();
-    ItLosQueueIsr301();
-    ItLosQueueIsr302();
 }

@@ -53,13 +53,5 @@ void ItSuitePosixSample(void)
     PthreadFuncTestSuite();
     ItSuitePosixPthread();
     ItSuitePosixMutex();
-    ItSuitePosixRwlock();
     ItSuitePosixMqueue();
-    ItSuitePosixTime();
-#if defined(LOSCFG_POSIX_PIPE_API)
-    ItSuitePosixIo();
-#endif
-#if defined(LOSCFG_ARCH_ARM_CORTEX_M) && defined(LOSCFG_POSIX_SIGNAL_API)
-    ItSuitePosixSignal();
-#endif
 }

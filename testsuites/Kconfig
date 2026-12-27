@@ -118,6 +118,27 @@ config TEST_UNI_XTS
 
 endmenu
 
+config TEST_SUITE_BASELINE
+    bool "testsuites baseline cases"
+    default y
+    depends on KERNEL_TEST
+    help
+      The baseline test cases are the ones tracked in the LINUX testsuites
+      tree: everything under testsuites/sample and testsuites/unittest
+      outside the testcase_ext directories. Answer N to leave them out of
+      the build and skip their suites.
+
+config TEST_SUITE_EXTENSION
+    bool "testsuites extension cases (testcase_ext)"
+    default y
+    depends on KERNEL_TEST || KERNEL_FUZZ
+    help
+      The extension test cases live under testsuites/sample/testcase_ext
+      and testsuites/unittest/testcase_ext. Answer Y to build and run
+      them. Answer N to build and run the baseline cases only: the build
+      then does not reference the testcase_ext directories at all, so they
+      may be absent from the source tree.
+
 config TEST_KERNEL_COVERAGE
     bool "Enable code coverage instrumentation (gcov)"
     default n

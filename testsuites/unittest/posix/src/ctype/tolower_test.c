@@ -156,23 +156,6 @@ LITE_TEST_CASE(PosixCTypeTolowerTest, testCTypeTolower005, Function | MediumTest
     return 0;
 }
 
-/* 用例简要描述: tolower_l 大写转小写及非字母不变 */
-LITE_TEST_CASE(PosixCTypeTolowerTest, testCtypeTolowerL001, Function | MediumTest | Level1)
-{
-    int ret;
-
-    /* __tolower_l 忽略 locale 参数直接转发 tolower（tolower.c:9-11），NULL 安全 */
-    ret = tolower_l('A', NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 'a', ret);
-
-    ret = tolower_l('a', NULL);
-    ICUNIT_ASSERT_EQUAL(ret, 'a', ret);
-
-    ret = tolower_l('3', NULL);
-    ICUNIT_ASSERT_EQUAL(ret, '3', ret);
-    return 0;
-}
-
 void PosixTolowerFuncTest()
 {
     LOG("begin PosixTolowerFuncTest....");
@@ -181,7 +164,7 @@ void PosixTolowerFuncTest()
     RUN_ONE_TESTCASE_M(testCTypeTolower003, TEST_FN_LIB_STRING);
     RUN_ONE_TESTCASE_M(testCTypeTolower004, TEST_FN_LIB_STRING);
     RUN_ONE_TESTCASE_M(testCTypeTolower005, TEST_FN_LIB_STRING);
-    RUN_ONE_TESTCASE_M(testCtypeTolowerL001, TEST_FN_LIB_STRING);
+
 
     return;
 }

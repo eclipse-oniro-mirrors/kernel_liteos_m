@@ -1064,7 +1064,7 @@ def _walk_bin_hits(base, name):
 def _search_toolchain(name, build_dir):
     """Find <name> under device/soc / prebuilts of the OHOS source tree.
 
-    SoC SDK toolchains (e.g. ws63's riscv32-linux-musl-gcc) live inside
+    SoC toolchains (e.g. ws63's riscv32-linux-musl-gcc) live inside
     the source tree and are only put on PATH by the build environment;
     an interactive shell never sees them. Deterministic first hit wins:
     fp/non-fp are same-version copies of one GCC and are equivalent
@@ -1088,7 +1088,7 @@ def find_build_cc(build_dir, macros, cc_arg=None):
     else None), then the compiler the build itself used
     (gn emits exactly one ``rule cc`` in toolchain.ninja whose command
     line starts with it, possibly behind a ccache/distcc wrapper; the
-    name is resolved against PATH, then the source tree for SoC SDK
+    name is resolved against PATH, then the source tree for SoC
     toolchains). Any hiccup -- missing file, format drift, arch
     mismatch, binary nowhere to be found -- returns None so the caller
     fails closed with an actionable error.

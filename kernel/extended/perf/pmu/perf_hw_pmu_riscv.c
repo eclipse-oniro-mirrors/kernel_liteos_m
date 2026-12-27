@@ -39,7 +39,7 @@
 
 /*
  * The RISC-V hardware PMU driver (OsHwPmuInit / OsPerfCheckEventCount / ...) is
- * supplied by the SoC SDK. It reads the structures below at fixed offsets baked in when it
+ * vendor-supplied. It reads the structures below at fixed offsets baked in when it
  * was built, so any layout change here must be checked against that object.
  */
 _Static_assert((sizeof(Pmu) == 24) && (offsetof(Pmu, current) == 4), "perf Pmu layout mismatch");

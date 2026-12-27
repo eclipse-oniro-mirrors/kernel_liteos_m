@@ -289,7 +289,7 @@ def run_funnel(recs, scope):
             continue
         is_kernel = any(p in r.attr for p in scope["kernel_lib_patterns"])
         # build/ holds out-of-tree archives & intermediates
-        # (e.g. liblos_cache.a rebuilt from SDK sources), not in-repo
+        # (e.g. liblos_cache.a rebuilt from external sources), not in-repo
         # kernel code -> treated as external
         if is_kernel and "/build/" in r.attr.replace("\\", "/"):
             is_kernel = False

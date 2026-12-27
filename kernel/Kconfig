@@ -227,7 +227,7 @@ config PERF_HW_PMU
     depends on KERNEL_PERF
     help
       Hardware PMU events of LinxCore170, provided by the RISC-V PMU
-      driver supplied by the SoC SDK. The board must link that object.
+      driver supplied by the SoC vendor. The board must link that object.
 
 config PERF_SW_PMU
     bool "Enable Software Events for Sampling"

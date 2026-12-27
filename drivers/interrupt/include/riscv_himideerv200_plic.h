@@ -72,7 +72,7 @@ extern "C" {
 /* ---- Interrupt clear-pending CSR (write vector number) ---- */
 #define PLIC_CSR_LOCIPCLR              0xBF0
 
-/* ---- Priority threshold CSR (set by SDK boot; driver does not touch) ---- */
+/* ---- Priority threshold CSR (set at boot; driver does not touch) ---- */
 #define PLIC_CSR_PRITHD                0xBFE
 
 /* ---- Priority CSRs: 16 regs x 8 vectors x 4 bits, vectors 26..95 ---- */

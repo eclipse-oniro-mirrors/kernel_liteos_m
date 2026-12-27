@@ -35,7 +35,7 @@
 
 /* ---- HwiControllerOps callbacks ----
  * All callbacks receive EXTERNAL irq numbers (0-based). Range-check against
- * OS_HWI_MAX_NUM before touching NVIC registers (FBB pattern: HWI_NUM_VALID).
+ * OS_HWI_MAX_NUM before touching NVIC registers (HWI_NUM_VALID).
  */
 
 STATIC UINT32 HwiNumGet(VOID)

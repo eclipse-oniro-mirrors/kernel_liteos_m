@@ -65,7 +65,7 @@
  * mcause CSR layout on CLIC parts: bit31 = interrupt (1) vs exception (0);
  * bits 11:0 = interrupt/exception code (standard domain); the upper half is
  * NOT free — CLIC folds previous-state bits there (mpp at 30:28, fpp at
- * 13:12). Board log 2026-09-24 (source repo, D-route hard-float build):
+ * Observed on hardware:
  * machine-timer IRQ arrived with mcause 0xB800302B (fpp=11), so the old
  * 31-bit mask turned ID 43 into 12331 — tick misrouted and the whole system
  * ran ~100x slow in wall time (fpu R9: LOS_TickCountGet frozen at 1,
@@ -137,7 +137,6 @@ STATIC UINT32 HalIrqMask(UINT32 hwiNum)
     return LOS_OK;
 }
 
-/* Read back the per-interrupt enable / pending bits (same API as the hs-fbb LCMP CLIC driver). */
 UINT32 HalIrqMaskGet(UINT32 hwiNum, UINT8 *isMask)
 {
     if ((hwiNum >= OS_HWI_MAX_NUM) || (isMask == NULL)) {
@@ -196,7 +195,6 @@ UINT32 HalIrqSetClicIntAttr(UINT32 hwiNum, UINT8 clicintattr)
     return LOS_OK;
 }
 
-/* Point vector-table slot hwiNum at handler (same API as the hs-fbb LCMP CLIC driver). */
 UINT32 HalIrqSetHandler(UINT32 hwiNum, HWI_PROC_FUNC handler)
 {
     UINT32 intSave;

@@ -226,9 +226,8 @@ config PERF_HW_PMU
     default n
     depends on KERNEL_PERF
     help
-      Hardware PMU events of LinxCore170, provided by the closed RISC-V PMU
-      driver of the fbb SDK (device/soc/hisilicon/hi3322/perf). The board must
-      link that prebuilt object.
+      Hardware PMU events of LinxCore170, provided by the RISC-V PMU
+      driver supplied by the SoC SDK. The board must link that object.
 
 config PERF_SW_PMU
     bool "Enable Software Events for Sampling"

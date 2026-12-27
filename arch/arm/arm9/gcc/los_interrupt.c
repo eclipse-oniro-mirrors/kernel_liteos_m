@@ -89,10 +89,6 @@ STATIC UINT32 HwiMask(HWI_HANDLE_T hwiNum)
     return LOS_OK;
 }
 
-/* Un-migrated arch variant: this file still owns g_hwiControllerOps + HwiControllerOpsGet
- * (pre-driver-layer model). Migrated pattern: driver-owned static ops table
- * under drivers/interrupt/ (see arm_nvic.c), selected via Kconfig. Migrate
- * this variant when it is next touched. */
 STATIC HwiControllerOps g_hwiControllerOps = {
     .enableIrq      = HwiUnmask,
     .disableIrq     = HwiMask,

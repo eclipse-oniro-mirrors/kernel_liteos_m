@@ -28,11 +28,6 @@
 ; OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 ; ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ;
-;*----------------------------------------------------------------------------
-;*      Name:    LOS_VENDOR.S
-;*      Purpose: Thread scheduler
-;*      Rev.:    V1.0.0
-;*----------------------------------------------------------------------------
 
 
         PRESERVE8

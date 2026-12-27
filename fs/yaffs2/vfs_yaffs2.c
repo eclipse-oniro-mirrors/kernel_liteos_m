@@ -1,26 +1,23 @@
 /*
  * yaffs2 adapter for the liteos_m OH-VFS.
- * (YAFFS2_BINARY_LIB_PORTING_PLAN.md P3; based on the morpheus board-proven
- * adapter, re-targeted from the source-route adapt layer to the CLOSED fbb
- * prebuilt libyaffs2.a.)
  *
- * Registered as fs type "yaffs". Mount data is a fbb-contract mtd_partition
+ * Registered as fs type "yaffs". Mount data is a mtd_partition
  * (third_party/yaffs2/include/mtd_partition.h) assembled by
- * fmc/yaffs/nand_yaffs_bridge.c; the mount flow mirrors the closed fbb
- * vfs_yaffs_bind() exactly: yaffs_start(mountpoint, partition) then
- * yaffs_mount(mountpoint). The closed archive takes the mtd device from
+ * fmc/yaffs/nand_yaffs_bridge.c; the mount flow is:
+ * yaffs_start(mountpoint, partition) then
+ * yaffs_mount(mountpoint). The mtd device is taken from
  * its own exported global `yaffs_mtd` (assigned by the bridge after the
  * NAND probe) and computes the device geometry from it.
  *
  * Path semantics: liteos_m's non-recursive VfsMpFind hands the FULL path
  * to the fs ops, and yaffs matches its own devices by longest prefix against
- * dev->param.name — which the closed yaffs_start() sets to the VFS mount
+ * dev->param.name — which yaffs_start() sets to the VFS mount
  * point. So the full path is passed through unstripped.
  *
  * Handles: file->fData carries the yaffs fd as (fd + 1): yaffs handle 0 is
  * VALID (the first open on the system) and fData == NULL is the "not open"
  * sentinel — storing a raw 0 handle made every later op fail with EBADF
- * (morpheus board round 4). Errors: yaffsfs_GetLastError().
+ * Errors: yaffsfs_GetLastError().
  *
  * Registration happens from the bridge (YaffsVfsRegister) after OsVfsInit,
  * so vfs_init.c stays untouched.
@@ -38,17 +35,17 @@
 #include "los_debug.h"
 #include "securec.h"
 
-#include "yaffsfs.h"          /* direct API (closed archive export) */
+#include "yaffsfs.h"
 #include "yaffs_guts.h"       /* struct yaffs_dev full type (statfs geometry) */
-#include "yaffs_nandcfg.h"    /* yaffs_start/yaffs_end (fbb contract) */
+#include "yaffs_nandcfg.h"
 
 /*
- * Layout sentinels against the CLOSED archive. yaffs_nand_install_drv()
+ * yaffs_nand_install_drv()
  * allocates sizeof(struct yaffs_dev) = 3740 bytes via yaffsfs_malloc; if our
- * compile of the same fbb header disagrees (enum size / alignment drift),
+ * compile of the same header disagrees (enum size / alignment drift),
  * the adapter would corrupt the device the archive built. FAIL THE BUILD.
  * The dirent sentinel pins the d_name offset the archive's readdir writes
- * (board round 2: our musl off_t is 8B vs the fbb build's 4B — see the ABI
+ * (our musl off_t is 8B — see the ABI
  * note in third_party/yaffs2/include/yaffs2/direct/yaffsfs.h).
  */
 _Static_assert(sizeof(struct yaffs_dev) == 3740,
@@ -152,11 +149,11 @@ static int YaffsMount(struct MountPoint *mp, unsigned long mountflags,
     /*
      * Closed yaffs_start(name, partition): installs the driver hooks and
      * computes the geometry from the global yaffs_mtd (set by the bridge).
-     * RETURN CONTRACT (fbb disassembly, yaffs_nand_install_drv tail +
+ * RETURN CONTRACT (yaffs_nand_install_drv tail +
      * vfs_yaffs_bind): success returns param.start_block — NONZERO, because
-     * the fbb layout reserves block 0 so start_block >= 1 always; failure
+ * block 0 is reserved so start_block >= 1 always; failure
      * (pool malloc) returns 0. Board round 1 failed exactly here: the
-     * morpheus source-route adapter treated 0 as success and rejected the
+ * the earlier adapter treated 0 as success and rejected the
      * valid start_block return with ENODEV.
      */
     if (yaffs_start(mp->mPath, cfg) == 0) {
@@ -497,8 +494,6 @@ static int YaffsStatfs(const char *path, struct statfs *buf)
         chunk = 1U;
     }
     (void)memset_s(buf, sizeof(*buf), 0, sizeof(*buf));
-    /* yaffs counts capacity in chunks (2048B), not erase blocks — smoke-test
-     * assertions must compare capacity, not block counts (morpheus round 4) */
     buf->f_bsize = (long)chunk;
     buf->f_blocks = (long)(total / (Y_LOFF_T)chunk);
     buf->f_bfree = (long)(freeSpace / (Y_LOFF_T)chunk);

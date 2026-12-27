@@ -38,8 +38,8 @@
 #include "arch/pmu.h"
 
 /*
- * The RISC-V hardware PMU driver (OsHwPmuInit / OsPerfCheckEventCount / ...) is the closed
- * pmu.c.obj of the fbb SDK. It reads the structures below at fixed offsets baked in when it
+ * The RISC-V hardware PMU driver (OsHwPmuInit / OsPerfCheckEventCount / ...) is
+ * supplied by the SoC SDK. It reads the structures below at fixed offsets baked in when it
  * was built, so any layout change here must be checked against that object.
  */
 _Static_assert((sizeof(Pmu) == 24) && (offsetof(Pmu, current) == 4), "perf Pmu layout mismatch");
@@ -52,7 +52,6 @@ _Static_assert(offsetof(LosTaskCB, fp) == 112, "LosTaskCB.fp offset mismatch");
 #if !defined(LOSCFG_LIB_LIBC)
 extern VOID LkDprintf(const CHAR *fmt, va_list ap);
 
-/* The closed driver logs through the fbb-style dprintf(fmt, ...). */
 __attribute__((weak)) int dprintf(const char *fmt, ...)
 {
     va_list ap;

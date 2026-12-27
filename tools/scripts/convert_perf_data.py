@@ -62,7 +62,7 @@ Description:
 
 ├── elf
 
-│   └── tsch_fw.elf
+│   └── firmware.elf
 
 ├── convert_perf_data.py
 

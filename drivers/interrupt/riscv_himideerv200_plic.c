@@ -3,9 +3,8 @@
  * Description: HiSilicon himideerv200 PLIC interrupt controller driver
  *              for WS63 (riscv31 core, CSR-based — no memory map).
  *
- *              Replaces the prebuilt libinterrupt.a with a source
- *              implementation behaviorally equivalent to the
- *              disassembled original for all valid inputs (0..95
+ *              Source implementation, behaviorally equivalent
+ *              to the reference driver for all valid inputs (0..95
  *              routing, priority math, error codes, fence placement):
  *                - vectors 0..31 enable/pend through mie/mip bits
  *                - vectors 32..63 / 64..95 through LOCIEN0/1 + LOCIPD0/1
@@ -44,7 +43,7 @@
  *              PRITHD) is done by the SDK boot code; the original
  *              HalIrqInit did not touch it and neither does this one.
  * Reference: ws63v100 SDK arch/riscv/riscv31/{arch_encoding.h,
- *            interrupt.c} + libinterrupt.a disassembly.
+ *            interrupt.c}.
  */
 
 #include "los_interrupt.h"

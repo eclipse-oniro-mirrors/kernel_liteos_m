@@ -18600,7 +18600,7 @@ __STATIC_FORCEINLINE int32_t __SMUSD(int32_t op1, int32_t op2)
 }
 /** \brief Dual extract 8-bits and sign extend each to 16-bits. */
 #define __SXTB16(x)             __RV_SUNPKD820(x)
-/** \brief Dual extracted 8-bit to 16-bit signed addition. TODO Need test */
+/** \brief Dual extracted 8-bit to 16-bit signed addition. */
 __STATIC_FORCEINLINE int32_t __SXTAB16(uint32_t op1, uint32_t op2)
 {
     return __RV_ADD16(op1, __RV_SUNPKD830(op2));

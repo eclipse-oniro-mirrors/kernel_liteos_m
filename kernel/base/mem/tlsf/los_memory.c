@@ -576,6 +576,7 @@ STATIC INLINE VOID OsMemLeakCheckInit(VOID)
 STATIC INLINE VOID OsMemLinkRegisterRecord(struct OsMemNodeHead *node)
 {
     (VOID)memset(node->linkReg, 0, sizeof(node->linkReg));
+    /* SP=0: walk the LR chain only, no stack-pointer unwinding */
     OsBackTraceHookCall(node->linkReg, LOSCFG_MEM_RECORD_LR_CNT, LOSCFG_MEM_OMIT_LR_CNT, 0);
 }
 

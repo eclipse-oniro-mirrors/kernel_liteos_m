@@ -49,8 +49,6 @@
 #include "time64.h"
 #include <limits.h>
 
-/* musl porting limits.h defines DELAYTIMER_MAX as 32, keep the
- * original morpheus value */
 #ifdef DELAYTIMER_MAX
 #undef DELAYTIMER_MAX
 #endif
@@ -82,7 +80,6 @@ STATIC const UINT16 g_daysInMonth[2][13] = {
  * Time zone information, stored in seconds,
  * negative values indicate the east of UTC,
  * positive values indicate the west of UTC.
- * The variable `timezone' is defined in tzdst.c (synced from fbb).
  */
 #endif
 
@@ -631,8 +628,6 @@ struct tm *gmtime(const time_t *timer)
     return gmtime_r(timer, &tm);
 }
 
-/* timezone seconds west of UTC currently in effect (RTC hook wins over the
- * global `timezone' variable, keep the morpheus liteos_m behavior) */
 time_t OsEffectiveTimezone(VOID)
 {
     if (g_rtcTimeFunc.RtcGetTimezoneHook != NULL) {
@@ -660,12 +655,11 @@ struct tm *localtime_r(const time_t *timep, struct tm *result)
     if (CheckWithinDstPeriod(NULL, *timep) == TRUE) {
         dstsec = DstForwardSecondGet();
     }
-    /* morpheus `timezone' is POSIX west-positive: local = utc - timezone */
     timeoff = (long long)*timep - (long long)tzoff + dstsec;
     (void)LIBC_UNLOCK(g_tzdstLock);
 
     /* Reject time_t values whose year would overflow int because
-     * __secs_to_zone cannot safely handle them. (synced from fbb) */
+     * __secs_to_zone cannot safely handle them. */
     if ((timeoff < INT_MIN * TZ_MAX_SEC_PER_YEAR) || (timeoff > INT_MAX * TZ_MAX_SEC_PER_YEAR)) {
         errno = EOVERFLOW;
         return NULL;
@@ -842,7 +836,6 @@ time_t mktime(struct tm *tmptr)
         }
         tmptr->tm_isdst = 0;
     }
-    /* morpheus `timezone' is POSIX west-positive: utc = local - timezone */
     t = t + (long long)tzoff - dstsec;
     (void)LIBC_UNLOCK(g_tzdstLock);
 
@@ -852,7 +845,6 @@ time_t mktime(struct tm *tmptr)
     }
     timeInSeconds = (time_t)t;
 
-    /* normalize tm_wday and tm_yday (morpheus extension, keep POSIX behavior) */
     (VOID)ConvertSecs2Utc(timeInSeconds, -tzoff, tmptr);
 
     return timeInSeconds;

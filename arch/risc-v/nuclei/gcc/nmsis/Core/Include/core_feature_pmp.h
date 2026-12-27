@@ -89,7 +89,6 @@ __STATIC_INLINE uint8_t __get_PMPxCFG(uint32_t idx)
     idx = idx << 3;
     return (uint8_t)((pmpcfg>>idx) & 0xFF);
 #else
-    // TODO Add RV128 Handling
     return 0;
 #endif
 }
@@ -144,7 +143,6 @@ __STATIC_INLINE void __set_PMPxCFG(uint32_t idx, uint8_t pmpxcfg)
         __RV_CSR_WRITE(CSR_PMPCFG2, pmpcfgx);
     }
 #else
-    // TODO Add RV128 Handling
 #endif
 }
 

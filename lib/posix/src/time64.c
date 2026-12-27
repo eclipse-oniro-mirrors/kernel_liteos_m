@@ -80,7 +80,6 @@ struct TM *localtime64_r(const Time64_T *time, struct TM *local_tm)
     if (CheckWithinDstPeriod(NULL, *time) == TRUE) {
         dstsec = DstForwardSecondGet();
     }
-    /* morpheus `timezone' is POSIX west-positive: local = utc - timezone */
     timeoff = *time - tzoff + dstsec;
     (void)LIBC_UNLOCK(g_tzdstLock);
 
@@ -157,7 +156,6 @@ Time64_T mktime64(struct TM *tm)
         }
         tm->tm_isdst = 0;
     }
-    /* morpheus `timezone' is POSIX west-positive: utc = local - timezone */
     t = t + tzoff - dstsec;
     (void)LIBC_UNLOCK(g_tzdstLock);
 

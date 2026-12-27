@@ -27,8 +27,7 @@
  * We followed the [semantic versioning 2.0.0](https://semver.org/) to control NMSIS version.
  * The version format is **MAJOR.MINOR.PATCH**, increment the:
  * 1. MAJOR version when you make incompatible API changes,
- * 2. MINOR version when you add functionality in a backwards compatible manner, and
- * 3. PATCH version when you make backwards compatible bug fixes.
+ * 2. MINOR version when you add functionality in a backwards compatible manner.
  *
  * The header file `nmsis_version.h` is included by each core header so that these definitions are available.
  *
@@ -69,8 +68,6 @@
 /**
  * \brief   Represent the NMSIS patch version
  * \details
- * The NMSIS patch version can be used to
- * show bug fixes in this package.
  **/
 #define __NMSIS_VERSION_PATCH            (1U)
 /**

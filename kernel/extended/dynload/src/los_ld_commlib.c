@@ -221,7 +221,6 @@ LITE_OS_SEC_TEXT_MINOR CHAR *LD_FilePathGet(const CHAR *path)
         if (pathRet == NULL) {
             return NULL;
         }
-        /* CSEC 6.6(4) copy 3 continuous memory, total size matches the src memory length */
         if (strncpy_s(pathRet, maxLen, g_apscDefaultPath[idx], defaultPathLen) != EOK) {
             PRINT_ERR("%s copy failed!\n", __FUNCTION__);
             goto COPY_ERR;

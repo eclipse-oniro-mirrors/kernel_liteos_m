@@ -71,7 +71,7 @@ STATIC VOID OsAtomicBitsetClearBit(struct AtomicBitset *set, UINT32 num)
     (*wordPtr) &= ~(1U << (num & LOW_BITS_MASK));
 }
 
-/* find from the high bit to high bit return the address of the first available bit */
+/* find and set the first clear bit (lowest index), return its bit index */
 STATIC INT32 OsAtomicBitsetFindClearAndSet(struct AtomicBitset *set)
 {
     UINT32 idx;

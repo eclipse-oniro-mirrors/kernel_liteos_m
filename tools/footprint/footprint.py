@@ -283,7 +283,7 @@ def run_pipeline(map_path, config_path, cfg_is_h, outdir,
         build_dir = str(Path(map_path).parent)
     cc = find_build_cc(build_dir, macros, cc_arg)
     funnel = run_funnel(recs, scope)
-    # D18: the sys-heap pool carrier array is shared
+    # The sys-heap pool carrier array is shared
     # infrastructure, not kernel static data
     pool_carrier = exclude_sys_heap_pool(funnel, scope, macros)
     groups, symbols = aggregate_kernel(funnel.kernel, scope)

@@ -360,7 +360,6 @@ STATIC UINT32 GetAllTskCpupInfo(CPUP_INFO_S **cpuLessOneSec,
         PRINT_ERR("%s[%d] malloc failure!\n", __FUNCTION__, __LINE__);
         return OS_ERROR;
     }
-    // Ignore the return code when matching CSEC rule 6.6(3).
     (VOID)memset_s((VOID *)(*cpuLessOneSec), sizeof(CPUP_INFO_S) * g_taskMaxNum,
                    (INT32)0, sizeof(CPUP_INFO_S) * g_taskMaxNum);
 
@@ -371,7 +370,6 @@ STATIC UINT32 GetAllTskCpupInfo(CPUP_INFO_S **cpuLessOneSec,
         *cpuLessOneSec = NULL;
         return OS_ERROR;
     }
-    // Ignore the return code when matching CSEC rule 6.6(3).
     (VOID)memset_s((VOID *)(*cpuTenSec), sizeof(CPUP_INFO_S) * g_taskMaxNum,
                    (INT32)0, sizeof(CPUP_INFO_S) * g_taskMaxNum);
 
@@ -382,7 +380,6 @@ STATIC UINT32 GetAllTskCpupInfo(CPUP_INFO_S **cpuLessOneSec,
         (VOID)LOS_MemFree((VOID *)OS_SYS_MEM_ADDR, *cpuTenSec);
         return OS_ERROR;
     }
-    // Ignore the return code when matching CSEC rule 6.6(3).
     (VOID)memset_s((VOID *)(*cpuOneSec), sizeof(CPUP_INFO_S) * g_taskMaxNum,
                    (INT32)0, sizeof(CPUP_INFO_S) * g_taskMaxNum);
 
@@ -743,7 +740,6 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsTaskMonInit(VOID)
     g_pfnUsrTskSwitchHook = NULL;
 #endif
 #if (LOSCFG_BASE_CORE_EXC_TSK_SWITCH == 1)
-    // Ignore the return code when matching CSEC rule 6.6(4).
     (VOID)memset_s(&g_taskSwitchInfo, sizeof(TaskSwitchInfo), 0, sizeof(TaskSwitchInfo));
     g_taskSwitchInfo.cntInfo.maxCnt = OS_TASK_SWITCH_INFO_COUNT;
 #endif
@@ -1699,7 +1695,6 @@ LITE_OS_SEC_TEXT UINT32 LOS_TaskDelay(UINT32 tick)
     UINT32 intSave;
     LosTaskCB *runTask;
 
-    /* TODO: Temporary manual interception */
     if (!OS_SCHEDULER_ACTIVE) {
         return LOS_OK;
     }
@@ -2040,7 +2035,6 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInf
     taskInfo->pTaskSem = taskCB->taskSem;
     taskInfo->pTaskMux = taskCB->taskMux;
     taskInfo->uwTaskID = taskId;
-    // Ignore the return code when matching CSEC rule 6.6(4).
     (VOID)strncpy_s(taskInfo->acName, LOS_TASK_NAMELEN, taskCB->taskName, LOS_TASK_NAMELEN - 1);
     taskInfo->acName[LOS_TASK_NAMELEN - 1] = '\0';
 

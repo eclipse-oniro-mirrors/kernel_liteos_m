@@ -14,7 +14,7 @@ OpenHarmony LiteOS-M is a lightweight operating system kernel designed for the I
 
 **Figure 1** Architecture of the OpenHarmony LiteOS-M kernel<a name="fig0865152210223"></a>
 
-![](figures/architecture-of-openharmony-the-liteos-cortex-m-kernel.png "OpenHarmony-LiteOS-M Kernel Architecture")
+![](figures/liteos-m-kernel-architecture-en.png "OpenHarmony-LiteOS-M Kernel Architecture")
 
 In the figure, the driver layer (`drivers`) provides interrupt controller and timer drivers; the architecture layer (`arch`) is classified by processor architecture and covers Cortex-M, ARM9, RISC-V, C-SKY, and Xtensa.
 

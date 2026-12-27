@@ -39,8 +39,6 @@
 extern "C" {
 #endif /* __cplusplus */
 
-/* 说明：多个架构实现暂时置于本文件，后续会按照架构依次重构到arch目录下 */
-
 #if defined(__aarch64__)
 /*
  * AArch64: dsb/dmb REQUIRE a scope qualifier operand (bare forms are

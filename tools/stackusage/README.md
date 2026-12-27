@@ -170,11 +170,15 @@ python3 stackusage.py --asm OHOS_Image.asm -j
 Completed lines are preserved verbatim; the generated template part is
 byte-identical across repeated runs with the same input (idempotent).
 
-Interrupt stack mode requires the following entries in config.ini:
+Interrupt stack mode requires the following entries in config.ini. Every
+function name must be a symbol present in the image; names that are not found
+are ignored. Comments must be on their own lines:
 
 ```
-Interrupt_entry: HalExcHandleEntry          # interrupt entry function
-Interrupt_isr: 3: TIM001_IRQHandler         # IRQ number -> ISR
+# interrupt entry function
+Interrupt_entry: HalExcHandleEntry
+# IRQ number -> ISR
+Interrupt_isr: <IRQ number>: <ISR function name>
 ```
 
 ## FAQ

@@ -46,7 +46,6 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 相关函数待在arch目录下补充 */
 extern const CHAR *ArchCpuInfo(VOID);
 
 /**

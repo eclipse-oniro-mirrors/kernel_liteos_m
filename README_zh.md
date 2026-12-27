@@ -12,7 +12,7 @@
 OpenHarmony LiteOS-M内核是面向IoT领域构建的轻量级物联网操作系统内核，具有小体积、低功耗、高性能的特点，其代码结构简单，主要包括内核最小功能集、内核抽象层、可选组件以及工程目录等，分为硬件相关层以及硬件无关层，硬件相关层提供统一的HAL（Hardware Abstraction Layer）接口，提升硬件易适配性，不同编译工具链和芯片架构的组合分类，满足AIoT类型丰富的硬件和编译工具链的拓展。其架构图如图1所示：
 
 **图 1**  OpenHarmony LiteOS-M 内核架构图<a name="fig0865152210223"></a>
-![](figures/OpenHarmony-LiteOS-M核内核架构图.png "OpenHarmony-LiteOS-M 内核架构图")
+![](figures/liteos-m-kernel-architecture-zh.png "OpenHarmony-LiteOS-M 内核架构图")
 
 图中，驱动层（`drivers`）提供中断控制器和定时器驱动；架构层（`arch`）按处理器架构分类，覆盖 Cortex-M、ARM9、RISC-V、C-SKY 和 Xtensa。
 
@@ -40,11 +40,11 @@ OpenHarmony LiteOS-M内核是面向IoT领域构建的轻量级物联网操作系
 │   │   └── src           # risc-v 通用架构代码
 │   └── xtensa            # xtensa 架构代码
 │       └── lx6           # xtensa lx6架构代码
+├── build                 # 构建脚本与配置
 ├── compat                # 内核抽象层
 │   └── cmsis             # cmsis标准接口支持
 ├── components            # 可选组件
 │   ├── debugtools        # 调试工具
-│   ├── embedded_smart    # 嵌入式智能应用
 │   ├── iar_tls           # IAR 工具链支持
 │   └── net               # Network功能
 ├── docs                  # 工程文档
@@ -77,6 +77,7 @@ OpenHarmony LiteOS-M内核是面向IoT领域构建的轻量级物联网操作系
 
 OpenHarmony
 LiteOS-M内核的编译构建系统是一个基于gn和ninja的组件化构建系统，支持按组件配置、裁剪和拼装，按需构建出定制化的产品。本文主要介绍如何基于gn和ninja编译LiteOS-M工程，GCC+gn、IAR、Keil MDK等编译方式可以参考社区爱好者贡献的站点。
+编译系统的说明和编译命令，请参考 [OpenHarmony 编译构建指导](https://gitcode.com/openharmony/docs/blob/master/zh-cn/device-dev/subsystems/subsys-build-all.md)。
 
 ### 搭建系统基础环境
 

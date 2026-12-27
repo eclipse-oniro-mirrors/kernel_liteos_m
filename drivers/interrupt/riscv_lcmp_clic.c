@@ -59,18 +59,6 @@
 #define CLIC_CFG_VALUE       (4u << 1)
 
 #define CLIC_INTCTL_DEF      0xFFu
-
-/*
- * mcause CSR layout on CLIC parts: bit31 = interrupt (1) vs exception (0);
- * bits 11:0 = interrupt/exception code (standard domain); the upper half is
- * NOT free — CLIC folds previous-state bits there (mpp at 30:28, fpp at
- * Observed on hardware:
- * machine-timer IRQ arrived with mcause 0xB800302B (fpp=11), so the old
- * 31-bit mask turned ID 43 into 12331 — tick misrouted and the whole system
- * ran ~100x slow in wall time (fpu R9: LOS_TickCountGet frozen at 1,
- * Pressure003 at ~250ms per 256B RAM write). Mask with the standard code
- * field only.
- */
 #define MCAUSE_INT_BIT       0x80000000u
 #define MCAUSE_INT_ID_MASK   0xFFFu
 

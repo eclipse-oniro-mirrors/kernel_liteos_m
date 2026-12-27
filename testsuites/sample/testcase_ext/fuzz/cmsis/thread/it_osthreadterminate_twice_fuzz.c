@@ -32,8 +32,7 @@
  * osThreadTerminate 直接 pstTaskCB->taskId 取 taskId 去 LOS_TaskDelete，
  * 无任务状态校验 —— 野读 taskId，甚至可能误删复用该 TCB 的新任务。
  * 【修复方向】适配层校验 TCB 处于非 UNUSED/已终止状态后再取 taskId。
- * 【恢复方法】修复后把 bug_isolate.h 中 FUZZ_BUG_S10_OSTHR_DBLTERM 置 1，
- * 本用例恢复编译执行，作为回归看护用例常跑。
+ * 【看护方式】探针无条件注册常跑，验证失效 id 场景返回错误码不崩溃。
  */
 
 #include "it_cmsis_thread_fuzz.h"

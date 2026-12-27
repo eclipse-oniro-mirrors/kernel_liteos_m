@@ -33,8 +33,5 @@ VOID ItSuiteFuzzCmsisThread(VOID)
     ItFuzzOsThreadPriority();
     ItFuzzOsThreadGetters();
     ItFuzzOsThreadFlags();
-#if defined(FUZZ_BUG_S10_OSTHR_DBLTERM) && FUZZ_BUG_S10_OSTHR_DBLTERM == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItFuzzOsThreadTerminateTwice();
-#endif
 }

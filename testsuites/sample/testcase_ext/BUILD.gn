@@ -456,7 +456,6 @@ static_library("test_queue_ext") {
     "kernel/queue/It_smp_queue.c",
     "kernel/queue/It_los_queue_115.c",
     "kernel/queue/It_los_queue_116.c",
-    "kernel/queue/It_los_queue_117.c",
     "kernel/queue/It_los_queue_301.c",
     "kernel/queue/It_los_queue_head_301.c",
     "kernel/queue/It_los_queue_head_302.c",

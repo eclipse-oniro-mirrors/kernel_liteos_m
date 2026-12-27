@@ -43,8 +43,8 @@
 
 #define LMS032_EXTRA_POOL_SIZE 128
 #define LMS032_EXTRA_POOL_CNT  60
-/* TLSF 池头(位图+空闲链数组)较大, 堆缓冲需给数据区留足空间 */
-#define LMS032_HEAP_SIZE       4096
+/* 4 KB pool is too small for the 1024-byte alloc under bestfit + slab + MEM_TASK_STAT */
+#define LMS032_HEAP_SIZE       8192
 
 static UINT8 g_lms032Pool[LMS032_EXTRA_POOL_SIZE];
 static UINT8 g_lms032Extra[LMS032_EXTRA_POOL_CNT][LMS032_EXTRA_POOL_SIZE];

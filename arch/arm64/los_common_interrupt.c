@@ -282,7 +282,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 ArchHwiCreate(HWI_HANDLE_T hwiNum, HWI_PRIOR_T hwiP
 #ifdef LOSCFG_IRQ_RESP_COUNT
     g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT].respCount = 0;
 #endif
-    g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT].next = NULL;
+    OsHwiShareNextReset(&g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT]);
 
 #ifdef LOSCFG_DEBUG_TOOLS
     if ((irqParam != NULL) && (irqParam->pName != NULL)) {
@@ -340,7 +340,7 @@ LITE_OS_SEC_TEXT_INIT UINT32 ArchHwiDelete(HWI_HANDLE_T hwiNum, HwiIrqParam *irq
     g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT].respCount = 0;
 #endif
     g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT].shareMode = 0;
-    g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT].next = NULL;
+    OsHwiShareNextReset(&g_hwiHandleForm[hwiNum + OS_SYS_VECTOR_CNT]);
 
     HWI_UNLOCK(intSave);
 

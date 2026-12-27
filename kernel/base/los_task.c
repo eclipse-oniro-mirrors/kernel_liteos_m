@@ -1282,12 +1282,13 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
     taskCB->priBitMap       = 0;
     taskCB->taskEntry       = initParam->pfnTaskEntry;
 #ifdef LOSCFG_BASE_IPC_EVENT
+#ifdef LOSCFG_TASK_EVENT
     taskCB->event.uwEventID = 0;
-    taskCB->eventMask       = 0;
     LOS_ListInit(&(taskCB->event.stEventList));
 #endif
+    taskCB->eventMask       = 0;
+#endif
     taskCB->taskName        = initParam->pcName;
-    taskCB->msg             = NULL;
 #ifdef LOSCFG_KERNEL_SIGNAL
     taskCB->sig             = NULL;
 #endif
@@ -1318,7 +1319,6 @@ STATIC VOID OsTaskCBInit(LosTaskCB *taskCB, const TSK_INIT_PARAM_S *initParam, V
                            (initParam->usCpuAffiMask & LOSCFG_KERNEL_CPU_MASK) : LOSCFG_KERNEL_CPU_MASK;
 #endif
     taskCB->timeSlice       = 0;
-    taskCB->waitTimes       = 0;
 
     if (useUsrStack == FALSE) {
         taskCB->stackSize = ALIGN(initParam->uwStackSize, OS_TASK_STACK_ADDR_ALIGN);
@@ -1475,7 +1475,9 @@ LITE_OS_SEC_TEXT_INIT STATIC INLINE VOID OsTaskResourceReclaim(LosTaskCB *taskCB
     (VOID)intSave;
 
 #ifdef LOSCFG_BASE_IPC_EVENT
+#ifdef LOSCFG_TASK_EVENT
     taskCB->event.uwEventID = OS_NULL_INT;
+#endif
     taskCB->eventMask = 0;
 #endif
 #ifdef LOSCFG_BASE_CORE_CPUP
@@ -1724,7 +1726,6 @@ LITE_OS_SEC_TEXT UINT32 LOS_TaskDelay(UINT32 tick)
         SCHEDULER_LOCK(intSave);
         OsTaskAdd2TimerList(runTask, tick);
         runTask->taskStatus |= OS_TASK_STATUS_DELAY;
-        runTask->waitTimes = tick;
         OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTODELAYEDLIST, runTask);
         OsSchedResched();
         SCHEDULER_UNLOCK(intSave);
@@ -2028,7 +2029,11 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_TaskInfoGet(UINT32 taskId, TSK_INFO_S *taskInf
     taskInfo->uwStackSize = taskCB->stackSize;
     taskInfo->uwTopOfStack = taskCB->topOfStack;
 #ifdef LOSCFG_BASE_IPC_EVENT
+#ifdef LOSCFG_TASK_EVENT
     taskInfo->uwEvent = taskCB->event;
+#else
+    (VOID)memset_s(&taskInfo->uwEvent, sizeof(taskInfo->uwEvent), 0, sizeof(taskInfo->uwEvent));
+#endif
     taskInfo->uwEventMask = taskCB->eventMask;
 #endif
 #ifdef LOSCFG_BASE_IPC_SEM

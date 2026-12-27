@@ -146,8 +146,7 @@ VOID OsQueueCheck(VOID)
         (VOID)memcpy(&queueDebugNode, &g_queueDebugArray[index], sizeof(QueueDebugCB));
 
         if (LOS_ListEmpty(&queueCB->readWriteList[OS_QUEUE_READ]) &&
-            LOS_ListEmpty(&queueCB->readWriteList[OS_QUEUE_WRITE]) &&
-            LOS_ListEmpty(&queueCB->memList)) {
+            LOS_ListEmpty(&queueCB->readWriteList[OS_QUEUE_WRITE])) {
             isPending = FALSE;
         } else {
             isPending = TRUE;

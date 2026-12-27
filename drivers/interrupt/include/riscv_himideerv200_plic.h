@@ -42,7 +42,6 @@
  *              Priority (vectors 26..95 only): LOCIPRI[(n-26)/8] holds 8
  *              interrupts x 4 bits; hardware value = 7 - logical prio
  *              (logical 0..6), same inversion as the CLIC driver.
- * Reference: ws63v100 SDK arch/riscv/riscv31/arch_encoding.h.
  */
 #ifndef _RISCV_HIMIDEERV200_PLIC_H
 #define _RISCV_HIMIDEERV200_PLIC_H

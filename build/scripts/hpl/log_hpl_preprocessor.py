@@ -29,13 +29,13 @@
 Description: Parse high performance log to calculate the arguments number and type
 
 The script has three entry modes:
-  1. Preprocessing mode (fbb compatible): argv = <moduleId> <preprocessed .c>
+  1. Preprocessing mode: argv = <moduleId> <preprocessed .c>
      <processor bit> <metadata dir> <emulation> <file info>. Analyzes the
      compiler expansion, pre-allocates format ids and rewrites the log calls.
   2. Compiler wrapper mode (liteos_m GN adaptation): the script is executed
      through the arm-none-eabi-gcc symlink of the wrapper toolchain directory
      (argv[0] carries the tool name). GN has no per-module preprocessing hook
-     like the fbb module.cmake, so the board toolchain path points at that
+     like a CMake module hook, so the board toolchain path points at that
      directory: the wrapper receives the REAL command line assembled by GN
      (defines, include dirs, cflags, -imacros config.h), runs gcc -E (depfile
      flags forwarded so the dependency file keeps tracking the real headers),
@@ -603,7 +603,7 @@ def wrapper_drop_depfile_flags(flags):
 
 
 def wrapper_preprocess_out_path(out_dir, source):
-    """Mirror the fbb relative-path rule: the tail of the lowercased source
+    """Mirror the upstream relative-path rule: the tail of the lowercased source
     path starting at 'lite' (or 'bounds_checking_function'); a digest prefix
     keeps unrelated roots collision-free."""
     rel = None
@@ -646,7 +646,7 @@ def run_as_compiler_wrapper(real_tool, rest):
     if cfg is None or "LOSCFG_KERNEL_HPL_SCRIPT_PREPROCESSOR" not in cfg:
         os.execvp(real_tool, [real_tool] + rest)
 
-    # The hpl module itself is never preprocessed (matches the fbb
+    # The hpl module itself is never preprocessed (matches the
     # MODULE_NAME == "hpl" exclusion).
     if HPL_MODULE_DIR in os.path.abspath(source):
         os.execvp(real_tool, [real_tool] + rest)

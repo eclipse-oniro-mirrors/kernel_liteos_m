@@ -30,7 +30,7 @@ import("//kernel/liteos_m/liteos.gni")
 module_switch = defined(LOSCFG_KERNEL_HPL)
 module_name = get_path_info(rebase_path("."), "name")
 
-# Source combination aligned with the fbb CMakeLists.txt:
+# Source combination:
 #   base           : los_hpl_logger_common.c
 #   !SCRIPT        : + los_hpl_c_preprocessor.c
 #   TASK_LOCK_FREE : + task_lock_free/{ringbuf,logger,compression}.c

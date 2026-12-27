@@ -66,7 +66,6 @@ extern "C" {
 #define LMS_SHADOW_PAINT               0x01
 #define LMS_SHADOW_MASK                0x03
 
-/* B-lib/FBB spelling compatibility alias */
 #define LMS_SHADOW_ACCESSABLE          LMS_SHADOW_ACCESSIBLE
 
 #define LMS_SHADOW_ACCESSIBLE_U8       0x00
@@ -75,7 +74,6 @@ extern "C" {
 #define LMS_SHADOW_MASK_U8             0xFF
 #define LMS_SHADOW_PAINT_U8            0x55
 
-/* B-lib/FBB spelling compatibility aliases (u8 form) */
 #define LMS_SHADOW_ACCESSABLE_U8       LMS_SHADOW_ACCESSIBLE_U8
 
 #define MEM_REGION_SIZE_1              1
@@ -110,7 +108,7 @@ typedef struct {
 } LmsHook;
 extern LmsHook* g_lms;
 
-/* Error hook callback type for B-lib/FBB compatibility.
+/* Error hook callback type.
  * Default hook is NULL; user can register via OsLmsErrorHookSet. */
 typedef VOID (*OsLmsErrorHookFn)(UINTPTR p, UINT32 size, UINT32 errMod);
 VOID OsLmsErrorHookSet(OsLmsErrorHookFn hook);

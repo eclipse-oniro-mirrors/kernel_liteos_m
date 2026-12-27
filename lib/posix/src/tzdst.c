@@ -190,7 +190,7 @@ void settimezone(const char *buff)
     }
 
     /* 1h: 3600s, 1min: 60s.
-     * fbb stores east-positive here, while morpheus keeps the POSIX
+     * This value uses the POSIX
      * west-positive convention for `timezone' (same as settimeofday),
      * so negate to stay consistent with localtime_r/mktime. */
     timezone = -(hour * TZ_SECS_PER_HOUR + minute * TZ_SECS_PER_MIN + second);
@@ -666,7 +666,6 @@ int dst_inquire(int year, struct tm *start, struct tm *end)
         return -1;
     }
 
-    /* morpheus `timezone' is POSIX west-positive: local = utc - timezone */
     dstStart -= timezone;
     dstEnd -= timezone;
 #ifndef __LP64__

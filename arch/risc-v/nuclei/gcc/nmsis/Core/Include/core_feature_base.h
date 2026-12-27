@@ -446,7 +446,7 @@ __STATIC_FORCEINLINE uint64_t __get_rv_cycle(void)
     return full;
 #elif __RISCV_XLEN == 64
     return (uint64_t)__RV_CSR_READ(CSR_MCYCLE);
-#else // TODO Need cover for XLEN=128 case in future
+#else
     return (uint64_t)__RV_CSR_READ(CSR_MCYCLE);
 #endif
 }
@@ -473,7 +473,7 @@ __STATIC_FORCEINLINE uint64_t __get_rv_instret(void)
     return full;
 #elif __RISCV_XLEN == 64
     return (uint64_t)__RV_CSR_READ(CSR_MINSTRET);
-#else // TODO Need cover for XLEN=128 case in future
+#else
     return (uint64_t)__RV_CSR_READ(CSR_MINSTRET);
 #endif
 }
@@ -501,7 +501,7 @@ __STATIC_FORCEINLINE uint64_t __get_rv_time(void)
     return full;
 #elif __RISCV_XLEN == 64
     return (uint64_t)__RV_CSR_READ(CSR_TIME);
-#else // TODO Need cover for XLEN=128 case in future
+#else
     return (uint64_t)__RV_CSR_READ(CSR_TIME);
 #endif
 }

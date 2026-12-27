@@ -37,15 +37,12 @@ DEFAULT_SCOPE = {
     # layer 1: is the attribution from the kernel library / kernel repo?
     "kernel_lib_patterns": ["kernel/liteos_m", "libliteos_m.a("],
     # layer 2: member-name prefixes of the approved kernel scope
-    # (拍板 8 组 + hpl 2026-10-27 审计转正 + trace/lms/power 2026-10-28
-    #  审查转正, 均为 kernel/extended 内核特性/本体模块)
     "group_prefixes": [
         "base", "arch", "common", "cpup",
         "backtrace", "exchook", "signal", "interrupt", "hpl",
-        # 2026-10-28 审查转正 (D24): kernel/extended 内核本体模块
         "trace", "lms", "power",
     ],
-    # kernel-repo members that are explicitly out of scope (排除项)
+    # kernel-repo members that are explicitly out of scope (excluded)
     "excluded_prefixes": [
         "posix", "cmsis", "osal", "bsp_config", "liteos_port",
         "lwip", "net", "shell", "fs", "drivers",
@@ -147,8 +144,7 @@ def node_header_for(macros):
                + gapSize+checksum (MEM_HEAD_BACKUP),
                + linkReg[LR_CNT] (LEAKCHECK)
     Returns (bytes, basis) where basis is the derivation echo for the
-    report. an386 (TLSF+INTEGRITY+TASK_MEM_USED) = 16, verified against
-    the QEMU runtime heap-node histogram (sizeof(OsMemNodeHead) = 16).
+    report. an386 (TLSF+INTEGRITY+TASK_MEM_USED) = 16.
     bestfit+SLAB_EXTENTION boards serve <=128B allocations from 4B-header
     slab blocks instead -- the estimate still uses the main-pool node
     header, documented as an upper bound for such items.
@@ -219,7 +215,7 @@ def sec_classes(osec, scope, isec=None):
 
     Classification is by output-section name; when the output section is
     unrecognized ("other") and an input-section name is given, fall back
-    to it -- fbb-style linker scripts pack all program content into one
+    to it -- some linker scripts pack all program content into one
     container section (e.g. `.startup`) whose name carries no semantics,
     while the input names (.text/.rodata/...) still do.
     """
@@ -234,7 +230,6 @@ def sec_classes(osec, scope, isec=None):
         if name.endswith("." + key):
             return classes
     # linker-reserved stack/heap sections with descriptive prefixes
-    # (D19: .nmi_stack / .irq_stack / *_heap -- same pool semantics)
     if name.endswith("_stack"):
         return ["stack"]
     if name.endswith("_heap"):
@@ -293,8 +288,8 @@ def run_funnel(recs, scope):
         if not r.attr:
             continue
         is_kernel = any(p in r.attr for p in scope["kernel_lib_patterns"])
-        # build/ holds out-of-tree prebuilt archives & intermediates
-        # (e.g. liblos_cache.a rebuilt from SDK sources), not in-repo
+        # build/ holds out-of-tree archives & intermediates
+        # (e.g. liblos_cache.a rebuilt from external sources), not in-repo
         # kernel code -> treated as external
         if is_kernel and "/build/" in r.attr.replace("\\", "/"):
             is_kernel = False
@@ -328,7 +323,7 @@ def run_funnel(recs, scope):
 
 
 def exclude_sys_heap_pool(funnel, scope, macros):
-    """D18: move the sys-heap pool carrier array `g_memStart` out
+    """Move the sys-heap pool carrier array `g_memStart` out
     of the kernel static attribution. The pool is shared infrastructure
     (kernel, components and product code all allocate from it); the
     kernel's real usage is what the dynamic anchors count.
@@ -485,7 +480,7 @@ def outsec_reconciliation(recs, outsec_sizes, outsec_fills, outsec_relax,
         attr = attr_sum.get(name, 0)
         fill = outsec_fills.get(name, 0)
         relax = outsec_relax.get(name, 0)
-        # container output sections (e.g. fbb .startup) classify per
+        # container output sections classify per
         # record via the input section name -> show the actual class set
         classes = (sorted(set(rec_cls.get(name) or ())) if attr > 0
                    else []) or sec_classes(name, scope)
@@ -503,7 +498,7 @@ Summary = namedtuple("Summary", (
 
 
 def build_summary(groups, items, outsec_sizes, scope):
-    """Shared totals for the Excel and Markdown reports (D18)."""
+    """Shared totals for the Excel and Markdown reports."""
     ram_static = static_totals(groups)
     stack = outsec_total(outsec_sizes, scope, "stack")
     heap = outsec_total(outsec_sizes, scope, "heap")
@@ -525,7 +520,7 @@ def build_summary(groups, items, outsec_sizes, scope):
             ov = node_overhead(node_size, scope)
             if ov is not None:
                 overhead += ov
-    # D18: the heap pool is shared infrastructure and is NOT
+    # The heap pool is shared infrastructure and is NOT
     # part of the RAM total; it stays visible as an informational row.
     ram_total = ram_static + stack + dyn
     return Summary(ram_static, stack, heap, persistent,

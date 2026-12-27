@@ -134,8 +134,8 @@ DEFAULT_ANCHORS = [
         "note": "中断下半部任务栈 (LOS_TaskCreate 恒动态, 无静态分支; "
                 "栈无全局指针, 以 4B 任务 ID 符号作 map 存在标记)",
     },
-    # v1.6 审计补遗 (2026-10-27 QEMU 堆节点直方图对拍): trace 延迟打包
-    # 任务栈与 HPL 开机常驻分配此前均未入表。
+    # Note: the trace deferred-packer task stack and HPL boot-time resident allocations
+    # were previously missing from the anchor table.
     {
         "item": "g_deferPackerTaskId", "var": "g_deferPackerTaskId",
         "file": "kernel/extended/trace/los_trace.c",
@@ -151,8 +151,7 @@ DEFAULT_ANCHORS = [
     # 分配, 无需产品调用。尺寸常量为模块内部宏/类型 (los_hpl_logger_pri.h/
     # los_hpl.h), 锚点以 probe_headers 声明私有头, 由编译探针引入实测;
     # lhs 限定本锚点只取目标分配语句 (OsHplInit 内 3 处分配分属 3 个锚点,
-    # 避免合并误加)。数值经 QEMU 运行时堆节点直方图逐块对拍 (an386
-    # task_lock_free: 1360/2064*3/2580/1040*2 全命中)。
+    # 避免合并误加)。
     {
         "item": "g_hplCBArray", "var": "g_hplCBArray",
         "file": "kernel/extended/hpl/src/task_lock_free/los_hpl_logger.c",
@@ -498,7 +497,7 @@ def _anchor_map_static(a, recs, it, items):
 
 
 def _anchor_no_evidence(a, recs, it, items, warnings):
-    """Phase 1a: binary-presence evidence check (D26).
+    """Phase 1a: binary-presence evidence check.
 
     A config-enabled anchor whose module left no companion symbol in
     this build's map must not report a size -- the config may name a
@@ -1065,7 +1064,7 @@ def _walk_bin_hits(base, name):
 def _search_toolchain(name, build_dir):
     """Find <name> under device/soc / prebuilts of the OHOS source tree.
 
-    SoC SDK toolchains (e.g. ws63's riscv32-linux-musl-gcc) live inside
+    SoC toolchains (e.g. ws63's riscv32-linux-musl-gcc) live inside
     the source tree and are only put on PATH by the build environment;
     an interactive shell never sees them. Deterministic first hit wins:
     fp/non-fp are same-version copies of one GCC and are equivalent
@@ -1089,7 +1088,7 @@ def find_build_cc(build_dir, macros, cc_arg=None):
     else None), then the compiler the build itself used
     (gn emits exactly one ``rule cc`` in toolchain.ninja whose command
     line starts with it, possibly behind a ccache/distcc wrapper; the
-    name is resolved against PATH, then the source tree for SoC SDK
+    name is resolved against PATH, then the source tree for SoC
     toolchains). Any hiccup -- missing file, format drift, arch
     mismatch, binary nowhere to be found -- returns None so the caller
     fails closed with an actionable error.

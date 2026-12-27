@@ -3,9 +3,8 @@
  * Description: HiSilicon himideerv200 PLIC interrupt controller driver
  *              for WS63 (riscv31 core, CSR-based — no memory map).
  *
- *              Replaces the prebuilt libinterrupt.a with a source
- *              implementation behaviorally equivalent to the
- *              disassembled original for all valid inputs (0..95
+ *              Source implementation, behaviorally equivalent
+ *              to the reference driver for all valid inputs (0..95
  *              routing, priority math, error codes, fence placement):
  *                - vectors 0..31 enable/pend through mie/mip bits
  *                - vectors 32..63 / 64..95 through LOCIEN0/1 + LOCIPD0/1
@@ -19,7 +18,7 @@
  *              Two deliberate deviations (both improvements, verified
  *              safe by review):
  *                - HalIrqSetPrio uses read-modify-write with the
- *                  correct 0xF field mask. (The SDK's int_set_priority
+ *                  correct 0xF field mask. (The original int_set_priority
  *                  used csrs — set-only, cannot lower priority — and
  *                  int_get_priority used a buggy 0x3 mask.)
  *                - HalIrqInit does not zero the library-internal
@@ -41,10 +40,8 @@
  *              distinguishes the two.
  *
  *              Hardware bring-up (mstatus.MIE, LOCIPRI defaults,
- *              PRITHD) is done by the SDK boot code; the original
+ *              PRITHD) is done by the boot code; the original
  *              HalIrqInit did not touch it and neither does this one.
- * Reference: ws63v100 SDK arch/riscv/riscv31/{arch_encoding.h,
- *            interrupt.c} + libinterrupt.a disassembly.
  */
 
 #include "los_interrupt.h"
@@ -99,8 +96,7 @@ UINT32 HalIrqClear(UINT32 hwiNum)
 #define PLIC_PRIO_TO_HW(prio)         ((UINT32)(PLIC_PRIO_LEVELS - (prio)))
 
 /* LOCIPRI registers are distinct CSRs (no dynamic CSR addressing), so
- * access goes through a switch — mirroring the SDK's int_set_priority
- * and the original libinterrupt.a jump table. */
+ * access goes through a switch. */
 STATIC VOID PlicLocipriWrite(UINT32 reg, UINT32 val)
 {
     switch (reg) {
@@ -223,7 +219,7 @@ HwiControllerOps *HwiControllerOpsGet(VOID)
  * library-internal g_hwiForm[26..95] and set g_hwiOps — both obsolete
  * here: the kernel owns the dispatch tables, and the ops table above is
  * statically initialized. Hardware bring-up (mstatus.MIE, LOCIPRI
- * defaults, PRITHD) is done by the SDK boot code; the original did not
+ * defaults, PRITHD) is done by the boot code; the original did not
  * touch it and neither does this one. */
 LITE_OS_SEC_TEXT_INIT VOID HalIrqInit(VOID)
 {

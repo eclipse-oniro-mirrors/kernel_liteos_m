@@ -273,9 +273,6 @@ int pthread_attr_getstacksize(const pthread_attr_t *attr, size_t *stackSize)
 }
 
 
-/*
- * Set the cpu affinity mask (synced from fbb)
- */
 int pthread_attr_setaffinity_np(pthread_attr_t *attr, size_t cpusetsize, const cpu_set_t *cpuset)
 {
 #ifdef LOSCFG_KERNEL_SMP
@@ -302,9 +299,6 @@ int pthread_attr_setaffinity_np(pthread_attr_t *attr, size_t cpusetsize, const c
     return 0;
 }
 
-/*
- * Get the cpu affinity mask (synced from fbb)
- */
 int pthread_attr_getaffinity_np(const pthread_attr_t *attr, size_t cpusetsize, cpu_set_t *cpuset)
 {
 #ifdef LOSCFG_KERNEL_SMP

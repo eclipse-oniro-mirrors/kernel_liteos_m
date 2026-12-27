@@ -108,7 +108,7 @@ STATIC VOID DwApbTickIrqHandler(VOID)
     /* EOI re-arms the raw-interrupt (edge source) first; the pending bit is
      * already cleared by HalHwiInterruptDone. Do NOT clear it again here:
      * an expiry landing between the two would stick raw_intr high and the
-     * tick line would never edge again (field forensics). */
+     * tick line would never edge again. */
     DW_REG_WRITE(DW_APB_TIMER_EOI, 1);
 #ifdef DW_APB_TIMER_EOI_FENCE
     __asm__ __volatile__("fence" ::: "memory");

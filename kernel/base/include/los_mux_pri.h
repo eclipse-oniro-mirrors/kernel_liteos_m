@@ -48,7 +48,7 @@ struct LosMuxCB {
     UINT16 muxCount;     /* Times of locking a mutex */
     UINT8 muxStat;       /* State LOS_UNUSED, LOS_USED */
     UINT32 muxId;        /* Handle ID */
-    UINT16 priority;     /* D23: keep for POSIX pthread PRIO_PROTECT/INHERIT */
+    UINT16 priority;
 #ifdef LOSCFG_BASE_IPC_MUX_CREATOR
     UINTPTR creator;     /* Mutex creator address */
 #endif
@@ -77,7 +77,6 @@ extern LosMuxCB *g_osAllMux;
 extern UINT32 OsMuxInit(VOID);
 extern UINT32 OsMuxPendOp(LosTaskCB *runTask, MuxBaseCB *muxPended, UINT32 timeout);
 extern UINT32 OsMuxPostOp(LosTaskCB *runTask, MuxBaseCB *muxPosted);
-/* D23: keep exported for POSIX pthread PRIO_PROTECT/INHERIT */
 extern VOID OsMuxBitmapRestore(const LosTaskCB *runTask, LosTaskCB *owner);
 extern VOID OsMuxPostOpSub(LosTaskCB *runTask, MuxBaseCB *muxPosted);
 #ifdef LOSCFG_BASE_IPC_MUX_CREATOR

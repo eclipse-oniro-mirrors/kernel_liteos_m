@@ -519,7 +519,7 @@ def write_report(outdir, cfg_is_h, map_path, config_path, macros, scope,
                  sizeof_table, warnings, map_mtime, board_info="",
                  sec_recon=None, pool_carrier=None):
     s = build_summary(groups, items, outsec_sizes, scope)
-    # 瞬态项 (调用期临时存在) 不在报告中体现 (D23): 明细/总览/告警/未启用
+    # 瞬态项 (调用期临时存在) 不在报告中体现: 明细/总览/告警/未启用
     # 均只呈现计入与门控信息, 锚点表仍全量跟踪
     disabled = [it for it in items
                 if it.status == "disabled" and not it.transient]

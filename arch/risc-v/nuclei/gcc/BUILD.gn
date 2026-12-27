@@ -64,11 +64,11 @@ kernel_module("arch") {
     "los_timer.c",
   ]
 
-  # NMSIS headers (nmsis_core.h -> core_feature_*.h) and the SoC SDK headers
+  # NMSIS headers (nmsis_core.h -> core_feature_*.h) and the SoC headers
   # (nuclei_sdk_hal.h / nuclei_sdk_soc.h -> demosoc.h) are provided by the
   # board include dirs (config.gni board_include_dirs). Do NOT add the
   # in-tree nmsis/ copy here: it is an older NMSIS revision that no longer
-  # matches the SoC SDK sources shipped with the board.
+  # matches the SoC sources shipped with the board.
 }
 
 config("public") {

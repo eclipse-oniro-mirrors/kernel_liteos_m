@@ -63,9 +63,6 @@ int gettimeofday64(struct timeval64 *, struct timezone *);
 
 typedef int64_t time64_t;
 
-/* 64-bit variants of the local-time interfaces, synced from fbb
- * (LiteOS v208.5.0 lib/liteos_libc/time/time64.c) for 32-bit targets
- * to support dates beyond 2038. */
 char *asctime64(const struct tm *);
 char *asctime64_r(const struct tm *, char *);
 char *ctime64(const time64_t *);
@@ -76,7 +73,6 @@ struct tm *localtime64(const time64_t *);
 struct tm *localtime64_r(const time64_t *, struct tm *);
 time64_t mktime64(struct tm *);
 
-/* LiteOS extension, synced from fbb time/time.c (setlocalseconds) */
 int setlocalseconds(int seconds);
 
 #ifdef __cplusplus

@@ -1,6 +1,5 @@
 /* ----------------------------------------------------------------------------
  * Copyright (c) 2021-2021 Huawei Technologies Co., Ltd. All rights reserved.
- * Description: LiteOS libc lock adapt for morpheus liteos_m
  * Create: 2021-06-10
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:

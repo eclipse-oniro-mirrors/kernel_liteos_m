@@ -45,7 +45,6 @@ extern time_t OsEffectiveTimezone(VOID);
 #define TZ_SECS_PER_MIN      60
 #define TZ_SECS_PER_HOUR     (60 * TZ_SECS_PER_MIN)
 #define TZ_SECS_PER_DAY      (24 * TZ_SECS_PER_HOUR)
-/* rejects time_t values whose year would overflow int (synced from fbb) */
 #define TZ_MAX_SEC_PER_YEAR  (366LL * TZ_SECS_PER_DAY)
 /* default timezone: CST (UTC+8), POSIX west-positive */
 #define TZ_DEFAULT_OFFSET    (-8 * TZ_SECS_PER_HOUR)

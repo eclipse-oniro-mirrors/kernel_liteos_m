@@ -30,8 +30,6 @@
  */
 
 /*
- * Assembler pseudo-op abstraction layer, following the fbb unified cortex_m
- * pattern (self_src/arch_lite/arm/cortex_m/include/arch/macro.h): every
  * los_*.S in this directory is built by BOTH GNU as and IAR iasmarm from a
  * single source. The compiler is detected by the assembler's own predefined
  * macro — __IASMARM__ for iasmarm, __GNUC__ for GNU as. Bodies are written

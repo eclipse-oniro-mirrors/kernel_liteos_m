@@ -39,8 +39,7 @@ config RISCV_HIMIDEERV200_PLIC
     help
       HiSilicon himideerv200 Platform Level Interrupt Controller for
       WS63 (riscv31 core). CSR-based (no memory map): vectors 0..31
-      via mie/mip, 32..95 via LOCIEN0/1. Source replacement for the
-      prebuilt libinterrupt.a. Software trigger is not supported.
+      via mie/mip, 32..95 via LOCIEN0/1. Software trigger is not supported.
 
 config ARM_GIC_V2
     bool "ARM GICv2 interrupt controller"

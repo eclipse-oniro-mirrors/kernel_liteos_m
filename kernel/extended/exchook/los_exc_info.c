@@ -283,7 +283,6 @@ STATIC VOID OsExcMsgDump(VOID)
 {
     UINT32 index;
 
-    /* Ignore the return code when matching CSEC rule 6.6(4). */
     (VOID)memset_s(g_excMsgArray, g_excArraySize, EXC_MSG_ARRAY_INIT_VALUE, g_excArraySize);
 
     /* Reset the dump cursor to the array base on every entry. */

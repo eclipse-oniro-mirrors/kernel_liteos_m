@@ -193,7 +193,7 @@ typedef enum IRQn {
     Reserved16_IRQn           =  18,              /*!<  Internal reserved */
 
     /* ========= Device Specific Interrupt Numbers  =================== */
-    /* ToDo: add here your device specific external interrupt numbers.
+    /* add here your device specific external interrupt numbers.
      * 19~max(NUM_INTERRUPT, 1023) is reserved number for user.
      * Maxmum interrupt supported could get from clicinfo.NUM_INTERRUPT.
      * According the interrupt handlers defined in startup_Device.S
@@ -715,7 +715,7 @@ __STATIC_FORCEINLINE void __ECLIC_SetVector(IRQn_Type IRQn, rv_csr_t vector)
     volatile uint64_t vec_base;
     vec_base = ((uint64_t)__RV_CSR_READ(CSR_MTVT));
     (* (unsigned long *) (vec_base + ((int32_t)IRQn) * 8)) = vector;
-#else // TODO Need cover for XLEN=128 case in future
+#else
     volatile uint64_t vec_base;
     vec_base = ((uint64_t)__RV_CSR_READ(CSR_MTVT));
     (* (unsigned long *) (vec_base + ((int32_t)IRQn) * 8)) = vector;
@@ -740,7 +740,7 @@ __STATIC_FORCEINLINE rv_csr_t __ECLIC_GetVector(IRQn_Type IRQn)
     return (*(uint32_t *)(__RV_CSR_READ(CSR_MTVT)+IRQn*4));
 #elif __RISCV_XLEN == 64
     return (*(uint64_t *)(__RV_CSR_READ(CSR_MTVT)+IRQn*8));
-#else // TODO Need cover for XLEN=128 case in future
+#else
     return (*(uint64_t *)(__RV_CSR_READ(CSR_MTVT)+IRQn*8));
 #endif
 }

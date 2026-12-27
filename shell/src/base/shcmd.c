@@ -546,7 +546,6 @@ LITE_OS_SEC_TEXT_MINOR UINT32 OsShellCmdDelete(CHAR *cmdKey)
 }
 #endif /* LOSCFG_CMD_UNLOAD */
 
-/* ---- Tab completion and history functions (ported from hs-fbb, minus box) ---- */
 
 STATIC VOID OsCompleteStr(const CHAR *result, const CHAR *target, CHAR *cmdKey, UINT32 *len)
 {

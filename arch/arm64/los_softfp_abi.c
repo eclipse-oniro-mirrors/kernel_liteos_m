@@ -5,7 +5,7 @@
  *
  * The image is compiled with -mgeneral-regs-only (board config.gni), so a
  * DOUBLE expression lowers to compiler-rt builtins (__divdf3, ...) that
- * pass/return IEEE754 bit patterns in GENERAL registers.  The prebuilt
+ * pass/return IEEE754 bit patterns in GENERAL registers.  The
  * libclang_rt.builtins-aarch64, however, follows the hard-float AAPCS64
  * (arguments in d0/d1) - the registers never match, and every DOUBLE
  * operation silently computes garbage.

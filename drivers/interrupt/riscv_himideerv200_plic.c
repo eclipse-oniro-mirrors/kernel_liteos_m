@@ -42,8 +42,6 @@
  *              Hardware bring-up (mstatus.MIE, LOCIPRI defaults,
  *              PRITHD) is done by the SDK boot code; the original
  *              HalIrqInit did not touch it and neither does this one.
- * Reference: ws63v100 SDK arch/riscv/riscv31/{arch_encoding.h,
- *            interrupt.c}.
  */
 
 #include "los_interrupt.h"

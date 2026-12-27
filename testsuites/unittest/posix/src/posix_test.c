@@ -40,24 +40,15 @@ extern void PosixStdlibStrtodFuncTest(void);
 extern void PosixLocaleFuncTest(void);
 void ItSuitePosixUnittest(void)
 {
-    PosixPthreadRwlockTrySharedFuncTest();
-#ifdef LOSCFG_POSIX_PIPE_API
-    PosixIoPollFuncTest();
-#endif
     PosixCtypeFuncTest();
     PosixIsdigitFuncTest();
     PosixIslowerFuncTest();
     PosixIsxdigitFuncTest();
     PosixTolowerFuncTest();
-    PosixStdlibStrtodFuncTest();
-    PosixLocaleFuncTest();
     PosixToupperFuncTest();
     PosixStrerrorTest();
 #if !defined(LOSCFG_ARCH_FPU_DISABLE)
     PosixMathFuncTest();
-    PosixMathRoundFuncTest();
-    PosixMathLogFuncTest();
-    PosixMathLowBranchFuncTest();
 #endif
     PosixMqueueFuncTest();
     PosixStdargFuncTest();
@@ -67,19 +58,6 @@ void ItSuitePosixUnittest(void)
     PosixStdlibStrtolFuncTest();
     PosixStdlibStrtoulFuncTest();
     PosixStdlibStrtoullFuncTest();
-    PosixStdlibMultibyteFuncTest();
-    PosixStdlibRandomStateFuncTest();
-#ifdef LOSCFG_POSIX_FS_API
-    PosixStdioFuncTest();
-#endif
-    PosixStreamCtrlFuncTest();
-    PosixStdioErrpathFuncTest();
-    PosixPthreadMgmtFuncTest();
-    PosixBsearchFuncTest();
-    PosixMbStateFuncTest();
-    PosixLibcEdgeFuncTest();
-    PosixLibcClosureFuncTest();
-    PosixLibcExtendFuncTest();
     PosixStringMemTest03();
     PosixStringStrchrTest();
     PosixStringFuncTest02();

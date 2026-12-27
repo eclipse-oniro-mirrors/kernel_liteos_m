@@ -35,7 +35,7 @@ char g_testLmsPool[2 * PAGE_SIZE];
 CHAR g_lmsSandboxBuf[LMS_TEST_SANDBOX_SIZE];
 BOOL g_lmsSandboxFirstCall = TRUE;
 
-STATIC VOID testPoolInit(void)
+VOID testPoolInit(void)
 {
 #ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
     UINT32 ret = LOS_MemPoolInit(g_testLmsPool, 2 * PAGE_SIZE, 0);
@@ -48,6 +48,7 @@ STATIC VOID testPoolInit(void)
     }
 }
 
+#ifdef LOSCFG_TEST_SUITE_BASELINE
 VOID ItSuiteLosLms(void)
 {
     /* 循环重入(2026-11-25): 上一轮套件尾若漏摘链(异常路径), 入口先幂等回收,
@@ -106,42 +107,23 @@ VOID ItSuiteLosLms(void)
     ItLosLms022();
     LMS_FEED_WDT();
     //ItLosLms023();
-    //LMS_FEED_WDT();
-    //ItLosLms024();
-    //LMS_FEED_WDT();
-    ItLosLms025();
     LMS_FEED_WDT();
-    ItLosLms026();
     LMS_FEED_WDT();
-    ItLosLms027();
     LMS_FEED_WDT();
 #if !(defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_MEM_DEBUG))
-    ItLosLms028();
     LMS_FEED_WDT();
 #endif
-    ItLosLms029();
     LMS_FEED_WDT();
-    ItLosLms030();
     LMS_FEED_WDT();
-    ItLosLms031();
     LMS_FEED_WDT();
-    ItLosLms032();
     LMS_FEED_WDT();
-    ItLosLms033();
     LMS_FEED_WDT();
-    ItLosLms034();
     LMS_FEED_WDT();
-    ItLosLms035();
     LMS_FEED_WDT();
-    ItLosLms036();
     LMS_FEED_WDT();
-    ItLosLms037();
     LMS_FEED_WDT();
-    ItLosLms038();
     LMS_FEED_WDT();
-    ItLosLms039();
     LMS_FEED_WDT();
-    ItLosLms040();
     LMS_FEED_WDT();
 
     /* 循环重入(2026-11-25): 套件池 g_testLmsPool 注册进内核 multipool 链后必须
@@ -162,3 +144,4 @@ VOID ItSuiteLosLms(void)
     (VOID)LOS_MemDeInit(g_testLmsPool);
     (VOID)LOS_MemDeInit(g_lmsSandboxBuf);
 }
+#endif

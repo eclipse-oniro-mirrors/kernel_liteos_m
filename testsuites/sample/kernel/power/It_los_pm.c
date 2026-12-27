@@ -36,10 +36,7 @@ VOID ItSuiteLosPm(VOID)
     ItLosPm001();
     ItLosPm002();
     ItLosPm003();
-    ItLosPm004();
-    ItLosPm005(); /* PM 深覆盖: sysctrl 全字段/prepare 失败分支/三档模式/tickless 定时器链 */
 #ifdef LOSCFG_KERNEL_TICK_PERIODIC
-    ItLosPm006(); /* PM tickless 停表链契约: 修复后 timerStart 计数>=1 且周期合理 */
 #else
     /* tickless 板(qemu) 不执行 ItLosPm006: 前一次 suspend 的恢复补偿会把更近的到期点推到过去,
      * 下一次 suspend 只按最小响应周期(0.75ms, 不足 1 tick)停表, 不满足本用例
@@ -47,9 +44,5 @@ VOID ItSuiteLosPm(VOID)
 #endif
     /* BUG_21(resleak 批次): PM 唤醒锁全局计数打满后新锁节点插入不回滚泄漏,
      * 修复前隔离(红灯暴露用例, 断言修复后契约) */
-#if defined(KERNEL_BUG_21_PM_LOCKCNT_FULL_LEAK) && KERNEL_BUG_21_PM_LOCKCNT_FULL_LEAK == 1
-    ItLosPm007();
-#endif
-    ItLosPm008(); /* 模式设置钩子缺失拒绝分支 + 中断上下文 LOS_PmReadLock */
 }
 

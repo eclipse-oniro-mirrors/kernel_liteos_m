@@ -42,7 +42,6 @@
 #include "los_debug.h"
 #include "los_hook.h"
 #include "riscv_hal.h"
-#include "los_hwi_pri.h"
 #ifdef LOSCFG_SHELL_EXCINFO_DUMP
 #include "los_exc_pri.h"
 #endif
@@ -93,28 +92,30 @@ VOID OsNMIHandlerEntry(const LosExcContext *excBufAddr)
     }
 }
 
-
-#define RISCV_EXC_TYPE_NUM 16
 #define RISCV_EXC_LOAD_MISALIGNED 4
 #define RISCV_EXC_STORE_MISALIGNED 6
-const CHAR g_excInformation[RISCV_EXC_TYPE_NUM][50] = {
-    { "Instruction address misaligned!" },
-    { "Instruction access fault!" },
-    { "Illegal instruction" },
-    { "Breakpoint!" },
-    { "Load address misaligned!" },
-    { "Load access fault!" },
-    { "Store/AMO address misaligned!" },
-    { "Store/AMO access fault!" },
-    { "Environment call form U-mode!" },
-    { "Environment call form S-mode!" },
-    { "Reserved!" },
-    { "Environment call form M-mode!" },
-    { "Instruction page fault!" },
-    { "Load page fault!" },
-    { "Reserved!" },
-    { "Store/AMO page fault!" },
+
+#ifndef LOSCFG_EXC_SIMPLE_INFO
+#define RISCV_EXC_TYPE_NUM 16
+const CHAR *const g_excInformation[RISCV_EXC_TYPE_NUM] = {
+    "Instruction address misaligned",
+    "Instruction access fault",
+    "Illegal instruction",
+    "Breakpoint",
+    "Load address misaligned",
+    "Load access fault",
+    "Store/AMO address misaligned",
+    "Store/AMO access fault",
+    "Environment call form U-mode",
+    "Environment call form S-mode",
+    "Reserved",
+    "Environment call form M-mode",
+    "Instruction page fault",
+    "Load page fault",
+    "Reserved",
+    "Store/AMO page fault",
 };
+#endif
 
 LITE_OS_SEC_BSS UINT32 g_hwiFormCnt[OS_HWI_MAX_NUM];
 
@@ -187,46 +188,31 @@ STATIC VOID ExcBackTrace(UINTPTR fp)
 
 STATIC VOID ExcInfoDisplayContext(const LosExcInfo *exc)
 {
-    const TaskContext *taskContext = &(exc->context->taskContext);
+    const LosExcContext *excContext = exc->context;
+    const TaskContext *taskContext = &excContext->taskContext;
 
-    PRINTK("mepc       = 0x%x\n", taskContext->mepc);
-    PRINTK("mstatus    = 0x%x\n", taskContext->mstatus);
-    PRINTK("mtval      = 0x%x\n", exc->context->mtval);
-    PRINTK("mcause     = 0x%x\n", exc->context->mcause);
-    PRINTK("ra         = 0x%x\n", taskContext->ra);
-    PRINTK("sp         = 0x%x\n", taskContext->sp);
-    PRINTK("gp         = 0x%x\n", exc->context->gp);
-    PRINTK("tp         = 0x%x\n", taskContext->tp);
-    PRINTK("t0         = 0x%x\n", taskContext->t0);
-    PRINTK("t1         = 0x%x\n", taskContext->t1);
-    PRINTK("t2         = 0x%x\n", taskContext->t2);
-    PRINTK("s0         = 0x%x\n", taskContext->s0);
-    PRINTK("s1         = 0x%x\n", taskContext->s1);
-    PRINTK("a0         = 0x%x\n", taskContext->a0);
-    PRINTK("a1         = 0x%x\n", taskContext->a1);
-    PRINTK("a2         = 0x%x\n", taskContext->a2);
-    PRINTK("a3         = 0x%x\n", taskContext->a3);
-    PRINTK("a4         = 0x%x\n", taskContext->a4);
-    PRINTK("a5         = 0x%x\n", taskContext->a5);
-    PRINTK("a6         = 0x%x\n", taskContext->a6);
-    PRINTK("a7         = 0x%x\n", taskContext->a7);
-    PRINTK("s2         = 0x%x\n", taskContext->s2);
-    PRINTK("s3         = 0x%x\n", taskContext->s3);
-    PRINTK("s4         = 0x%x\n", taskContext->s4);
-    PRINTK("s5         = 0x%x\n", taskContext->s5);
-    PRINTK("s6         = 0x%x\n", taskContext->s6);
-    PRINTK("s7         = 0x%x\n", taskContext->s7);
-    PRINTK("s8         = 0x%x\n", taskContext->s8);
-    PRINTK("s9         = 0x%x\n", taskContext->s9);
-    PRINTK("s10        = 0x%x\n", taskContext->s10);
-    PRINTK("s11        = 0x%x\n", taskContext->s11);
-    PRINTK("t3         = 0x%x\n", taskContext->t3);
-    PRINTK("t4         = 0x%x\n", taskContext->t4);
-    PRINTK("t5         = 0x%x\n", taskContext->t5);
-    PRINTK("t6         = 0x%x\n", taskContext->t6);
-
+    PRINTK("mcause:0x%x\n" "mtval:0x%x\n" "gp:0x%x\n" "mstatus:0x%x\n"
+           "mepc:0x%x\n" "ra:0x%x\n" "sp:0x%x\n",
+           excContext->mcause, excContext->mtval, excContext->gp, taskContext->mstatus,
+           taskContext->mepc, taskContext->ra, taskContext->sp);
+#ifndef LOSCFG_EXC_SIMPLE_INFO
+    PRINTK("tp:0x%x\n" "t0:0x%x\n" "t1:0x%x\n" "t2:0x%x\n"
+           "t3:0x%x\n" "t4:0x%x\n" "t5:0x%x\n" "t6:0x%x\n",
+           taskContext->tp, taskContext->t0, taskContext->t1, taskContext->t2,
+           taskContext->t3, taskContext->t4, taskContext->t5, taskContext->t6);
+    PRINTK("s0:0x%x\n" "s1:0x%x\n" "s2:0x%x\n" "s3:0x%x\n"
+           "s4:0x%x\n" "s5:0x%x\n" "s6:0x%x\n" "s7:0x%x\n"
+           "s8:0x%x\n" "s9:0x%x\n" "s10:0x%x\n" "s11:0x%x\n",
+           taskContext->s0, taskContext->s1, taskContext->s2, taskContext->s3,
+           taskContext->s4, taskContext->s5, taskContext->s6, taskContext->s7,
+           taskContext->s8, taskContext->s9, taskContext->s10, taskContext->s11);
+    PRINTK("a0:0x%x\n" "a1:0x%x\n" "a2:0x%x\n" "a3:0x%x\n"
+           "a4:0x%x\n" "a5:0x%x\n" "a6:0x%x\n" "a7:0x%x\n",
+           taskContext->a0, taskContext->a1, taskContext->a2, taskContext->a3,
+           taskContext->a4, taskContext->a5, taskContext->a6, taskContext->a7);
+#endif
 #ifdef LOSCFG_KERNEL_BACKTRACE
-    ExcBackTrace(taskContext->s0);
+    ExcBackTrace(exc->context->taskContext.s0);
 #endif
 }
 
@@ -336,14 +322,20 @@ VOID OsExcInfoDisplay(UINT32 excType, const LosExcContext *excBufAddr)
         /* Interrupt bit set: an NMI, not an exception code. Do not look it up
          * in the exception table; print the full mcause instead. */
         PRINTK("Exc  type : NMI, mcause = 0x%x\n", excType);
-    } else if (g_excInfo.type < RISCV_EXC_TYPE_NUM) {
-        PRINTK("Exc  type : Oops  - %s\n", g_excInformation[g_excInfo.type]);
     } else {
-        PRINTK("Exc  type : Oops  - Invalid\n");
+#ifndef LOSCFG_EXC_SIMPLE_INFO
+        if (g_excInfo.type < RISCV_EXC_TYPE_NUM) {
+            PRINTK("Exc  type : Oops  - %s\n", g_excInformation[g_excInfo.type]);
+        } else {
+            PRINTK("Exc  type : Oops  - Invalid\n");
+        }
+#else
+        PRINTK("Exc  type : Oops - %u\n", g_excInfo.type);
+#endif
     }
     if (LOS_TaskIsScheduled()) {
-        PRINTK("taskName = %s\n", g_newTask->taskName);
-        PRINTK("taskID = %u\n", g_newTask->taskId);
+        PRINTK("task:%s\n""taskID:%u\n",
+               g_newTask->taskName, g_newTask->taskId);
     } else {
         PRINTK("The exception occurs during system startup!\n");
     }
@@ -407,7 +399,11 @@ VOID HalExcEntry(const LosExcContext *excBufAddr)
 
     if (LOS_TaskIsScheduled()) {
         PRINTK("----------------All Task information ------------\n");
+#ifdef LOSCFG_DEBUG_TASK
+        (VOID)OsDbgTskInfoGet(OS_ALL_TASK_MASK);
+#else
         OsGetAllTskInfo();
+#endif
     }
 
 SYSTEM_DEATH:

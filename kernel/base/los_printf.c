@@ -24,12 +24,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  * --------------------------------------------------------------------------- */
-/* ---------------------------------------------------------------------------
- * Notice of los_printf.c Modification
- *===============================================
- * It should not add OS inner invocation, which is not allowed to be accessed in user space.
- * But it's allowed to invoke syscall interface.
- *---------------------------------------------------------------------------- */
 
 #ifdef LOSCFG_LIB_LIBC
 #include "unistd.h"

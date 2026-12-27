@@ -1,7 +1,7 @@
-/* ----------------------------------------------------------------------------
- * Copyright (c) 2013-2022 Huawei Device Co., Ltd. All rights reserved.
+/*
+ * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
+ * Copyright (c) 2020-2022 Huawei Device Co., Ltd. All rights reserved.
  * Description: LiteOS Timer Header File
- * Create: 2013-01-01
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
  *
@@ -28,6 +28,7 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+
 /* OS_CYCLE_PER_TICK / g_sysClock come from liteos_m los_tick.h. */
 
 #ifndef HAL_TIMER_H

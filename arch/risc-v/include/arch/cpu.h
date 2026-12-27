@@ -1,5 +1,5 @@
-/* ----------------------------------------------------------------------------
- * Copyright (c) 2013-2020, Huawei Technologies Co., Ltd. All rights reserved.
+/*
+ * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
  * Copyright (c) 2020-2026 Huawei Device Co., Ltd. All rights reserved.
  *
  * Description: RISC-V CPU ops — layered stack-frame size constants + CSR
@@ -31,7 +31,7 @@
  * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- * --------------------------------------------------------------------------- */
+ */
 
 #ifndef _ARCH_CPU_H
 #define _ARCH_CPU_H

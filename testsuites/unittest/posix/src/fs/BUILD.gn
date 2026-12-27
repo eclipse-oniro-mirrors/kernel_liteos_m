@@ -92,6 +92,7 @@ static_library("fs") {
     ".",
     "../",
     "../../../../include",
+    "../../../../common_ext/framework/include",
   ]
   configs += [ "$LITEOSTOPDIR/testsuites:no_test_coverage" ]
 }

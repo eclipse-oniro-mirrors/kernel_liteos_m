@@ -28,7 +28,7 @@
 ## ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 # Parse a ws63 serial capture log: extract the GCOV_DUMP_START..GCOV_DUMP_DONE
 # section, decode the base64-framed per-file payloads emitted by the gcov
-# glue (kernel/liteos_m/testsuites/src/gcov/los_gcov.c), and write one
+# glue (kernel/liteos_m/testsuites/common_ext/coverage/los_gcov.c), and write one
 # .gcda per frame next to its .gcno notes so that lcov / gcov can produce a
 # coverage report.
 #

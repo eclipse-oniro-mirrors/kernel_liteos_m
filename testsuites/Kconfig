@@ -88,7 +88,8 @@ config KERNEL_TEST_MANUAL
 # exact same binary as before this menu existed. Turning a knob off
 # removes the whole directory from the build; all five off yields an
 # empty suite (test framework only, zero cases).
-# Each directory owns its suite entry (ItSuitePosixSample /
+# Each directory is wired independently in osTest.c (the sample/posix
+# baseline suites are called directly, the unittest/posix suites through
 # ItSuitePosixUnittest), so the two posix directories are fully
 # independent: either one can be enabled alone.
 menu "Test directory selection"
@@ -171,7 +172,7 @@ config TEST_KERNEL_COVERAGE
     help
       Requires KERNEL_TEST=y and a GCC toolchain. Answer Y to compile
       kernel sources with -fprofile-arcs -ftest-coverage. No libgcov is
-      linked: the standalone runtime in testsuites/src/gcov registers the
+      linked: the standalone runtime in testsuites/common_ext/coverage registers the
       per-translation-unit gcov_info structs (via .init_array constructors)
       and at test end streams the counters over the console UART as base64
       GCOV_BEGIN/GCOV_END frames for host-side .gcda reconstruction (no
@@ -189,6 +190,30 @@ config TEST_CASE_TIME_STAT
       and the TOP 10 slowest cases (name + cost in seconds) are printed at
       the end of the run, before the '--- Test End ---' marker. Answer N to
       compile the statistics out entirely (zero overhead).
+
+config TEST_CASE_FILTER
+    bool "Enable icunit case filter / skip / crash-resume"
+    default y
+    depends on KERNEL_TEST || KERNEL_FUZZ
+    help
+      Compile the case selection support used for debugging: the case
+      whitelist (icunit_case_filter.h), the skip list (icunit_case_skip.h)
+      and the crash-resume point (icunit_resume.h). All three lists are
+      empty by default, so every case runs. Answer N to compile
+      icunit_filter.c out: every case then runs from the start and the
+      three lists are ignored.
+
+config TEST_RESLEAK
+    bool "Enable per-case resource leak check"
+    default y
+    depends on KERNEL_TEST || KERNEL_FUZZ
+    help
+      Before and after every case, count the kernel resources that can
+      leak (tasks, semaphores, mutexes, queues, ...) and report the
+      difference per case; the total is printed at the end of the run as
+      the '[ResLeak] total resource leak count' line. Answer N to compile
+      los_resleak_test.c out: no per-case check is done and the total is
+      always reported as 0.
 
 config KERNEL_TEST_PRESSURE
     bool "Enable full pressure test loops"

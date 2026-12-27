@@ -34,7 +34,7 @@ bash ~/.config/opencode/skills/board-test-runner/scripts/ws63/run.sh
 ### 步骤 3：生成覆盖率报告
 
 ```bash
-bash kernel/liteos_m/testsuites/src/gcov/gen_coverage.sh <步骤2的日志文件>
+bash kernel/liteos_m/testsuites/common_ext/coverage/gen_coverage.sh <步骤2的日志文件>
 ```
 
 一条命令自动完成：重建 .gcda → 按板子匹配 gcov 工具 → lcov → genhtml。

@@ -55,7 +55,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# testsuites/src/gcov -> morpheus root
+# testsuites/common_ext/coverage -> repo root
 REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
 # RV_GCOV is inside the repo (relative to REPO_ROOT); ARM_GCOV is on PATH
 RV_GCOV = os.path.join(REPO_ROOT, "device/soc/hisilicon/ws63v100/sdk/tools/bin"

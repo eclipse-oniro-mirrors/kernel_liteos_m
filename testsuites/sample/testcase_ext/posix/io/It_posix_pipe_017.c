@@ -41,6 +41,10 @@ static UINT32 Testcase(VOID)
     struct pollfd pfds[2]; /* 2, two not-ready fds in one poll call */
     int warmup[2]; /* 2, warmup pipe fd pair */
 
+    /* 先让前序用例遗留的延后回收完成(如已退出任务的栈由 idle 任务释放),
+     * 避免它落入本例的内存基线窗口 */
+    LOS_TaskDelay(20); /* 20: settle pending reclaims before sampling */
+
     /* 预热: 吸收 pipe 子系统/设备链表锁的单例懒初始化, 避免污染本例内存基线 */
     ret = pipe(warmup);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);

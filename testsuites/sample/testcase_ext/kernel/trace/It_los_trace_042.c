@@ -28,17 +28,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
-/*
- * 【BUG 隔离】KERNEL_BUG_26_TRACE_HWI_TICK_FILTER_INEFFECTIVE(见 bug_isolate.h):
- * 【现象】窗一"tick 零噪声帧"断言在 qemu 上按真实 vector(15) 计数必失败——
- *   tick IN/OUT 帧实际穿透默认过滤名单灌入窗口(原版用 OS_TICK_INT_NUM 断言
- *   因 TU 同为 0xff 兜底而空洞通过, 属假绿, 本版修正为真实 vector 断言后揭示缺陷)。
- * 【根因】同 172: los_trace.c TU 的 OS_TICK_INT_NUM=0xff 兜底。
- * 【修复方向】tick(15) 帧被默认名单滤除; 修复后窗一信噪分离断言全部成立。
- * 【恢复方法】修复合入后 bug_isolate.h 宏置 1, 本用例恢复注册常跑。
- * 【关联】批次问题记录 20261126_0001。
- */
 #include "osTest.h"
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"

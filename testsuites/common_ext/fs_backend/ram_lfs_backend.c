@@ -1,5 +1,5 @@
 /*
- * ws63_m_testsuits 专用 RAM littlefs 测试后端（测试代码, 位于 testsuites/src;
+ * ws63_m_testsuits 专用 RAM littlefs 测试后端（测试代码, 位于 testsuites/common_ext/fs_backend;
  * 复制 hi3322 ram_lfs_backend.c 模式：按套件挂/卸 TEST_ROOT 卷）。
  *
  * 背景：ws63_m_testsuits 产品原本无任何文件系统挂载（LOSCFG_FS_LITTLEFS 未开），

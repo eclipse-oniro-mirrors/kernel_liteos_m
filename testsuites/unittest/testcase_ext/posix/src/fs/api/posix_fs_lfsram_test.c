@@ -1736,12 +1736,7 @@ EXIT:
  * @tc.name     LfsRamFullDiskOps
  * @tc.desc     满盘下mkdir/close/truncate错误路径
  */
-/* 用例简要描述: 【BUG_29 缺陷回归看护用例(默认隔离)】lfs RAM 盘满盘操作(/lfsfull2)
- * 【现象】    每轮 ResLeak(写满盘制造失败 close 前置); r3 起全线 ENFILE 级联
- * 【根因】    fs/vfs/vfs_fs.c: 失败 close 不归还 mRefs(满盘/IO 错误真实对应场景)
- * 【修复方向】close 错误路径无条件归还挂载点引用
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
- * 【关联】    BUG_29 / 问题 20261126_220609_4(#181)
+/* 用例简要描述: lfs RAM 盘满盘操作(/lfsfull2)
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamFullDiskOps, Function | MediumTest | Level1)
 {
@@ -2144,12 +2139,6 @@ void PosixFsLfsRamTest(void)
     RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);
 #endif
 #endif
-#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复。
-     * 以下用例经对外接口注册 flash9/flash8 或以 data=&cfg 挂载 /lfsram 系卷
-     * (制造第二个 littlefs 挂载点), 触发 lfs_adapter 全局单例多挂载点互踩
-     * 商用缺陷(BUG_33), 循环下轮起 /littlefs 全部块 IO 打到 RAM 测试盘,
-     * 早于本套件的文件用例连坐(见文件头注释)。轮 1 自身全绿。 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamDiskPartition, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamMountFormatFallback, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamMountCorrupt, TEST_FN_FS_VFS);
@@ -2163,27 +2152,14 @@ void PosixFsLfsRamTest(void)
     RUN_ONE_TESTCASE_M(TestFsLfsRamRenameCrossDir, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamMkdirInSplitDir, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamAppendRewrite, TEST_FN_FS_VFS);
-#endif
 #ifdef LOSCFG_SUPPORT_LITTLEFS
     RUN_ONE_TESTCASE_M(TestFsLfsRamMkconsistentGc, TEST_FN_FS_VFS);
 #endif
-#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
-    /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamVerifyFail, TEST_FN_FS_VFS);
-#endif
 #ifdef LOSCFG_SUPPORT_LITTLEFS
-#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
-    /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamReadFailScan, TEST_FN_FS_VFS);
-#endif
-#if defined(POSIX_BUG_29_CLOSE_ERRPATH_LEAK) && POSIX_BUG_29_CLOSE_ERRPATH_LEAK == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复。
-     * (另注: 本用例亦含 vfs 挂载, 属 BUG_33 污染族, 见文件头注释) */
     RUN_ONE_TESTCASE_M(TestFsLfsRamFullDiskOps, TEST_FN_FS_VFS);
 #endif
-#endif
-#if defined(POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG) && (POSIX_BUG_33_LFS_MULTIVOL_GLOBALCFG == 1)
-    /* BUG_33 污染族(见文件头注释), 修复前置 0 隔离 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamMountCfgMismatch, TEST_FN_FS_VFS);
     /* Two littlefs volumes mounted at the same time: every mount point keeps
      * its own block context, so no volume can hijack another one's block I/O
@@ -2192,7 +2168,6 @@ void PosixFsLfsRamTest(void)
     /* Explicit-name mount: the only case covering the name-match branch of the
      * device resolution; every other littlefs case mounts with a NULL source */
     RUN_ONE_TESTCASE_M(TestFsLfsRamExplicitDevMount, TEST_FN_FS_VFS);
-#endif
 #ifdef LOSCFG_SUPPORT_LITTLEFS
     /* Failure mode of an explicit source, independent of the BUG_33 fix */
     RUN_ONE_TESTCASE_M(TestFsLfsRamBadDevName, TEST_FN_FS_VFS);

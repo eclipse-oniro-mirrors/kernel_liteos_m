@@ -133,7 +133,7 @@ static_library("fuzzapi_test") {
   include_dirs = [
     ".",
     "$LITEOSTOPDIR/testsuites/include",
-    "$LITEOSTOPDIR/testsuites/src/fuzz/src",
+    "$LITEOSTOPDIR/testsuites/common_ext/fuzz/src",
   ] + CMSIS_INCLUDE_DIRS
 
   configs += [

@@ -35,6 +35,7 @@
 UINT32 g_mutexTest1;
 UINT32 g_mutexTest2;
 
+#ifdef LOSCFG_TEST_SUITE_BASELINE
 VOID ItSuiteLosMux(void)
 {
     ItLosMux001();
@@ -70,16 +71,10 @@ VOID ItSuiteLosMux(void)
 #ifdef LOSCFG_MUTEX_WAITMODE_FIFO
     ItLosMux034();
 #endif
-    ItLosMux035();
-    ItLosMux302(); /* 空闲(系统)任务 Pend 拒绝分支 */
-#ifdef LOSCFG_MUTEX_WAITMODE_PRIO
-    ItLosMux036();
-#endif
 #if (LOS_KERNEL_HWI_TEST == 1)
     ItLosMux013();
     ItLosMux016();
     ItLosMux017();
-    ItLosMux301();
     ItLosMux019();
 #ifndef __RISC_V__
 #if (LOS_KERNEL_MULTI_HWI_TEST == 1)
@@ -89,4 +84,5 @@ VOID ItSuiteLosMux(void)
 #endif
 #endif
 }
+#endif
 

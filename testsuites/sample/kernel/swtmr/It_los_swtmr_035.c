@@ -145,7 +145,7 @@ static UINT32 Testcase(VOID)
     task1.pfnTaskEntry = (TSK_ENTRY_FUNC)Case3;
     task1.pcName = "TskNameA";
     task1.usTaskPrio = TASK_PRIO_TEST_NORMAL;
-    task1.uwStackSize = TASK_STACK_SIZE_TEST * 2; // 2, set statck size 
+    task1.uwStackSize = TASK_STACK_SIZE_TEST;
 
 #ifdef LOSCFG_KERNEL_SMP
     task1.usCpuAffiMask = CPUID_TO_AFFI_MASK(ArchCurrCpuid());

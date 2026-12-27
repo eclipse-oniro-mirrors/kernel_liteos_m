@@ -124,7 +124,10 @@ LITE_TEST_CASE(PosixStdlibAtoiTest, testStdlibAtoi003, Function | MediumTest | L
  */
 LITE_TEST_CASE(PosixStdlibAtoiTest, testStdlibAtoi004, Function | MediumTest | Level1)
 {
-    int value = atoi("2147483648");
+    /* 经 volatile 函数指针调用 libc: 常量串参数会被 LTO 内联折叠, 而溢出输入使 atoi 内部
+       的取负成为有符号溢出(未定义行为), 折叠出的比较结果与实际返回值不一致 */
+    static int (* volatile atoiFunc)(const char *) = atoi;
+    int value = atoiFunc("2147483648");
     if (value == -2147483648) {
         LOG("[DEMO] posix stdlib test case 4(except):atoi(%d) != 2147483648 ok.\n", value);
     } else {

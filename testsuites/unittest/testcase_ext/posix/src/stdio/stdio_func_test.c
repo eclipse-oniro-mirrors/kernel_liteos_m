@@ -359,6 +359,40 @@ LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioPrintfWide001, Function | Mediu
     return 0;
 }
 
+/* 用例简要描述: 被关闭的格式位于普通转换之后时，snprintf 返回 EINVAL 并保留已写内容 */
+LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioPrintfTrimmedFmt001, Function | MediumTest | Level1)
+{
+    char buf[STDIO_PRINTF_BUF_SIZE];
+    int ret;
+
+    /*
+     * 第一遍扫描在第一个不带序号的转换处结束，输出阶段写到被关闭的格式才失败。
+     * 浮点格式可用时正常输出；不可用时与未知转换一样返回 -1、errno 为 EINVAL，
+     * 之前写出的内容（含被关闭转换前面的普通字符）保留在缓冲区中。
+     */
+    errno = 0;
+    ret = snprintf(buf, sizeof(buf), "count=%d temp=%f", 3, 1.0);
+    if (ret < 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+        ICUNIT_ASSERT_STRING_EQUAL(buf, "count=3 temp=", 0);
+    } else {
+        ICUNIT_ASSERT_EQUAL(ret, 21, ret);
+        ICUNIT_ASSERT_STRING_EQUAL(buf, "count=3 temp=1.000000", 0);
+    }
+
+    /* 被关闭的格式是第一个转换时第一遍扫描即失败，缓冲区保持为空串 */
+    errno = 0;
+    ret = snprintf(buf, sizeof(buf), "%f", 1.0);
+    if (ret < 0) {
+        ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
+        ICUNIT_ASSERT_STRING_EQUAL(buf, "", 0);
+    } else {
+        ICUNIT_ASSERT_EQUAL(ret, 8, ret);
+        ICUNIT_ASSERT_STRING_EQUAL(buf, "1.000000", 0);
+    }
+    return 0;
+}
+
 /* 用例简要描述: vsnprintf 超限长度与长串直拷边界 */
 LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioSnprintfEdge001, Function | MediumTest | Level1)
 {
@@ -1054,6 +1088,7 @@ void PosixStdioFuncTest(void)
     RUN_ONE_TESTCASE_M(testStdioPrintfPosixArg001, TEST_FN_LIB_STDIO);
     RUN_ONE_TESTCASE_M(testStdioPrintfFloat001, TEST_FN_LIB_STDIO);
     RUN_ONE_TESTCASE_M(testStdioPrintfWide001, TEST_FN_LIB_STDIO);
+    RUN_ONE_TESTCASE_M(testStdioPrintfTrimmedFmt001, TEST_FN_LIB_STDIO);
     RUN_ONE_TESTCASE_M(testStdioSnprintfEdge001, TEST_FN_LIB_STDIO);
 #if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
     RUN_ONE_TESTCASE_M(testStdioPrintfStdout001, TEST_FN_LIB_STDIO);

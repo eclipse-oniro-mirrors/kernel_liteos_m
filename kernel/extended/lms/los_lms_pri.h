@@ -118,7 +118,7 @@ VOID OsLmsErrorHookSet(OsLmsErrorHookFn hook);
  * error report prints the whole shadow dump inside LMS_LOCK (interrupts
  * locked on UP), so a long report can outlive the WDT window. Weak default
  * is a no-op; a board with a task-fed watchdog overrides it with a strong
- * definition (e.g. hi3322 watchdog_porting.c feeds the hardware WDT while
+ * definition (e.g. a board's watchdog_porting.c feeds the hardware WDT while
  * printing). Invoked once when the report starts and once per dumped row.
  */
 VOID OsLmsKeepaliveHook(VOID);

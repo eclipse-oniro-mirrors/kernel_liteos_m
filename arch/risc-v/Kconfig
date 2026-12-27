@@ -156,7 +156,7 @@ config USING_BOARD_RESET_VECTOR
 # ---------------------------------------------------------------------------
 # System stack sizes (arch-specific; preset defaults for TINY/SMALL/STANDARD).
 # Consumed by los_stack.S (when USING_BOARD_RESET_VECTOR is off) and by
-# config.gni -defsym injection into board.ld (WS63).
+# config.gni -defsym injection into board.ld.
 # ---------------------------------------------------------------------------
 config IRQ_STACK_SIZE
     int "IRQ stack size in bytes"

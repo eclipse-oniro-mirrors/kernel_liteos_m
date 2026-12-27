@@ -1064,7 +1064,7 @@ def _walk_bin_hits(base, name):
 def _search_toolchain(name, build_dir):
     """Find <name> under device/soc / prebuilts of the OHOS source tree.
 
-    SoC toolchains (e.g. ws63's riscv32-linux-musl-gcc) live inside
+    SoC toolchains (e.g. a SoC's riscv32-linux-musl-gcc) live inside
     the source tree and are only put on PATH by the build environment;
     an interactive shell never sees them. Deterministic first hit wins:
     fp/non-fp are same-version copies of one GCC and are equivalent

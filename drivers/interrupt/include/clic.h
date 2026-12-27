@@ -44,7 +44,7 @@ extern "C" {
 
 /* ---- CLIC register layout (struct description, GIC/NVIC driver pattern) ----
  * The board's soc.h must define CLIC_BASE_ADDR before CLIC_REG is used
- * (e.g. device/board/hihope/hi3322/.../asm/soc.h).
+ * (e.g. the board's asm/soc.h).
  *
  * Memory map (CLIC spec + LCMP implementation):
  *   0x000  cliccfg   (RW, 8-bit)

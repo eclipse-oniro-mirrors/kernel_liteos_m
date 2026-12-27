@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
  * Description: HiSilicon himideerv200 PLIC interrupt controller driver
- *              for WS63 (riscv31 core, CSR-based — no memory map).
+ *              for the riscv31 core (CSR-based — no memory map).
  *
  *              Source implementation, behaviorally equivalent
  *              to the reference driver for all valid inputs (0..95
@@ -12,7 +12,7 @@
  *                - priority (vectors 26..95): LOCIPRI[(n-26)/8] 4-bit
  *                  field at ((n-26)%8)*4, hardware value 7 - logical prio
  *                - software trigger is not supported (returns LOS_NOK,
- *                  which is why ws63 tests trigger IRQs via timer1)
+ *                  which is why board tests trigger IRQs via timer1)
  *                - vectors < 26 ignore priority setting (silent LOS_OK)
  *
  *              Two deliberate deviations (both improvements, verified
@@ -32,10 +32,10 @@
  *              kernel HwiControllerOps (arm_nvic.c pattern — g_hwiControllerOps
  *              designated initializer, complete from the first
  *              instruction), so the generic kernel paths (LOS_HwiEnable/
- *              Disable/Clear/Trigger/SetPriority/CurIrqNum) work on ws63
+ *              Disable/Clear/Trigger/SetPriority/CurIrqNum) work on this SoC
  *              — previously those ops were NULL and only direct
  *              board-HAL calls worked. Note this changes LOS_HwiTrigger's
- *              error return on ws63 from OS_ERRNO_HWI_OPS_FUNC_NULL
+ *              error return from OS_ERRNO_HWI_OPS_FUNC_NULL
  *              (NULL op) to LOS_NOK (HwiTrigger); no in-tree caller
  *              distinguishes the two.
  *
@@ -184,7 +184,7 @@ STATIC UINT32 HwiTrigger(HWI_HANDLE_T hwiNum)
 {
     (VOID)hwiNum;
     /* himideerv200 has no software-pending CSR; the original returns
-     * LOS_NOK. ws63 tests trigger IRQs through timer1 hardware. */
+     * LOS_NOK. Board tests trigger IRQs through timer1 hardware. */
     return LOS_NOK;
 }
 
@@ -214,7 +214,7 @@ HwiControllerOps *HwiControllerOpsGet(VOID)
     return &g_hwiControllerOps;
 }
 
-/* Kept for board-HAL API compatibility (ws63 riscv_hal.c HalPlicInit
+/* Kept for board-HAL API compatibility (board riscv_hal.c HalPlicInit
  * calls it). The original libinterrupt.a HalIrqInit zeroed the
  * library-internal g_hwiForm[26..95] and set g_hwiOps — both obsolete
  * here: the kernel owns the dispatch tables, and the ops table above is

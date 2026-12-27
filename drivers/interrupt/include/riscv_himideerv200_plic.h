@@ -25,7 +25,7 @@
  * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  * POSSIBILITY OF SUCH DAMAGE.
  * Description: HiSilicon himideerv200 PLIC (Platform Level Interrupt
- *              Controller) register description for WS63 (riscv31 core).
+ *              Controller) register description for the riscv31 core.
  *
  *              Unlike SiFive-style PLICs, himideerv200 is NOT memory
  *              mapped: all registers are RISC-V custom CSRs, so there is
@@ -97,7 +97,7 @@ extern "C" {
 #define PLIC_FENCE()                   ({ __asm__ volatile("fence" ::: "memory"); })
 
 /* ---- Hardware operations (exact libinterrupt.a replacements) ----
- * The board HAL (device/board/hihope/ws63_m/.../riscv_hal.c) links these
+ * The board HAL links these
  * directly, so names and signatures are fixed.
  */
 extern UINT32 HalIrqUnmask(UINT32 hwiNum);

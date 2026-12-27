@@ -31,7 +31,7 @@
  */
 
 /*
- * Description: CLIC interrupt controller driver for HI3322 (LinxCore).
+ * Description: CLIC interrupt controller driver for LinxCore.
  *              CLIC uses memory-mapped registers (base CLIC_BASE_ADDR from
  *              the board's soc.h, struct layout in clic.h), non-vector mode,
  *              all traps dispatch via mtvec.

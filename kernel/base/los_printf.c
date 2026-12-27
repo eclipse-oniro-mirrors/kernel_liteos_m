@@ -27,7 +27,6 @@
 /* ---------------------------------------------------------------------------
  * Notice of los_printf.c Modification
  *===============================================
- * When this file is getting modified, it should consider user-space compatibility.
  * It should not add OS inner invocation, which is not allowed to be accessed in user space.
  * But it's allowed to invoke syscall interface.
  *---------------------------------------------------------------------------- */

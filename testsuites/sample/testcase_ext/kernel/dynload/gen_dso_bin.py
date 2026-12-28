@@ -52,7 +52,7 @@ OBJ_RULES = [
     ("objmovwt.o", "dynld_objmovwt.c", []),
     # SHN_COMMON variant: guarded by KERNEL_BUG_14_DYNLOAD_SHN_COMMON (It_los_dynload_016).
     # -fcommon keeps the tentative definition a real SHN_COMMON symbol: gcc<=10 defaults
-    # to it, but clang (hispark BiSheng) defaults to -fno-common which would silently
+    # to it, but clang (BiSheng) defaults to -fno-common which would silently
     # place g_rel_common in .bss and defeat the purpose of this asset.
     ("relocc.o", "dynld_reloc.c", ["-DRELOC_WITH_COMMON", "-fcommon"]),
     ("reloc.o", "dynld_reloc.c", []),

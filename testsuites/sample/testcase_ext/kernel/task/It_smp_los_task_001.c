@@ -36,7 +36,7 @@
  * affinity filter + cross-core wake chain).
  *
  * Adaptations: Dmb() dropped - LOS_SpinLockSave/UnlockRestore already issue
- * the ordering barriers on armv7-a; entry signature follows the morpheus
+ * the ordering barriers on armv7-a; entry signature follows the earlier adapter's
  * test idiom (VOID f(VOID), cast through TSK_ENTRY_FUNC by the init macro).
  * Compiles under UP (macros degrade); registered only under SMP. */
 

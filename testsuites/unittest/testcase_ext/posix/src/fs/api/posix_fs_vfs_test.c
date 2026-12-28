@@ -480,7 +480,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsMountUmount, Function | MediumTest
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     /* 重复挂载同一路径: 精确命中挂载根, VfsMountPointInit 报 EBUSY
-     * (2026-11-25 修正: 原报 EINVAL, 与"嵌套挂载"语义混用) */
+     * (修正: 原报 EINVAL, 与"嵌套挂载"语义混用) */
     ret = mount(NULL, "/vfsA", "testfs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
@@ -734,7 +734,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFileOps, Function | MediumTest | L
     struct dirent *dent = NULL;
 
     (void)memset_s(g_vfsTsBuf, sizeof(g_vfsTsBuf), 0, sizeof(g_vfsTsBuf));
-    /* 循环重入(2026-11-25): 上轮失败早退可能遗留挂载(EBUSY), 幂等放行,
+    /* 循环重入: 上轮失败早退可能遗留挂载(EBUSY), 幂等放行,
      * 后续断言对已挂载点等价验证(fakefs 无状态) */
     ret = mount(NULL, "/vfsC", "testfs", 0, NULL);
     if (ret != 0) {
@@ -789,7 +789,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFileOps, Function | MediumTest | L
     /* closedir failure branch: the DIR, the mount reference and the quota are
      * released even though the call fails */
     g_vfsTsClosedirFail = 1;
-    /* 循环重入(2026-11-25): 旧 VFS 失败 closedir 不归还引用, 挂载点
+    /* 循环重入: 旧 VFS 失败 closedir 不归还引用, 挂载点
      * 跨轮残留致 EBUSY; vfs_fs.c loop-fix 后本用例尾已正常卸载, 此处
      * 容错为防御性(首修复轮残留消化) */
     ret = mount(NULL, "/vfsC2", "testfs", 0, NULL);
@@ -819,7 +819,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsFileOps, Function | MediumTest | L
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ret = umount("/vfsC");
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-    /* 循环重入(2026-11-25): vfs_fs.c loop-fix 后失败 closedir 已归还引用,
+    /* 循环重入: vfs_fs.c loop-fix 后失败 closedir 已归还引用,
      * /vfsC2 可正常卸载, 每轮恢复轮 1 拓扑(旧语义"保留至测试结束") */
     ret = umount("/vfsC2");
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
@@ -920,7 +920,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | L
     DIR *dir = NULL;
     struct dirent *dent = NULL;
 
-    /* 循环重入(2026-11-25): fs 注册表无注销 API, 轮 1 已注册, r2+ 返回
+    /* 循环重入: fs 注册表无注销 API, 轮 1 已注册, r2+ 返回
      * -1/EINVAL(与 VfsRegister 用例"重复注册"断言同语义), 幂等放行 */
     ret = LOS_FsRegister("minfs", &g_vfsMinMops, &g_vfsMinFops, NULL);
     if (ret != 0) {
@@ -931,7 +931,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | L
         ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
     }
 
-    /* 循环重入(2026-11-25): 上轮挂载点可能残留(EBUSY), 幂等放行, 后续
+    /* 循环重入: 上轮挂载点可能残留(EBUSY), 幂等放行, 后续
      * 断言对已挂载点等价验证(ops 表不变) */
     ret = mount(NULL, "/vfsG", "minfs", 0, NULL);
     if (ret != 0) {
@@ -976,7 +976,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | L
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     /* nullclose: close 为 NULL */
-    /* 循环重入(2026-11-25): 同上, /vfsH 残留(EBUSY)幂等放行 */
+    /* 循环重入: 同上, /vfsH 残留(EBUSY)幂等放行 */
     ret = mount(NULL, "/vfsH", "nullclose", 0, NULL);
     if (ret != 0) {
         ICUNIT_ASSERT_EQUAL(errno, EBUSY, errno);
@@ -995,7 +995,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | L
     if (ret != 0) {
         ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
     }
-    /* 循环重入(2026-11-25): diropen 的 umount 为 NULL(用例即验证此语义)
+    /* 循环重入: diropen 的 umount 为 NULL(用例即验证此语义)
      * 无法卸载, 上轮 /vfsK 挂载永久残留, EBUSY 幂等放行, 后续 opendir/
      * readdir 断言对已挂载点等价验证 */
     ret = mount(NULL, "/vfsK", "diropen", 0, NULL);
@@ -1027,7 +1027,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsNullOps, Function | MediumTest | L
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
     /* 尽量回收: /vfsG(minfs 有 umount)与 /vfsL 可正常卸载;
-     * 循环重入(2026-11-25): vfs_fs.c loop-fix 后失败 close 已归还引用,
+     * 循环重入: vfs_fs.c loop-fix 后失败 close 已归还引用,
      * /vfsH 亦可正常卸载(旧语义"close 为 NULL 致引用无法归零保留至测试
      * 结束"); /vfsK(umount 为 NULL)仍永久保留, 由用例头部 EBUSY 容错 */
     ret = umount("/vfsG");
@@ -1048,7 +1048,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsVfsRenameCross, Function | MediumTest
 {
     int ret;
 
-    /* 循环重入(2026-11-25): 上轮挂载点残留可能(EBUSY)幂等放行, 后续
+    /* 循环重入: 上轮挂载点残留可能(EBUSY)幂等放行, 后续
      * EXDEV 断言对已挂载点等价验证(testfs 无状态) */
     ret = mount(NULL, "/vfsI", "testfs", 0, NULL);
     if (ret != 0) {

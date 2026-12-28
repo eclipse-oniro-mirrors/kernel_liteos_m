@@ -75,7 +75,7 @@ static inline void ItNpBuildAddr(uint8_t *out, uint8_t ip0, uint8_t ip1,
 #endif
 
 /* E2E 设计批次（mcs_svc_MR_1198）从核-主核配合协议（rpc_proto.h opcode 空闲段） */
-#define RPC_FUNC_E2E_HANDLER  0x320  /* 主核反向 call 的从核测试 handler func_id（2026-11-02 挪号：
+#define RPC_FUNC_E2E_HANDLER  0x320  /* 主核反向 call 的从核测试 handler func_id（挪号：
                                      * 原 0x300 与 PF_OPEN(0x300) 撞号——方向分离掩盖多年，
                                      * server 合流后同方向分发冲突暴露，测试宏整体挪 0x32x） */
 #define RPC_FUNC_E2E_TRIGGER  0x321  /* 从核通知主核触发反向 call（resp 回报 handler 执行证据） */

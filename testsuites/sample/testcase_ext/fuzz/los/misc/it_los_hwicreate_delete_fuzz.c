@@ -43,7 +43,7 @@ static UINT32 TestCase(VOID)
     for (int i = 0; i < CYCLE_TOTAL_TIMES; i++) {
         FuzzWatchdogFeed(); FuzzHeartbeat(i);
         /* mutation safety: irq numbers 0..63 are ALL live system peripherals on
-         * ws63 (TIMER/RTC/I2C/GPIO/SOFT/UART...) -- biased small values would
+         * the board (TIMER/RTC/I2C/GPIO/SOFT/UART...) -- biased small values would
          * delete/replace system handlers (e.g. tick) -> watchdog reset. Map the
          * mutation into the 200..249 high range (no system peripheral lives
          * there) plus keep the out-of-range error path. */

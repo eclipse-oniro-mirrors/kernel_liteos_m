@@ -71,7 +71,7 @@ static UINT32 TestCase(VOID)
  * @par TestCase_Automated
  * true
  * @par TestCase_Remark
- * Runs on rk3568_m/rk3588_m (AARCH64) and hi3516 (V7A) domains; R10-registered elsewhere.
+ * Runs on rk3568_m/rk3588_m (AARCH64) and Taurus (V7A) domains; R10-registered elsewhere.
  */
 
 VOID ItLosHw001(VOID) // IT_Layer_ModuleORFeature_No

@@ -28,7 +28,7 @@
  * ItFuzzPthreadCleanupTaskCtx: pthread_cleanup_push/pop 于非 pthread 任务上下文调用
  *
  * 【现象】LOS 任务（非 pthread）上下文调用 pthread_cleanup_push 触发 Load
- * access fault（ws63：mepc=pthread_cleanup_push_inner+0x14, mtval=0x28）。
+ * access fault（the board：mepc=pthread_cleanup_push_inner+0x14, mtval=0x28）。
  * 【根因】lib/posix/src/pthread.c:75 __pthread_self() 直接强转
  * OsCurrTaskGet()->arg 为 PthreadData* 无校验，cleanup_push_inner 解引用
  * self->cancelbuf（偏移 0x28）——非 pthread 任务 arg 为 NULL → NULL+0x28

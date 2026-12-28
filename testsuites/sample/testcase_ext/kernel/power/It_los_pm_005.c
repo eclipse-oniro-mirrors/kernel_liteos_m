@@ -44,7 +44,7 @@ extern "C" {
  *            "ASSERT ERROR! los_pm.c, 146, OsPmTickTimerStop" 后 while(1),
  *            框架收不到 Test End; 时序相位敏感: 全量+双板并行负载 9/11 命中
  *            (daily 20260929 !254~!265 九节点), 全量单跑/PM 模块单跑原生
- *            不现; ws63(周期 tick)构造上不可触发, 照常通过。
+ *            不现; 实板(周期 tick)构造上不可触发, 照常通过。
  * 【根因】    los_pm.c OsPmTickTimerStop(:146): TICKLESS_GLOBAL 模式下
  *            expireTime = taskSortLink.baseTime(陈旧基准) + 最近节点 roll
  *            = 真实绝对到期点; OsPmSuspendSleep 调用前 LOS_IntLock 关中断,
@@ -262,7 +262,7 @@ static UINT32 TestCase(VOID)
     UINT32 cntDeep;
     UINT32 cntShutdown;
 
-    /* 循环重入(2026-11-25): g_pmAuxDone005 为静态标志, 跨轮不复位——r2+
+    /* 循环重入: g_pmAuxDone005 为静态标志, 跨轮不复位——r2+
      * 等待循环看到轮 1 旧值立即通过, 新辅助任务仍在 200 tick 延时中,
      * End 窗口呈现 +1 task/+8212B(栈); 入口复位, 恢复每轮真实等待语义。 */
     g_pmAuxDone005 = 0;
@@ -406,7 +406,7 @@ static UINT32 TestCase(VOID)
     ret = LOS_PmModeSet(LOS_SYS_NORMAL_SLEEP);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     /* 计数为信息性: qemu(TICKLESS_GLOBAL) 下 tickLock/timerStart/恢复链全部执行;
-     * ws63 无 TICKLESS, next-expire 基准异常(见分析报告 3.3), sleepCycle 恒 0 走 FALSE 分支 */
+     * 实板无 TICKLESS, next-expire 基准异常(见分析报告 3.3), sleepCycle 恒 0 走 FALSE 分支 */
     (VOID)g_pmTickLockCnt005;
     (VOID)g_pmTickUnlockCnt005;
     (VOID)g_pmTimerStartCnt005;
@@ -425,7 +425,7 @@ static UINT32 TestCase(VOID)
         (VOID)LOS_TaskDelay(1);
     }
     ICUNIT_GOTO_EQUAL(g_pmAuxDone005, 1, g_pmAuxDone005, EXIT);
-    /* 循环重入(2026-11-25): done 置位时辅助任务仍在退出/回收窗口内,
+    /* 循环重入: done 置位时辅助任务仍在退出/回收窗口内,
      * ResLeak End 视角每轮 +1 task/+8212B(栈); done 后有界轮询 TCB
      * 真正回收(LOS_TaskInfoGet 非 OK), 保证用例窗口内进出平衡。 */
     if (g_pmAuxTid005 != 0) {

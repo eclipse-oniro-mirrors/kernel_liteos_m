@@ -1,5 +1,5 @@
 /*
- * host_server.c — mcs 测试 host 主服务（2026-11-09 新架构，替代 v4 mcs_host）
+ * host_server.c — mcs 测试 host 主服务（新架构，替代 v4 mcs_host）
  *
  * 三线程模型：
  *   主服务（本文件）：AF_UNIX socket 监听（板内），收客户端命令行，
@@ -292,7 +292,7 @@ int main(int argc, char **argv)
         sigaction(SIGSEGV, &sa, NULL);
         sigaction(SIGABRT, &sa, NULL);
         sigaction(SIGBUS, &sa, NULL); /* umt mmap 写崩溃为 SIGBUS（signal 7）——
-                                         2026-11-13 实测无尸检，补钩 */
+                                         实测无尸检，补钩 */
     }
     for (;;) {
         cli = accept(srv, NULL, NULL);

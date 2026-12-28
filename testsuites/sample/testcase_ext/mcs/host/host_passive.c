@@ -14,7 +14,7 @@
  */
 
 /*
- * host_passive.c — mcs host 被动服务（2026-11-10，自 mcs_test_server.c +
+ * host_passive.c — mcs host 被动服务（自 mcs_test_server.c +
  * netproxy_demo.c 合流移植进新架构 host_server）
  *
  * 服务面（从核用例期望的主核配合，rpmsg-rpc 端点）：
@@ -73,7 +73,7 @@
 #define ECHO_TCP_PORT       7001
 #define ECHO_BUF_MAX        2048
 #define CB_PORT             7005
-#define REQQ_DEPTH          256  /* 2026-11-14: 64→256——sched all 后段 combo 并发把队列打满丢帧（实测 14 drop）*/
+#define REQQ_DEPTH          256  /* 64→256——sched all 后段 combo 并发把队列打满丢帧（实测 14 drop）*/
 #define NP_CONNECT_TIMEOUT_MS 10000
 #define NP_ACCEPT_TIMEOUT_MS  10000
 
@@ -197,7 +197,7 @@ static int umt_copy_mem_init(void)
         g_umt.size = 0x200000;
     }
     /* mmap 经 /dev/mcs（copy-msg 区对 /dev/mem 是 STRICT_DEVMEM 保留区，
-     * 直写 SIGBUS——实测 2026-11-14 尸检 sig=7；mcs_km.mmap 对该区
+     * 直写 SIGBUS——实测 尸检 sig=7；mcs_km.mmap 对该区
      * 有 remap_pfn_range 通路）。同一 fd：IOC 探区 + mmap。 */
     if (g_umt.phy_addr == 0) {
         close(fd);

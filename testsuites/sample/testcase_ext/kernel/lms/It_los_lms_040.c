@@ -55,7 +55,7 @@
 
 #define LMS040_SMALL_POOL_SIZE 64   /* 64/17*16=48, align64 后 realSize=0 */
 #define LMS040_EXTRA_POOL_SIZE 128  /* 128/17*16=112, align64 后 realSize=64 */
-#define LMS040_EXTRA_POOL_CNT  60   /* 覆盖 qemu(10)/ws63(50) 池表上限 */
+#define LMS040_EXTRA_POOL_CNT  60   /* 覆盖 qemu(10)/实板(50) 池表上限 */
 
 static UINT8 g_lms040Small[LMS040_SMALL_POOL_SIZE];
 static UINT8 g_lms040Extra[LMS040_EXTRA_POOL_CNT][LMS040_EXTRA_POOL_SIZE];

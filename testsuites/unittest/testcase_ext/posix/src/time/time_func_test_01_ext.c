@@ -86,7 +86,7 @@ LITE_TEST_SUIT(Posix, PosixTime, PosixTimeFuncTestSuite);
 
 #ifdef LOSCFG_LIBC_MUSL
 /* 保存当前系统时区并临时切换为 UTC（等价于 musl 测试 putenv("TZ=GMT")+tzset()：
- * morpheus 内核态无环境变量，用 settimeofday 仅改时区不改时间），返回 0 表示成功 */
+ * 早期适配层内核态无环境变量，用 settimeofday 仅改时区不改时间），返回 0 表示成功 */
 static int TimeTzSwitchToUtc(struct timezone *tzOrig)
 {
     struct timezone tzUtc = { .tz_minuteswest = 0, .tz_dsttime = 0 };

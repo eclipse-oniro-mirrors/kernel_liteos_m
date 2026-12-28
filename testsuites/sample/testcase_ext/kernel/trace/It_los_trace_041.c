@@ -39,7 +39,7 @@
  * @tc.coverage scenario: 嵌套中断帧序 IN(A)→IN(B)→OUT(B)→OUT(A) LIFO 形态
  */
 
-/* [20261130 WS63 编译门控] 本用例需两个可软件触发测试中断号(HWI_NUM_TEST1/2)实现
+/* [20261130 实板编译门控] 本用例需两个可软件触发测试中断号(HWI_NUM_TEST1/2)实现
  * 嵌套; WS63(LOSCFG_PLATFORM_WS63_M)仅提供单一 HWI_NUM_TEST(TIMER_1_IRQN)且
  * LOS_KERNEL_MULTI_HWI_TEST=0——按 queue/mux 等套件多 HWI 用例同型门控编译与注册。 */
 #if (LOS_KERNEL_MULTI_HWI_TEST == 1)

@@ -34,8 +34,8 @@
 #include "los_init.h"
 
 /* 板级差异: 仅 qemu(arm) 的 initcall 注册表非空且链接脚本导出 __sysinitcall* 边界符号;
-   ws63(riscv) 有 .sysinitcall_levelN section 但无符号定义 -> 编译旁路;
-   hi3516(arm) 虽导出符号但各表同址(注册表为空) -> 编译旁路 */
+   实板(riscv) 有 .sysinitcall_levelN section 但无符号定义 -> 编译旁路;
+   Taurus(arm) 虽导出符号但各表同址(注册表为空) -> 编译旁路 */
 #if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
 
 /* 用例简要描述: initcall 8 级注册表非空+分表和==全表跨度 */

@@ -1,5 +1,5 @@
 /*
- * host_slave.c — host 侧从核测试调度实现（2026-11-09 新架构）
+ * host_slave.c — host 侧从核测试调度实现（新架构）
  * 以 mcs_e2e.c 客户端骨架为底（NS match/bind + ept rx 回调 + 生命周期守卫：
  * start 失败的 client 不可 mica_stop（rsc_table NULL 崩溃），只能 remove）。
  */

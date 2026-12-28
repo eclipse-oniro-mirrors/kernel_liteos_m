@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026-2026. All rights reserved.
  *
- * Cache suite entry: registers every cache test case for the ws63
+ * Cache suite entry: registers every cache test case for the board
  * RISC-V arch/cache.h interface. Invoked from TestKernel() when
  * LOS_KERNEL_CACHE_TEST is 1.
  */

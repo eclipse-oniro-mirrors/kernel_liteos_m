@@ -106,7 +106,7 @@ static UINT32 Testcase(VOID)
  * Function test
  * @brief Same-priority and lower-priority interrupts do not nest into a running handler
  * @par TestCase_Pretreatment_Condition
- * hi3322 (riscv LCMP CLIC) board with LOSCFG_ARCH_INTERRUPT_PREEMPTION enabled, task context.
+ * the LCMP CLIC board with LOSCFG_ARCH_INTERRUPT_PREEMPTION enabled, task context.
  * @par TestCase_Test_Steps
  * step1: create two interrupts with equal priority; the first handler triggers the second and spins.
  * step2: repeat with the triggering interrupt at the highest priority and the triggered one at the lowest.

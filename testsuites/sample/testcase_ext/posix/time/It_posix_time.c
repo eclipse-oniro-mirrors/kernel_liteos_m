@@ -43,7 +43,6 @@ VOID ItSuitePosixTime(void)
     ItPosixTime038();
     ItPosixTime039();
 #if defined(POSIX_BUG_28_TIMER_GET_NOVALID) && POSIX_BUG_28_TIMER_GET_NOVALID == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItPosixTime040();
 #endif
     ItPosixTime041();

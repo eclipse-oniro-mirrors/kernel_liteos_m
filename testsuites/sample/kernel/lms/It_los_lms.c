@@ -51,7 +51,7 @@ VOID testPoolInit(void)
 #ifdef LOSCFG_TEST_SUITE_BASELINE
 VOID ItSuiteLosLms(void)
 {
-    /* 循环重入(2026-11-25): 上一轮套件尾若漏摘链(异常路径), 入口先幂等回收,
+    /* 循环重入: 上一轮套件尾若漏摘链(异常路径), 入口先幂等回收,
      * 防 LOS_MemPoolInit 撞已注册地址报 overlap(实测轮 2+ 每轮
      * "testPoolInit failed, ret = 0xffffffff")后静默沿用旧池。
      * g_lmsSandboxBuf 同理(沙箱池残留首案, 见套件尾注释)。 */
@@ -126,7 +126,7 @@ VOID ItSuiteLosLms(void)
     LMS_FEED_WDT();
     LMS_FEED_WDT();
 
-    /* 循环重入(2026-11-25): 套件池 g_testLmsPool 注册进内核 multipool 链后必须
+    /* 循环重入: 套件池 g_testLmsPool 注册进内核 multipool 链后必须
      * 注销——否则下一轮 mem 套件的 LOS_MulPoolAlloc 走链(自 g_poolHead->nextPool
      * 起, los_multipool.c)会把 64B 分配服务到本池, MulPool001 的 WITHIN 断言每轮
      * 误杀(实测轮 2 起 Errline 53, 002~005 级联沦陷; 池为静态数组, 水位/ResLeak

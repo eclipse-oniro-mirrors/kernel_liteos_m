@@ -29,7 +29,7 @@
  */
 
 /*
- * mcs_test_proto.h — 从核测试调度服务协议（2026-11-09 新架构）
+ * mcs_test_proto.h — 从核测试调度服务协议（新架构）
  *
  * 独立 rpmsg 服务（与 rpc_service 解耦）：端点名 rpmsg-mcs-test，
  * 注册进 mica 服务框架（mica_create_all_services 拉起）。
@@ -43,7 +43,7 @@
 #include <stdint.h>
 
 
-/* ── 模块注册表类型（原 mcs_cases.h 并入，2026-11-10）── */
+/* ── 模块注册表类型（原 mcs_cases.h 并入）── */
 typedef void (*mcs_case_fn_t)(void);
 
 typedef struct {

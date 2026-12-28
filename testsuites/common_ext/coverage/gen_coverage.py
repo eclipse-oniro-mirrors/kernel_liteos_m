@@ -27,9 +27,9 @@
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 ## ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
-# End-to-end ws63 coverage report generator (hierarchical, lcov-style).
+# End-to-end board coverage report generator (hierarchical, lcov-style).
 #
-#   1. Parse a ws63 serial capture log -> reconstruct .gcda files next to the
+#   1. Parse a board serial capture log -> reconstruct .gcda files next to the
 #      matching .gcno notes (delegated to parse_gcov_log).
 #   2. For each reconstructed .gcda, run the version-matched
 #      riscv32-linux-musl-gcov (7.3) to produce .gcov text reports.
@@ -39,7 +39,7 @@
 #        <html_out>/<dir>/index.html        per-directory summary, clickable
 #        <html_out>/<dir>/<file>.html       source view, line-level coloring
 #
-# Usage: pass the ws63 capture log as the first argument to this script; the
+# Usage: pass the board capture log as the first argument to this script; the
 #   optional second and third arguments are build_root and html_out_dir.
 #
 # Defaults:
@@ -66,7 +66,7 @@ ARM_GCOV = shutil.which("arm-none-eabi-gcov") or os.path.join(
 
 # gcov version words (GCOV_VERSION encoding) -> matching host gcov tool.
 # The word is read from the .gcno next to each .gcda, so one entry point
-# serves both toolchains: ws63 (riscv32-linux-musl-gcc 7.3) and qemu arm
+# serves both toolchains: the board (riscv32-linux-musl-gcc 7.3) and qemu arm
 # ca7 (arm-none-eabi-gcc 10.3.1).
 GCOV_VERSION_73 = 0x4137332A   # "A73*"
 GCOV_VERSION_103 = 0x42303372  # "B03r"

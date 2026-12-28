@@ -97,7 +97,7 @@ static UINT32 Testcase(VOID)
     TEST_BUSY_DELAY(g_testCount, 1, 100);  // 100, Set the timeout of runtime;
     ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT); // let the task f02 pend sem first
 
-    TEST_BUSY_DELAY(0, 1, 10); // let the task f02 todo pend 10, delay enouge time
+    TEST_BUSY_DELAY(0, 1, 10); // let the task f02 pend 10, delay enouge time
 
     ret = OS_TCB_FROM_TID(g_testTaskID02)->taskStatus;
     ICUNIT_GOTO_NOT_EQUAL(ret & OS_TASK_STATUS_PEND, 0, ret, EXIT);

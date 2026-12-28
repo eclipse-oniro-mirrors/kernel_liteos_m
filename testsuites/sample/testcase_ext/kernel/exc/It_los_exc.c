@@ -49,7 +49,7 @@ VOID ItSuiteLosExc(VOID)
     ItLosExc008();
     ItLosExc009();
 #if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_LCMP_CLIC) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
-    // Exception inside a nested interrupt (hi3322)
+    // Exception inside a nested interrupt (the wearable board)
     ItLosExc016();
 #endif
 #endif
@@ -58,7 +58,7 @@ VOID ItSuiteLosExc(VOID)
     ItLosExc012();
 #endif
 #if defined(LOSCFG_PLATFORM_EXC)
-    // Non-destructive: exchook node-pool fill + non-head unregister (ws63 only)
+    // Non-destructive: exchook node-pool fill + non-head unregister (the board only)
     ItLosExc013();
     // Non-destructive: OsDoExcHook(EXC_INTERRUPT) dump chain into g_excMsgArray
     ItLosExc014();

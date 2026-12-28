@@ -78,8 +78,8 @@ VOID ItSuiteLosHwi()
 /**
  * 039: tests LOS_HwiDisable-then-trigger, but HalTimerStart (TestHwiTrigger) calls
  * HalIrqEnable which re-enables the IRQ -> disable window broken, g_testCount==1 at the
- * "expect 0" assert. Logic incompatibility with ws63 timer1 trigger.
- * 040: error-handling test; ws63 g_hwiControllerOps incomplete (missing enableIrq/etc) ->
+ * "expect 0" assert. Logic incompatibility with the board timer1 trigger.
+ * 040: error-handling test; the board g_hwiControllerOps incomplete (missing enableIrq/etc) ->
  * invalid-IRQ ops return OPS_FUNC_NULL instead of NUM_INVALID; also leaks HWI on failure
  * -> cascades 041/044/045/046 ALREADY_CREATED. Skip, analyze later.
  */
@@ -107,7 +107,7 @@ VOID ItSuiteLosHwi()
 #endif
 #if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_LCMP_CLIC) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
     /* 060-064: 中断嵌套(高优先级抢占/同低优先级不嵌套/多个中断同时挂起/tick 抢占与不可被抢占/中断栈水位),
-     * 仅 hi3322(LCMP CLIC) */
+     * 仅可穿戴板(LCMP CLIC) */
 #endif
 #if defined(LOSCFG_ARM_GIC_V3) && defined(LOSCFG_MCS)
     /* 054-057: GICD MMU 访问开关(AMP 中断隔离), 仅 rk3568 AMP slave.

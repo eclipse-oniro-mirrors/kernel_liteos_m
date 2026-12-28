@@ -24,7 +24,6 @@
  *            (:614 if (pm->lock < OS_PM_LOCK_MAX)), 失败路径无回滚。
  * 【修复方向】先检查 pm->lock < OS_PM_LOCK_MAX 再分配插入; 或失败时将节点从
  *            lockList 摘除并 LOS_MemFree 后再返回错误。
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_21_PM_LOCKCNT_FULL_LEAK 置 1,
  *            聚合注册点(It_los_pm.c)恢复调用, 用例恢复执行作为回归看护常跑。
  * 【关联】    BUG_21 / resleak 批次问题记录 20261023_213005。 */
 #include "osTest.h"

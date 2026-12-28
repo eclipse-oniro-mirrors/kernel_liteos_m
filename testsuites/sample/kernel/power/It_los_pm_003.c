@@ -255,7 +255,7 @@ static UINT32 TestCase(VOID)
 
     /* 反注册 SYSCTRL(与 Pm001/005/006 对称):漏反注册则测试 sysctrl 泄漏到用例之后,
      * 空闲任务 PM 循环带着 SystemPmEarly/Late 用 g_taskID1/2(任务槽已回收复用)继续
-     * 挂起/恢复随机任务,污染后续/下一轮所有用例(同 It_los_pm_002.c 2026-11-23 耐久
+     * 挂起/恢复随机任务,污染后续/下一轮所有用例(同 It_los_pm_002.c 耐久
      * 轮 2 冻结根因)。*/
     ret = LOS_PmUnregister(LOS_PM_TYPE_SYSCTRL, &g_sysctrl);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);

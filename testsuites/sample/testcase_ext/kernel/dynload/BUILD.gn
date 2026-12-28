@@ -33,7 +33,7 @@ import("//kernel/liteos_m/liteos.gni")
 if (defined(LOSCFG_ARCH_RISCV)) {
   _dso_arch = "riscv"
   # riscv32 arch/ABI flags; must match the board toolchain config
-  # (hispark_hiditing, BiSheng clang driver: ilp32d double-float ABI).
+  # (BiSheng clang driver: ilp32d double-float ABI).
   _dso_arch_flags = "--target=riscv32 -march=rv32imfdc -mabi=ilp32d"
   _objcopy_output_target = "elf32-littleriscv"
   _objcopy_binary_arch = "riscv"

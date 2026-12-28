@@ -153,7 +153,7 @@ struct TestMemPoolHead {
 #define LOS_MEM_POOL_SIZE sizeof(struct TestMemPoolHead)
 
 /*
- * bestfit (ws63) white-box offset copies, for fuzz cases ItLosMem328/329/330/331.
+ * bestfit (the board) white-box offset copies, for fuzz cases ItLosMem328/329/330/331.
  * Layout mirrors kernel sources exactly (do not drift):
  *   - LosMemPoolInfo  : kernel/base/include/los_memory_pri.h:47-64 (bestfit branch)
  *   - LosMemCtlNode/LosMemDynNode : kernel/base/mem/bestfit/los_memory_internal.h:44-80

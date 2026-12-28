@@ -92,7 +92,7 @@ static UINT32 Testcase(void)
     /* SMP semantics (both references' KERNEL code agree): suspending a task
      * RUNNING on another core defers via SIGNAL_SUSPEND and returns LOS_OK —
      * liteos_a OsTaskSuspendCheckOnRun (los_task.c:757-763, "ASYNCHRONIZED")
-     * and our FBB-shaped branch. The stale LOCKED expectation contradicts
+     * and our branch. The stale LOCKED expectation contradicts
      * the reference kernels; the case's own comment admits the async
      * problem. The functional check is below: the task is no longer
      * RUNNING once the deferral lands. */

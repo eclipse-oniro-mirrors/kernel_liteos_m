@@ -34,7 +34,6 @@
  *            两者组合使被丢弃的 ONCE 定时器进入无人回收的 DELETING 终态。
  * 【修复方向】入队失败分支对 ONCE 定时器直接同步执行 OsSwtmrDelete(或至少
  *            保持 CREATED 状态允许用户补删), 不应置 DELETING 后丢弃。
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_23_SWTMR_EXPIRYLIST_LEAK 置 1,
  *            聚合注册点(It_los_swtmr.c)恢复调用, 用例恢复执行作为回归看护常跑。
  * 【关联】    BUG_23 / resleak 批次问题记录 20261023_213007。
  * 修正记录:  ①未计系统占用槽位; ②慢回调 LOS_TaskDelay 在系统任务被拒(:1677);
@@ -46,7 +45,7 @@
  *            qemu 产品配置 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(debug.config),
  *            回调在 tick ISR 内联执行, expiryList 环形队列分支整体编译出局
  *            (镜像无 OsSwtmrTask, expiryList.free 为 BSS 零假象) —— 本缺陷
- *            在 qemu 结构性不可达, 仅 swtmr 任务形态板(周期 tick, 如 ws63)
+ *            在 qemu 结构性不可达, 仅 swtmr 任务形态板(周期 tick, 如实板)
  *            可触发; 注册点加板级外层条件, qemu 不注册不执行。
  *            环形形态板上的构造: B 族(ONCE,10tick)到期入队 + 首条目回调
  *            tick 计数忙等 10 tick 压住排水 + C(PERIODIC,1tick)每 tick 补格

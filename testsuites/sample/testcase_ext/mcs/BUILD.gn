@@ -11,7 +11,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# mcs 框架用例库（2026-11-09 目录重组，从核侧）：
+# mcs 框架用例库（目录重组，从核侧）：
 #   mica/     init(预留) framework(预留) tty umt rpc
 #   service/  np pfs system(Svc/ApiSys/StressSvc)
 #   rpmsg/    预留（协议本身用例）

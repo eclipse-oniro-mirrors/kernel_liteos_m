@@ -316,7 +316,7 @@ struct rpc_pf_getdents_args {
     uint32_t count;
 };
 
-/* ---- E2E test opcodes (slave It_mcs.h twin; 2026-11-02 moved off 0x30x
+/* ---- E2E test opcodes (slave It_mcs.h twin; moved off 0x30x
  * to avoid the PF_OPEN(0x300) collision) ---- */
 #define RPC_FUNC_E2E_HANDLER  0x320 /* slave-side test handler: master calls it back */
 #define RPC_FUNC_E2E_TRIGGER  0x321 /* slave asks master to trigger the back-call */

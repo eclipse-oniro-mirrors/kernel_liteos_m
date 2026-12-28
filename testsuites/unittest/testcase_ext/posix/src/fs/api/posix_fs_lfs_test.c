@@ -219,8 +219,8 @@ EXIT:
  * @tc.desc     引用 littlefs 上游 test_files.toml(test_files_large): 大文件分块写读与校验
  */
 #if !defined(LOSCFG_PLATFORM_WS63_M) && !defined(LOSCFG_PLATFORM_HI3322)
-/* ws63/hi3322 gate: 本用例写 98KB 大文件(上游 test_files_large SIZE=98305), 需 ≥96KB 数据
- * 块的盘; ws63 测试堆(157KB)仅能提供 16KB RAM 盘, hi3322 板级 2048B×24=48KB
+/* 实板 gate: 本用例写 98KB 大文件(上游 test_files_large SIZE=98305), 需 ≥96KB 数据
+ * 块的盘; 实板测试堆(157KB)仅能提供 16KB RAM 盘, 板级 2048B×24=48KB
  * 默认几何同样不足(场景不可构造, 板级资源上限) */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsFileLarge, Function | MediumTest | Level1)
 {
@@ -978,7 +978,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsOpenFileLimit, Function | MediumTe
         }
         fds[opened++] = ret;
     }
-    /* 必须命中资源上限且 errno 合理: ENFILE(fd 表满) 或 ENOMEM(堆耗尽, 小堆板如 HI3322
+    /* 必须命中资源上限且 errno 合理: ENFILE(fd 表满) 或 ENOMEM(堆耗尽, 小堆板如可穿戴板
      * 堆仅 197KB, open ~70 个即堆耗尽, 先于 fd 表(253)达上限)。
      * 断言失败也必须回收已开 fd: 非 GOTO 断言在 200+ 打开态直接 return 会泄漏
      * 全部 VFS 文件结构, 饿死后续用例 */
@@ -1178,7 +1178,7 @@ void PosixFsLfsTest(void)
     RUN_ONE_TESTCASE_M(TestFsLfsAccessRemove, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsOpendirLimit, TEST_FN_FS_VFS);
 #if !defined(LOSCFG_PLATFORM_WS63_M)
-    /* ws63 gate: 253 个并发 open 需 ~50KB 堆(VFS 文件结构), ws63 fs 域挂 48KB
+    /* 实板 gate: 253 个并发 open 需 ~50KB 堆(VFS 文件结构), 实板 fs 域挂 48KB
      * 盘后空闲 ~42KB, 堆先于 fd 表耗尽返 ENOMEM 而非 ENFILE(板级资源上限);
      * fd 表上限语义由 qemu 覆盖 */
     RUN_ONE_TESTCASE_M(TestFsLfsOpenFileLimit, TEST_FN_FS_VFS);

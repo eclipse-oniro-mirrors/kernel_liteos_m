@@ -64,7 +64,7 @@ static UINT32 TestCase(VOID)
 
     /* 8/4/2/1 字节读: __asan_load8/load4/load2/load1。
      * 每份报告关中断打印约 15s(gcov 插桩), 连续 4 份会耗尽 60s 看门狗窗口,
-     * 故每次访问后立即喂狗(仅 WS63+LMS 生效)。 */
+     * 故每次访问后立即喂狗(仅实板+LMS 生效)。 */
     volatile UINT64 *p64 = (UINT64 *)base;
     volatile UINT32 *p32 = (UINT32 *)(base + 8); /* 8: offset */
     volatile UINT16 *p16 = (UINT16 *)(base + 16); /* 16: offset */

@@ -49,7 +49,7 @@
 INT32 g_dynload_os_export = 4242;
 
 /* Kernel-side write targets for relocation-store verification: on W^X boards
- * (hi3322, PMP entry19) the module window is either RW (loading) or RX (running),
+ * (the wearable board, PMP entry19) the module window is either RW (loading) or RX (running),
  * never both, so a module writing its own data after ArchDynloadFinish faults.
  * Store-family relocations (LO12_S stores, JAL/BRANCH targets) therefore write
  * these kernel-side globals (DTCM, RW) resolved through the OS symbol table.

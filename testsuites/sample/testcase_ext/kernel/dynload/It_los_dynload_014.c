@@ -104,7 +104,7 @@ extern const UINT8 _binary_basic_so_end[];
 #define DYNLOAD_MUTBUF_SIZE 3072
 
 /* 变异缓冲从系统堆临时分配（TestCase 入口申请、全路径释放），避免 .bss 常驻
- * 压缩全周程堆预算（hi3322 系统堆仅 ~197KB，Shell/FS 域堆敏感用例会被压垮） */
+ * 压缩全周程堆预算（可穿戴板系统堆仅 ~197KB，Shell/FS 域堆敏感用例会被压垮） */
 STATIC UINT8 *g_mutBuf = NULL;
 
 STATIC UINT8 *MutCopy(const UINT8 *start, const UINT8 *end)

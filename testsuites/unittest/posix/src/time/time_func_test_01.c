@@ -474,7 +474,7 @@ LITE_TEST_CASE(PosixTimeFuncTestSuite, testTimeMktime002, Function | MediumTest 
     time_t timeRet = mktime(&testTM);
     LOG("\n 1800-8-9 10:10:00, mktime Ret lld = %lld", timeRet);
 #ifdef LOSCFG_LIBC_MUSL
-    /* since the fbb sync, mktime normalizes pre-epoch years (POSIX behavior) */
+    /* since the vendor sync, mktime normalizes pre-epoch years (POSIX behavior) */
     ICUNIT_ASSERT_EQUAL(timeRet, -12520200, timeRet);
 #endif
 #ifdef LOSCFG_LIBC_NEWLIB

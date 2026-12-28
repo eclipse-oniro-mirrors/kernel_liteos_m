@@ -68,7 +68,7 @@ static VOID PerfTestBusyLoop(UINT32 iterations)
 
 /*
  * @tc.name      ItLosPerf015
- * @tc.desc      verify hardware event counting on hi3322 without sampling: the configured
+ * @tc.desc      verify hardware event counting on the wearable board without sampling: the configured
  *               events are attached at start, cpu cycles are counted over a busy loop and a
  *               tick, and a restart after a stop counts again
  * @tc.coverage interface: LOS_PerfStart / LOS_PerfStop (PERF_EVENT_TYPE_HW)

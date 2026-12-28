@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-/* it_driver_uart.h — uart 驱动域自持头（2026-11-14 自 It_mcs_drv.h 拆分，域间解耦） */
+/* it_driver_uart.h — uart 驱动域自持头（自 It_mcs_drv.h 拆分，域间解耦） */
 #ifndef _IT_DRIVER_UART_H_
 #define _IT_DRIVER_UART_H_
 

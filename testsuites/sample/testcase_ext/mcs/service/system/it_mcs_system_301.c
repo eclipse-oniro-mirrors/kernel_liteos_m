@@ -12,7 +12,7 @@ static UINT32 Testcase(VOID)
         mica_stop_receiver();
         LOS_TaskDelay(5);
         ret = mica_rpc_call(RPC_FUNC_PING, req, 2, resp, sizeof(resp), &rl, 200);
-        /* stop 后 rpc 仍通（2026-10-23 实测行为：响应路径独立） */
+        /* stop 后 rpc 仍通（实测行为：响应路径独立） */
         (void)ret;
         /* 服务恢复：stop_receiver 后无重建接口（create_all_services 不重复注册）——
          * 实测 stop 后 rpc 仍可用即服务活性保持，is_ready 抽查 */

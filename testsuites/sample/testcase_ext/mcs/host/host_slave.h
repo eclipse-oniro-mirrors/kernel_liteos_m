@@ -29,7 +29,7 @@
  */
 
 /*
- * host_slave.h — host 侧从核测试调度（2026-11-09 新架构）
+ * host_slave.h — host 侧从核测试调度（新架构）
  * mica 客户端生命周期（create/start/stop/delete）+ rpmsg-mcs-test
  * 协议命令帧收发 + 单轮调度执行（等 ACK 受理 + 等 DONE 完成）。
  */

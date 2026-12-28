@@ -132,7 +132,7 @@ EXIT:
  * Function test
  * @brief Higher-priority interrupts nest inside a running lower-priority interrupt handler
  * @par TestCase_Pretreatment_Condition
- * hi3322 (riscv LCMP CLIC) board with LOSCFG_ARCH_INTERRUPT_PREEMPTION enabled, task context.
+ * the LCMP CLIC board with LOSCFG_ARCH_INTERRUPT_PREEMPTION enabled, task context.
  * @par TestCase_Test_Steps
  * step1: create three interrupts with priority 6 / 3 / 0; the 6 and the 3 handlers trigger the next one.
  * step2: trigger the priority-6 interrupt and record the handler order and the IntActive() depth of each handler.

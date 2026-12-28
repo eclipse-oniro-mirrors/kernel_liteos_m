@@ -64,7 +64,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤3: Alloc(P,256)→采样 s1+实测 st2 */
-    q = LOS_MemAlloc(g_tracePool, 256); /* 256: [20261130 板级适配] >128 绕开 SLAB 类(hi3322/ws63 水位口径), 泄漏定位基准块 */
+    q = LOS_MemAlloc(g_tracePool, 256); /* 256: [20261130 板级适配] >128 绕开 SLAB 类(实板水位口径), 泄漏定位基准块 */
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)q, (UINTPTR)NULL, 0, EXIT);
     LOS_TRACE(MEM_INFO_REQ, g_tracePool);
     ret = LOS_MemInfoGet(g_tracePool, &st2);

@@ -11,7 +11,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# 让渡驱动用例库（与 mcs 框架用例解耦，2026-11-09 目录重组）：
+# 让渡驱动用例库（与 mcs 框架用例解耦， 目录重组）：
 #   can/   board CAN driver（控制器内自回环，无需外接线）
 #   ge/    board NIC driver（GMAC1 网段，Net010 需 host ping 从核 IP）
 #   uart/  让渡 uart driver（uart_drv.h 直调）

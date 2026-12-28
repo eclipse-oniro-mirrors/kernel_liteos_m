@@ -42,7 +42,7 @@ VOID ItSuiteLosMisc(VOID)
     ItLosErr001();
     ItLosPrintf001();
     ItLosPrintf002();
-    ItLosHook001(); /* LOS_HookReg/UnReg 全类型自适应矩阵(仅 qemu: ws63 未编译 hook) */
+    ItLosHook001(); /* LOS_HookReg/UnReg 全类型自适应矩阵(仅 qemu: 实板未编译 hook) */
     ItLosBacktrace001(); /* LOS_RecordLR/LOS_BackTrace 栈来源分支 */
     ItLosPrintf005();    /* LOS_Printf/dprintf 公共入口 + 超长串缓冲动态扩容路径 */
     ItLosPrintf006();    /* LOS_Printf 非法格式串 ErrorMsg 错误分支 */
@@ -51,10 +51,10 @@ VOID ItSuiteLosMisc(VOID)
     ItLosPrintf003();
 #endif
 #if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
-    ItLosInit001(); /* initcall 注册表非空: 仅 qemu 成立(hi3516 各表同址) */
+    ItLosInit001(); /* initcall 注册表非空: 仅 qemu 成立(Taurus 各表同址) */
 #endif
 #if defined(LOSCFG_ARCH_RISCV)
-    ItLosSysClock001(); /* ws63 board.c LOS_SetSysClosk/LOS_GetSysClosk 回读 */
+    ItLosSysClock001(); /* 实板 board.c LOS_SetSysClosk/LOS_GetSysClosk 回读 */
 #endif
 #if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
     ItLosPrintf004(); /* qemu 板级 dprintf.c printf 错误分支 */

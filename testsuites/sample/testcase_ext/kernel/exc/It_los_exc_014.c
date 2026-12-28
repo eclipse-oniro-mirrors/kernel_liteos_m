@@ -95,7 +95,7 @@ EXIT:
  * Function test
  * @brief Non-destructive interrupt-exc dump chain via OsDoExcHook + OsExcRegister rejects
  * @par TestCase_Pretreatment_Condition
- * LOSCFG_PLATFORM_EXC enabled (ws63); It_los_exc_011 direct-call precedent.
+ * LOSCFG_PLATFORM_EXC enabled (the board); It_los_exc_011 direct-call precedent.
  * @par TestCase_Test_Steps
  * step1: save g_excInfo.context, point context to a static buffer so that
  *        OsExcContentGet's two memcpy_s both reach their targets.

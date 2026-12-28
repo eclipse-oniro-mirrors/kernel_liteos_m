@@ -28,7 +28,7 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 """ItFootprint013: 段对账与告警审计测试 (R5/R7/D24/D16).
 
-D24 口径(2026-11-18 拍板): footprint 工具定位为基础内核检查,
+D24 口径: footprint 工具定位为基础内核检查,
 未识别桶仅监控基础内核前缀; kernel/extended 未登记前缀
 (如 cppsupport.)属扩展内核新增模块, 豁免不判失败.
 """

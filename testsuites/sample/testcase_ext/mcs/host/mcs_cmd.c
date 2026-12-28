@@ -1,5 +1,5 @@
 /*
- * mcs_cmd.c — mcs 测试客户端小工具（2026-11-09 新架构）
+ * mcs_cmd.c — mcs 测试客户端小工具（新架构）
  * 用法（板上）：mcs_cmd <命令...>  例：
  *   mcs_cmd run np 1 / mcs_cmd run np all / mcs_cmd run all
  *   mcs_cmd status / mcs_cmd stop

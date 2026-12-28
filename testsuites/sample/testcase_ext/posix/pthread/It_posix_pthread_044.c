@@ -24,7 +24,6 @@
  *            异步取消路径完全绕过。
  * 【修复方向】DoPthreadCancel 在 free(task->arg) 前调用 PthreadExitKeyDtor
  *            (释放 key 数组 + 执行析构器), 再摘链表/释放 PthreadData/删任务。
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_20_PTHREAD_CANCEL_KEY_LEAK 置 1,
  *            聚合注册点(It_posix_pthread.c)恢复调用, 用例恢复执行作为回归看护常跑。
  * 【关联】    BUG_20 / resleak 批次问题记录 20261023_213004。
  * 修正记录:  第 1 轮 victim 阻塞在 LOS_TaskDelay 且默认 joinable, 引入延时态

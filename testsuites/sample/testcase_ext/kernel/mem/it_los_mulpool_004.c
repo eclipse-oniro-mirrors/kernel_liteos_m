@@ -38,10 +38,10 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* [loop-fix 2026-11-25 r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
+/* [loop-fix r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
  * DeInit 无条件安全, 但其 LOS_MuxDelete(g_mulPoolMux) 不查注册态: 未注册时
- * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——hi3322 首轮曾
- * 因此 LOS_FsLock 全线失败(maintest_hi3322_loopfix2_20261125_194600, 1430
+ * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——可穿戴板首轮曾
+ * 因此 LOS_FsLock 全线失败(1430
  * 次)。g_poolFlag!=0 时句柄必为 Register 创建的有效自有锁, 清理安全。 */
 static VOID MulPoolUnRegisterIfRegistered(VOID)
 {
@@ -65,7 +65,7 @@ static UINT32 TestCase(VOID)
     UINT32 fillerSize = 0x800;
     UINT32 reallocSize = 0x1000;
 
-    /* [loop-fix 2026-11-25] 循环自愈: 入口全量清理(与 001 尾部、005 入口
+    /* [loop-fix] 循环自愈: 入口全量清理(与 001 尾部、005 入口
      * 清理同款), 防上轮断言中途退出导致的钩子/槽位/池链残留。
      * r2: 仅残留注册态才执行, 未注册态删锁会误杀 0 号 mux(见上)。 */
     MulPoolUnRegisterIfRegistered();

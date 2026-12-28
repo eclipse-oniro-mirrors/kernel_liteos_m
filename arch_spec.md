@@ -1,3 +1,7 @@
+# LiteOS-M Kernel Directory Structure
+
+This document lists the directory structure of `kernel/liteos_m` and the purpose of each directory. Only the main public headers are listed under `kernel/include`.
+
 ```
 .
 ├── arch                                                        --- Code of the kernel instruction architecture layer
@@ -16,7 +20,8 @@
 │   │   │       └── TZ                                          --- Cortex-m33 TrustZone architecture
 │   │   ├── cortex-m4                                           --- Cortex-m4 architecture
 │   │   │   │── gcc                                             --- Implementation of the GCC toolchain
-│   │   │   └── iar                                             --- Implementation of the IAR toolchain
+│   │   │   ├── iar                                             --- Implementation of the IAR toolchain
+│   │   │   └── keil                                            --- Implementation of the Keil toolchain
 │   │   ├── cortex-m55                                          --- Cortex-m55 architecture
 │   │   │   │── gcc                                             --- Implementation of the GCC toolchain
 │   │   │   │   │── NTZ                                         --- Cortex-m55 Non-TrustZone architecture
@@ -24,9 +29,11 @@
 │   │   │   └── iar                                             --- Implementation of the IAR toolchain
 │   │   │       │── NTZ                                         --- Cortex-m55 Non-TrustZone architecture
 │   │   │       └── TZ                                          --- Cortex-m55 TrustZone architecture
-│   │   └── cortex-m7                                           --- Cortex-m7 architecture
+│   │   ├── cortex-m7                                           --- Cortex-m7 architecture
 │   │       │── gcc                                             --- Implementation of the GCC toolchain
 │   │       └── iar                                             --- Implementation of the IAR toolchain
+│   │   ├── cortex_m                                             --- Unified Cortex-M architecture code shared by all Cortex-M variants
+│   │   └── common                                               --- Code common to the ARM architectures
 │   ├── csky                                                    --- csky architecture
 │   │   └── v2                                                  --- csky v2 architecture
 │   │       └── gcc                                             --- Implementation of the GCC toolchain
@@ -39,11 +46,11 @@
 │   │   └── src                                                 --- General risc-v architecture
 │   └── include
 │       └── los_interrupt.h                                     --- Interrupts
+├── build                                                       --- Build scripts and configuration
 ├── compat                                                      --- Kernel Abstraction Layer, APIs exposed externally, including CMSIS APIs and part of POSIX APIs
 │   └── cmsis                                                   --- CMSIS
 ├── components                                                  --- Components available for porting and header files exposed externally
 │   ├── debugtools                                              --- Debugging tools
-│   ├── embedded_smart                                          --- Embedded smart applications
 │   ├── iar_tls                                                 --- IAR toolchain support
 │   └── net                                                     --- Networking functions
 ├── docs                                                        --- Project documents
@@ -62,6 +69,20 @@
 │   │   ├── los_sched.h                                         --- Scheduler
 │   │   ├── los_sem.h                                           --- Semaphores
 │   │   ├── los_tick.h                                          --- Tick
+│   │   ├── los_task.h                                          --- Task management
+│   │   ├── los_swtmr.h                                         --- Software timers
+│   │   ├── los_interrupt.h                                     --- Interrupt management
+│   │   ├── los_pm.h                                            --- Power management
+│   │   ├── los_cpup.h                                          --- CPU usage statistics
+│   │   ├── los_trace.h                                         --- Trace tool
+│   │   ├── los_backtrace.h                                     --- Backtrace
+│   │   ├── los_exchook.h                                       --- Exception hooks
+│   │   ├── los_signal.h                                        --- Signal support
+│   │   ├── los_perf.h                                          --- Performance analysis
+│   │   ├── los_printf.h                                        --- Print output
+│   │   ├── los_typedef.h                                       --- Type definitions
+│   │   ├── los_init.h                                          --- Kernel initialization API
+│   │   ├── los_rwsem.h                                         --- Reader/writer semaphores
 │   │   ├── los_arch.h                                          --- Arch initialization
 │   │   ├── los_atomic.h                                        --- Atomic operations
 │   │   ├── los_context.h                                       --- Context switch
@@ -91,6 +112,7 @@
 │       ├── hpl                                                 --- High-performance logging
 │       ├── lms                                                 --- Lite memory sanitizer functions
 │       ├── power                                               --- Power management
+│       ├── perf                                                --- Performance analysis
 │       ├── signal                                              --- Signal support
 │       └── trace                                               --- Trace tool
 ├── lib                                                         --- Libraries

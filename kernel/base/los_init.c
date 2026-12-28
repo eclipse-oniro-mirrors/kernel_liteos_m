@@ -43,7 +43,6 @@
 #include "los_rwsem_pri.h"
 #include "los_task_pri.h"
 #include "los_init.h"
-#include "los_task_pri.h"
 #include "los_tick_pri.h"
 #include "los_printf_pri.h"
 #include "los_sched.h"

@@ -215,7 +215,6 @@ extern VOID *LOS_MemLoad(const CHAR *elfFileName, UINT32 fileNameLen,
  * @par Dependency:
  * <ul><li>los_ld_elflib.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_MemLoad
- * @since RTOS_Lite 208.7
  */
 extern VOID *LOS_MemLoadStatic(const CHAR *elfFileName, UINT32 fileNameLen,
                                const VOID *elfFileBuf, UINT32 bufLen,
@@ -243,7 +242,6 @@ extern VOID *LOS_MemLoadStatic(const CHAR *elfFileName, UINT32 fileNameLen,
  * @par Dependency:
  * <ul><li>los_ld_elflib.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_MemLoadStatic
- * @since RTOS_Lite 208.7
  */
 extern UINT32 LOS_ModuleSizeGet(const VOID *elfFileBuf, UINT32 bufLen, LD_MEM_CFG_S *cfg);
 
@@ -396,8 +394,7 @@ extern BOOL LOS_DynMemPoolSet(VOID *memPool);
  * @par Dependency:
  * <ul><li>los_ld_elflib.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_MemLoad
- * @since RTOS_Lite 208.9.0
-*/
+ */
 extern VOID *LOS_SoLoadStatic(const CHAR *elfFileName, const LD_MEM_CFG_S *cfg);
 
 /**
@@ -420,7 +417,6 @@ extern VOID *LOS_SoLoadStatic(const CHAR *elfFileName, const LD_MEM_CFG_S *cfg);
  * @par Dependency:
  * <ul><li>los_ld_elflib.h: the header file that contains the API declaration.</li></ul>
  * @see LOS_MemLoadStatic
- * @since RTOS_Lite 208.9.0
  */
 extern UINT32 LOS_DynSizeGetFromFS(const CHAR *elfFileName, LD_MEM_CFG_S *cfg);
 

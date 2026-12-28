@@ -152,11 +152,14 @@ python3 stackusage.py --asm OHOS_Image.asm -j
 
 补全行原样保留;同输入重复运行生成的模板部分逐字节一致(幂等)。
 
-中断栈模式需在 config.ini 中配置:
+中断栈模式需在 config.ini 中配置。其中的函数名必须是镜像符号表中存在的符号,
+查不到的名字会被忽略;注释须单独成行:
 
 ```
-Interrupt_entry: HalExcHandleEntry          # 中断入口函数
-Interrupt_isr: 3: TIM001_IRQHandler         # IRQ 号 -> ISR
+# 中断入口函数
+Interrupt_entry: HalExcHandleEntry
+# IRQ 号 -> ISR
+Interrupt_isr: <IRQ 号>: <ISR 函数名>
 ```
 
 ## 常见问题(FAQ)

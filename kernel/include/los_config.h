@@ -439,12 +439,12 @@ extern UINTPTR g_sys_mem_addr_end;
 #define LOSCFG_TASK_DELETE_EXTENSION_HOOK(taskCB)
 #endif
 
-/*
- * Temporary use only. When all boards support initcall, we can delete it.
- * Set to 1 to use initcall mechanism (OsMain), 0 to use flat LOS_KernelInit
+/**
+ * @ingroup los_config
+ * Configuration item for the kernel initcall mechanism
  */
 #ifndef LOSCFG_KERNEL_INITCALL
-#define LOSCFG_KERNEL_INITCALL                          0
+#define LOSCFG_KERNEL_INITCALL                               0
 #endif
 
 #ifdef __cplusplus

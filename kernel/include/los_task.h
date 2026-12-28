@@ -544,23 +544,17 @@ typedef VOID *(*TSK_ENTRY_FUNC)(UINT32 arg);
 #if LOSCFG_TASK_USR_SWITCH_HOOK
 /**
  * @ingroup los_task
- * @brief User task switching hook function type.
+ * @brief Define the type of the task switching hook function.
  *
  * @par Description:
- * Type of the user-defined hook function called on every task context switch.
- * The hook receives the IDs of the task being switched out (oldTaskId) and the
- * task being switched in (newTaskId).
- *
+ * This API is used to define the type of the task switching hook function.
  * @attention
- * On the community version the hook runs in PendSV interrupt context
- * (handler mode), NOT in thread mode like the trunk version. Implications:
  * <ul>
- * <li>Interrupts are disabled (PRIMASK=1) when the hook is called.</li>
- * <li>The hook must not call any potentially blocking API (LOS_SemPend,
- *     LOS_MuxPend, LOS_TaskDelay, LOS_QueueRead, LOS_Schedule, etc.).</li>
+ * <li>The function type is defined only when #LOSCFG_TASK_USR_SWITCH_HOOK is set to YES.</li>
+ * <li>The hook is called during a task context switch with interrupts disabled: it must not
+ *     call blocking APIs and should be kept short.</li>
  * <li>The hook runs on the MSP (main stack), which is typically smaller than
  *     task stacks; avoid deep recursion or large stack allocations.</li>
- * <li>Keep the hook execution short to avoid lengthening the switch latency.</li>
  * </ul>
  *
  * @param  oldTaskId [IN] Type #UINT32 The Id of the task being switched out.
@@ -569,7 +563,6 @@ typedef VOID *(*TSK_ENTRY_FUNC)(UINT32 arg);
  * @retval None.
  * @par Dependency:
  * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see LOS_TaskSwitchHookReg
  */
 typedef VOID (*TSKSWITCHHOOK)(UINT32 oldTaskId, UINT32 newTaskId);
 

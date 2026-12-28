@@ -1,6 +1,6 @@
 # LiteOS-M 7.1 版本说明
 
-本文介绍 7.1 相对 6.1 新增的功能、启用方法与默认配置，以及已废弃的接口写法。代码基线：6.1 = OpenHarmony 6.1 的 `kernel_liteos_m` 仓；7.1 = OpenHarmony 7.1 的 `kernel_liteos_m` 仓。已有产品的升级方法见《升级指南_6.1到7.1.md》；逐条提交记录见仓根 `CHANGELOG.md`。
+本文介绍 7.1 相对 6.1 新增的功能、启用方法与默认配置，以及已废弃的接口写法。代码基线：6.1 = OpenHarmony 6.1 的 `kernel_liteos_m` 仓；7.1 = OpenHarmony 7.1 的 `kernel_liteos_m` 仓。已有产品的升级方法见《upgrade-guide-6.1-to-7.1.md》；逐条提交记录见仓根 `CHANGELOG.md`。
 
 ## 1. 概览
 
@@ -172,7 +172,7 @@
 - **cpup**：统计模式 `CPUP_LESS_THAN_1S`。
 - **C++ 初始化**：`LOS_CppSystemInit()` 的 2 参数形态。
 
-通过 CMSIS、POSIX 接口使用上述功能的应用不受影响。启用 `KERNEL_SMP` 时 `OBSOLETE_API` 不可选，见 §2.1。替代接口、废弃原因和迁移方法见《升级指南_6.1到7.1.md》2.2。
+通过 CMSIS、POSIX 接口使用上述功能的应用不受影响。启用 `KERNEL_SMP` 时 `OBSOLETE_API` 不可选，见 §2.1。替代接口、废弃原因和迁移方法见《upgrade-guide-6.1-to-7.1.md》§2.2。
 
 ## 4. 测试
 

@@ -37,6 +37,10 @@
 #include "los_list.h"
 #include "los_error.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+
 /**
  * @ingroup los_pm
  * Pm error code: Invalid low-power mode.
@@ -490,4 +494,9 @@ VOID LOS_DisableLowPower(VOID);
  * @see LOS_EnableLowPower
  */
 UINT32 LOS_GetLowPowerStatus(VOID);
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
+
 #endif

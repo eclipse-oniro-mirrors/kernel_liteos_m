@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""stackusage.py - 静态栈使用量分析工具(用法见 README.md,算法见 stackusage_design.md)。"""
+"""stackusage.py - 静态栈使用量分析工具(用法见 README.md)。"""
 
 import argparse
 import json

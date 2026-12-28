@@ -30,7 +30,7 @@
  */
 
 /*
- * Cortex-M4 exception handling (gcc variant).
+ * Cortex-M exception handling (gcc variant).
  * The NVIC interrupt controller driver moved to the driver layer:
  * drivers/interrupt/arm_nvic.c (HwiControllerOps, HalInterrupt,
  * HalHwiInit). This file keeps only the exception dump/display logic

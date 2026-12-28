@@ -1,6 +1,6 @@
 # LiteOS-M 内核升级指南（6.1 → 7.1）
 
-本文档描述将 liteos_m 内核从 **OpenHarmony 6.1**（下称 6.1）升级到 **OpenHarmony 7.1**（下称 7.1）所需的改动，适用于所有基于 6.1 内核开发的产品。本文仅说明升级后需要修改的内容；7.1 新增的功能及其选型见《版本说明_7.1.md》。
+本文档描述将 liteos_m 内核从 **OpenHarmony 6.1**（下称 6.1）升级到 **OpenHarmony 7.1**（下称 7.1）所需的改动，适用于所有基于 6.1 内核开发的产品。本文仅说明升级后需要修改的内容；7.1 新增的功能及其选型见《release-notes-7.1.md》。
 
 - 代码基线：6.1 = OpenHarmony 6.1 的 `kernel_liteos_m` 仓；7.1 = OpenHarmony 7.1 的 `kernel_liteos_m` 仓。
 - 适用范围：`kernel/liteos_m` 仓及其板级适配；各 SDK 内自带的独立内核副本不在本文范围内。
@@ -8,8 +8,8 @@
 
 需要修改的内容集中在以下两处，其余子系统（文件系统、网络、shell、libc）无需改动：
 
-- **接口**：接口头文件的位置有变化；另有 5 处接口写法已废弃，由替代接口取代，建议改用替代接口。详见第 2 章。
-- **配置**：配置项的定义位置从 `target_config.h` 变化为 Kconfig。详见第 3 章。
+- **接口**：接口头文件的位置有变化；另有 5 处接口写法已废弃，由替代接口取代，建议改用替代接口。详见 §2。
+- **配置**：配置项的定义位置从 `target_config.h` 变化为 Kconfig。详见 §3。
 
 直接使用内核内部结构体或内部接口的代码升级后会报错，处理方法见 §4。
 
@@ -17,7 +17,7 @@
 
 ## 1. 代码准备
 
-7.1 代码的获取方式以 OpenHarmony 7.1 版本发布说明为准。编译命令与 6.1 相同：
+7.1 代码请通过 OpenHarmony 官方发布渠道获取。编译命令与 6.1 相同：
 
 ```bash
 hb set -p qemu_mini_system_demo@ohemu
@@ -29,9 +29,9 @@ hb build
 
 7.1 的对外接口只增不删，与 6.1 的差异分为以下三类：
 
-1. **接口头文件的位置变化**。内核接口头文件统一归拢到 `kernel/include` 目录，编译时通过 `-I` 添加该目录；兼容接口、POSIX 和 libc 的头文件从 `kal/` 目录迁移到各自的目录。详见 2.1。
-2. **部分接口的写法变化**。任务、队列、软件定时器、cpup、C++ 初始化共 5 处接口写法已废弃，由替代接口取代，建议改用替代接口。详见 2.2。
-3. **旧写法的保留规则**。已废弃的写法由 `OBSOLETE_API` 保留，默认仍可编译，保留期限见 2.3。
+1. **接口头文件的位置变化**。内核接口头文件统一归拢到 `kernel/include` 目录，编译时通过 `-I` 添加该目录；兼容接口、POSIX 和 libc 的头文件从 `kal/` 目录迁移到各自的目录。详见 §2.1。
+2. **部分接口的写法变化**。任务、队列、软件定时器、cpup、C++ 初始化共 5 处接口写法已废弃，由替代接口取代，建议改用替代接口。详见 §2.2。
+3. **旧写法的保留规则**。已废弃的写法由 `OBSOLETE_API` 保留，默认仍可编译，保留期限见 §2.3。
 
 ### 2.1 头文件位置变更
 
@@ -65,35 +65,35 @@ hb build
 
 | 6.1 目录 | 7.1 目录 | 头文件举例 |
 |---|---|---|
-| `components/backtrace`、`components/cpup`、`components/dynlink`、`components/exchook`、`components/lms`、`components/power`、`components/signal`、`components/trace` | `kernel/extended/` 下的同名目录 | `los_cpup.h`、`los_pm.h`、`los_trace.h` |
+| `components/backtrace`、`components/cpup`、`components/dynlink`、`components/exchook`、`components/lms`、`components/power`、`components/signal`、`components/trace` | `kernel/extended/` 下的同名目录（公开头文件移至 `kernel/include`） | `kernel/include` 下的 `los_cpup.h`、`los_pm.h`、`los_trace.h` |
 | `components/fs` | `fs` | 文件系统头文件 |
 | `components/shell/include` | `shell/include` | `shell.h` |
 
-目录调整的整体情况见《版本说明_7.1.md》的 2.10 节。
+目录调整的整体情况见《release-notes-7.1.md》§2.10。
 
 ### 2.2 已废弃的接口及替代接口
 
-7.1 中以下 5 处接口写法已废弃，建议升级时改用替代接口。旧写法在默认配置下仍可编译，规则见 2.3。
+7.1 中以下 5 处接口写法已废弃，建议升级时改用替代接口。旧写法在默认配置下仍可编译，规则见 §2.3。
 
 | 已废弃的用法 | 废弃原因 | 7.1 替代接口 | 未开启 `OBSOLETE_API` 的现象 |
 |---|---|---|---|
 | `LOS_TaskCreate`、`LOS_TaskCreateOnly` 通过 `TSK_INIT_PARAM_S` 的 `stackAddr` 成员传入任务栈 | 同一接口同时承担动态栈与静态栈，静态栈代码无法单独裁剪 | `LOS_TaskCreateStatic`、`LOS_TaskCreateOnlyStatic`，栈顶由 `topStack` 参数传入 | `error: 'TSK_INIT_PARAM_S' has no member named 'stackAddr'` |
 | `LOS_QueueCreateStatic` 的 6 参数形态（`staticMem` 不携带内存长度） | 内存长度未传入，无法校验传入的内存是否足够 | `LOS_QueueCreateStatic` 的 7 参数形态：新增 `memSize`，内存指针改为第 6 个参数 `queueMem` | `error: too few arguments to function 'LOS_QueueCreateStatic'` |
 | `LOS_SwtmrCreate` 的 7 参数形态（含 `rouses`、`sensitive`，需 `BASE_CORE_SWTMR_ALIGN`） | 原型随 `LOSCFG_BASE_CORE_SWTMR_ALIGN` 的取值变化，参数个数不固定 | 统一的 5 参数形态，对齐通过 `mode` 与 `LOS_SWTMR_ALIGN_FLAG` 按位或表达 | `error: too many arguments to function 'LOS_SwtmrCreate'` |
-| `LOS_CpupUsageMonitor`、`LOS_HistorySysCpuUsage` 等接口使用 `CPUP_LESS_THAN_1S` 作为统计模式 | cpup 改为按历史记录区间统计，不再提供不足 1 秒的统计模式 | `CPUP_ALL_TIME`（自系统启动以来的 CPU 占用率）；`CPUP_IN_10S`、`CPUP_IN_1S` 名称不变（`kernel/extended/cpup/los_cpup.h`） | `error: 'CPUP_LESS_THAN_1S' undeclared` |
+| `LOS_CpupUsageMonitor`、`LOS_HistorySysCpuUsage` 等接口使用 `CPUP_LESS_THAN_1S` 作为统计模式 | cpup 改为按历史记录区间统计，不再提供不足 1 秒的统计模式 | `CPUP_ALL_TIME`（自系统启动以来的 CPU 占用率）；`CPUP_IN_10S`、`CPUP_IN_1S` 名称不变（`kernel/include/los_cpup.h`） | `error: 'CPUP_LESS_THAN_1S' undeclared` |
 | `LOS_CppSystemInit` 的 2 参数形态 | 未说明调用时所处的初始化阶段（scatter 加载前、后或不使用 scatter 加载） | 3 参数形态：新增 `flag` 参数，取 `BEFORE_SCATTER`、`AFTER_SCATTER` 或 `NO_SCATTER`（`kernel/include/los_cppsupport.h`） | `error: too few arguments to function 'LOS_CppSystemInit'` |
 
 通过 CMSIS、POSIX 接口使用上述功能的应用无需修改：兼容层对任务已改用替代接口，对软定时器使用适配宏 `LOS_SWTMR_CREATE`，对队列随配置使用当前形态。
 
 ### 2.3 历史版本兼容性说明
 
-`OBSOLETE_API` 涉及的接口即 2.2 表中的 5 处写法。对 6.1 接口写法的兼容遵循以下规则：
+`OBSOLETE_API` 涉及的接口即 §2.2 表中的 5 处写法。对 6.1 接口写法的兼容遵循以下规则：
 
-- **保留期限**：按《OpenHarmony API 设计规范》的要求，废弃的 API 至少保留 5 个版本，之后在充分告知后删除。请在保留期内完成替换。
-- **保留方式**：旧写法由 Kconfig `OBSOLETE_API`（`kernel/Kconfig`，默认 y）保留。默认配置下旧写法仍可编译，暂不修改代码的产品无需额外配置；关闭该项后旧写法编译报错，现象见 2.2 表中最后一列。
-- **多核约束**：启用 `KERNEL_SMP` 时 `OBSOLETE_API` 不可选，旧写法均需按 2.2 替换。
+- **保留期限**：废弃的 API 至少保留 5 个版本，之后在充分告知后删除。请在保留期内完成替换。
+- **保留方式**：旧写法由 Kconfig `OBSOLETE_API`（`kernel/Kconfig`，默认 y）保留。默认配置下旧写法仍可编译，暂不修改代码的产品无需额外配置；关闭该项后旧写法编译报错，现象见 §2.2 表中最后一列。
+- **多核约束**：启用 `KERNEL_SMP` 时 `OBSOLETE_API` 不可选，旧写法均需按 §2.2 替换。
 - **新旧接口的编译关系**：`OBSOLETE_API` 开启时，任务的新旧接口可以同时使用；队列和软定时器只能编译旧形态，替代接口需要关闭 `OBSOLETE_API`。软定时器的适配宏 `LOS_SWTMR_CREATE` 不受此限制，两种配置下均可编译。
-- **cpup**：开启 `OBSOLETE_API` 时 cpup 沿用 6.1 的实现；关闭后换用新的实现，`CPUP_ALL_TIME` 以及 `LOS_AllCpuUsage`、`LOS_CpupReset`、`LOS_CpupStart`、`LOS_CpupStop` 4 个接口仅在关闭时提供（`kernel/extended/cpup/los_cpup.h`）。
+- **cpup**：开启 `OBSOLETE_API` 时 cpup 沿用 6.1 的实现；关闭后换用新的实现，`CPUP_ALL_TIME` 以及 `LOS_AllCpuUsage`、`LOS_CpupReset`、`LOS_CpupStart`、`LOS_CpupStop` 4 个接口仅在关闭时提供（`kernel/include/los_cpup.h`）。
 - **静态内存配置**：静态队列和静态任务栈需要分别开启 `QUEUE_STATIC_ALLOCATION`（默认 n）和 `TASK_STACK_STATIC_ALLOCATION`（默认 y），旧用法与替代接口均需开启上述配置。
 
 由于队列、软定时器的替代接口和 cpup 的新接口仅在关闭 `OBSOLETE_API` 时提供，建议在代码完成替换后关闭 `OBSOLETE_API`，以使用新的接口形态。
@@ -104,7 +104,7 @@ hb build
 
 ### 3.1 配置的定义位置从 `target_config.h` 变化为 Kconfig
 
-6.1 由板级 `target_config.h` 直接定义宏，7.1 改由 Kconfig 统一生成。各配置项的说明、默认值以及配置项之间的依赖和联动关系（`depends on`、`select`）集中定义在 Kconfig 文件中，减少了手工定义宏时的遗漏和冲突；各产品的配置文件只需写出与默认值不同的配置项。宏名几乎全部保留，默认值总体与 6.1 一致。6.1 的 133 个配置项在 7.1 中全部保留，绝大多数配置保持原有设置即可，需要核对的例外见 3.2。升级后建议使用 `make menuconfig`（或 hb 配置流程）逐项检查板级配置。
+6.1 由板级 `target_config.h` 直接定义宏，7.1 改由 Kconfig 统一生成。各配置项的说明、默认值以及配置项之间的依赖和联动关系（`depends on`、`select`）集中定义在 Kconfig 文件中，减少了手工定义宏时的遗漏和冲突；各产品的配置文件只需写出与默认值不同的配置项。宏名几乎全部保留，默认值总体与 6.1 一致。6.1 的 133 个配置项在 7.1 中全部保留，绝大多数配置保持原有设置即可，需要核对的例外见 §3.2。升级后建议使用 `make menuconfig`（或 hb 配置流程）逐项检查板级配置。
 
 以 an386 为例。6.1 中配置直接定义在板级 `target_config.h` 中：
 
@@ -123,7 +123,7 @@ LOSCFG_BASE_IPC_MUX_LIMIT=24
 
 6.1 中还有一部分配置项没有默认值，由板级 `target_config.h` 显式定义，未定义时即关闭。7.1 中这类配置项未写出时采用 Kconfig 默认值，其中默认开启的有：非对齐访问异常（`ARCH_UNALIGNED_EXC`，`arch/Kconfig`）、CMSIS 兼容接口（`KAL_CMSIS`，`compat/cmsis/Kconfig`）、POSIX 接口（`POSIX_API` 及 `POSIX_THREAD_API`、`POSIX_CLOCK_API` 等，`lib/posix/Kconfig`）；libc 的默认选择为 musl（`lib/libc/Kconfig`）。6.1 中未开启上述功能或使用其余 libc 的产品，需在配置文件中显式设置，否则升级后按默认值生效。
 
-7.1 新增的可选功能（tick 周期模式、互斥锁按优先级等待、内存算法等）默认值均与 6.1 行为一致，升级时无需修改；选型方法见《版本说明_7.1.md》。
+7.1 新增的可选功能（tick 周期模式、互斥锁按优先级等待、内存算法等）默认值均与 6.1 行为一致，升级时无需修改；选型方法见《release-notes-7.1.md》。
 
 ### 3.2 需要核对的配置项
 
@@ -207,7 +207,7 @@ PRINTK("cur task: %s (id %u)\n", info.acName, info.uwTaskID);
 | `ArchIsIntActive()` | 宏 `OS_INT_ACTIVE`（处于中断上下文时为真） |
 | 其余 `Arch*` 函数 | 对应的 `LOS_*` 接口，如 `ArchIntLock()` → `LOS_IntLock()`、`ArchIntEnable()` → `LOS_HwiEnable()` |
 
-其余 `Arch*` 函数即使仍有声明，也属于内部接口，不应在板级代码和驱动中直接调用。`LOS_HwiCreate()` 创建中断后默认不使能，处理方法见 3.2。
+其余 `Arch*` 函数即使仍有声明，也属于内部接口，不应在板级代码和驱动中直接调用。`LOS_HwiCreate()` 创建中断后默认不使能，处理方法见 §3.2。
 
 ### 4.3 调用 `LOS_QueueCreateStatic`、`LOS_SwtmrCreate` 等接口时编译报参数个数不匹配或成员不存在
 
@@ -223,13 +223,13 @@ PRINTK("cur task: %s (id %u)\n", info.acName, info.uwTaskID);
 
 **可能原因**
 
-这几个接口有新旧两种形态，由 Kconfig `OBSOLETE_API` 决定编译哪一种，代码写法与配置不一致。旧写法需要开启 `OBSOLETE_API`（默认开启）；开启后队列和软定时器只能使用旧写法。新旧对照见 2.2，兼容规则见 2.3。
+这几个接口有新旧两种形态，由 Kconfig `OBSOLETE_API` 决定编译哪一种，代码写法与配置不一致。旧写法需要开启 `OBSOLETE_API`（默认开启）；开启后队列和软定时器只能使用旧写法。新旧对照见 §2.2，兼容规则见 §2.3。
 
 **解决措施**
 
 可选择以下两种处理方式之一：
 
-1. 按表迁移（推荐）：按 2.2 改用替代接口。
+1. 按表迁移（推荐）：按 §2.2 改用替代接口。
 2. 暂不修改：保持 `OBSOLETE_API` 默认开启，无需额外配置。启用 `KERNEL_SMP` 时该项不可选，仅能按方式 1 处理。
 
 通过 CMSIS、POSIX 接口使用这些功能的代码不受影响。

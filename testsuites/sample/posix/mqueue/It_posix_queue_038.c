@@ -36,7 +36,7 @@ static UINT32 Testcase(VOID)
     CHAR  msgrv1[MQUEUE_STANDARD_NAME_LENGTH] = {0};
     CHAR  msgrv2[MQUEUE_STANDARD_NAME_LENGTH] = {0};
     const CHAR *msgptr1 = "test message1";
-    const CHAR *msgptr2 = "test message2 with differnet length";
+    const CHAR *msgptr2 = "test message2 with different length";
     mqd_t mqueue;
     struct mq_attr attr = {0};
 

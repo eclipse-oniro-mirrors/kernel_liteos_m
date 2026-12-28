@@ -86,7 +86,7 @@ static UINT32 Testcase(void)
 
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 
-    // 2, assert that g_testCount is eaual to this.
+    // 2, assert that g_testCount is equal to this.
     TEST_BUSY_DELAY(g_testCount, 3, 1000);
 
     ICUNIT_ASSERT_EQUAL(g_testCount, 3, g_testCount); // 3, assert that g_testCount is equal to this.

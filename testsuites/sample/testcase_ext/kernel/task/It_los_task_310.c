@@ -27,7 +27,7 @@ static VOID TaskH310(UINT32 arg)
 {
     UINTPTR retval = 0;
     (VOID)arg;
-    /* 阻塞在 Join(T): T 处于挂起态(非 zombie),helper 在此 pend,joinner=helper */
+    /* 阻塞在 Join(T): T 处于挂起态(非 zombie),helper 在此 pend,joiner=helper */
     g_joinRet310 = LOS_TaskJoin(g_tskTid310, &retval);
     g_hDone310 = 1;
 }

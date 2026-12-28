@@ -195,7 +195,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_003
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 LITE_TEST_CASE(PthreadFuncTestSuite, testPthread003, Function | MediumTest | Level1)
@@ -249,7 +249,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_004
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 LITE_TEST_CASE(PthreadFuncTestSuite, testPthread004, Function | MediumTest | Level1)
@@ -304,7 +304,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_005
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 LITE_TEST_CASE(PthreadFuncTestSuite, testPthread005, Function | MediumTest | Level1)
@@ -436,7 +436,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_006
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 LITE_TEST_CASE(PthreadFuncTestSuite, testPthread006, Function | MediumTest | Level1)
@@ -560,7 +560,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_007
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 LITE_TEST_CASE(PthreadFuncTestSuite, testPthread007, Function | MediumTest | Level1)
@@ -664,7 +664,7 @@ static void *pthread_f08(void *arg)
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_008
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 LITE_TEST_CASE(PthreadFuncTestSuite, testPthread008, Function | MediumTest | Level1)

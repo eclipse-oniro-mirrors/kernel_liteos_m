@@ -160,7 +160,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_003
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 static UINT32 TestPthread003(VOID)
@@ -215,7 +215,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_004
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 static UINT32 TestPthread004(VOID)
@@ -272,7 +272,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_005
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 static UINT32 TestPthread005(VOID)
@@ -439,7 +439,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_006
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 static UINT32 TestPthread006(VOID)
@@ -584,7 +584,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_007
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 static UINT32 TestPthread007(VOID)
@@ -687,7 +687,7 @@ EXIT:
 
 /**
  * @tc.number    : SUB_KERNEL_PTHREAD_OPERATION_008
- * @tc.name      : event operation for deatch
+ * @tc.name      : event operation for detach
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 static UINT32 TestPthread008(VOID)

@@ -124,7 +124,6 @@ VOID ItPosixPthread044(VOID);
 VOID ItPosixPthread045(VOID);
 VOID ItPosixPthread046(VOID);
 VOID ItPosixPthread047(VOID);
-VOID ItPosixPthread048(VOID);
 VOID ItPosixPthread049(VOID);
 VOID ItPosixPthread050(VOID);
 VOID ItPosixPthread051(VOID);

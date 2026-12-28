@@ -59,7 +59,7 @@ static UINT32 TestCase(VOID)
     task1.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskF01;
     task1.uwStackSize = TASK_STACK_SIZE_TEST;
     task1.pcName = "Tsk125A";
-    task1.usTaskPrio = 8; // 8, set task priortiy value.
+    task1.usTaskPrio = 8; // 8, set task priority value.
     g_testCount = 0;
 
     freeMem = GetfreeMemSize(m_aucSysMem0);

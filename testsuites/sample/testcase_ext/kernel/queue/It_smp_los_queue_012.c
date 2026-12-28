@@ -33,8 +33,8 @@
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 /*
  * Ported from liteos_a testsuites queue It_smp_*.c.
@@ -125,5 +125,5 @@ VOID ItSmpLosQueue012(VOID) // IT_Layer_ModuleORFeature_No
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */

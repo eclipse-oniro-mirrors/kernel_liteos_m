@@ -34,8 +34,8 @@
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 /*
  * Ported from liteos_a testsuites hwi It_smp_*.c.
@@ -90,7 +90,7 @@ static UINT32 Testcase(void)
         ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     }
 
-    g_targetCpuid = ArchCurrCpuid(); // currernt cpu
+    g_targetCpuid = ArchCurrCpuid(); // current cpu
 
     PRINT_DEBUG("g_targetCpuid = %d\n", g_targetCpuid);
 
@@ -118,5 +118,5 @@ VOID ItSmpLosHwiIpi001(VOID)
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */

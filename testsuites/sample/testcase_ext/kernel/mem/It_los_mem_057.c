@@ -109,7 +109,7 @@ static UINT32 TestCase(VOID)
     usedModABase = LOS_MemMusedGet(modA);
     usedModBBase = LOS_MemMusedGet(modB);
 
-    /* 循环重入(2026-11-25): 实测轮 1 结束后全局模块计数器残留小额负漂移(UINT32
+    /* 循环重入: 实测轮 1 结束后全局模块计数器残留小额负漂移(UINT32
      * 回绕成 0xFFFFFFxx), 轮 2 首个 Malloc 计数断言(usedAfter > usedBefore)因回
      * 绕误杀(Errline 120), 轮 3 起自愈。模块 0/1 仅本用例族使用(Mem326 只断言
      * 返回码), 入口归零恢复文档前置条件("模块 A/B 起始用量为 0")。计数器逐轮
@@ -212,7 +212,7 @@ static UINT32 TestCase(VOID)
     p2 = NULL;
 
 EXIT:
-    /* 循环重入卫生(2026-11-25): 失败路径早退曾跳过全部释放, 泄漏节点滞留静态
+    /* 循环重入卫生: 失败路径早退曾跳过全部释放, 泄漏节点滞留静态
      * 池并令模块计数残留(轮 2 失败泄漏的 +0x110 计数即轮 3"自愈"假象来源)。
      * 出口统一归还(各点成功释放后已置 NULL, 无双重释放风险)。 */
     if (p != NULL) {

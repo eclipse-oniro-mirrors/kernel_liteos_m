@@ -28,7 +28,7 @@ extern "C" {
  *    小/大桶空闲节点, LOS_MemFreeNodeShow 覆盖小/大桶两条打印分支;
  * 3) F-Inv: LOS_MemUsedNodeShow(NULL) → OsAllMemNodeDoHandle 池空保护分支;
  * 4) F-Pos: LOS_MemUsedNodeShow(pool)/LOS_MemPoolList 冒烟 + LOS_MemDeInit 收尾。
- * BESTFIT(ws63):
+ * BESTFIT(the board):
  * 5) F-Inv: LOS_MemPoolInit(NULL/size 越界) → LOS_NOK; 地址未对齐自动对齐告警分支继续初始化;
  * 6) F-Pos: 合法池上 LOS_MemUsedBlksGet/LOS_MemFreeBlksGet 空闲/占用块计数契约
  *    (分配增/释放减), LOS_MemUsedNodeShow(pool) 冒烟。 */

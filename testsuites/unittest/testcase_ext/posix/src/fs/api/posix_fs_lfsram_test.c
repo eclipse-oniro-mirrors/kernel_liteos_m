@@ -43,14 +43,14 @@
  * 缓冲实现这三个回调作为可控"块设备"(等价上游 lfs_emubd 的角色), 并提供
  * 读/写/擦失败开关与内存破坏入口, 从外部接口驱动 littlefs 核心错误分支。
  *
- * 【BUG_33 缺陷隔离(2026-11-28)】本套件 19 用例中 16 个会经对外接口制造第二个
+ * 【缺陷隔离】本套件 19 用例中 16 个会经对外接口制造第二个
  * littlefs 挂载点(vfs mount /lfsram 系卷)或注册新设备(flash9/flash8), 触发
  * fs/littlefs/lfs_adapter.c 全局单例多挂载点互踩商用缺陷: 后挂载覆写全局
  * g_partitionCfg 回调、新注册设备变设备表链头使 g_lfsDevice 解析漂移, 循环
  * 下轮起 /littlefs 块 IO 全部打到 RAM 测试盘(数据错位 LFS_ERR_CORRUPT),
  * 早于本套件执行的文件用例连坐(r2/r3 恒 160 fail 实证)。轮 1 自身全绿,
- * 隔离原因系副作用; 修复后 bug_isolate.h 中 POSIX_BUG_33_LFS_MULTIVOL_
- * GLOBALCFG 置 1 恢复注册执行。UmountRoot(仅 umount TEST_ROOT)在 hi3322
+ * 隔离原因系副作用; 修复后对应隔离宏
+ * 置 1 恢复注册执行。UmountRoot(仅 umount TEST_ROOT)在可穿戴板
  * 另受 POSIX_BUG_35 条件化隔离(板级 g_ramLfsMounted 标志说谎不回挂,
  * 问题 #190; qemu 由 testsuites/src/test_common.c(qemu 分支) 强符号回挂补全,
  * 照常执行); MkconsistentGc(裸调 lfs_* API 不走 vfs)不隔离; FullDiskOps
@@ -381,14 +381,12 @@ static int LfsRamDlFailCb(void *data, lfs_block_t block)
  * @tc.name     LfsRamUmountRoot
  * @tc.desc     卸载 /littlefs: LfsUmount/lfs_unmount/MpDeleteFromList(引用非零失败->成功)
  *
- * 【BUG_35 缺陷回归看护用例(hi3322 默认隔离)】卸载根卷后经 TestFsVolumeEnsure 回挂
- * 【现象】    hi3322 板级 Ensure 见 g_ramLfsMounted==1 短路返 0 却不真回挂,
+ * 【缺陷回归看护用例(板级默认隔离)】卸载根卷后经 TestFsVolumeEnsure 回挂
+ * 【现象】    板级 Ensure 见 g_ramLfsMounted==1 短路返 0 却不真回挂,
  *             循环 r2+ 起依赖 /littlefs 的 stdio/fs/shell/dynload 大族全灭
- * 【根因】    targets/hispark_hiditing/liteos_m/board/ram_lfs_backend.c:96
+ * 【根因】    板级 ram_lfs_backend.c:96
  *             TestFsVolumeEnsure 以静态标志短路, 不跟踪"外部直接 umount"后的真实挂载态
  * 【修复方向】Ensure/Release 以 stat 真实挂载态为准, 已卸载则复用已注册盘体重挂
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG 置 1,
- *             hi3322 分支恢复注册(聚合注册点在本文件 PosixFsLfsRamTest, CHIP_HI3322 条件化)
  * 【关联】    BUG_35 / 问题记录 20261130_113900/#190
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTest | Level1)
@@ -419,12 +417,12 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTe
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     (void)unlink(TEST_ROOT "/umf");
 
-    /* 循环重入(2026-11-25): 本用例是 /littlefs 的唯一卸载者; 单轮语义
+    /* 循环重入: 本用例是 /littlefs 的唯一卸载者; 单轮语义
      * "卸载状态保留至套件结束", 循环下轮使所有依赖该卷的用例(stdio/fs/
      * shell/dynload 大族)全灭。尾部立即经 TestFsVolumeEnsure 回挂恢复轮 1 拓扑:
      * qemu 强符号由 testsuites/src/test_common.c(qemu 分支) 提供(stat 探测真实
-     * 回挂, #190 测试侧补全); hi3322 板级强符号标志说谎(商用缺陷 #190),
-     * 本用例在 hi3322 按 POSIX_BUG_35 隔离, 修复后置 1 恢复。 */
+     * 回挂, 测试侧补全); 板级强符号标志说谎(商用缺陷),
+     * 本用例在可穿戴板默认隔离, 修复后恢复。 */
     {
         extern int TestFsVolumeEnsure(void);
         ret = TestFsVolumeEnsure();
@@ -448,7 +446,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamDiskPartition, Function | Mediu
     int lengthArray[1] = { LFSRAM_DEV_SIZE }; /* 1: 单分区 */
     int addrArray[1] = { 0 };                 /* 1: 单分区 */
 
-    /* 注册新设备: AddDevice 正常路径; 循环重入(2026-11-25): 设备表无注销
+    /* 注册新设备: AddDevice 正常路径; 循环重入: 设备表无注销
      * API, 轮 1 已注册 flash9, r2+ 首调与"重复注册"同语义返回 EEXIST,
      * 幂等放行(下方重复注册断言两轮语义一致, 不变)。 */
     ret = LOS_DiskPartition("flash9", "littlefs", lengthArray, addrArray, 1);
@@ -1846,7 +1844,7 @@ EXIT:
     g_lfsRamVerifyFail = 0;
     ret = umount("/lfsram");
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
-    /* 循环重入(2026-11-25): VFS 失败 close 现已归还挂载点引用(vfs_fs.c
+    /* 循环重入: VFS 失败 close 现已归还挂载点引用(vfs_fs.c
      * loop-fix), /lfsfull2 可正常卸载, 每轮恢复轮 1 拓扑(旧语义"引用
      * 未归还保留至测试结束"单轮成立, 循环下每轮 +852B 挂载结构泄漏)。 */
     ret = umount("/lfsfull2");
@@ -2124,17 +2122,14 @@ void PosixFsLfsRamTest(void)
     }
 
 #if !defined(CHIP_HI3322)
-    /* 非 hi3322: 轮末 TestFsVolumeEnsure 能真实回挂(qemu 强符号由
-     * testsuites/src/test_common.c(qemu 分支) 提供, stat 探测重挂; WS63 无
+    /* 非可穿戴板: 轮末 TestFsVolumeEnsure 能真实回挂(qemu 强符号由
+     * testsuites/src/test_common.c(qemu 分支) 提供, stat 探测重挂; 实板无
      * littlefs 不编本套件), 照常执行; 用例前自行回挂, 不依赖外层挂载时序 */
     (void)TestFsVolumeEnsure();
     RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);
 #endif
 #if defined(CHIP_HI3322)
 #if defined(POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG) && (POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG == 1)
-    /* BUG 宏见 bug_isolate.h(POSIX_BUG_35, 仅 hi3322 暴露): 板级 g_ramLfsMounted
-     * 标志说谎, Ensure 返 0 却不回挂, 卸载根卷致循环 r2+ FS 大族全灭;
-     * 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     (void)TestFsVolumeEnsure();
     RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);
 #endif

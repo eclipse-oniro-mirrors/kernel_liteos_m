@@ -153,7 +153,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[2], TASK_PRIO_TEST - 1, frames[iSwPreempt].params[2], EXIT);
 
     /* 5-3 抢占核心帧链: RESUME(H, curTask=L, hwiActive=1) < SW(→H, newPrio=23 且 oldPrio≠23);
-     * SW(H) 的 curTask 双支: =L 走直切支(qemu/hi3322); ≠L 走板级容差支(WS63 同 tick
+     * SW(H) 的 curTask 双支: =L 走直切支(qemu/可穿戴板); ≠L 走板级容差支(实板同 tick
      * 高优先级任务穿刺, 见下方容差支注释) */
     iCreateH = TraceScnIndex(frames, frameCnt, TASK_RESUME, hTid, 1); /* 第 2 个 RESUME(H)=tick 到期唤醒 */
     ICUNIT_GOTO_NOT_EQUAL(iCreateH, -1, iCreateH, EXIT);
@@ -171,7 +171,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames[iSwPreempt].params[0], frames[iSwPreempt].params[2],
                           frames[iSwPreempt].params[0], EXIT);
     if (TRACE_SCN_TID_OF(frames[iSwPreempt].curTask) == lTid) {
-        /* 直切支(qemu/hi3322 恒走): SW(L→H), oldPrio=24, oldStatus=READY 不含 RUNNING 位
+        /* 直切支(qemu/可穿戴板恒走): SW(L→H), oldPrio=24, oldStatus=READY 不含 RUNNING 位
          * (PR1290 修复直接证据, 旧版恒等) */
         ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[0], TASK_PRIO_TEST - 1, frames[iSwPreempt].params[0], EXIT);
         ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[1], OS_TASK_STATUS_READY, frames[iSwPreempt].params[1], EXIT);

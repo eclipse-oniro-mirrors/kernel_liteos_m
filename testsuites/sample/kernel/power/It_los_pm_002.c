@@ -89,7 +89,7 @@ static UINT32 SystemPmEarly(UINT32 mode)
      * g_pmEvent 事件位(los_pm.c STATIC,仅 boot 初始化一次,轮间不复位)残留无人消费;
      * 轮 2 PmTestTask 创建即抢占、LOS_PmReadLock 立即命中残留位,该 PM 周期早于场景
      * 任务创建。此时 g_taskID1/2 已入口复位为 0,跳过挂起(覆盖不减:真唤醒后的
-     * TEST_LOOP 轮 PM 挂起/恢复照常断言;2026-11-23 循环实测 Errline 89/0x200020a)。 */
+     * TEST_LOOP 轮 PM 挂起/恢复照常断言; 循环实测 Errline 89/0x200020a)。 */
     if ((g_taskID1 == 0) || (g_taskID2 == 0)) {
         return LOS_OK;
     }
@@ -234,7 +234,7 @@ static UINT32 TestCase(VOID)
     g_sysCount = 0;
     g_deviceCount = 0;
     g_testCount = 0;
-    /* 循环重入性修复(2026-11-23 WS63 耐久第 2/3 场轮 2 精确复现):轮 1 PmTestTask EXIT 段
+    /* 循环重入性修复(实板耐久第 2/3 场轮 2 精确复现):轮 1 PmTestTask EXIT 段
      * 置 g_pmTestCount=TEST_FLAGS(100) 且不复位;轮 2 该残留使 PmTestTask 入口条件
      * (g_pmTestCount > TEST_LOOP)立即成立而秒退,PM 流程与陈旧 g_taskID1/2(任务槽已
      * 回收)交错,SystemPmEarly 挂起报 LOS_ERRNO_TSK_NOT_CREATED(0x200020a)后 PM 段
@@ -288,7 +288,7 @@ static UINT32 TestCase(VOID)
 
     /* 反注册 SYSCTRL(与 Pm001/005/006 对称):漏反注册则测试 sysctrl 泄漏到用例之后,
      * 空闲任务 PM 循环带着 SystemPmEarly/Late 用 g_taskID1/2(任务槽已回收复用)继续
-     * 挂起/恢复随机任务,污染后续/下一轮所有用例;2026-11-23 WS63 耐久轮 2 中,
+     * 挂起/恢复随机任务,污染后续/下一轮所有用例; 实板耐久轮 2 中,
      * 泄漏 sysctrl 与本用例新任务交错触发 already-suspended 后 PM 段冻结,同轮另有
      * 12 例失败与此机制同源。*/
     ret = LOS_PmUnregister(LOS_PM_TYPE_SYSCTRL, &g_sysctrl);

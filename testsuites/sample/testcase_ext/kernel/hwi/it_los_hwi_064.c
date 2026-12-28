@@ -120,7 +120,7 @@ EXIT:
  * Function test
  * @brief Two interrupts pended together are served highest priority first, the other one afterwards, without nesting
  * @par TestCase_Pretreatment_Condition
- * hi3322 (riscv LCMP CLIC) board with LOSCFG_ARCH_INTERRUPT_PREEMPTION enabled, task context.
+ * the LCMP CLIC board with LOSCFG_ARCH_INTERRUPT_PREEMPTION enabled, task context.
  * @par TestCase_Test_Steps
  * step1: create a highest-priority interrupt and a lowest-priority interrupt.
  * step2: with interrupts locked, enable and trigger both, then restore the interrupt state.

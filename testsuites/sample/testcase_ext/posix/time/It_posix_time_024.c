@@ -6,7 +6,7 @@ static UINT32 Testcase(VOID)
     time_t result;
 
     /* mktime now normalizes out-of-range fields instead of failing
-     * with EOVERFLOW, aligned with fbb (POSIX normalization) */
+     * with EOVERFLOW, aligned with the vendor libc (POSIX normalization) */
 
     tmVal.tm_year = 69;
     tmVal.tm_mon = 0;

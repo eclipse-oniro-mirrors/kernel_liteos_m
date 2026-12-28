@@ -158,7 +158,7 @@ LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioPrintfInt001, Function | Medium
     int ret;
     int cnt = 0;
 
-    /* %x/%X/%o 及 '#' 前缀（vfprintf fmt_x/fmt_o 循环体，ws63 整函数未覆盖） */
+    /* %x/%X/%o 及 '#' 前缀（vfprintf fmt_x/fmt_o 循环体，实板整函数未覆盖） */
     ret = snprintf(buf, sizeof(buf), "%x", 255);
     ICUNIT_ASSERT_EQUAL(ret, 2, ret);
     ICUNIT_ASSERT_STRING_EQUAL(buf, "ff", 0);
@@ -1075,7 +1075,7 @@ void PosixStdioFuncTest(void)
     /*
      * 文件流用例（STDIO_TEST_ROOT 门控段）需要 TEST_ROOT 可写挂载；板级按需
      * 挂卷（弱默认=启动时已挂载，如 qemu），失败则跳过本套件
-     * （XTS_FS_RAMDISK_PLAN.md：hi3322_testsuits 由 ram_lfs_backend.c
+     * （板级产品由 ram_lfs_backend.c
      * 提供 RAM 盘强符号）。
      */
     if (TestFsVolumeEnsure() != 0) {

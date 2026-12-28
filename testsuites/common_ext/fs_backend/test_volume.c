@@ -32,18 +32,18 @@
  * 测试卷挂载 / 卸载接口（声明见 unittest/posix/src/kernel_test.h）。
  * 文件系统用例在访问文件前调用 TestFsVolumeEnsure / TestYaffsVolumeEnsure，
  * 结束后调用对应的 Release。默认实现恒返回成功，语义为"卷已由启动流程挂载好"；
- * 平台可提供同名强符号覆盖（如 WS63 的 ram_lfs_backend.c）。
+ * 平台可提供同名强符号覆盖（如实板的 ram_lfs_backend.c）。
  *
  * 编译隔离：通用文件系统接口在启用 LOSCFG_FS_VFS 时编译，其中 QEMU 且启用
  * littlefs 时给出真实的回挂实现；yaffs 接口在启用 LOSCFG_FS_YAFFS 时编译。
- * 未启用任何文件系统的平台（如 hi3516）本文件编译为空，这些平台上也没有调用方。
+ * 未启用任何文件系统的平台（如 Taurus）本文件编译为空，这些平台上也没有调用方。
  */
 #if defined(LOSCFG_FS_VFS)
 
 /*
  * 板级按需挂卷钩子的弱默认实现（声明见 kernel_test.h）：恒成功（返回 0），
  * 语义为"卷已由启动流程挂载"（qemu 产品的 LfsLowLevelInit 路径）。
- * hi3322_testsuits 的板级后端、WS63 的 ram_lfs_backend.c 提供
+ * 板级产品的后端、实板的 ram_lfs_backend.c 提供
  * 强符号覆盖（按套件挂/卸）。放在 test_init 公共层：启用了文件系统的测试目录组合下
  * 均可用（shell 的 vfs 用例族与 posix fs 族都依赖该钩子，不再绑定
  * unittest/posix 目录开关）。
@@ -56,8 +56,8 @@
  * 轮末依赖 TestFsVolumeEnsure 回挂。stat 探测真实挂载态, 已挂载直接返回;
  * 已卸载复用启动时 LfsLowLevelInit 注册的 "flash0" 分区与 virt_flash 盘体
  * (superblock 仍在, 不重格式化, DSO 等文件内容保留)直接重挂。
- * hi3322 板级自带强符号(其 g_ramLfsMounted 标志说谎缺陷无法测试侧覆盖,
- * 触发用例按 POSIX_BUG_35 隔离); WS63 无 littlefs, 走 ram_lfs_backend.c。
+ * 板级自带强符号(其 g_ramLfsMounted 标志说谎缺陷无法测试侧覆盖,
+ * 触发用例按缺陷35隔离); 实板无 littlefs, 走 ram_lfs_backend.c。
  * 头文件 "flash/ram_virt_flash.h" 经 qemu board public config 的 "driver"
  * include 目录解析。板级/弱默认的真实挂载态探测修复合入上游后应移除本分支。 */
 #include <stdio.h>

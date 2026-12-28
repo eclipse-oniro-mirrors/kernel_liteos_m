@@ -132,7 +132,7 @@ EXIT:
  * Function test
  * @brief Test LOS_RegExcHook/LOS_UnRegExcHook full-pool and non-head-node removal
  * @par TestCase_Pretreatment_Condition
- * LOSCFG_PLATFORM_EXC enabled (ws63).
+ * LOSCFG_PLATFORM_EXC enabled (the board).
  * @par TestCase_Test_Steps
  * step1: register two hooks of the same type, dispatch via OsDoExcHook (reverse order).
  * step2: unregister the first-registered (non-head) hook -> preNode relink

@@ -43,7 +43,7 @@ static VOID TaskF21(VOID)
 
 static UINT32 TestCase(VOID)
 {
-    /* 循环重入(2026-11-25): 调用点 STATIC fmtId/analysis 跨轮缓存
+    /* 循环重入: 调用点 STATIC fmtId/analysis 跨轮缓存
      * (los_hpl_c_preprocessor.c OsHplAssistant: 已赋值即跳过静态信息
      * 重注册)——首轮该调用点注册 1 条 fmt 条目, 后续轮 0 条; 下方 fmt
      * 增量断言按首轮=1/后续=0 期望, args 条目断言(每轮 50 条)不变。 */

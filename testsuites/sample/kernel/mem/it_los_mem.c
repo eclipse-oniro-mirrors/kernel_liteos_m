@@ -38,12 +38,12 @@ void *g_testPool = NULL;
 UINT8 g_memTcPoolA[TEST_POOL_SIZE] __attribute__((aligned(64)));
 UINT8 g_memTcPoolB[TEST_POOL_SIZE] __attribute__((aligned(64)));
 
-/* 循环重入卫生(2026-11-24): 归还 g_memPool/g_testPool 前先 LOS_MemDeInit 摘除
+/* 循环重入卫生: 归还 g_memPool/g_testPool 前先 LOS_MemDeInit 摘除
  * 多池注册态, 防"已注册池的内存归还系统堆"留下内核 multipool 注册表悬挂指针。
  * 根因背景: 案例级 MemStart/MemEnd 配对(ItLosMem045/048/049/050/051/315/320)
  * 会把套件级 MemStart 分配的两池指针覆盖后置 NULL, 套件尾部 MemEnd 实际
  * free(NULL) —— 套件级两池(0x2000+8192, 含头各 8224B)每轮泄漏 16448B,
- * WS63 循环实测线性发散至轮 15 内存池耗尽停摆(调用链: TestKernel→
+ * 实板循环实测线性发散至轮 15 内存池耗尽停摆(调用链: TestKernel→
  * ItSuiteLosMem→MemStart→LOS_MemAlloc×2, [GapJump] 探针定位)。 */
 static void MemPoolReclaim(void)
 {
@@ -174,7 +174,7 @@ VOID TEST_MulPoolUnRegister(VOID)
     g_mulPoolMux = 0;
 }
 
-/* [loop-fix 2026-11-25 r4] mulpool 外源池隔离 helper(仅测试侧, 内核零改动)。
+/* [loop-fix r4] mulpool 外源池隔离 helper(仅测试侧, 内核零改动)。
  *
  * 根因: LOS_MulPoolAlloc 的既定语义是先遍历 LOS_MemInit 全局池链(跳过主池,
  * 链上非主池均为历代 LOS_MemInit 所挂, 尾插见 los_multipool.c OsMemMulPoolInit),
@@ -183,7 +183,7 @@ VOID TEST_MulPoolUnRegister(VOID)
  * (124KB, TestYaffsVolumeEnsure 时 LOS_MemInit、Release 刻意保持挂载),
  * r2 起链序=主池→yaffs池, mulpool 用例的全部分配被 yaffs 池承接:
  *   - 钩子永不触发 → g_poolMem[]/g_poolNum 账本全空
- *   - 用例断言"分配落在本套件扩展池内"必然失真(001/002/005, hi3322 r2+ 每轮 3 挂)
+ *   - 用例断言"分配落在本套件扩展池内"必然失真(001/002/005, 可穿戴板 r2+ 每轮 3 挂)
  *   - 断言挂在中途 return 不释放 → 分配滞留 yaffs 池, 每轮再净泄(有耗尽风险)
  *   - 用例内 LOS_MulPoolShrink 还可能误回收链上无占用外源池
  *
@@ -314,7 +314,7 @@ VOID ItSuiteLosMem(void)
     ItLosTick001(); /* Delay(30) tick 契约: 测前 tick 同步 + 容忍 n-1 合法量化误差(全板) */
 #endif
     /* BUG_24(resleak 批次): OsSlabStatisticsGet 孤儿零调用——slab 内部泄漏
-     * 不可观测(红灯暴露用例); 仅 slab 板(如 ws63/hi3322)注册 */
+     * 不可观测(红灯暴露用例); 仅 slab 板(如实板)注册 */
     MemEnd();
 }
 #endif

@@ -80,7 +80,7 @@ STATIC UINT32 OsResLeakMemUsedGet(VOID)
  * 大块、结束前又释放"的瞬态峰值。两种探针按分配器适配:
  *   TLSF(qemu): 内核每笔分配 waterLine = MAX(waterLine, used), 借用例边界重置
  *               waterLine 即得本用例独立峰值(次高用例也全量可见, 非单调阶梯)。
- *   bestfit(ws63/hi3322): stat.memTotalPeak 仅在池初始化时写一次, 分配路径不更新,
+ *   bestfit(实板): stat.memTotalPeak 仅在池初始化时写一次, 分配路径不更新,
  *               水位重置法失效 -> 改用公共导出的 g_MALLOC_HOOK: 每笔分配入口触发
  *               钩子走池快照 used 记录 max(armed 门控, 仅用例窗口内工作)。
  * 探针与 [ResLeak] 泄漏计数互不影响。 */

@@ -116,7 +116,7 @@ EXIT:
  * Function test
  * @brief The tick interrupt preempts a lower-priority handler but is itself never preempted
  * @par TestCase_Pretreatment_Condition
- * hi3322 (riscv LCMP CLIC) board with LOSCFG_ARCH_INTERRUPT_PREEMPTION and
+ * the LCMP CLIC board with LOSCFG_ARCH_INTERRUPT_PREEMPTION and
  * LOSCFG_HWI_PRE_POST_PROCESS enabled, task context.
  * @par TestCase_Test_Steps
  * step1: a lowest-priority handler spins until the tick count advances or three tick periods pass.

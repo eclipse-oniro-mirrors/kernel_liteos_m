@@ -53,7 +53,7 @@ static VOID Scn058HwiHandler(VOID *parm)
     g_traceRec[0] = LOS_CurTaskIDGet(); /* ISR 内=被打断任务 id */
     LOS_TRACE_EASY(0x6, 0x66); /* 0x6: ISR 帧型号 */
     g_traceFlag[1] = 1;
-    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
+    TestHwiClear(HWI_NUM_TEST); /* the board TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 static VOID Scn058SwtmrHandler(UINTPTR arg)

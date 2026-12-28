@@ -54,7 +54,7 @@ extern void ItSuitePosixMqueue(void);
 #if (LOS_XTS_TEST == 1)
 #include "xts_test.h"
 #endif
-#include "los_trace.h" /* WS63 TestHwiTrigger 补发 HWI_TRIGGER API 等价帧所需 */
+#include "los_trace.h" /* 实板 TestHwiTrigger 补发 HWI_TRIGGER API 等价帧所需 */
 
 UINT32 volatile g_testCount;
 UINT32 g_testTskHandle;
@@ -247,7 +247,7 @@ void TestCmsis2(void)
 
 #ifdef LOSCFG_TEST_LOOP_ENABLE
 /* LOS_TickCountGet 为 cycle 换算计数(g_cyclesPerTick 由板级 g_sysTickTimer->freq 推出),
- * 板级 freq 与真实计数频率失配时(WS63 实测:OS 时间域=0.5×墙钟,ItLosTask120 用例
+ * 板级 freq 与真实计数频率失配时(实板实测:OS 时间域=0.5×墙钟,ItLosTask120 用例
  * OS 计时 15.000s vs 主机串口时间戳 29.997s)tick 计数不代表墙钟。时限/时长换算
  * 优先用实测率 LOSCFG_TEST_LOOP_TICKS_PER_SEC(板级 fragment 标定),
  * 0 则退回标称 LOSCFG_BASE_CORE_TICK_PER_SECOND。 */
@@ -457,7 +457,7 @@ extern VOID XtsTestSuiteExt(VOID);
      * CPU_OFF). Runs AFTER the summary print so the counted suite result
      * survives; pass evidence is the classifier message + dump on the
      * serial console, never an iCUnit count (see it_los_hwi_057.c).
-     * 双门控对非 AMP 板(qemu/ws63/hi3322)编译惰性。 */
+     * 双门控对非 AMP 板(qemu/实板)编译惰性。 */
     extern VOID ItLosHwi057(VOID);
     dprintf("\n--- ItLosHwi057: terminal GICD fault injection ---\n");
 #ifdef LOSCFG_TEST_SUITE_EXTENSION
@@ -542,7 +542,7 @@ extern VOID HalIrqEnable(UINT32 vector);
 
 #ifdef LOSCFG_PLATFORM_WS63_M
 
-/* WS63 TIMER1: base 0x44002200, load_count0@+0x00, load_count1@+0x04,
+/* the board TIMER1: base 0x44002200, load_count0@+0x00, load_count1@+0x04,
  * control@+0x10, eoi@+0x14.
  * control: bit0=enable, bits[2:1]=mode (00=one-shot, 01=periodic). TIMER_CLOCK=80MHz.
  * eoi: write 1 to clear interrupt pending flag. */
@@ -572,7 +572,7 @@ static VOID HalTimerStart(UINT32 hwiNum)
         volatile UINT32 *ctrl  = (volatile UINT32 *)WS63_TIMER1_CONTROL;
 
         HalIrqEnable(hwiNum);             /* enable TIMER_1_IRQN at PLIC */
-        *load0 = 80;                 /* ~1µs @ 80MHz (ws63 TIMER_CLOCK) */
+        *load0 = 80;                 /* ~1µs @ 80MHz (the board TIMER_CLOCK) */
         *load1 = 0;                      /* clear high 32-bit (match tick setup) */
         *ctrl  = TIMER1_CTRL_DISABLE;   /* disable timer */
         *ctrl  = TIMER1_CTRL_ENABLE;    /* enable timer, one-shot */
@@ -584,7 +584,7 @@ VOID TestHwiTrigger(UINT32 hwiNum)
     if (hwiNum == TIMER_1_IRQN) {
         /* TIMER1 通道绕过 LOS_HwiTrigger API(寄存器直写不产生 HWI_TRIGGER 帧)，
          * 在任务态补发 API 等价帧，使 trace HWI 族用例的 TRIGGER 帧断言
-         * 在 WS63 上与软触发板(qemu/CLIC)同口径(hwiActive=0, 先于 IN/OUT) */
+         * 在实板上与软触发板(qemu/CLIC)同口径(hwiActive=0, 先于 IN/OUT) */
         LOS_TRACE(HWI_TRIGGER, hwiNum);
     }
     HalTimerStart(hwiNum);
@@ -605,7 +605,7 @@ UINT32 TestHwiDelete(UINT32 hwiNum)
 
 #elif LOSCFG_RISCV_LCMP_CLIC
 /*
- * CLIC-based platforms (hi3322) have working software-trigger (INTIP
+ * CLIC-based platforms (the wearable board) have working software-trigger (INTIP
  * pending bit) and proper create/delete/unmask via the HwiControllerOps
  * framework.  Use the real LOS_Hwi* APIs so HWI tests function correctly.
  */
@@ -655,7 +655,7 @@ VOID TestHwiClear(UINT32 hwiNum)
 }
 #else
 /*
- * ws63 PLIC (himideerv200) has no software-trigger mechanism (LOCIPD is
+ * the board PLIC (himideerv200) has no software-trigger mechanism (LOCIPD is
  * read-only, HalIrqTrigger is a stub). Calling HalIrqEnable on a real PLIC
  * source would enable a hardware interrupt whose handler dispatch is broken
  * (OsIntHandle is a stub), causing an interrupt storm and crash. Make

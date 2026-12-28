@@ -285,5 +285,5 @@ void FuzzHeartbeat(int iter)
 
 void FuzzWatchdogFeed(void)
 {
-    /* no-op on qemu; ws63 watchdog is fed by the system tick */
+    /* no-op on qemu; the board watchdog is fed by the system tick */
 }

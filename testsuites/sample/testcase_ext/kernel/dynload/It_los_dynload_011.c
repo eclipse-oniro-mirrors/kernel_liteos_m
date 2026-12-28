@@ -58,7 +58,7 @@ STATIC UINT32 TestCase(VOID)
 
     /* 销毁加载器后设置外部内存池成功。外部池从系统堆临时分配（8 字节对齐
      * 后 MemInit），用例结束真实释放：静态数组会压缩全周程可用堆，把
-     * Shell/FS 域的堆敏感用例压垮（hi3322 系统堆仅 ~190KB） */
+     * Shell/FS 域的堆敏感用例压垮（可穿戴板系统堆仅 ~190KB） */
     LOS_LdDestroy();
     poolMem = LOS_MemAlloc((VOID *)m_aucSysMem0, DYNLOAD_TEST_POOL_SIZE + 8);
     ICUNIT_GOTO_NOT_EQUAL(poolMem, NULL, poolMem, EXIT);

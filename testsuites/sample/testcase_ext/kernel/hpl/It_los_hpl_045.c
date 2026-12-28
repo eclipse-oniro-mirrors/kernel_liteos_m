@@ -71,7 +71,7 @@ STATIC volatile UINT32 g_gate45a;   /* S1 worker release */
 STATIC volatile UINT32 g_gate45b;   /* S2 worker phase B release */
 STATIC volatile UINT32 g_probe45Done;
 STATIC UINT32 g_probe45Fmt[HPL_045_SITES]; /* recorded fmtId per probe site */
-/* 循环重入(2026-11-25): 本用例复现的"无钩窗口"仅存在于 boot 后至首个
+/* 循环重入: 本用例复现的"无钩窗口"仅存在于 boot 后至首个
  * 钩子安装者之间——公共 API LOS_HplSetLogRecordHook 拒绝 NULL(钩子无法
  * 卸载), 轮 1 结束后 recordHook 恒为已安装态; 且 66 个探针点的 STATIC
  * fmtId 已全部赋值(los_hpl_c_preprocessor.c OsHplAssistant: 已赋值即跳
@@ -208,7 +208,7 @@ static UINT32 TestCase(VOID)
     HplHandle *hpl = NULL;
     TSK_INIT_PARAM_S taskParam = {0};
 
-    /* 循环重入(2026-11-25): 首轮之后的稳态路径——无钩窗口与未赋值探针
+    /* 循环重入: 首轮之后的稳态路径——无钩窗口与未赋值探针
      * 点均已不可复原(见 s_hpl045First 注释), 只验证 S4 恢复后的持续
      * 可用性: 级别可开、钩子在位、探针日志经压缩任务按时投递(1 条
      * args 条目), 其余断言留给首轮全量复现。 */

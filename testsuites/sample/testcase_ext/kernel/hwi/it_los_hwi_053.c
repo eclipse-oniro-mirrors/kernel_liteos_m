@@ -28,7 +28,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-/* 仅 ws63(himideerv200 PLIC): 高段向量 32..95 的 LOCIEN0/1 与 LOCIPRI reg1-8 */
+/* 仅实板(himideerv200 PLIC): 高段向量 32..95 的 LOCIEN0/1 与 LOCIPRI reg1-8 */
 #if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_HIMIDEERV200_PLIC)
 
 /* 高段使能/屏蔽代表向量: 40/56(LOCIEN0, 32..63), 88(LOCIEN1, 64..95) */
@@ -89,7 +89,7 @@ EXIT:
  * Function test
  * @brief Test interface LOS_HwiEnable/LOS_HwiDisable/LOS_HwiSetPriority on high PLIC vectors
  * @par TestCase_Pretreatment_Condition
- * ws63 himideerv200 PLIC board (riscv).
+ * the himideerv200 PLIC board (riscv).
  * @par TestCase_Test_Steps
  * step1: enable/disable vectors 40/56 (LOCIEN0) and 88 (LOCIEN1).
  * step2: LOS_HwiSetPriority on LOCIPRI reg1-8 representative vectors

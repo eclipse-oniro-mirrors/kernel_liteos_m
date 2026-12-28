@@ -37,7 +37,7 @@
 /* tick 的响应层 vector 槽号审计口径——"tick 零噪声帧"断言按真实 vector 号:
  *  · Cortex-M: IPSR 异常槽号 15(= OS_SYS_VECTOR_CNT - 1, 板级 interrupt_config.h 同值);
  *  · 非 Cortex-M: 板级 asm/interrupt_config.h 的 OS_TICK_INT_NUM(PR1372 后 los_trace.c
- *    亦经该头取真实 tick 号过滤; 四板均在位: qemu 15/riscv_virt 7/ws63 26/hi3322 板头值)。
+ *    亦经该头取真实 tick 号过滤; 四板均在位: qemu 15/riscv_virt 7/实板 26/可穿戴板 各板头值)。
  *  [20261130 PR1372 修复激活暴露] 原非 Cortex-M 哨兵 0xFFFFFFFF 与 TRACE_SCN_ID_ANY 撞值——
  *  039/040/042/066 的 tick 零帧断言经助手匹配退化为"数全部响应帧", 修复激活后必假失败;
  *  无板头板回退哨兵时该哨兵与 ID_ANY 语义冲突, tick 断言不可用(须板级头重核, 见 scn05 §5-2)。

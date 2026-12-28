@@ -40,10 +40,10 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* [loop-fix 2026-11-25 r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
+/* [loop-fix r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
  * DeInit 无条件安全, 但其 LOS_MuxDelete(g_mulPoolMux) 不查注册态: 未注册时
- * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——hi3322 首轮曾
- * 因此 LOS_FsLock 全线失败(maintest_hi3322_loopfix2_20261125_194600, 1430
+ * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——可穿戴板首轮曾
+ * 因此 LOS_FsLock 全线失败(1430
  * 次)。g_poolFlag!=0 时句柄必为 Register 创建的有效自有锁, 清理安全。 */
 static VOID MulPoolUnRegisterIfRegistered(VOID)
 {
@@ -62,7 +62,7 @@ static UINT32 TestCaseInner(VOID)
     VOID *ptr = NULL;
     UINT32 ptrSize = 0x100; /* > SLAB 上限(128), 保证走 bestfit 节点 */
 
-    /* [loop-fix 2026-11-25] 循环自愈: 全量清理前置到 Register 之前
+    /* [loop-fix] 循环自愈: 全量清理前置到 Register 之前
      * (原清理在 Register 之后, 上轮残留的 REGISTER flag 会让本例
      * Register 直接 NOK; 且原清理不删 mux/不复位 flag)。
      * r2: 仅残留注册态才执行, 未注册态删锁会误杀 0 号 mux(见上)。 */
@@ -75,7 +75,7 @@ static UINT32 TestCaseInner(VOID)
     /* 清理先前 mulpool 用例遗留在全局池链上的 g_poolMem 槽位池：
      * LOS_MulPoolAlloc 按全局池链顺序找可用池, 残留池(001-004 退出只注销
      * hook 不 DeInit 池)会让本用例的分配落入旧池而不触发扩池, g_poolNum
-     * 断言失真(实测 ws63 首轮即如此)。DeInit 未注册的槽位返回错误, 忽略。
+     * 断言失真(实测实板首轮即如此)。DeInit 未注册的槽位返回错误, 忽略。
      * 注: DeInit 本身不回调 freeMemPoolFunc(仅 shrink/扩池失败路径回调,
      * los_multipool.c:202/330), 池已注销成功后须显式归还动态缓冲,
      * 否则 4 槽位 32KB 常驻堆内(覆盖率构建实测挤占 pthread 栈预算)。 */
@@ -112,7 +112,7 @@ static UINT32 TestCaseInner(VOID)
 
     ret = LOS_MulPoolShrink();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* 注: 不断言 g_poolNum==0(池被 shrink 归还)——ws63 开 SLAB 扩展, 池 init 即
+    /* 注: 不断言 g_poolNum==0(池被 shrink 归还)——实板开 SLAB 扩展, 池 init 即
      * 刻划走 slab 类(used 节点占池头), OsCheckPoolNoUsed 的"原始态"判定永假,
      * 分配全释放后池也不可回到可回收态(该路径仅无 SLAB 板可达, qemu/TLSF 可);
      * 以"释放后分配功能正常"作为池健康的等价行为断言。 */

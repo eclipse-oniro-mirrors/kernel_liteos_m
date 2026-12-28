@@ -39,7 +39,7 @@
  * 正常返回(系统存活, 负路径唯一副作用为一行串口错误输出, 无资源申请无需
  * GOTO 清理)。板级 gate: qemu_mini_system_demo 产品配置宏(printf 经 map
  * 实测链接到 device/qemu/arm_mps2_an386/liteos_m/board/libc/dprintf.c);
- * ws63 上 printf 链接到 musl, 为避免板外意外行为编译期排除。 */
+ * 实板上 printf 链接到 musl, 为避免板外意外行为编译期排除。 */
 static UINT32 TestCase(VOID)
 {
     INT32 ret;

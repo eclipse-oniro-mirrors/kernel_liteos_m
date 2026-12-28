@@ -4,7 +4,7 @@
  * TestCase: combined enable + maintenance scenario. Enables I/D cache,
  * exercises prefetch init, runs a write/flush/read round-trip, then invokes
  * every public ByVa/ByAddr/whole-cache entry to confirm the full interface
- * is wired and reachable through the closed archive.
+ * is wired and reachable through the bundled archive.
  */
 
 #include "it_los_cache.h"

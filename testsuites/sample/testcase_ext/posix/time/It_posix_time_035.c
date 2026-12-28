@@ -54,7 +54,7 @@ static UINT32 Testcase(VOID)
     /* 2026-02-01 is Sunday, so the 3rd Monday is Feb 16; inquire takes a
      * tm_year-style year (years since 1900). The mktime/inquire timezone
      * shifts cancel out, so the reported wall time equals the configured
-     * wall time presented as UTC (same as fbb). */
+     * wall time presented as UTC (same as the vendor libc). */
     ret = dst_inquire(DST_TEST_YEAR_TM, &dstStart, &dstEnd);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ICUNIT_ASSERT_EQUAL(dstStart.tm_year, 126, dstStart.tm_year);

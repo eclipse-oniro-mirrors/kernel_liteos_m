@@ -34,7 +34,6 @@
  * 【根因】    shell/src/base/shell_lk.c OsLkLogFileSet(110-125) 新 fd 直接覆盖 g_logger.fd;
  *             OsLkLoggerInit(243) 纯 memset 抹 fd: 两条丢弃路径均孤儿化 VFS fd 槽与 lfs_file_t
  * 【修复方向】覆盖/memset 前 if (g_logger.fd > 0) close(g_logger.fd)
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_27_SHELL_LOGFD_LEAK 置 1 恢复注册执行
  * 【关联】    BUG_27 / 问题 20261126_220609_1(#178)+20261126_220609_2(#179); 挂载段 220609_5(#182)
  */
 #include "It_los_shell.h"
@@ -52,7 +51,7 @@
 #define LK017_PROBE_FILE  "/littlefs/lk017probe"
 
 /* 根挂载段依赖 qemu 板级 virt_flash 回调(ram_virt_flash.h 为 qemu 专用头文件),
- * 仅在 qemu 产品编译; 其他启用 littlefs 的板(如 hi3322)不进入本段 */
+ * 仅在 qemu 产品编译; 其他启用 littlefs 的板(如可穿戴板)不进入本段 */
 #if defined(LOSCFG_FS_LITTLEFS) && defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
 #define LK017_QEMU_ROOTFS 1
 #include <fcntl.h>

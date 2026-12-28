@@ -48,7 +48,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* [loop-fix r6] 顺序依赖断言加固: 原硬编码 LOS_QueueDelete(1) 假设本用例
-     * 自建队列落在 0 号槽; 轮内若前序用例瞬态泄漏一个队列槽(实测 WS63 隔轮
+     * 自建队列落在 0 号槽; 轮内若前序用例瞬态泄漏一个队列槽(实测实板隔轮
      * 复现, 池为升序 first-fit), 自建队列将取得 id=1, delete(1) 删中的是
      * 自己的队列而误判成功(实测 Errline 51 RetCode 0x0)。改为删除"自建槽
      * 之外的首个未建 id": 自建为 0 槽保持原语义 delete(1), 否则删除

@@ -35,7 +35,6 @@
  * 【根因】    shell/src/base/shcmd.c OsCmdKeyShift(175-191): 压缩 output++ 跳过前导空格后
  *             两处 LOS_MemFree 释放块内偏移+1 野指针, TLSF/bestfit 对齐门静默拒绝, 块永不归还
  * 【修复方向】两处 free 改用分配器返回的原指针 outputBak
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE 置 1 恢复注册执行
  * 【关联】    BUG_26 / 问题 20261115_090500(#159)
  */
 #include "It_los_shell.h"
@@ -107,11 +106,11 @@ static UINT32 Testcase(VOID)
 {
     UINT32 ret;
 
-    /* [loop-fix diag 2026-11-25] r2+ 每轮固定 +36B(qemu +156B)泄漏的分步定位:
+    /* [loop-fix diag] r2+ 每轮固定 +36B(qemu +156B)泄漏的分步定位:
      * 五点水位快照, 跳变点即泄漏步(探针, 定位后移除)。
      * [r4→r6 修正] shell 用例语境无 osTest.h 的 dprintf 映射, newlib 原生
      * dprintf(int fd,...) 把格式串当 fd → 静默无输出(上轮探针全部没打印的
-     * 原因); r4 改 printf 在 WS63(riscv musl 静态链接)无符号致链接失败;
+     * 原因); r4 改 printf 在实板(riscv musl 静态链接)无符号致链接失败;
      * r6 改 PRINTK(osTest.h 链路内可见, It_los_lms_010/014 先例, 三板通用,
      * 经串口输出)。 */
 #define S7_SNAP(tag) PRINTK("[S7Leak] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))
@@ -127,7 +126,7 @@ static UINT32 Testcase(VOID)
     g_execStdCalls = 0;
 
     /* F-Pos: 注册 EX/STD 两个自定义命令。
-     * 循环重入(2026-11-25): osCmdReg 无卸载接口, 上轮注册命令永久驻留, 轮 2 起
+     * 循环重入: osCmdReg 无卸载接口, 上轮注册命令永久驻留, 轮 2 起
      * 重注册返回 CMD_EXIST(实测 Errline 110/0x2003103)——同名同回调, 幂等放行。 */
     ret = osCmdReg(CMD_TYPE_EX, "tc_exec7", XARGS, ShellExecTestHook);
     ICUNIT_ASSERT_EQUAL((ret == LOS_OK || ret == OS_ERRNO_SHELL_CMDREG_CMD_EXIST), 1, ret);

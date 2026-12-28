@@ -207,7 +207,7 @@ static UINT32 Testcase(VOID)
  *              cat/cp/rm/rmdir 的 argc 非法与 "//" 开头规范化失败(SetErr 内联路径),
  *              不存在路径的 opendir/open/stat 失败打印路径,cd 的 NULL 参数/超长路径/
  *              不存在目录下工作目录保持不变。所选输入不依赖文件系统成功路径,
- *              双板(qemu/ws63)返回值一致
+ *              双板(qemu/实板)返回值一致
  */
 VOID ItLosShell011(VOID)
 {

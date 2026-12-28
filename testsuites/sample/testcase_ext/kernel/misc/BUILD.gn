@@ -48,6 +48,8 @@ static_library("test_misc") {
     "it_los_sysclock_001.c",
     "it_los_printf_004.c",
     "it_los_hw_001.c",
+    "it_los_printf_005.c",
+    "it_los_printf_006.c",
   ]
   include_dirs = [ "." ]
   # it_los_backtrace_001.c includes los_backtrace_pri.h of the backtrace module. Only this

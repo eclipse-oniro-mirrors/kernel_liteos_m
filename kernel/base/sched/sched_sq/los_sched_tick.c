@@ -142,10 +142,11 @@ UINT64 OsTickWaitToDelta(UINT32 waitTicks)
 
 VOID OsSchedSortLinkAdvance(SortLinkAttribute *sortLinkHeader)
 {
-    UINT64 delta = OsGetCurrSchedTimeCycle() - sortLinkHeader->baseTime;
+    UINT64 currTime = OsGetCurrSchedTimeCycle();
+    UINT64 delta = currTime - sortLinkHeader->baseTime;
     if (delta > 0) {
         OsSortLinkAdvanceHead(sortLinkHeader, delta);
-        sortLinkHeader->baseTime = OsGetCurrSchedTimeCycle();
+        sortLinkHeader->baseTime = currTime;
     }
 }
 

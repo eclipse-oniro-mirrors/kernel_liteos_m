@@ -56,4 +56,7 @@ VOID ItSuiteLosTaskExt(VOID)
     ItLosTask312();
     ItLosTask313();
 #endif
+#if defined(LOS_ARCH_FPU_LAZY_STACK)
+    ItLosTask314();
+#endif
 }

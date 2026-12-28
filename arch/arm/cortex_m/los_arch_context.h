@@ -34,6 +34,7 @@
 
 #include "los_config.h"
 #include "los_compiler.h"
+#include "los_arch_fpu.h"
 
 struct LosTaskCB;
 
@@ -62,8 +63,9 @@ extern "C" {
 #endif /* __cplusplus */
 
 typedef struct TagTskContext {
-#if ((defined(__FPU_PRESENT) && (__FPU_PRESENT == 1U)) && \
-     (defined(__FPU_USED) && (__FPU_USED == 1U)))
+#ifdef LOS_ARCH_FPU_LAZY_STACK
+    UINT32 excReturn;
+#elif defined(LOS_ARCH_FPU_USED)
     UINT32 S16;
     UINT32 S17;
     UINT32 S18;
@@ -98,8 +100,7 @@ typedef struct TagTskContext {
     UINT32 uwLR;
     UINT32 uwPC;
     UINT32 uwxPSR;
-#if ((defined(__FPU_PRESENT) && (__FPU_PRESENT == 1U)) && \
-     (defined(__FPU_USED) && (__FPU_USED == 1U)))
+#if defined(LOS_ARCH_FPU_USED) && !defined(LOS_ARCH_FPU_LAZY_STACK)
     UINT32 S0;
     UINT32 S1;
     UINT32 S2;

@@ -1,0 +1,10 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "家庭智能中枢主模块",
+  "main": "",
+  "dependencies": {
+    "libhub_process.so": "file:./src/main/cpp/types/libhub_process"
+  },
+  "devDependencies": {}
+}

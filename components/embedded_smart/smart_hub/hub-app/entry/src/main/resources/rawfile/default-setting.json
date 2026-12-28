@@ -1,0 +1,25 @@
+{
+  "default_model": "hub-llm",
+  "default_intent_parsing_model": "hub-llm",
+  "default_vision_model": "hub-llm",
+  "providers": [
+    {
+      "name": "hub-model",
+      "provider_type": "openai",
+      "base_url": "https://api.deepseek.com/v1",
+      "api_key": "",
+      "no_proxy": false,
+      "no_ssl": false
+    }
+  ],
+  "models": [
+    {
+      "alias": "hub-llm",
+      "provider_name": "hub-model",
+      "model_name": "deepseek-flash",
+      "auto_parse_think_tags": false,
+      "model_type": "chat",
+      "reasoning_effort": ""
+    }
+  ]
+}

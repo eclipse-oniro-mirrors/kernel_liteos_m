@@ -1,0 +1,196 @@
+{
+  "formatVersion": 1,
+  "devices": [
+    {
+      "deviceId": "light.hallway",
+      "name": "玄关灯",
+      "type": "light",
+      "room": "hallway",
+      "properties": [
+        { "name": "switch", "type": "boolean" },
+        { "name": "brightness", "type": "number", "unit": "%", "min": 0, "max": 100 }
+      ],
+      "functionPoints": [
+        { "name": "switch", "type": "boolean", "reversible": true, "intrusion": "passive", "privacy": false },
+        { "name": "brightness", "type": "number", "min": 0, "max": 100, "reversible": true, "intrusion": "passive", "privacy": false }
+      ],
+      "events": []
+    },
+    {
+      "deviceId": "door.hallway",
+      "name": "门磁",
+      "type": "sensor",
+      "room": "hallway",
+      "properties": [{ "name": "open", "type": "boolean" }],
+      "functionPoints": [],
+      "events": []
+    },
+    {
+      "deviceId": "lock.front",
+      "name": "门锁",
+      "type": "lock",
+      "room": "hallway",
+      "properties": [{ "name": "locked", "type": "boolean" }],
+      "functionPoints": [
+        { "name": "locked", "type": "boolean", "reversible": false, "intrusion": "physical", "privacy": false }
+      ],
+      "events": []
+    },
+    {
+      "deviceId": "radar.study",
+      "name": "书房雷达",
+      "type": "radar",
+      "room": "study",
+      "properties": [{ "name": "presence", "type": "boolean", "signal": "presence" }],
+      "functionPoints": [],
+      "events": []
+    },
+    {
+      "deviceId": "lux.study",
+      "name": "书房照度传感器",
+      "type": "sensor",
+      "room": "study",
+      "properties": [{ "name": "illuminance", "type": "number", "unit": "lux", "min": 0, "max": 2000, "signal": "illuminance" }],
+      "functionPoints": [],
+      "events": []
+    },
+    {
+      "deviceId": "camera.study",
+      "name": "书房摄像头",
+      "type": "camera",
+      "room": "study",
+      "properties": [{ "name": "switch", "type": "boolean" }],
+      "functionPoints": [
+        { "name": "switch", "type": "boolean", "reversible": true, "intrusion": "none", "privacy": true }
+      ],
+      "events": []
+    },
+    {
+      "deviceId": "light.study",
+      "name": "书房台灯",
+      "type": "light",
+      "room": "study",
+      "properties": [
+        { "name": "switch", "type": "boolean" },
+        { "name": "brightness", "type": "number", "unit": "%", "min": 0, "max": 100 }
+      ],
+      "functionPoints": [
+        { "name": "switch", "type": "boolean", "reversible": true, "intrusion": "passive", "privacy": false },
+        { "name": "brightness", "type": "number", "min": 0, "max": 100, "reversible": true, "intrusion": "passive", "privacy": false }
+      ],
+      "events": []
+    },
+    {
+      "deviceId": "light.living",
+      "name": "客厅灯",
+      "type": "light",
+      "room": "living",
+      "properties": [
+        { "name": "switch", "type": "boolean" },
+        { "name": "brightness", "type": "number", "unit": "%", "min": 0, "max": 100 }
+      ],
+      "functionPoints": [
+        { "name": "switch", "type": "boolean", "reversible": true, "intrusion": "passive", "privacy": false },
+        { "name": "brightness", "type": "number", "min": 0, "max": 100, "reversible": true, "intrusion": "passive", "privacy": false }
+      ],
+      "events": []
+    },
+    {
+      "deviceId": "ac.living",
+      "name": "客厅空调",
+      "type": "ac",
+      "room": "living",
+      "properties": [
+        { "name": "switch", "type": "boolean" },
+        { "name": "temperature", "type": "number", "unit": "℃", "min": 16, "max": 30 }
+      ],
+      "functionPoints": [
+        { "name": "switch", "type": "boolean", "reversible": true, "intrusion": "none", "privacy": false },
+        { "name": "temperature", "type": "number", "min": 16, "max": 30, "reversible": true, "intrusion": "none", "privacy": false }
+      ],
+      "events": []
+    },
+    {
+      "deviceId": "light.kitchen_1",
+      "name": "厨房灯 1",
+      "type": "light",
+      "room": "kitchen",
+      "properties": [
+        { "name": "switch", "type": "boolean" },
+        { "name": "brightness", "type": "number", "unit": "%", "min": 0, "max": 100 }
+      ],
+      "functionPoints": [
+        { "name": "switch", "type": "boolean", "reversible": true, "intrusion": "passive", "privacy": false },
+        { "name": "brightness", "type": "number", "min": 0, "max": 100, "reversible": true, "intrusion": "passive", "privacy": false }
+      ],
+      "events": []
+    },
+    {
+      "deviceId": "light.kitchen_2",
+      "name": "厨房灯 2",
+      "type": "light",
+      "room": "kitchen",
+      "properties": [
+        { "name": "switch", "type": "boolean" },
+        { "name": "brightness", "type": "number", "unit": "%", "min": 0, "max": 100 }
+      ],
+      "functionPoints": [
+        { "name": "switch", "type": "boolean", "reversible": true, "intrusion": "passive", "privacy": false },
+        { "name": "brightness", "type": "number", "min": 0, "max": 100, "reversible": true, "intrusion": "passive", "privacy": false }
+      ],
+      "events": []
+    },
+    {
+      "deviceId": "hood.kitchen",
+      "name": "油烟机",
+      "type": "appliance",
+      "room": "kitchen",
+      "properties": [
+        { "name": "switch", "type": "boolean" },
+        { "name": "speed", "type": "number", "unit": "档", "min": 0, "max": 3 }
+      ],
+      "functionPoints": [
+        { "name": "switch", "type": "boolean", "reversible": true, "intrusion": "physical", "privacy": false },
+        { "name": "speed", "type": "number", "min": 0, "max": 3, "reversible": true, "intrusion": "physical", "privacy": false }
+      ],
+      "events": []
+    },
+    {
+      "deviceId": "fresh_air.kitchen",
+      "name": "新风",
+      "type": "appliance",
+      "room": "kitchen",
+      "properties": [{ "name": "switch", "type": "boolean" }],
+      "functionPoints": [
+        { "name": "switch", "type": "boolean", "reversible": true, "intrusion": "physical", "privacy": false }
+      ],
+      "events": []
+    },
+    {
+      "deviceId": "radar.kitchen",
+      "name": "厨房雷达",
+      "type": "radar",
+      "room": "kitchen",
+      "properties": [{ "name": "presence", "type": "boolean", "signal": "presence" }],
+      "functionPoints": [],
+      "events": []
+    },
+    {
+      "deviceId": "smoke.kitchen",
+      "name": "烟感",
+      "type": "sensor",
+      "room": "kitchen",
+      "properties": [{ "name": "alarm", "type": "boolean" }],
+      "functionPoints": [],
+      "events": [{ "name": "smokeAlarm", "params": [] }]
+    }
+  ],
+  "groups": [
+    {
+      "groupId": "group.kitchen_lights",
+      "name": "厨房灯组",
+      "room": "kitchen",
+      "deviceIds": ["light.kitchen_1", "light.kitchen_2"]
+    }
+  ]
+}

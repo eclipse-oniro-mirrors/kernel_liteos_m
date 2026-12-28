@@ -1,0 +1,6 @@
+{
+  "name": "libhub_process.so",
+  "types": "./Index.d.ts",
+  "version": "1.0.0",
+  "description": "Agent 运行时进程管理（改权限、启动、停止）"
+}

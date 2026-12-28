@@ -1,0 +1,19 @@
+{
+  "version-name": "2.0.0",
+  "version-code": 2,
+  "uuid": "__UUID__",
+  "validity": {
+    "not-before": 1577836800,
+    "not-after": 2208988800
+  },
+  "type": "release",
+  "app-distribution-type": "os_integration",
+  "bundle-info": {
+    "developer-id": "aihome",
+    "distribution-certificate": "__APP_CERTIFICATE__",
+    "bundle-name": "com.aihome.hub",
+    "apl": "system_core",
+    "app-feature": "hos_system_app"
+  },
+  "issuer": "pki_internal"
+}

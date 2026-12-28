@@ -1,0 +1,24 @@
+{
+  "version-name": "2.0.0",
+  "version-code": 2,
+  "uuid": "__UUID__",
+  "validity": {
+    "not-before": 1577836800,
+    "not-after": 2208988800
+  },
+  "type": "debug",
+  "bundle-info": {
+    "developer-id": "aihome",
+    "development-certificate": "__APP_CERTIFICATE__",
+    "bundle-name": "com.aihome.hub",
+    "apl": "normal",
+    "app-feature": "hos_normal_app"
+  },
+  "debug-info": {
+    "device-ids": [
+      "__DEVICE_UDID__"
+    ],
+    "device-id-type": "udid"
+  },
+  "issuer": "pki_internal"
+}

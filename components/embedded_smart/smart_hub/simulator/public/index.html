@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SmartHome 测试模拟器</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M6 16 16 7l10 9v10H6z' fill='white'/%3E%3Cpath d='M13 26v-7h6v7' fill='%232563eb'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28"><rect width="32" height="32" rx="9" fill="#2563eb"/><path d="M6.5 16.5 16 8l9.5 8.5V25h-19z" fill="#fff"/><path d="M13.2 25v-6.4h5.6V25" fill="#2563eb"/></svg>
+        </span>
+        <div>
+          <div class="brand-title">SmartHome 测试模拟器</div>
+          <div class="brand-sub">家庭智能中枢 · 设备事件、信号与房间状态</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="conn" class="conn conn-wait"><span class="conn-dot"></span><span id="conn-text">正在连接中枢服务…</span></div>
+        <div class="hub-url" id="hub-url" title="中枢服务地址"></div>
+        <div class="clock" id="clock"></div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>设备</h2>
+            <p>点击开关、拖动滑块模拟设备侧变化；点击「在线」可模拟离线/上线</p>
+          </div>
+          <div id="devices" class="devices">
+            <div class="empty">正在读取设备…</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>信号</h2>
+            <p>情境表的实时内容。可直接写入任意信号（如 room.study.activity、home.mode）</p>
+          </div>
+          <div class="signal-writer">
+            <form id="signal-form" class="signal-form" autocomplete="off">
+              <input id="signal-key" list="signal-key-list" placeholder="信号名，如 room.study.activity" required />
+              <datalist id="signal-key-list"></datalist>
+              <input id="signal-value" placeholder="值，如 读书 / true / 85" required />
+              <div class="ttl-row">
+                <label>有效期 <input id="signal-ttl" type="number" min="0" step="1" value="0" /> 秒</label>
+                <span class="hint">0 = 不限</span>
+              </div>
+              <button type="submit" class="btn btn-primary">写入信号</button>
+            </form>
+            <div class="activity-editor-wrap">
+              <div class="subhead">模拟房间活动信号 <span class="hint">activity.&lt;房间&gt;，有效期 10 分钟</span></div>
+              <div id="activity-editor" class="activity-editor"></div>
+            </div>
+          </div>
+          <div class="signal-filter">
+            <input id="signal-search" placeholder="筛选信号名或来源…" />
+            <span id="signal-count" class="count"></span>
+          </div>
+          <div id="signals" class="signals">
+            <div class="empty">暂无信号</div>
+          </div>
+          <div id="rules-wrap" class="rules-wrap hidden">
+            <div class="subhead">规则信号</div>
+            <div id="rules" class="rules"></div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="stage">
+        <div id="banner" class="banner hidden"></div>
+        <div class="stage-head">
+          <div>
+            <h2>房间视图</h2>
+            <p>中枢保存的实时设备状态。灯光、门磁、雷达、空调等会随左侧操作或中枢场景变化</p>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="legend-dot dot-online"></i>在线</span>
+            <span class="legend-item"><i class="legend-dot dot-offline"></i>离线</span>
+            <span class="legend-item"><i class="legend-dot dot-hub"></i>中枢动作</span>
+          </div>
+        </div>
+        <div id="floorplan" class="floorplan">
+          <div class="empty">正在读取房间…</div>
+        </div>
+        <div class="bottom-row">
+          <div class="event-panel">
+            <div class="event-head">
+              <h3>设备事件</h3>
+              <span id="event-count" class="event-count">0 条</span>
+              <span class="event-head-hint">中枢下发的动作和设备侧的变化都会出现在这里</span>
+              <button id="event-clear" class="btn btn-ghost btn-small" type="button">清空显示</button>
+            </div>
+            <div id="events" class="events">
+              <div class="empty">暂无事件。在左侧操作设备，或让中枢执行场景。</div>
+            </div>
+          </div>
+          <div class="chat-panel">
+            <div class="chat-head">
+              <h3>Agent 对话</h3>
+              <span id="chat-status" class="chat-status" title="身份：中控屏 panel · owner">通过 hub-core /message 对话</span>
+              <button id="chat-clear" class="btn btn-ghost btn-small" type="button">清空对话</button>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+              <div class="chat-empty">输入一句话，例如“把书房灯打开”。<br />Agent 通过中枢工具控制设备，右侧房间和左侧开关会同步变化。</div>
+            </div>
+            <form id="chat-form" class="chat-form" autocomplete="off">
+              <textarea id="chat-input" rows="1" placeholder="对 Agent 说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+              <button id="chat-send" class="btn btn-primary" type="button">发送</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>

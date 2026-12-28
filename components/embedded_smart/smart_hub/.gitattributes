@@ -1,0 +1,4 @@
+# 这个目录统一按 LF 入库和检出。tools/ 下的 .sh 要推到板子上执行，换成 CRLF 后 bash 无法运行；
+# 固定之后，各人电脑上的 core.autocrlf 设置不再影响这里。
+* text=auto eol=lf
+*.png binary

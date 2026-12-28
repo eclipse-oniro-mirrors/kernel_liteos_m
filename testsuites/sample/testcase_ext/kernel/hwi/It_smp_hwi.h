@@ -42,8 +42,8 @@
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 #ifdef LOSCFG_KERNEL_SMP
 VOID ItSmpLosHwi001(VOID);
 VOID ItSmpLosHwi002(VOID);
@@ -70,8 +70,8 @@ VOID ItSmpLosHwiIpi008(VOID);
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 extern VOID ItSmpLosHwi001(VOID);
 extern VOID ItSmpLosHwi002(VOID);

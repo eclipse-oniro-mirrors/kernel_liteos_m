@@ -83,7 +83,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(g_hook2Calls, 0, g_hook2Calls, EXIT);
 
 EXIT:
-    OsLkLoggerInit("");
+    LOS_LkRegHook(OsLkDefaultFunc);
 
     return LOS_OK;
 }
@@ -102,7 +102,7 @@ EXIT:
  * step2: re-register a second hook, call LOS_LkPrint, verify only the second hook is called
  * step3: register NULL hook, call LOS_LkPrint, verify no crash and hook not called
  * step4: cleanup (runs on pass and fail paths): restore the default logger
- *        hook via OsLkLoggerInit
+ *        hook via LOS_LkRegHook(OsLkDefaultFunc)
  * @par TestCase_Expected_Result
  * 1. custom hook is invoked exactly once with matching level/func/line
  * 2. re-registration replaces the previous hook; old hook is not called

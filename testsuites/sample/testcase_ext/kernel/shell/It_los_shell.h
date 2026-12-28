@@ -52,6 +52,9 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
+/* Mirror shell_lk.c: the default LK output hook (OsLkDefaultFunc), not declared by any header. */
+extern VOID OsLkDefaultFunc(INT32 level, const CHAR *func, INT32 line, const CHAR *fmt, va_list ap);
+
 extern VOID ItLosShell001(VOID);
 extern VOID ItLosShell002(VOID);
 extern VOID ItLosShell003(VOID);

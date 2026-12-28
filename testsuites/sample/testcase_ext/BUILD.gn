@@ -662,6 +662,7 @@ static_library("test_task_ext") {
     "kernel/task/It_los_task_311.c",
     "kernel/task/It_los_task_312.c",
     "kernel/task/It_los_task_313.c",
+    "kernel/task/It_los_task_314.c",
   ]
   if (defined(LOSCFG_KERNEL_SMP)) {
     sources += [

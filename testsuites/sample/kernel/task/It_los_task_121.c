@@ -55,7 +55,7 @@ static UINT32 TestCase(VOID)
 
     osTaskInitParam.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskDeatchf01;
     osTaskInitParam.uwStackSize = OS_TSK_TEST_STACK_SIZE;
-    osTaskInitParam.pcName = "deatch";
+    osTaskInitParam.pcName = "detach";
     osTaskInitParam.usTaskPrio = TASK_PRIO_TEST - 1;
 
     ret = LOS_TaskCreate(&taskId, &osTaskInitParam);

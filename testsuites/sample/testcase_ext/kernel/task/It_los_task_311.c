@@ -56,7 +56,7 @@ static UINT32 TestCase(VOID)
 
     osTaskInitParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Task311;
     osTaskInitParam.uwStackSize = 0x1000;
-    osTaskInitParam.pcName = "deatch";
+    osTaskInitParam.pcName = "detach";
     osTaskInitParam.usTaskPrio = TASK_PRIO_TEST - 5; /* 5: Relatively high priority */
     osTaskInitParam.uwResved = LOS_TASK_ATTR_JOINABLE;
 

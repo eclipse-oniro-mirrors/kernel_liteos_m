@@ -234,7 +234,7 @@ group("testsuites") {
     deps += [
       "src/dtfuzz:dtfuzz_engine",
       "sample/dtfuzz:dtfuzz_targets",
-      "src/fuzz:fuzz_common",
+      "common_ext/fuzz:fuzz_common",
     ]
   }
 

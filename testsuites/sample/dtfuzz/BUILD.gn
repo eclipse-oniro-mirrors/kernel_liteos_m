@@ -58,7 +58,7 @@ static_library("dtfuzz_targets") {
     ".",
     "$LITEOSTOPDIR/testsuites/include",
     "$LITEOSTOPDIR/testsuites/src/dtfuzz",
-    "$LITEOSTOPDIR/testsuites/src/fuzz/src",
+    "$LITEOSTOPDIR/testsuites/common_ext/fuzz/src",
   ] + CMSIS_INCLUDE_DIRS
 
   configs += [

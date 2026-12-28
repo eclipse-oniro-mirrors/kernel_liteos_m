@@ -33,6 +33,7 @@
 #define _LOS_ARCH_INTERRUPT_H
 
 #include "los_config.h"
+#include "los_common_interrupt.h"
 #include "los_compiler.h"
 #include "los_interrupt.h"
 
@@ -346,6 +347,11 @@ typedef struct TagExcContext {
 } EXC_CONTEXT_S;
 
 typedef VOID (*EXC_PROC_FUNC)(UINT32, EXC_CONTEXT_S *);
+
+extern EXC_PROC_FUNC g_excRegHook;
+
+extern UINT32 ArchSetExcHook(EXC_PROC_FUNC excHook);
+
 VOID HalExcHandleEntry(UINT32 excType, UINT32 faultAddr, UINT32 pid, EXC_CONTEXT_S *excBufAddr);
 VOID HalExcNMI(VOID);
 VOID HalExcHardFault(VOID);

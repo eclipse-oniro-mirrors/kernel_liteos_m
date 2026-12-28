@@ -34,11 +34,13 @@
 #include "los_arch_context.h"
 #include "los_arch_interrupt.h"
 #include "los_task.h"
+#include "los_task_pri.h"
 #include "los_sched.h"
 #include "los_sched_pri.h"
 #include "los_interrupt.h"
-#include "los_debug.h"
-#include "los_task_pri.h"
+
+LITE_OS_SEC_BSS LosTaskCB *g_runTask = NULL;
+LITE_OS_SEC_BSS LosTaskCB *g_oldTask = NULL;
 
 /* ****************************************************************************
  Function    : ArchInit
@@ -118,7 +120,7 @@ LITE_OS_SEC_TEXT_INIT VOID *ArchTaskStackInit(UINT32 taskId, UINT32 stackSize, V
 #endif
 
     context->secureContext = 0UL;
-    context->stackLmit = (UINT32)topStack;
+    context->stackLimit = (UINT32)topStack;
     context->excReturn = 0xFFFFFFBC;
 
     context->uwR4 = 0x04040404L;
@@ -142,6 +144,7 @@ LITE_OS_SEC_TEXT_INIT VOID *ArchTaskStackInit(UINT32 taskId, UINT32 stackSize, V
     return (VOID *)context;
 }
 
+#ifdef LOSCFG_KERNEL_SIGNAL
 VOID *ArchSignalContextInit(VOID *stackPointer, VOID *stackTop, UINTPTR sigHandler, UINT32 param)
 {
     TaskContext *context = (TaskContext *)((UINTPTR)stackPointer - sizeof(TaskContext));
@@ -155,11 +158,4 @@ VOID *ArchSignalContextInit(VOID *stackPointer, VOID *stackTop, UINTPTR sigHandl
 
     return (VOID *)context;
 }
-
-LITE_OS_SEC_TEXT_INIT UINT32 ArchStartSchedule(VOID)
-{
-    (VOID)LOS_IntLock();
-    OsSchedStart();
-    HalStartToRun();
-    return LOS_OK; /* never return */
-}
+#endif /* LOSCFG_KERNEL_SIGNAL */

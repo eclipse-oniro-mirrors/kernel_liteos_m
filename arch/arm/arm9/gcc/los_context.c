@@ -37,7 +37,9 @@
 #include "los_sched.h"
 #include "los_sched_pri.h"
 #include "los_interrupt.h"
-#include "los_debug.h"
+
+LITE_OS_SEC_BSS LosTaskCB *g_runTask = NULL;
+LITE_OS_SEC_BSS LosTaskCB *g_oldTask = NULL;
 
 /* ****************************************************************************
  Function    : ArchInit
@@ -106,17 +108,10 @@ LITE_OS_SEC_TEXT_INIT VOID *ArchTaskStackInit(UINT32 taskId, UINT32 stackSize, V
     return (VOID *)context;
 }
 
-LITE_OS_SEC_TEXT_INIT UINT32 ArchStartSchedule(VOID)
+LITE_OS_SEC_TEXT_INIT VOID ArchTaskSchedule(LosTaskCB *newTask, LosTaskCB *runTask)
 {
-    (VOID)LOS_IntLock();
-    OsSchedStart();
-    HalStartToRun();
-
-    return LOS_OK; /* never return */
-}
-
-LITE_OS_SEC_TEXT_INIT VOID ArchTaskSchedule(VOID)
-{
+    UNUSED(newTask);
+    UNUSED(runTask);
     __asm__ __volatile__("swi 0");
 }
 

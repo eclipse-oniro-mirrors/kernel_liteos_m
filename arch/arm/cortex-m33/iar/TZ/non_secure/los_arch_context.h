@@ -35,6 +35,27 @@
 #include "los_config.h"
 #include "los_compiler.h"
 
+struct LosTaskCB;
+typedef struct LosTaskCB LosTaskCB;
+
+extern LosTaskCB *g_runTask;
+extern LosTaskCB *g_oldTask;
+
+STATIC INLINE VOID *ArchCurrTaskGet(VOID)
+{
+    return (VOID *)g_runTask;
+}
+
+STATIC INLINE VOID ArchCurrTaskSet(VOID *val)
+{
+    g_runTask = (LosTaskCB *)val;
+}
+
+STATIC INLINE UINT32 ArchCurrCpuid(VOID)
+{
+    return 0;
+}
+
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
@@ -43,7 +64,7 @@ extern "C" {
 
 typedef struct TagTskContext {
     UINT32 secureContext;
-    UINT32 stackLmit;
+    UINT32 stackLimit;
     UINT32 excReturn;
 #if ((defined(__FPU_PRESENT) && (__FPU_PRESENT == 1U)) && \
      (defined(__FPU_USED) && (__FPU_USED == 1U)))
@@ -104,6 +125,12 @@ typedef struct TagTskContext {
 #endif
 } TaskContext;
 
+/* Extract the frame pointer (uwR11, ARM EABI fp) from a suspended task's saved context. */
+STATIC INLINE UINTPTR ArchGetTaskFp(const VOID *stackPointer)
+{
+    return (UINTPTR)(((TaskContext *)stackPointer)->uwR11);
+}
+
 /**
  * @ingroup  los_config
  * @brief: Task start running function.
@@ -122,7 +149,7 @@ typedef struct TagTskContext {
  * <ul><li>los_config.h: the header file that contains the API declaration.</li></ul>
  * @see None.
  */
-extern VOID HalStartToRun(VOID);
+extern VOID ArchStartToRun(LosTaskCB *newTask);
 
 #ifdef __cplusplus
 #if __cplusplus

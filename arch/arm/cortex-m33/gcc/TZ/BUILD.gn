@@ -36,9 +36,12 @@ kernel_module(module_name) {
     "non_secure/los_dispatch.S",
     "non_secure/los_exc.S",
     "non_secure/los_interrupt.c",
-    "non_secure/los_timer.c",
     "non_secure/los_trustzone.c",
   ]
+
+  if (!defined(LOSCFG_ARCH_TIMER_VENDOR)) {
+    sources += [ "non_secure/los_timer.c" ]
+  }
   configs += [ "$LITEOSTOPDIR:warn_config" ]
 
   include_dirs = [

@@ -235,7 +235,7 @@ LITE_TEST_CASE(PosixMathLowBranchFuncTestSuite, testStdioFlushNull001, Function 
     ICUNIT_GOTO_EQUAL(ret, 7, ret, EXIT);
     ICUNIT_GOTO_EQUAL(strncmp(buf, "pending", 7), 0, 0, EXIT);
 
-    ret = fread(buf, 1, 7, fp); /* 第二次 7 字节 "+pendin"（缓冲路径） */
+    ret = fread(buf, 1, 7, fp); /* 第二次 7 字节 "+pending"（缓冲路径） */
     ICUNIT_GOTO_EQUAL(ret, 7, ret, EXIT);
     ICUNIT_GOTO_EQUAL(strncmp(buf, "+pendin", 7), 0, 0, EXIT);
 

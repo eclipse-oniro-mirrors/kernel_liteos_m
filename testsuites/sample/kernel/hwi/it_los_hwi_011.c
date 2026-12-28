@@ -114,7 +114,7 @@ static UINT32 Testcase(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST3);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 6, g_testCount, EXIT3); // Compare wiht the expected value 6.
+    ICUNIT_GOTO_EQUAL(g_testCount, 6, g_testCount, EXIT3); // Compare with the expected value 6.
 
 EXIT3:
     TestHwiDelete(HWI_NUM_TEST1);

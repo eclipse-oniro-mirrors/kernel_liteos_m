@@ -170,7 +170,7 @@ extern VOID ItLosTask113(VOID);
 extern VOID ItLosTask114(VOID);
 extern VOID ItLosTask115(VOID);
 extern VOID ItLosTask116(VOID);
-extern VOID ItLosTask117(VOID); /* deleted, yeild is not permited in hwi */
+extern VOID ItLosTask117(VOID); /* deleted, yield is not permitted in hwi */
 extern VOID ItLosTask118(VOID);
 extern VOID ItLosTask119(VOID);
 extern VOID ItLosTask120(VOID);

@@ -44,7 +44,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueWriteHead(g_testQueueID01, &buff1, QUEUE_BASE_MSGSIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    ret = LOS_QueueRead(g_testQueueID01, &buff2, 6, 0); // 6 < QUEUE_BASE_MSGSIZE for erro code LOS_ERRNO_QUEUE_READ_SIZE_TOO_SMALL
+    ret = LOS_QueueRead(g_testQueueID01, &buff2, 6, 0); // 6 < QUEUE_BASE_MSGSIZE for error code LOS_ERRNO_QUEUE_READ_SIZE_TOO_SMALL
 #ifdef LOSCFG_QUEUE_READ_PARTIAL
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 #else

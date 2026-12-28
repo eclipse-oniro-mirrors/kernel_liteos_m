@@ -61,7 +61,7 @@ static VOID TaskF01(VOID)
     ret = LOS_SemPend(g_usSemID, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT1);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT1); // Compare wiht the expected value 2.
+    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT1); // Compare with the expected value 2.
     g_testCount++;
 
     TestHwiDelete(HWI_NUM_TEST);
@@ -112,7 +112,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT2);
 
     TestHwiTrigger(HWI_NUM_TEST);
-    ICUNIT_ASSERT_EQUAL(g_testCount, 3, g_testCount); // Compare wiht the expected value 3.
+    ICUNIT_ASSERT_EQUAL(g_testCount, 3, g_testCount); // Compare with the expected value 3.
 
 EXIT1:
     ret = LOS_SemDelete(g_usSemID);

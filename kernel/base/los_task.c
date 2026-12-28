@@ -753,10 +753,11 @@ LOS_SYS_INIT(OsTaskMonInit, SYS_INIT_LEVEL_KERNEL, SYS_INIT_SYNC_0);
 /*****************************************************************************
  Function    : LOS_TaskSwitchHookReg
  Description : Register a user-defined task switching hook. The hook will be
-               called from OsSchedTaskSwitch on every task context switch,
+               called from OsSchedResched on every task context switch,
                after task status fields are updated and before the actual
-               register-level context switch. Runs in PendSV interrupt context
-               (interrupts disabled, MSP stack) - hook must be interrupt-safe.
+               register-level context switch. Runs with interrupts disabled
+               and the task spinlock held, in task or interrupt context -
+               hook must be interrupt-safe.
  Input       : hook - the hook function to register, NULL to deregister
  Output      : None
  Return      : None

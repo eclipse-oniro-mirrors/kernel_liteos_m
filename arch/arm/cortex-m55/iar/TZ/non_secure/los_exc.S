@@ -38,6 +38,7 @@
     EXPORT  HalExcMemFault
     EXPORT  HalExcBusFault
     EXPORT  HalExcUsageFault
+    EXPORT  osExcDispatch
 
     IMPORT HalExcHandleEntry
     IMPORT g_uwExcTbl

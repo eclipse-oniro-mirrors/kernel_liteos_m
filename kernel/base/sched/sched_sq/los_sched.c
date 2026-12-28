@@ -63,8 +63,7 @@
  * ======================================================================== */
 
 /*
- * Core scheduling decision. Assumes SCHEDULER_LOCK is already held
- * (or called from PendSV where interrupts are disabled by hardware).
+ * Core scheduling decision. Assumes SCHEDULER_LOCK is already held.
  * Picks the next task, updates task states, sets runTask, and triggers
  * ArchTaskSchedule to perform the actual context switch.
  */
@@ -418,45 +417,6 @@ LosTaskCB *OsSchedStart(VOID)
 
     ArchStartToRun(newTask);
     return newTask;
-}
-
-/*
- * Legacy interface — kept for compatibility. Now just calls OsSchedResched.
- * Called from PendSV handler (Cortex-M) when schedFlag indicates a pending
- * reschedule that hasn't been resolved yet.
- */
-BOOL OsSchedTaskSwitch(VOID)
-{
-    LosTaskCB *runTask = OsCurrTaskGet();
-    BOOL needEnQueue;
-
-    OsTimeSliceUpdate(runTask, OsGetCurrSchedTimeCycle());
-
-    /* delayed / timed-pend tasks are already armed in task sortlink; don't re-arm/requeue */
-    needEnQueue = !(runTask->taskStatus & (OS_TASK_STATUS_PEND_TIME | OS_TASK_STATUS_DELAY |
-                                           OS_TASK_BLOCKED_STATUS));
-
-    if (needEnQueue) {
-        LOS_ASSERT(!(runTask->taskStatus & OS_TASK_STATUS_READY));
-        if (runTask->taskId != OsPercpuGet()->idleTaskId) {
-            if (runTask->timeSlice > g_schedTimeSliceMin) {
-                OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_HEAD);
-            } else {
-                runTask->timeSlice = g_schedTimeSlice;
-                OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_TAIL);
-            }
-            OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, runTask);
-            LOS_TRACE(TASK_RESUME, runTask->taskId, runTask->taskStatus, runTask->priority);
-        }
-        runTask->taskStatus |= OS_TASK_STATUS_READY;
-    }
-
-    OsSchedResched();
-#ifdef LOSCFG_SCHED_LATENCY
-    return (OsCurrTaskGet() != g_oldTask);
-#else
-    return (OsCurrTaskGet() != runTask);
-#endif
 }
 
 #ifndef LOSCFG_SCHED_LATENCY

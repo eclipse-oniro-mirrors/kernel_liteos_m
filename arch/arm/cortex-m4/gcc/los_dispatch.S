@@ -149,6 +149,7 @@ ArchTaskSchedule:
     cbnz    r2, ArchTaskScheduleExit
     mrs     r0, PRIMASK
     cpsie   i
+    isb
     msr     PRIMASK, r0
 ArchTaskScheduleExit:
     bx      lr

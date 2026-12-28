@@ -198,24 +198,24 @@ LITE_TEST_CASE(PosixMemFuncTestSuite, testOsMemMemcmp001, Function | MediumTest 
     ICUNIT_ASSERT_EQUAL(retValue, 0, retValue);
 
 
-    char orign[8] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88};
+    char origin[8] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88};
     char lt[8]    = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x77};
     char eq[8]    = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88};
     char gt[8]    = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x99};
 
     int ret;
-    int len = sizeof(orign);
+    int len = sizeof(origin);
 
-    ret = memcmp(orign, lt, len);
+    ret = memcmp(origin, lt, len);
     ICUNIT_ASSERT_WITHIN_EQUAL(ret, 1, ret, 0);
 
-    ret = memcmp(eq, orign, len);
+    ret = memcmp(eq, origin, len);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    ret = memcmp(orign, gt, len);
+    ret = memcmp(origin, gt, len);
     ICUNIT_ASSERT_WITHIN_EQUAL(ret, ret, -1, 0);
 
-    ret = memcmp(gt, orign, 0);
+    ret = memcmp(gt, origin, 0);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     return 0;
 };

@@ -48,6 +48,11 @@ extern VOID OsCpupStartToRun(UINT32 taskId);
 extern VOID OsTaskCycleEndStart(const LosTaskCB *newTask);
 extern VOID OsCpupCBTaskCreate(UINT32 taskId, UINT16 taskStatus);
 extern VOID OsCpupCBTaskDelete(UINT32 taskId);
+#ifndef LOSCFG_OBSOLETE_API
+extern VOID OsAllCpuUsageOnly(UINT16 *usage, UINT32 mode);
+#else
+extern VOID OsAllTaskCpuUsageOnly(UINT16 *usage, UINT16 mode);
+#endif
 
 VOID OsCpupIrqStart(UINT32 prevHwi, UINT32 currHwi);
 VOID OsCpupIrqEnd(UINT32 prevHwi, UINT32 currHwi);

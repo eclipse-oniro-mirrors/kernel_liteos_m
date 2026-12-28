@@ -581,6 +581,60 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_AllTaskCpuUsage(CPUP_INFO_S *cpupInfo, UINT16 
     return LOS_OK;
 }
 
+#ifdef LOSCFG_OBSOLETE_API
+LITE_OS_SEC_TEXT_MINOR VOID OsAllTaskCpuUsageOnly(UINT16 *usage, UINT16 mode)
+{
+    UINT16  loopNum;
+    UINT16  curPos;
+    UINT16  prePos = 0;
+    UINT32  intSave;
+    UINT64  cpuTimeAll = 0;
+    UINT64  cpuTimeCurTsk = 0;
+    UINT32  cpuUsage;
+
+    if (g_cpupInitFlg == 0) {
+        return;
+    }
+
+    intSave = LOS_IntLock();
+    OsTskCycleEnd();
+
+    OsGetPositions(mode, &curPos, &prePos);
+
+    for (loopNum = 0; loopNum < g_taskMaxNum; loopNum++) {
+        if ((g_cpup[loopNum].status & OS_TASK_STATUS_UNUSED) ||
+            (g_cpup[loopNum].status == 0)) {
+            continue;
+        }
+
+        if (mode == CPUP_IN_1S) {
+            cpuTimeAll += g_cpup[loopNum].historyTime[curPos] - g_cpup[loopNum].historyTime[prePos];
+        } else {
+            cpuTimeAll += g_cpup[loopNum].allTime - g_cpup[loopNum].historyTime[curPos];
+        }
+    }
+
+    for (loopNum = 0; loopNum < g_taskMaxNum; loopNum++) {
+        if ((g_cpup[loopNum].status & OS_TASK_STATUS_UNUSED) ||
+            (g_cpup[loopNum].status == 0)) {
+            continue;
+        }
+
+        if (mode == CPUP_IN_1S) {
+            cpuTimeCurTsk += g_cpup[loopNum].historyTime[curPos] - g_cpup[loopNum].historyTime[prePos];
+        } else {
+            cpuTimeCurTsk += g_cpup[loopNum].allTime - g_cpup[loopNum].historyTime[curPos];
+        }
+        cpuUsage = cpuTimeAll ? (UINT32)((LOS_CPUP_PRECISION * cpuTimeCurTsk) / cpuTimeAll) : 0;
+        usage[loopNum] = (cpuUsage > UINT16_MAX) ? (UINT16)UINT16_MAX : (UINT16)cpuUsage;
+        cpuTimeCurTsk = 0;
+    }
+
+    OsTskCycleStart();
+    LOS_IntRestore(intSave);
+}
+#endif
+
 /*****************************************************************************
 Function   : LOS_CpupUsageMonitor
 Description: Get CPU usage history of certain task.

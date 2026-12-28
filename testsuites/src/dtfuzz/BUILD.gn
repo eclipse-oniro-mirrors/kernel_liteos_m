@@ -1,0 +1,60 @@
+# Copyright (c) 2026 Huawei Device Co., Ltd. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this list of
+#    conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list of
+#    conditions and the following disclaimer in the documentation and/or other materials
+#    provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its contributors may be used to
+#    endorse or promote products derived from this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED
+# WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+# PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+# ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+# LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
+# TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+import("//kernel/liteos_m/liteos.gni")
+
+# 施加给被测内核模块（kernel/base）的覆盖插桩：GCC trace-pc 在每个
+# 基本块注入 __sanitizer_cov_trace_pc 回调（实现在 dtfuzz_cov.c）。
+# 仅 LOSCFG_KERNEL_DTFUZZ 构建引用本 config（见 kernel/base/BUILD.gn），
+# 其余产品零影响。引擎/用例自身绝不插桩（回调递归防护）。
+config("dtfuzz_instrument") {
+  cflags = [
+    "-fsanitize-coverage=trace-pc",
+    # -fno-lto：clang LTO 板（hi3322/BiSheng）bitcode 编译期不落 trace-pc 插桩
+    # （推给 LTO 链接期，而链接命令不带旗标 → 插桩静默丢失，实测 .o 里 0 处
+    # __sanitizer_cov_trace_pc 调用）。禁 LTO 后插桩直接落在 .o；GCC 板
+    # （WS63/qemu_riscv）无 LTO，此旗标 no-op。
+    "-fno-lto",
+  ]
+}
+
+config("dtfuzz_engine_cfg") {
+  include_dirs = [
+    ".",
+    # 内核公开/私有头 + exchook（崩溃输入留存钩子），与 fuzz_common_cfg 惯例一致
+    "//kernel/liteos_m/kernel/include",
+    "//kernel/liteos_m/kernel/base/include",
+    "//kernel/liteos_m/kernel/extended/exchook",
+  ]
+}
+
+static_library("dtfuzz_engine") {
+  sources = [
+    "dtfuzz_cov.c",
+    "dtfuzz_mut.c",
+    "dtfuzz_engine.c",
+  ]
+  configs += [ ":dtfuzz_engine_cfg" ]
+  configs += [ "$LITEOSTOPDIR/testsuites:include" ]
+}

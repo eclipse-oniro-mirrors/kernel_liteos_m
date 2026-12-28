@@ -35,6 +35,10 @@ module_name = get_path_info(rebase_path("."), "name")
 kernel_module(module_name) {
   sources = [ "cmsis_liteos2.c" ]
   configs += [ "$LITEOSTOPDIR:warn_config" ]
+
+  if (defined(LOSCFG_KERNEL_DTFUZZ)) {
+    configs += [ "$LITEOSTOPDIR/testsuites/src/dtfuzz:dtfuzz_instrument" ]
+  }
 }
 
 config("public") {

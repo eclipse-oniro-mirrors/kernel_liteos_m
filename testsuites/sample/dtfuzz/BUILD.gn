@@ -1,0 +1,68 @@
+# Copyright (c) 2026 Huawei Device Co., Ltd. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this list of
+#    conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice, this list of
+#    conditions and the following disclaimer in the documentation and/or other materials
+#    provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its contributors may be used to
+#    endorse or promote products derived from this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED
+# WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+# PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+# ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+# LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
+# TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+import("//kernel/liteos_m/liteos.gni")
+import("//third_party/cmsis/cmsis.gni")
+
+static_library("dtfuzz_targets") {
+  sources = [
+    "it_dtfuzz.c",
+    "los/event_dtfuzz.c",
+    "los/mem_dtfuzz.c",
+    "los/misc_dtfuzz.c",
+    "los/mux_dtfuzz.c",
+    "los/queue_dtfuzz.c",
+    "los/race_dtfuzz.c",
+    "los/sem_dtfuzz.c",
+    "los/swtmr_dtfuzz.c",
+    "los/task_dtfuzz.c",
+    "cmsis/evflag_dtfuzz.c",
+    "cmsis/kernel_dtfuzz.c",
+    "cmsis/mq_dtfuzz.c",
+    "cmsis/mutex_dtfuzz.c",
+    "cmsis/sem_dtfuzz.c",
+    "cmsis/thread_dtfuzz.c",
+    "cmsis/timer_dtfuzz.c",
+    "posix/attr_dtfuzz.c",
+    "posix/cond_dtfuzz.c",
+    "posix/mqueue_dtfuzz.c",
+    "posix/mutex_dtfuzz.c",
+    "posix/pthread_dtfuzz.c",
+    "posix/rwlock_dtfuzz.c",
+    "posix/sem_dtfuzz.c",
+    "posix/time_dtfuzz.c",
+  ]
+
+  include_dirs = [
+    ".",
+    "$LITEOSTOPDIR/testsuites/include",
+    "$LITEOSTOPDIR/testsuites/src/dtfuzz",
+    "$LITEOSTOPDIR/testsuites/common_ext/fuzz/src",
+  ] + CMSIS_INCLUDE_DIRS
+
+  configs += [
+    "$LITEOSTOPDIR/testsuites:no_test_coverage",
+    "$LITEOSTOPDIR/testsuites:include",
+  ]
+}

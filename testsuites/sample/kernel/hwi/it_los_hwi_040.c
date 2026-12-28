@@ -125,18 +125,18 @@ static UINT32 Testcase(VOID)
     ops->clearIrq = TestclearIrq;
 
     LOS_HwiTrigger(HWI_NUM_TEST);
-    ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT); // Compare wiht the expected value 1.
+    ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT); // Compare with the expected value 1.
     LOS_HwiEnable(HWI_NUM_TEST);
-    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare wiht the expected value 2.
+    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare with the expected value 2.
     LOS_HwiDisable(HWI_NUM_TEST);
-    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT); // Compare wiht the expected value 3.
+    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT); // Compare with the expected value 3.
     LOS_HwiClear(HWI_NUM_TEST);
-    ICUNIT_GOTO_EQUAL(g_testCount, 4, g_testCount, EXIT); // Compare wiht the expected value 4.
+    ICUNIT_GOTO_EQUAL(g_testCount, 4, g_testCount, EXIT); // Compare with the expected value 4.
     LOS_HwiSetPriority(HWI_NUM_TEST, 3); // 3, Set hwi priority.
-    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare wiht the expected value 5.
+    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare with the expected value 5.
     irqNum = LOS_HwiCurIrqNum();
     ICUNIT_ASSERT_EQUAL(irqNum, HWI_NUM_TEST, irqNum);
-    ICUNIT_GOTO_EQUAL(g_testCount, 6, g_testCount, EXIT); // Compare wiht the expected value 6.
+    ICUNIT_GOTO_EQUAL(g_testCount, 6, g_testCount, EXIT); // Compare with the expected value 6.
 
     ops->triggerIrq = opsBac->triggerIrq;
     ops->enableIrq = opsBac->enableIrq;
@@ -149,14 +149,14 @@ static UINT32 Testcase(VOID)
     ret = LOS_HwiDisable(HWI_NUM_TEST);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     LOS_HwiTrigger(HWI_NUM_TEST);
-    ICUNIT_GOTO_EQUAL(g_testCount, 6, g_testCount, EXIT); // Compare wiht the expected value 6.
+    ICUNIT_GOTO_EQUAL(g_testCount, 6, g_testCount, EXIT); // Compare with the expected value 6.
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     TestHwiSync();
-    ICUNIT_GOTO_EQUAL(g_testCount, 7, g_testCount, EXIT); // Compare wiht the expected value 7.
+    ICUNIT_GOTO_EQUAL(g_testCount, 7, g_testCount, EXIT); // Compare with the expected value 7.
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     LOS_HwiTrigger(HWI_NUM_TEST);
     TestHwiSync();
-    ICUNIT_GOTO_EQUAL(g_testCount, 8, g_testCount, EXIT); // Compare wiht the expected value 8.
+    ICUNIT_GOTO_EQUAL(g_testCount, 8, g_testCount, EXIT); // Compare with the expected value 8.
 
     TestHwiDelete(HWI_NUM_TEST);
     return LOS_OK;

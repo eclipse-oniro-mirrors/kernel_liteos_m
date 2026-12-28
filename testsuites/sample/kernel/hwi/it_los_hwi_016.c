@@ -42,7 +42,7 @@ static VOID HwiF01(VOID)
 
 static VOID TaskF03(VOID)
 {
-    ICUNIT_GOTO_EQUAL(g_testCount, 4, g_testCount, EXIT); // Compare wiht the expected value 4.
+    ICUNIT_GOTO_EQUAL(g_testCount, 4, g_testCount, EXIT); // Compare with the expected value 4.
     g_testCount++;
 
     LOS_TaskDelete(g_testTaskID03);
@@ -58,7 +58,7 @@ EXIT:
 
 static VOID TaskF02(VOID)
 {
-    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT); // Compare wiht the expected value 3.
+    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT); // Compare with the expected value 3.
     g_testCount++;
 
     LOS_TaskDelete(g_testTaskID02);
@@ -78,7 +78,7 @@ static VOID TaskF01(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare wiht the expected value 2.
+    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare with the expected value 2.
     g_testCount++;
 
     LOS_TaskDelete(g_testTaskID01);
@@ -144,7 +144,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT3);
 
     LOS_TaskUnlock();
-    ICUNIT_ASSERT_EQUAL(g_testCount, 5, g_testCount); // Compare wiht the expected value 5.
+    ICUNIT_ASSERT_EQUAL(g_testCount, 5, g_testCount); // Compare with the expected value 5.
 
     TestHwiDelete(HWI_NUM_TEST);
     return LOS_OK;

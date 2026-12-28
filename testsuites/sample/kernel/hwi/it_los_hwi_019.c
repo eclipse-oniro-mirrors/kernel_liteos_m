@@ -63,7 +63,7 @@ static VOID TaskF01(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare wiht the expected value 5.
+    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare with the expected value 5.
     g_testCount++;
 
 EXIT:
@@ -100,11 +100,11 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_testTaskID01, &task);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT1);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT2); // Compare wiht the expected value 2.
+    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT2); // Compare with the expected value 2.
     g_testCount++;
 
     TestHwiTrigger(HWI_NUM_TEST);
-    ICUNIT_TRACK_EQUAL(g_testCount, 6, g_testCount); // Compare wiht the expected value 6.
+    ICUNIT_TRACK_EQUAL(g_testCount, 6, g_testCount); // Compare with the expected value 6.
 
 EXIT2:
     TestHwiDelete(HWI_NUM_TEST);

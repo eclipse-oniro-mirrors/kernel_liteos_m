@@ -324,7 +324,7 @@ static UINT32 TestCase(VOID)
     hpl = (HplHandle *)OS_TCB_FROM_TID(g_testTaskID01)->hpl;
     ICUNIT_ASSERT_EQUAL((hpl != NULL) && (hpl->inited == FALSE), 1, wait); /* S1 recovered */
 
-    /* Phase B: the rejected sites retry through their original statics and
+    /* Phase B: the rejected sites retry through their original statistics and
      * must now be accepted and delivered. */
     g_testCount = 0;
     g_gate45b = 1;

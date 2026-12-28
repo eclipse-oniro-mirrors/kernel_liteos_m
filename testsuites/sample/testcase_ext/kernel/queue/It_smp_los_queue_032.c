@@ -97,7 +97,7 @@ static UINT32 Testcase(VOID)
 
         PRINT_DEBUG("writeRet = 0x%x, delRet = 0x%x\n", g_ret, ret);
 
-        /* clear enviorment */
+        /* clear environment */
 
         LOS_TaskDelete(g_testTaskID01);
         LOS_TaskDelay(10); // 10, set delay time.

@@ -40,7 +40,7 @@ static VOID HwiF03(VOID)
 
     g_testCount++;
 
-    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 5, g_testCount); // Compare wiht the expected value 5.
+    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 5, g_testCount); // Compare with the expected value 5.
     g_testCount++;
 
     return;
@@ -54,7 +54,7 @@ static VOID HwiF02(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST1);
 
-    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 3, g_testCount); // Compare wiht the expected value 3.
+    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 3, g_testCount); // Compare with the expected value 3.
     g_testCount++;
 
     return;
@@ -104,7 +104,7 @@ static UINT32 Testcase(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 6, g_testCount, EXIT3); // Compare wiht the expected value 6.
+    ICUNIT_GOTO_EQUAL(g_testCount, 6, g_testCount, EXIT3); // Compare with the expected value 6.
 
 EXIT3:
     TestHwiDelete(HWI_NUM_TEST);

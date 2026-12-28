@@ -87,7 +87,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueWriteHead(g_testQueueID01, buff1, QUEUE_BASE_MSGSIZE, 0xf);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare wiht the expected value 2.
+    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare with the expected value 2.
 
     ret = LOS_QueueDelete(g_testQueueID01);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_QUEUE_IN_TSKUSE, ret, EXIT);
@@ -95,7 +95,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueRead(g_testQueueID01, buff1, QUEUE_BASE_MSGSIZE, 0xf);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT); // Compare wiht the expected value 3.
+    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT); // Compare with the expected value 3.
 
     ret = LOS_QueueDelete(g_testQueueID01);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);

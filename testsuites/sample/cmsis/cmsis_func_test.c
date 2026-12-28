@@ -250,7 +250,7 @@ static UINT32 TestCmsis005(VOID)
     ret = osMessageQueueGet(NULL, &data, NULL, 0U);
     ICUNIT_ASSERT_EQUAL(ret, osErrorParameter, ret);
 
-    /* dynmic test */
+    /* dynamic test */
     msgQueueId = osMessageQueueNew(1, strlen(strbuff), NULL);
     ICUNIT_ASSERT_NOT_EQUAL(msgQueueId, NULL, msgQueueId);
 
@@ -371,7 +371,7 @@ static UINT32 TestCmsis003(VOID)
     osMessageQueueId_t msgQueueId;
     CHAR strbuff[] = "hello world";
 
-    /* dynmic test */
+    /* dynamic test */
     msgQueueId = osMessageQueueNew(0, strlen(strbuff), NULL);
     ICUNIT_ASSERT_EQUAL(msgQueueId, NULL, msgQueueId);
 

@@ -156,7 +156,7 @@ static VOID PmTestTask(VOID)
 
 EXIT:
     g_pmTestCount = TEST_FLAGS;
-    (VOID)LOS_EventWrite(&g_pmTestEvent, 0x1); /* 0x1: test exit evnet */
+    (VOID)LOS_EventWrite(&g_pmTestEvent, 0x1); /* 0x1: test exit event */
     return;
 }
 

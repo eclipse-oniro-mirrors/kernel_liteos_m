@@ -167,24 +167,24 @@ LITE_TEST_CASE(MemApiTestSuite, testMemmoveOverlay, Function | MediumTest | Leve
  */
 LITE_TEST_CASE(MemApiTestSuite, testMemcmp, Function | MediumTest | Level2)
 {
-    char orign[8] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88}; /* 8, common data for test, no special meaning */
+    char origin[8] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88}; /* 8, common data for test, no special meaning */
     char lt[8] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x77}; /* 8, common data for test, no special meaning */
     char eq[8] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88}; /* 8, common data for test, no special meaning */
     char gt[8] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x99}; /* 8, common data for test, no special meaning */
 
     int ret;
-    int len = sizeof(orign);
+    int len = sizeof(origin);
 
-    ret = memcmp(lt, orign, len);
+    ret = memcmp(lt, origin, len);
     ICUNIT_ASSERT_WITHIN_EQUAL(ret, INT_MIN, 0, ret);
 
-    ret = memcmp(eq, orign, len);
+    ret = memcmp(eq, origin, len);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    ret = memcmp(gt, orign, len);
+    ret = memcmp(gt, origin, len);
     ICUNIT_ASSERT_WITHIN_EQUAL(ret, 0, INT_MAX, ret);
 
-    ret = memcmp(gt, orign, 0);
+    ret = memcmp(gt, origin, 0);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     return 0;
 }

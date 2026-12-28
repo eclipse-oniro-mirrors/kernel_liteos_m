@@ -118,7 +118,7 @@ static UINT32 Testcase(VOID)
             ICUNIT_GOTO_EQUAL(1, 0, g_ret, EXIT);
         }
 
-        /* clear enviorment */
+        /* clear environment */
         ret = LOS_SemDelete(g_usSemID);
         if (g_ret == LOS_ERRNO_SEM_PENDED) {
             ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);

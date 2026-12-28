@@ -44,7 +44,7 @@ static BOOL ProcessSchedApiTestSuiteTearDown(void)
 
 /**
  * @tc.number   SUB_KERNEL_SCHED_API_GET_PRIORITY_MAX_0200
- * @tc.name     sched_get_priority_max api error test with unsupport policy.
+ * @tc.name     sched_get_priority_max api error test with unsupported policy.
  * @tc.desc     [C- SOFTWARE -0200]
  */
 LITE_TEST_CASE(ProcessSchedApiTestSuite, testSchedGetPriorityMaxError0200, Function | MediumTest | Level3)
@@ -86,7 +86,7 @@ LITE_TEST_CASE(ProcessSchedApiTestSuite, testSchedGetPriorityMaxError0300, Funct
 
 /**
  * @tc.number   SUB_KERNEL_SCHED_API_GET_PRIORITY_MIN_0200
- * @tc.name     sched_get_priority_min api error test with unsupport policy.
+ * @tc.name     sched_get_priority_min api error test with unsupported policy.
  * @tc.desc     [C- SOFTWARE -0200]
  */
 LITE_TEST_CASE(ProcessSchedApiTestSuite, testSchedGetPriorityMinError0200, Function | MediumTest | Level3)

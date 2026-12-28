@@ -60,7 +60,7 @@
  *                           non-secure builds compiling).
  *   - LOSCFG_SCHED_MQ     : reserved forward-compat for the message-queue
  *                           scheduler extension. When it lands it will bring
- *                           OS_TASK_STATUS_SCHED/ENQUE/DEQUE/WAKEUP, which are
+ *                           OS_TASK_STATUS_SCHED/ENQUEUE/DEQUE/WAKEUP, which are
  *                           legitimate runtime bits and must be covered too --
  *                           the guard below ensures they are, so P0-1 does not
  *                           silently regress for MQ tasks when the feature is

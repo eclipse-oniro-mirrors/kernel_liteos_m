@@ -66,6 +66,8 @@ extern VOID ItLosPrintf002(VOID);
 extern VOID ItLosPrintf003(VOID);
 extern VOID ItLosHook001(VOID);
 extern VOID ItLosBacktrace001(VOID);
+extern VOID ItLosPrintf005(VOID);
+extern VOID ItLosPrintf006(VOID);
 extern VOID ItLosInit001(VOID);
 extern VOID ItLosSysClock001(VOID);
 extern VOID ItLosPrintf004(VOID);

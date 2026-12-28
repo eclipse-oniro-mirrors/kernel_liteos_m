@@ -44,6 +44,8 @@ VOID ItSuiteLosMisc(VOID)
     ItLosPrintf002();
     ItLosHook001(); /* LOS_HookReg/UnReg 全类型自适应矩阵(仅 qemu: ws63 未编译 hook) */
     ItLosBacktrace001(); /* LOS_RecordLR/LOS_BackTrace 栈来源分支 */
+    ItLosPrintf005();    /* LOS_Printf/dprintf 公共入口 + 超长串缓冲动态扩容路径 */
+    ItLosPrintf006();    /* LOS_Printf 非法格式串 ErrorMsg 错误分支 */
 #if (LOS_KERNEL_TEST_MANUAL == 1)
     /* DESTRUCTIVE/NON-RETURNING: LOS_Panic output path, manual only */
     ItLosPrintf003();

@@ -34,8 +34,8 @@
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 /*
  * Ported from liteos_a testsuites sem It_smp_*.c.
@@ -121,5 +121,5 @@ VOID ItSmpLosSem005(VOID) // IT_Layer_ModuleORFeature_No
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */

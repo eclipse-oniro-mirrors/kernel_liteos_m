@@ -65,6 +65,15 @@ config ARCH_FPU_DOUBLE
       build with the D extension under the hard-float ilp32d ABI. The board config.gni must
       use -march with the d extension and -mabi=ilp32d when this is set.
 
+config ARCH_FPU_LAZY_STACK
+    bool "Save FPU registers on demand"
+    default n
+    depends on ARCH_CORTEX_M_UNIFIED && !ARCH_FPU_DISABLE
+    help
+      When enabled, the FPU registers are saved and restored only for tasks
+      that have used floating-point instructions, instead of on every context
+      switch. When disabled, every context switch saves and restores them.
+
 config ARCH_UNALIGNED_EXC
     bool "Enable Unaligned Exception"
     default y

@@ -39,6 +39,7 @@
  */
 
 #include "los_arch_macro.h"
+#include "los_arch_fpu.h"
 
 #ifdef __IASMARM__
     PRESERVE8
@@ -113,6 +114,9 @@ ArchStartToRun:
     bx      r6
 #else
     ldr     r12, [r0]
+#ifdef LOS_ARCH_FPU_LAZY_STACK
+    add     r12, r12, #40
+#else
     ldr.w   r1, =OS_FPU_CPACR
     ldr     r1, [r1]
     and     r1, r1, #OS_FPU_CPACR_ENABLE
@@ -131,6 +135,7 @@ ArchStartToRun:
 
 __DisabledFPU:
     add     r12, r12, #36
+#endif
 
     ldmfd   r12!, {r0-r7}
     msr     psp, r12
@@ -259,6 +264,14 @@ SignalRestoreNotNeeded:
 #else
     /* Save context: R4-R12 (+ optional FPU) */
     mrs     r0, psp
+#ifdef LOS_ARCH_FPU_LAZY_STACK
+    /* Save d8-d15 if EXC_RETURN bit 4 is clear. */
+    tst     lr, #0x10
+    it      eq
+    vstmdbeq r0!, {d8-d15}
+    stmfd   r0!, {r4-r12}
+    stmfd   r0!, {lr}
+#else
     stmfd   r0!, {r4-r12}
     ldr.w   r3, =OS_FPU_CPACR
     ldr     r3, [r3]
@@ -268,6 +281,7 @@ SignalRestoreNotNeeded:
     vstmdb  r0!, {d8-d15}
 
 __DisabledFPU1:
+#endif
     /* g_oldTask->stackPointer = saved SP */
     ldr     r5, =g_oldTask
     ldr     r6, [r5]
@@ -303,6 +317,9 @@ __DisabledFPU1:
     msr     primask, r1
 #else
 SignalContextRestore:
+#ifdef LOS_ARCH_FPU_LAZY_STACK
+    ldr     lr, [r1], #4
+#else
     ldr.w   r3, =OS_FPU_CPACR
     ldr     r3, [r3]
     and     r3, r3, #OS_FPU_CPACR_ENABLE
@@ -311,6 +328,7 @@ SignalContextRestore:
     vldmia  r1!, {d8-d15}
 
 __DisabledFPU2:
+#endif
 #ifdef LOSCFG_SECURE
     ldrh    r7, [r0, #4]
     tst     r7, #OS_TASK_FLAG_USER_TASK
@@ -320,6 +338,11 @@ __DisabledFPU2:
     msr     control, r3
 #endif
     ldmfd   r1!, {r4-r12}
+#ifdef LOS_ARCH_FPU_LAZY_STACK
+    tst     lr, #0x10
+    it      eq
+    vldmiaeq r1!, {d8-d15}
+#endif
     msr     psp,  r1
     msr     primask, r12
 #endif

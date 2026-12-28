@@ -1,5 +1,31 @@
 /*
- * Copyright (c) 2026 HiSilicon (Shanghai) Technologies Co., Ltd. All rights reserved.
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  * Description: yaffs POSIX 对外接口精简核心用例（testsuites/iCunit 框架）。
  *
  * 本套件覆盖：
@@ -8,15 +34,15 @@
  *   statfs。
  *
  * 挂载：TestYaffsVolumeEnsure()（kernel_test.h 声明）。testsuits 产品由板级
- * 强符号 nand_yaffs_test_backend.c 挂真实 NAND /boot 单卷；弱默认语义为
+ * 强符号后端挂真实 NAND /boot 单卷；弱默认语义为
  * "卷已由启动流程挂载"。挂载失败时整域跳过（避免对未挂载路径连锁失败）。
  *
- * errno 口径：VFS/适配器层已证实的契约直接断言 errno（vfs_fs.c/vfs_yaffs2.c
- * 行号见梳理文档）；yaffs 闭源库内部行为待板确认的项只断言失败（ret == -1）
- * 并打印实际 errno，便于首轮板测后收紧。
+ * errno 口径：VFS/适配器层已证实的契约直接断言 errno（vfs_fs.c/vfs_yaffs2.c）；
+ * commercial license yaffs 内部行为待板确认的项只断言失败（ret == -1）并打印实际
+ * errno，便于首轮板测后收紧。
  */
-/* musl dirent.h exposes DT_REG/DT_DIR only under _GNU_SOURCE/_BSD_SOURCE
- * (dirent.h:40-49); this suite asserts readdir d_type. */
+/* musl dirent.h exposes DT_REG/DT_DIR only under _GNU_SOURCE/_BSD_SOURCE;
+ * this suite asserts readdir d_type. */
 #define _GNU_SOURCE
 
 #include "posix_test.h"
@@ -33,9 +59,9 @@
 #include <sys/uio.h>
 
 #include <securec.h>
-#include "los_memory.h" /* [loop-fix diag] YRC_SNAP 水位探针: LOS_MemTotalUsedGet/m_aucSysMem0 */
+#include "los_memory.h" /* YRC_SNAP 水位探针: LOS_MemTotalUsedGet/m_aucSysMem0 */
 
-/* 挂载点：testsuits 产品由 TestYaffsVolumeEnsure 挂载（nand_init.c /boot，
+/* 挂载点：testsuits 产品由 TestYaffsVolumeEnsure 挂载（/boot，
  * 51 块 6.5MB）。与 littlefs 套件的 TEST_ROOT=/littlefs 互不干扰。 */
 #define YAFFS_TEST_ROOT          "/boot"
 
@@ -61,9 +87,9 @@
 
 #define YAFFS_MODE               0666
 #define YAFFS_RW_LEN             512
-#define YAFFS_CHUNK_LEN          (16U * 1024U)   /* 16KB 分段，R5 教训同款 */
+#define YAFFS_CHUNK_LEN          (16U * 1024U)   /* 16KB 分段 */
 #define YAFFS_CROSS_TOTAL        (160U * 1024U)  /* 10 段，跨多个 128KB erase 块 */
-#define YAFFS_EREASE_SIZE        (128U * 1024U)  /* DS35M1GA erase block */
+#define YAFFS_EREASE_SIZE        (128U * 1024U)  /* board NAND erase block */
 
 /* 静态缓冲：共用一块 16KB（先写后读复用），避免大栈数组与 .bss 膨胀 */
 static unsigned char g_ytWbuf[YAFFS_CHUNK_LEN];
@@ -194,8 +220,8 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenBadPath, Function | MediumT
     return 0;
 }
 
-/* TC-YFF-005 open 挂载点（目录）：板测 2026-10-12 证实 yaffs direct 允许
- * open 挂载点目录并返回有效 fd（与 POSIX open(2) 的 EISDIR 语义不同），
+/* TC-YFF-005 open 挂载点（目录）：yaffs direct 允许 open 挂载点目录并
+ * 返回有效 fd（与 POSIX open(2) 的 EISDIR 语义不同），
  * 按实际行为记录，并验证 close 回收 */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenDir, Function | MediumTest | Level1)
 {
@@ -703,9 +729,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
     int i;
     int total = 0;
 
-    /* [loop-fix diag 2026-11-26] r2+ 每轮固定 +36B 泄漏的分步定位: 水位快照,
-     * 跳变点即泄漏步(探针, 定位后移除)。printf 仅 hi3322 编译此文件(yaffs 门控),
-     * 无 WS63 链接问题。 */
+    /* 内存水位探针：分阶段打印 used 值，用于用例间泄漏回归观察 */
 #define YRC_SNAP(tag) printf("[YRCLk] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))
     YRC_SNAP("entry");
     for (i = 0; i < 5; i++) {
@@ -718,9 +742,9 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
                          "%s/yaffs_api_n%d", YAFFS_TEST_ROOT, i);
         fd = YaffsMakeFile(path, 32, (unsigned char)i);
         ICUNIT_ASSERT_NOT_EQUAL(fd, -1, errno);
-        /* [loop-fix r8] fd 卫生: 原实现丢弃 YaffsMakeFile 返回的 fd 不关闭,
-         * 每轮泄漏 5 个 fd 槽(VFS g_files 静态表, 168h 循环必耗尽致级联
-         * EMFILE)。文件内容已落盘, readdir 仅需目录项, 创建后立即关闭。 */
+        /* fd 卫生: 不关闭 YaffsMakeFile 返回的 fd 会逐轮耗尽 VFS g_files
+         * 静态表并级联 EMFILE。文件内容已落盘, readdir 仅需目录项,
+         * 创建后立即关闭。 */
         ICUNIT_ASSERT_EQUAL(close(fd), 0, errno);
     }
     (void)rmdir(YAFFS_DIR0);
@@ -800,17 +824,8 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsDirEmptyEof, Function | MediumT
 }
 
 /* TC-YFF-030 closedir 双调用失败（EBADF，宽松） */
-/* 板测 2026-10-12：liteos_m VFS closedir 后即回收 DIR 对象，重复
- * closedir 是未定义行为（首轮板测在此挂死触发 WDT 复位），不可测；
- * 本用例改为验证"关闭后可重新打开同一目录"的资源回收正确性 */
-/* 用例简要描述: 【BUG_29 缺陷回归看护用例(默认隔离)】yaffs 二次 closedir(越约探针)
- * 【现象】    二次关不归还 mRefs/g_dirNum 配额, 配额耗尽后 opendir 全线 ENFILE
- * 【根因】    fs/vfs/vfs_fs.c:1040 区域 closedir 仅成功路径递减, 失败/二次关不归还
- * 【修复方向】closedir 无条件释放 DIR 结构并归还 mp 引用与 g_dirNum(释放前清 dMp +
- *             空判 EBADF 二次关防线)
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_29_CLOSE_ERRPATH_LEAK 置 1 恢复注册执行
- * 【关联】    BUG_29 / 问题 20261126_220609_4(#181)
- */
+/* liteos_m VFS closedir 后即回收 DIR 对象，重复 closedir 是未定义行为，
+ * 不可测；本用例改为验证"关闭后可重新打开同一目录"的资源回收正确性 */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsClosedirTwice, Function | MediumTest | Level1)
 {
     DIR *dir;
@@ -836,8 +851,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLongName, Function | MediumTest
     int fd;
     DIR *dir;
 
-    /* 板测 2026-10-12 三轮实测：255 失败 → 254 失败 → 255 成功——fbb 库
-     * 长名称失败随 NAND 状态漂移、不可复现，不是稳定的名称长度契约
+    /* 长名称失败随 NAND 状态漂移、不可复现，不是稳定的名称长度契约
      * （statfs 名义 f_namelen=255 同样不可信）。100 字符为唯一硬断言的
      * 安全端点；255 探测仅 printf 记录 */
     (void)memset_s(name, sizeof(name), 'x', sizeof(name));
@@ -983,7 +997,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsUnlinkBad, Function | MediumTes
     return 0;
 }
 
-/* TC-YFF-038 remove 文件=unlink；remove 空目录=rmdir（vfs_fs.c:1258 契约） */
+/* TC-YFF-038 remove 文件=unlink；remove 空目录=rmdir */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveBoth, Function | MediumTest | Level1)
 {
     int fd;
@@ -1000,9 +1014,9 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveBoth, Function | MediumTe
 
     (void)rmdir(YAFFS_DIR0);
     ICUNIT_ASSERT_EQUAL(mkdir(YAFFS_DIR0, YAFFS_MODE), 0, errno);
-    /* 板测 2026-10-12：remove(空目录) 失败（-1，errno 见 printf 行）——VFS remove 的
+    /* remove(空目录) 失败（-1，errno 见 printf 行）。VFS remove 的
      * "-EISDIR → rmdir" 转发在 liteos_m 上失效（unlink 已 POSIX 化为 -1，
-     * vfs_fs.c:1258-1266 比较永假，littlefs 同受影响，存量缺陷），删目录
+     * 比较永假，littlefs 同受影响，存量缺陷），删目录
      * 应直接用 rmdir。行为记录，不作为 yaffs 缺陷 */
     ret = remove(YAFFS_DIR0);
     printf("yaffs remove empty dir: ret=%d errno=%d\n", ret, errno);
@@ -1022,10 +1036,10 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveNonEmpty, Function | Medi
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
     ICUNIT_ASSERT_EQUAL(close(fd), 0, fd);
 
-    /* 板测 2026-10-12：remove(非空目录) 实际返回 0——fbb 库 unlink 目录
+    /* remove(非空目录) 实际返回 0。commercial license yaffs unlink 目录
      * 无 ENOTEMPTY 防护（yaffs 标准语义应拒绝），子对象成为孤儿待 GC；
-     * VFS -EISDIR 转发链失效叠加（见 TC-YFF-038 注）。防护语义待闭源库
-     * 确认后收紧，此处仅 printf 记录不硬断言 */
+     * VFS -EISDIR 转发链失效叠加（见 TC-YFF-038 注）。防护语义待
+     * commercial license yaffs 确认后收紧，此处仅 printf 记录不硬断言 */
     errno = 0;
     ret = remove(YAFFS_DIR0);
     printf("yaffs remove non-empty dir: ret=%d errno=%d\n", ret, errno);
@@ -1295,7 +1309,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwvBad, Function | MediumTest |
 
 /* ============================ G11 statfs ============================ */
 
-/* TC-YFF-049 statfs(/boot) 成功，f_bsize=2048（chunk 契约 vfs_yaffs2.c:441-448） */
+/* TC-YFF-049 statfs(/boot) 成功，f_bsize=2048（chunk 契约） */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatfsBasic, Function | MediumTest | Level1)
 {
     struct statfs st;

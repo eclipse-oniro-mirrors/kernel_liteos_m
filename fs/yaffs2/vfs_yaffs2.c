@@ -46,23 +46,18 @@
 #include "yaffs_nandcfg.h"
 
 /*
- * yaffs_nand_install_drv()
+ * Layout sentinels against the commercial license yaffs: yaffs_nand_install_drv()
  * allocates sizeof(struct yaffs_dev) = 3740 bytes via yaffsfs_malloc; if our
- * compile of the same header disagrees (enum size / alignment drift),
- * the adapter would corrupt the device the archive built. FAIL THE BUILD.
- * The dirent sentinel pins the d_name offset the archive's readdir writes
- * (our musl off_t is 8B — see the ABI
- * note in third_party/yaffs2/include/yaffs2/direct/yaffsfs.h).
+ * compile of the library headers disagrees (enum size / alignment drift),
+ * the adapter would corrupt the device the library built, so fail the
+ * build instead. The dirent sentinel pins the d_name offset the library's
+ * readdir writes (our musl off_t is 8B).
  */
 _Static_assert(sizeof(struct yaffs_dev) == 3740,
-               "struct yaffs_dev layout drifted from the fbb prebuilt archive");
-/* The archive uses 32-bit off_t here, independently of the host libc ABI.
- * Do not change musl off_t or use its value to interpret the returned buffer.
- *
- * The offsets below are the vendored archive's ABI, not this kernel's. A board
- * linking a yaffs2 built with a different layout overrides these macros; the
- * static asserts then fail the build instead of letting readdir/stat hand back
- * fields read at the wrong offset. */
+               "struct yaffs_dev layout drifted from the commercial license yaffs");
+/* The library uses 32-bit off_t regardless of this kernel's libc ABI; the
+ * offsets below are the library's ABI. A board linking a different build
+ * overrides these macros; the static asserts then fail the build. */
 #ifndef YAFFS_BINARY_DIRENT_NAME_OFFSET
 #define YAFFS_BINARY_DIRENT_NAME_OFFSET     11u
 #endif
@@ -81,11 +76,11 @@ struct YaffsBinaryDirent {
     char name[256];
 };
 _Static_assert(offsetof(struct YaffsBinaryDirent, name) == YAFFS_BINARY_DIRENT_NAME_OFFSET,
-               "yaffs dirent ABI drifted from the prebuilt archive");
+               "yaffs dirent ABI drifted from the commercial license yaffs");
 _Static_assert(offsetof(struct yaffs_stat, st_size) == YAFFS_BINARY_STAT_SIZE_OFFSET,
-               "yaffs stat size ABI drifted from the prebuilt archive");
+               "yaffs stat size ABI drifted from the commercial license yaffs");
 _Static_assert(offsetof(struct yaffs_stat, yst_ctime) == YAFFS_BINARY_STAT_CTIME_OFFSET,
-               "yaffs stat time ABI drifted from the prebuilt archive");
+               "yaffs stat time ABI drifted from the commercial license yaffs");
 
 #define YAFFS_DEFAULT_MODE 0666
 
@@ -122,12 +117,9 @@ static int YaffsCheckFileOpen(struct File *file)
 
 /* ---- mount / umount -------------------------------------------------------- */
 
-/*
- * yaffs_mount2() carries the read-only flag through to the archive so a MS_RDONLY
- * mount cannot be written behind the VFS's back. An archive that predates mount2
- * only offers yaffs_mount(); such a board defines YAFFS_NO_MOUNT2 and loses only
- * the read-only enforcement.
- */
+/* yaffs_mount2() carries the read-only flag through to the library. A board
+ * whose library build only offers yaffs_mount() defines YAFFS_NO_MOUNT2 and
+ * loses only the read-only enforcement. */
 static int YaffsMountRo(const char *path, unsigned long mountflags)
 {
 #ifdef YAFFS_NO_MOUNT2
@@ -153,14 +145,12 @@ static int YaffsMount(struct MountPoint *mp, unsigned long mountflags,
     }
 
     /*
-     * Closed yaffs_start(name, partition): installs the driver hooks and
-     * computes the geometry from the global yaffs_mtd (set by the bridge).
- * RETURN CONTRACT (yaffs_nand_install_drv tail +
-     * vfs_yaffs_bind): success returns param.start_block — NONZERO, because
- * block 0 is reserved so start_block >= 1 always; failure
-     * (pool malloc) returns 0. Board round 1 failed exactly here: the
- * the earlier adapter treated 0 as success and rejected the
-     * valid start_block return with ENODEV.
+     * The library's yaffs_start(name, partition): installs the driver hooks
+     * and computes the geometry from the global yaffs_mtd (set by the
+     * bridge). RETURN CONTRACT (yaffs_nand_install_drv tail +
+     * vfs_yaffs_bind): success returns param.start_block (NONZERO: block 0
+     * is reserved so start_block >= 1); failure returns 0. Do not treat 0
+     * as success.
      */
     if (yaffs_start(mp->mPath, cfg) == 0) {
         errno = ENODEV;
@@ -500,6 +490,7 @@ static int YaffsStatfs(const char *path, struct statfs *buf)
         chunk = 1U;
     }
     (void)memset_s(buf, sizeof(*buf), 0, sizeof(*buf));
+    /* yaffs counts capacity in chunks (f_bsize), not erase blocks */
     buf->f_bsize = (long)chunk;
     buf->f_blocks = (long)(total / (Y_LOFF_T)chunk);
     buf->f_bfree = (long)(freeSpace / (Y_LOFF_T)chunk);

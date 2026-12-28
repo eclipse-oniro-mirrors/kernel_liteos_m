@@ -59,7 +59,7 @@ int printf(const char *fmt, ...)
 
 /*
  * malloc/free are NOT shimmed here: the kernel posix library already
- * provides them (kernel/liteos_m/lib/posix/src/malloc.c — plain
+ * provides them (kernel/liteos_m/lib/posix/src/malloc.c, which wraps
  * LOS_MemAlloc/LOS_MemFree on OS_SYS_MEM_ADDR, i.e. the kernel heap).
  * The per-page 2112-byte buffer allocations (mtd_nandcfg
  * nf_read_page/nf_write_page) therefore land on the kernel heap; watch it

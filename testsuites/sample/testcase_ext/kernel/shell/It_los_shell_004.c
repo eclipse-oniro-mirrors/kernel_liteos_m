@@ -97,7 +97,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(g_totalCalls, expected, g_totalCalls, EXIT);
 
 EXIT:
-    OsLkLoggerInit("");
+    LOS_LkRegHook(OsLkDefaultFunc);
     LOS_SemDelete(g_semId);
     (VOID)LOS_TaskDelay(1);
 

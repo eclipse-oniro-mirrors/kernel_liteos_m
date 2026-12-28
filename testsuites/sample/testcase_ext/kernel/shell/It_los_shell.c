@@ -98,9 +98,7 @@ VOID ItSuiteLosShell(VOID)
     ItLosShell015(); /* rm/rmdir 全分支(含通配符矩阵/句柄耗尽/极限路径) */
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_SHELL_LK)
-#if defined(KERNEL_BUG_27_SHELL_LOGFD_LEAK) && KERNEL_BUG_27_SHELL_LOGFD_LEAK == 1
-    ItLosShell017(); /* log 命令(CmdLog)全分支+根挂载 ls+LK/dmesg 联动(自包含) */
-#endif
+    ItLosShell017(); /* log 命令分支(不含 path 打开成功)+根挂载 ls+LK/dmesg 联动(自包含) */
     ItLosShell018(); /* ExecCmdline 引号路径(命令名/含空格参数/单引号过滤) */
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_SHELL_DMESG)

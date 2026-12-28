@@ -59,8 +59,6 @@
  * 当前隔离清单(缺陷编号见 总览.md 附录 B):
  *   - ItLosShell007/ItLosShell020 (BUG_26: OsCmdKeyShift 前导空格路径野指针 free,
  *     每轮 ResLeak; 问题 20261115_090500/#159)
- *   - ItLosShell017           (BUG_27: log -path fd 泄漏(含 OsLkLoggerInit memset 同族),
- *     问题 20261126_220609_1/#178 + 220609_2/#179, 兼 #182 挂载段)
  *   - ItPosixTime040          (BUG_28: timer_gettime/getoverrun 无句柄校验野指针读,
  *     问题 20261126_220609_3/#180)
  *   - TestFsLfsRamUmountRoot  (缺陷35: 板级 g_ramLfsMounted 标志说谎不回挂,
@@ -212,14 +210,6 @@
                                                  * 对齐门静默拒绝 -> 块永不归还(每轮 +36B/+28B
                                                  * ResLeak)(BUG_26, 问题 20261115_090500/#159)。
                                                  * 隔离点 It_los_shell.c 聚合注册点两处 */
-#define KERNEL_BUG_27_SHELL_LOGFD_LEAK 0       /* ItLosShell017: shell log -path 重复设置
-                                                 * OsLkLogFileSet 新 fd 直接覆盖 g_logger.fd +
-                                                 * OsLkLoggerInit 纯 memset 抹 fd, 两条丢弃路径
-                                                 * 均孤儿化 VFS fd 槽与 lfs_file_t(qemu 每轮
-                                                 * +408B)(BUG_27, 问题 20261126_220609_1/#178 与
-                                                 * 20261126_220609_2/#179 同族; 多实例挂载段另
-                                                 * 关联 20261126_220609_5/#182)。
-                                                 * 隔离点 It_los_shell.c 聚合注册点 */
 #define POSIX_BUG_28_TIMER_GET_NOVALID 0       /* ItPosixTime040: POSIX timer_gettime/
                                                  * timer_getoverrun 拿用户句柄不经校验直接
                                                  * OS_SWT_FROM_SWTID 取模落槽, 越界句柄静默

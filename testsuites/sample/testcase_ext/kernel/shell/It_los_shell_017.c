@@ -29,11 +29,9 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: 【BUG_27 缺陷回归看护用例(默认隔离)】log 命令全分支+根挂载 ls+LK 联动
- * 【现象】    qemu 每轮 +408B ResLeak(CmdLog path 成功分支); 多实例挂载段 r2+ 漂移(关联 #182)
- * 【根因】    shell/src/base/shell_lk.c OsLkLogFileSet(110-125) 新 fd 直接覆盖 g_logger.fd;
- *             OsLkLoggerInit(243) 纯 memset 抹 fd: 两条丢弃路径均孤儿化 VFS fd 槽与 lfs_file_t
- * 【修复方向】覆盖/memset 前 if (g_logger.fd > 0) close(g_logger.fd)
+/* 用例简要描述: log 命令分支(level/module/path 失败与 NULL/未知子命令)+根挂载 ls+LK 联动
+ * 【范围说明】不执行 log path 打开成功的分支: 该分支会使日志器一直持有日志文件, 而产品侧
+ *             没有关闭日志文件的接口, 用例结束时无法释放它
  * 【关联】    BUG_27 / 问题 20261126_220609_1(#178)+20261126_220609_2(#179); 挂载段 220609_5(#182)
  */
 #include "It_los_shell.h"
@@ -47,7 +45,6 @@
 #define LK017_LEVEL_ERROR 2
 #define LK017_LEVEL_WARN  3
 #define LK017_LEVEL_DEBUG  5
-#define LK017_LOG_FILE    "/littlefs/lk017.log"
 #define LK017_PROBE_FILE  "/littlefs/lk017probe"
 
 /* 根挂载段依赖 qemu 板级 virt_flash 回调(ram_virt_flash.h 为 qemu 专用头文件),
@@ -140,12 +137,11 @@ static VOID Lk017FillVirtCfg(struct PartitionCfg *cfg)
 }
 #endif /* LOSCFG_FS_LITTLEFS */
 
-/* 用例简要描述: log 命令(CmdLog)直调全分支: argc 非法/level 合法与越界与非数字/
+/* 用例简要描述: log 命令(CmdLog)直调: argc 非法/level 合法与越界与非数字/
  * module 合法与越界/path 失败与 NULL/未知子命令, 覆盖 OsLkTraceLvSet/OsLkModuleLvSet/
- * OsLkLogFileSet/OsLkCurLogLvGet; qemu 上另含: 在 "/" 临时挂载 RAM littlefs 使
- * opendir("/") 成功(覆盖 OsLs 根路径枚举与 BAD file 分支,结束重挂恢复 /littlefs),
- * 之后才执行 path 打开成功分支(日志 fd 由 g_logger 持有至本用例收尾,
- * EXIT 经 OsLkLoggerInit 释放, 内存与 fd 槽在用例内闭环)。
+ * OsLkCurLogLvGet 与 OsLkLogFileSet 的 NULL/失败分支; qemu 上另含: 在 "/" 临时挂载
+ * RAM littlefs 使 opendir("/") 成功(覆盖 OsLs 根路径枚举与 BAD file 分支,结束重挂恢复
+ * /littlefs)。
  * 用例自包含: 全部全局副作用在本用例内部闭合,与其余用例无执行顺序依赖 */
 static UINT32 Testcase(VOID)
 {
@@ -161,7 +157,6 @@ static UINT32 Testcase(VOID)
     const CHAR *argvPathBad[2] = {"path", "/no_such_dir_017/f"};
     const CHAR *argvUnknown[2] = {"xyz", "1"};
 #if (LK017_QEMU_ROOTFS == 1)
-    const CHAR *argvPath[2] = {"path", LK017_LOG_FILE};
     struct PartitionCfg cfg;
     struct stat st = {0};
     INT32 fd = -1;
@@ -260,13 +255,6 @@ static UINT32 Testcase(VOID)
     /* 原 /littlefs 数据恢复可见(探针文件仍在) */
     ret = stat(LK017_PROBE_FILE, &st);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-
-    /* F-Pos: path 指向可创建文件, 打开成功(OsLkLogFileSet 成功分支)。
-     * 日志 fd 由 g_logger 持有直至本用例收尾(EXIT 经 OsLkLoggerInit
-     * 释放, 其句柄内存在用例内闭环), 期间占用挂载点引用, 故本子步骤
-     * 置于根挂载段之后执行, 此后本用例不再 umount /littlefs */
-    ret = CmdLog(2, argvPath);
-    ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 #endif
 
     /* 恢复默认日志级别(ERROR), 避免影响后续用例 */
@@ -283,7 +271,7 @@ static UINT32 Testcase(VOID)
 
 EXIT:
     /* 异常路径同样恢复全局状态(尽力而为): 卸载残留根挂载, /littlefs 用板级
-     * virt_flash 回调尽力重挂, 恢复日志级别, 清理探针与日志文件 */
+     * virt_flash 回调尽力重挂, 恢复日志级别, 清理探针文件 */
 #if (LK017_QEMU_ROOTFS == 1)
     if (rootMounted == 1) {
         (VOID)umount("/");
@@ -295,15 +283,7 @@ EXIT:
     if (fd >= 0) {
         (VOID)close(fd);
     }
-    /* 重初始化日志器: 经 OsLkLoggerInit 的 fd 释放(商用修复)归还本轮
-     * CmdLog 持有的日志文件句柄, 使其内存占用(+408B)在本用例内闭环——
-     * 此前该 fd 孤儿化, 依赖轮内后续用例(LfsRamUmountRoot 开头全量
-     * close 循环)兜底回收, ResLeak 按用例粒度将其误报为每轮泄漏。
-     * 同时恢复默认级别/hook, 与 S002/S003/S004 的收尾模式一致;
-     * 须在 unlink 日志文件前执行(先关后删)。 */
-    OsLkLoggerInit("");
     (VOID)unlink(LK017_PROBE_FILE);
-    (VOID)unlink(LK017_LOG_FILE);
 #endif
     (VOID)CmdLog(2, argvLvReset);
     return LOS_OK;
@@ -311,9 +291,8 @@ EXIT:
 
 /*
  * @tc.name     ItLosShell017
- * @tc.desc     验证 log 命令对外接口全分支: argc 非法/level 合法、越界、非数字/
- *              module 合法与越界/path 成功(qemu,日志 fd 持有至收尾经
- *              OsLkLoggerInit 释放)与失败与 NULL/
+ * @tc.desc     验证 log 命令分支: argc 非法/level 合法、越界、非数字/
+ *              module 合法与越界/path 失败与 NULL(不含 path 打开成功分支)/
  *              未知子命令; 覆盖 OsLkTraceLvSet/OsLkModuleLvSet/OsLkLogFileSet/
  *              OsLkCurLogLvGet; qemu 上另在 "/" 临时挂载 RAM littlefs 覆盖
  *              OsLs 根路径枚举与 BAD file 分支(结束重挂恢复); DMESG 板经

@@ -97,7 +97,7 @@ static UINT32 Testcase(VOID)
             ICUNIT_GOTO_EQUAL(1, 0, g_ret, EXIT); // report error
         }
 
-        /* clear enviorment */
+        /* clear environment */
         LOS_TaskDelete(g_testTaskID01);
         LOS_TaskDelay(10); // 10, set delay time.
         ret = OS_TCB_FROM_TID(g_testTaskID01)->taskStatus;

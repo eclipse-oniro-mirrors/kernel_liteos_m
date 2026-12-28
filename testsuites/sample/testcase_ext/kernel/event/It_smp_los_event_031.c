@@ -122,7 +122,7 @@ static UINT32 Testcase(VOID)
             ICUNIT_GOTO_EQUAL(1, 0, g_ret, EXIT);
         }
 
-        /* clear enviorment */
+        /* clear environment */
         g_testCount = 0;
         LOS_TaskDelay(10); // 10, delay enouge time
         /* liteos_m may fully reclaim the TCB, leaving taskStatus == 0 */

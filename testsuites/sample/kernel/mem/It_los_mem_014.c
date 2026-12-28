@@ -66,7 +66,7 @@ static UINT32 TestCase(VOID)
     p0 = LOS_MemAlloc(g_memPool, size);
     ICUNIT_GOTO_EQUAL(p0, p[0], p0, EXIT);
 
-    ret = LOS_MemFree(g_memPool, p[2]); // 2, release the secend node.
+    ret = LOS_MemFree(g_memPool, p[2]); // 2, release the second node.
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* How many 0x500 nodes the pool holds varies with allocator config and

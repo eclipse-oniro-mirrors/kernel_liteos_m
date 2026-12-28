@@ -45,7 +45,7 @@
 
 static VOID Case1(UINTPTR arg)
 {
-    if (g_testCount != 2) { // 2, herr, the current possible value of the variable
+    if (g_testCount != 2) { // 2, here, the current possible value of the variable
         return;
     }
 

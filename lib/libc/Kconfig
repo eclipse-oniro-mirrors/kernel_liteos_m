@@ -54,3 +54,35 @@ config SUPPORT_LONG_DOUBLE
     depends on LIB_LIBC
     help
       Answer Y to enable LiteOS support long double float type.
+
+if LIBC_MUSL
+
+config MUSL_PRINTF_FLOAT
+    bool "Enable floating-point printf formats"
+    default y
+    help
+      Answer Y to support %e, %f, %g and %a in the printf family. When
+      disabled, these formats fail with EINVAL.
+
+config MUSL_PRINTF_WCHAR
+    bool "Enable wide character printf formats"
+    default y
+    help
+      Answer Y to support %ls, %lc, %S and %C in the printf family. When
+      disabled, these formats fail with EINVAL.
+
+config MUSL_PRINTF_ERRNO
+    bool "Enable printf errno description"
+    default y
+    help
+      Answer Y to support %m in the printf family. When disabled, this
+      format fails with EINVAL.
+
+config MUSL_STRPTIME_LOCALE
+    bool "Enable locale-dependent strptime formats"
+    default y
+    help
+      Answer Y to support %a, %A, %b, %B, %h, %c, %p, %r, %x and %X in
+      strptime. When disabled, these formats fail.
+
+endif

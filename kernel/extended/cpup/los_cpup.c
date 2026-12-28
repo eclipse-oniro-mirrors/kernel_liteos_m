@@ -738,6 +738,42 @@ LITE_OS_SEC_TEXT_MINOR UINT32 LOS_AllCpuUsage(UINT16 maxNum, CPUP_INFO_S *cpupIn
     return LOS_OK;
 }
 
+#ifndef LOSCFG_OBSOLETE_API
+VOID OsAllCpuUsageOnly(UINT16 *usage, UINT32 mode)
+{
+    UINT16 loop;
+    UINT16 pos;
+    UINT16 prePos;
+    UINT32 intSave;
+    UINT64 cpuCycleAll;
+    UINT64 cpuCycleCurTask;
+    UINT32 cpuUsage;
+
+    if (g_cpupStatus == CPUP_STATUS_STOPPED) {
+        return;
+    }
+
+    LOS_SpinLockSave(&g_cpupTaskSpin, &intSave);
+
+    OsCpupGetPos(mode, &pos, &prePos);
+    cpuCycleAll = OsCpupCpuCycleGet(mode, pos, prePos);
+
+    for (loop = 0; loop < LOSCFG_BASE_CORE_TSK_LIMIT; loop++) {
+        if ((g_cpup[loop].status & OS_TASK_STATUS_UNUSED) || (g_cpup[loop].status == 0)) {
+            continue;
+        }
+        cpuUsage = 0;
+        if (cpuCycleAll) {
+            cpuCycleCurTask = OsCpupTaskCycleGet(loop, mode, pos, prePos);
+            cpuUsage = (UINT32)((LOS_CPUP_PRECISION * cpuCycleCurTask) / cpuCycleAll);
+        }
+        usage[loop] = (cpuUsage > UINT16_MAX) ? (UINT16)UINT16_MAX : (UINT16)cpuUsage;
+    }
+
+    LOS_SpinUnlockRestore(&g_cpupTaskSpin, intSave);
+}
+#endif
+
 #ifdef LOSCFG_CPUP_INCLUDE_IRQ
 LITE_OS_SEC_TEXT_MINOR STATIC INLINE VOID OsCpupAddIrqCycles(UINT32 cpuId, UINT32 hwiNum, UINT64 cycles)
 {

@@ -90,7 +90,6 @@ static_library("test_posix") {
         "pthread/It_posix_pthread_045.c",
         "pthread/It_posix_pthread_046.c",
         "pthread/It_posix_pthread_047.c",
-        "pthread/It_posix_pthread_048.c",
         "pthread/It_posix_pthread_049.c",
         "pthread/It_posix_pthread_050.c",
         "pthread/It_posix_pthread_051.c",

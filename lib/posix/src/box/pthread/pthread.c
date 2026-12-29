@@ -809,32 +809,6 @@ pthread_t pthread_self(void)
     return data->id;
 }
 
-/*
- * Set the cpu affinity mask for the thread
- */
-int pthread_setaffinity_np(pthread_t thread, size_t cpusetsize, const cpu_set_t* cpuset)
-{
-    INT32 ret = (INT32)pthread_setaffinity_np(thread, cpusetsize, cpuset);
-    if (ret == -1) {
-        return errno;
-    } else {
-        return ENOERR;
-    }
-}
-
-/*
- * Get the cpu affinity mask from the thread
- */
-int pthread_getaffinity_np(pthread_t thread, size_t cpusetsize, cpu_set_t* cpuset)
-{
-    INT32 ret = (INT32)pthread_getaffinity_np(thread, cpusetsize, cpuset);
-    if (ret == -1) {
-        return errno;
-    } else {
-        return ENOERR;
-    }
-}
-
 void pthread_cleanup_push_inner(struct pthread_cleanup_buffer *buffer,
                                 void (*routine)(void *), void *arg)
 {

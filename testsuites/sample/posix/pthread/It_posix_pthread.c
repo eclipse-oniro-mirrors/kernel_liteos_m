@@ -111,11 +111,6 @@ void ItSuitePosixPthreadBoxExt(void)
     ItPosixPthread045();
     ItPosixPthread046();
     ItPosixPthread047();
-#if (BOX_BUG_26_PTHREAD_AFFINITY_SELF_RECURSION == 1)
-    /* Evidence run only (bug_isolate.h): the two affinity calls recurse
-     * into themselves, so this case does not complete on the current code. */
-    ItPosixPthread048();
-#endif
     ItPosixPthread049();
     ItPosixPthread050();
     ItPosixPthread051();

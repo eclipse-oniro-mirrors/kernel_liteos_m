@@ -1,10 +1,10 @@
 /*
  * 设备上报的解析：协议核心 OnEvent 送来的 data 是解密后的 JSON 文本
  * （{"services":[{"sid":"…","data":{…}}, …],"seq":N}）。应用从里面取三样东西：
- *   - 「有人经过」事件：契约见 docs/events/person-passed-event.md；
- *   - 唤醒上报：契约见 docs/events/wake-event.md；
+ *   - 「有人经过」事件：契约见 docs/contracts/person-passed-event.md；
+ *   - 唤醒上报：契约见 docs/contracts/wake-event.md；
  *   - 指令回执：设备执行指令后回读的状态也走同一种上报，按服务的 sid 识别
- *     （契约见 docs/commands/unpair-command.md）。
+ *     （契约见 docs/contracts/unpair-command.md）。
  */
 
 #ifndef ONECONNECT_APP_DEVICE_REPORT_H
@@ -35,7 +35,7 @@ std::vector<std::string> ReportServiceIds(const std::string& report);
 /* 上报里是否有某个服务的状态。 */
 bool ReportHasService(const std::string& report, const std::string& serviceId);
 
-/* 设备有没有麦克风和扬声器（docs/events/wake-event.md 第 1 节，服务 cust.voice 的两个只读特征）。 */
+/* 设备有没有麦克风和扬声器（docs/contracts/wake-event.md 第 1 节，服务 cust.voice 的两个只读特征）。 */
 struct VoiceFeatures {
     bool mic = false;
     bool speaker = false;

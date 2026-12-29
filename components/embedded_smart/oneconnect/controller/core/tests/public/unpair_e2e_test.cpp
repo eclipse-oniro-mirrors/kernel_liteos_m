@@ -15,7 +15,7 @@
 
 /*
  * 「解除配对」命令的端到端测试（设备侧半边）（ctest 标签 e2e）。
- * 跨项目契约见 docs/commands/unpair-command.md：服务 cust.detection 同族的
+ * 跨项目契约见 docs/contracts/unpair-command.md：服务 cust.detection 同族的
  * cust.unpair，特征 {"unpair":1}；指令经 customSecData 通道以**字符状态数组**
  * 下发（设备 E2eCtrlMsgProcess 的数组语义，与指令通道的载荷对齐结论一致），
  * 设备 put 回调校验后延迟调 IotcOhRestore（清配对数据，含补丁 0120/0130）

@@ -3,7 +3,7 @@
 
     python device/linux/virtual_camera/tools/make_snapshot.py
 
-虚拟摄像头没有图像来源，取图接口（docs/media/snapshot-image.md）返回的是这幅固定的
+虚拟摄像头没有图像来源，取图接口（docs/contracts/snapshot-image.md）返回的是这幅固定的
 图片。图片只在改动这个脚本后重新生成，结果入库；构建时由 CMake 转成 C 数组。
 画面上写明了它是什么，控制中枢上看到它就知道显示的是虚拟摄像头的抓拍图。
 """

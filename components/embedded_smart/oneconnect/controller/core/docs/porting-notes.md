@@ -232,7 +232,7 @@ controller_cli.cpp`（独立进程扮演另一台控制端/控制中枢重启后
 `e2e_pairing_fixture.h`（配对/会话基座自 pairing_e2e_test.cpp 抽出共享，
 `ConnectResultWaiter` 同时留存会话对象供订阅）。
 
-「有人经过」事件的线载荷契约成文于仓库根 `docs/events/person-passed-event.md`
+「有人经过」事件的线载荷契约成文于仓库根 `docs/contracts/person-passed-event.md`
 （两项目共用，摄像头项目的 05 引用它）：服务 `cust.detection`、事件
 `cust.personPassed`、`eventId`（每次上报唯一 ≤32 字符）、`timestamp`
 （epoch 毫秒），经 `IotcOhDevReportCharState` 上报，`seq` 由协议注入。
@@ -250,7 +250,7 @@ POST 到设备。body 为数组时 URI 保持 `/e2eCtrl`，设备侧 `E2eCtrlMsg
 直形（05 的 −1）；data 传对象非数组则 `IotcJsonGetArraySize` 报
 `IOTC_ADAPTER_JSON_ERR_TYPE`（05 的 −131056）。**控制端核心零改动**——
 数组 body 的构造路径（Parse 数组根/sid 取空/URI 保持默认）现成可用。
-契约成文于 `docs/commands/unpair-command.md` §2（两项目共用）。
+契约成文于 `docs/contracts/unpair-command.md` §2（两项目共用）。
 
 PUT 成功后设备**回读**（应用 GET 回调）并经上报链向会话活跃控制端发状态
 变更事件（官方反馈环）；回读要求 GET 回调覆盖所有可 PUT 服务
@@ -292,7 +292,7 @@ len≥13 → 前3+`*`+后3；应答里无完整 sn，配对前其它字段区分
 `controller_cli` 加 `unpair` 动作与 `--sn`。05 的 `event_e2e_test.cpp`
 激活步骤同步换成数组形状（其遗留指名给 07+）：激活指令现在设备侧成功，
 产生一条开关回读上报进观察者（官方反馈环），S1/S2/S3 改按 sid 过滤与
-计数。设备身份取值约定成文于 `docs/identity/device-identity.md`（摄像头
+计数。设备身份取值约定成文于 `docs/contracts/device-identity.md`（摄像头
 项目请求 2 的第三项）。
 
 ## 11. 无本地 IP 时扫描报失败
@@ -374,7 +374,7 @@ authCodeId）每轮经 `samePhysicalDevice` 替换分支把连接要读的键（
 
 - 事件上报链路已通（见第九节）；`seq` 去重按会话独立、会话重建
   后重新计序（设备侧 sendSeq 初始化自新建会话），应用侧如需跨会话幂等
-  用事件载荷里的 `eventId`（契约见 `docs/events/person-passed-event.md`）。
+  用事件载荷里的 `eventId`（契约见 `docs/contracts/person-passed-event.md`）。
 - 配对与建会话已接入（见第八节），e2e 覆盖到 WSL 内进程间
   （组播/单播均不出 WSL，NAT 限制）；真机局域网验证
   留待后续任务。开发网络：控制中枢↔摄像头两个热点客户端间实测全通

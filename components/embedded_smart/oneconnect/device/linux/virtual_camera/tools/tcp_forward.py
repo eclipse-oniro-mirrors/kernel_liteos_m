@@ -1,6 +1,6 @@
 """lan_relay.py 与 vc_bridge.py 共用的 TCP 转接：取图通道经过这两个脚本的方式。
 
-取图通道是控制中枢用 TCP 连接设备的 8080 端口取抓拍图（约定见 docs/media/snapshot-image.md），
+取图通道是控制中枢用 TCP 连接设备的 8080 端口取抓拍图（约定见 docs/contracts/snapshot-image.md），
 与 UDP 报文不同，它不带帧头。两个脚本各在自己的位置上把 TCP 连接逐条转接到下一跳：
 
     控制中枢 ──► lan_relay.py（热点地址:8080）──► vc_bridge.py（SNAPSHOT_LINK_PORT）──► 虚拟摄像头:8080

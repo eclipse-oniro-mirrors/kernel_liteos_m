@@ -1,7 +1,7 @@
 /*
  * 设备上报解析（有人经过事件、唤醒上报、指令回执）的电脑版测试。载荷样例取自两项目
- * 共用的契约：docs/events/person-passed-event.md 第 2 节、docs/events/wake-event.md
- * 第 2 节、docs/commands/unpair-command.md。
+ * 共用的契约：docs/contracts/person-passed-event.md 第 2 节、docs/contracts/wake-event.md
+ * 第 2 节、docs/contracts/unpair-command.md。
  */
 
 #include "device_report.h"
@@ -84,7 +84,7 @@ TEST(DeviceReportTest, ReceiptIsRecognisedByServiceName)
     EXPECT_FALSE(ReportHasService("garbage", "cust.unpair"));
 }
 
-/* 唤醒上报的线格式（docs/events/wake-event.md 第 2 节）：服务 cust.voice，事件
+/* 唤醒上报的线格式（docs/contracts/wake-event.md 第 2 节）：服务 cust.voice，事件
  * cust.wake，带 wakeId、score、loudness、timestamp。 */
 const char* kWakeReport = R"({"services":[{"sid":"cust.voice","data":{)"
     R"("eventType":"cust.wake","wakeId":"0a1b2c3d4e5f60718293a4b5",)"
@@ -131,7 +131,7 @@ TEST(DeviceReportTest, VoiceServiceWithoutTheEventIsNotWakeReport)
     EXPECT_FALSE(FindWakeReport(report, event));
 }
 
-/* 麦克风和扬声器的特征（docs/events/wake-event.md 第 1 节）：服务 cust.voice 的只读特征，
+/* 麦克风和扬声器的特征（docs/contracts/wake-event.md 第 1 节）：服务 cust.voice 的只读特征，
  * 设备回读状态时带着。 */
 TEST(DeviceReportTest, VoiceFeaturesAreTakenFromTheVoiceService)
 {

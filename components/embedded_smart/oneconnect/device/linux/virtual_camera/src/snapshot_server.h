@@ -1,6 +1,6 @@
 /*
  * 取图接口：控制中枢的实时画面页经局域网向设备取抓拍图时应答的 HTTP 端点，是取图通道
- * 约定（仓库 docs/media/snapshot-image.md）在设备侧的参考实现。
+ * 约定（docs/contracts/snapshot-image.md）在设备侧的参考实现。
  */
 #ifndef VC_SNAPSHOT_SERVER_H
 #define VC_SNAPSHOT_SERVER_H

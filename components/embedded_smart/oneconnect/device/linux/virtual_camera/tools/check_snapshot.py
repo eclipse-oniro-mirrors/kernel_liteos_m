@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验设备的取图接口是否符合约定（仓库 docs/media/snapshot-image.md）。
+"""校验设备的取图接口是否符合约定（docs/contracts/snapshot-image.md）。
 
 对一个正在运行、提供了取图接口的设备（通常是虚拟摄像头）发请求，检查应答。
 

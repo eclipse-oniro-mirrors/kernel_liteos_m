@@ -17,7 +17,7 @@
  * 「有人经过」事件上报的端到端测试（ctest 标签 e2e）。复用
  * 「配对 → 凭据建会话」基座（e2e_pairing_fixture.h，含事件观察者与通用布置），
  * 之后在会话上 SubscribeEvent，经虚拟摄像头的 stdin 行协议触发上报，断言公开
- * 回调收到的内容。事件的线形状契约见 docs/events/person-passed-event.md（两项目
+ * 回调收到的内容。事件的线形状契约见 docs/contracts/person-passed-event.md（两项目
  * 共用），测试按该文档的独立字面值断言。
  *
  * 场景：
@@ -98,7 +98,7 @@ protected:
      * 不靠估时）。
      *
      * 指令载荷取字符状态数组形状（载荷对齐结论，
-     * docs/commands/unpair-command.md §2）：PUT 成功后设备回读并把开关
+     * docs/contracts/unpair-command.md §2）：PUT 成功后设备回读并把开关
      * 新状态上报给会话活跃的控制端（官方反馈环）——助手把这条回读也等
      * 齐再返回，激活产物确定性落账，后续「静默/按服务过滤」的断言不会与
      * 它赛跑；收到回读本身也是会话活跃的又一证明（设备只向活跃端上报）。

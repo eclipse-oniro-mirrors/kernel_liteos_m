@@ -26,7 +26,7 @@ constexpr const char* kCommandChannel = "customSecData";
 /* 空的字符状态数组：设备侧把它当作「上报全部服务的状态」。设备只向会话活跃的控制端
  * 上报，而会话活跃由第一条成功解密的指令置位——订阅后发的第一条指令就是它。 */
 constexpr const char* kProbeCommand = "[]";
-/* 解除配对命令：契约见 docs/commands/unpair-command.md。 */
+/* 解除配对命令：契约见 docs/contracts/unpair-command.md。 */
 constexpr const char* kUnpairCommand = R"([{"sid":"cust.unpair","data":{"unpair":1}}])";
 constexpr const char* kUnpairServiceId = "cust.unpair";
 constexpr const char* kDataChangedEvent = "onDeviceDataChanged";
@@ -34,7 +34,7 @@ constexpr const char* kDataChangedEvent = "onDeviceDataChanged";
  * 约 9 秒：第一次超时在探活发出后 5 秒，第二次连接不早于 reconnectDelay 之后，落在丢失段之外。 */
 constexpr int kReconnectAttempts = 2;
 /* 读某个服务的状态：字符状态数组里一个不带 data 的元素就是「读取这个服务」，设备
- * 回读后上报它的状态。读麦克风和扬声器的特征读的是语音服务（docs/events/wake-event.md 第 1 节）。
+ * 回读后上报它的状态。读麦克风和扬声器的特征读的是语音服务（docs/contracts/wake-event.md 第 1 节）。
  * 不能用探活那条空数组：它只让设备回读物模型里有特征定义的服务（虚拟摄像头上只有 switch），
  * cust.voice 这类自定义服务要按服务读——2026-12-26 上板看到的现象。 */
 constexpr const char* kReadVoiceServiceCommand = R"([{"sid":"cust.voice"}])";

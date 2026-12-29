@@ -405,7 +405,7 @@ if(ONECONNECT_BUILD_TESTS)
     set_tests_properties(oneconnect_pairing_e2e PROPERTIES LABELS e2e)
 
     # 事件上报 e2e：复用配对基座，订阅事件后经虚拟摄像头的 stdin
-    # 行协议触发上报；线形状契约断言 docs/events/person-passed-event.md。
+    # 行协议触发上报；线形状契约断言 docs/contracts/person-passed-event.md。
     # 与配对 e2e 同标签：快速回路排除，bash build.sh --e2e 全量包含。
     add_executable(oneconnect_event_e2e_tests
         tests/public/event_e2e_test.cpp
@@ -418,7 +418,7 @@ if(ONECONNECT_BUILD_TESTS)
     add_test(NAME oneconnect_event_e2e COMMAND oneconnect_event_e2e_tests)
     set_tests_properties(oneconnect_event_e2e PROPERTIES LABELS e2e)
 
-    # 解除配对 e2e（设备侧半边）：契约断言 docs/commands/
+    # 解除配对 e2e（设备侧半边）：契约断言 docs/contracts/
     # unpair-command.md；指令经 customSecData 通道的字符状态数组下发，
     # 设备恢复（IotcOhRestore + 补丁 0120/0130）后以进程退出模拟重启。
     # 与配对 e2e 同标签：快速回路排除，bash build.sh --e2e 全量包含。

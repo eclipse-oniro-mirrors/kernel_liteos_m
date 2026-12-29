@@ -493,7 +493,7 @@ int main(int argc, char* argv[])
     }
 
     if (action == "unpair") {
-        /* 解除配对（契约，docs/commands/unpair-command.md）：先凭
+        /* 解除配对（契约，docs/contracts/unpair-command.md）：先凭
          * 既有凭据建会话，发「解除配对」命令（提交层结果 + 命令回执说明见
          * 契约文档 §2/§4），再删本侧设备记录。09 真机冒烟与手动联调用。 */
         std::shared_ptr<ConnectSession> session;

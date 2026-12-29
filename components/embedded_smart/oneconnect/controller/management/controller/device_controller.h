@@ -118,7 +118,7 @@ public:
      * discovered 是最近一轮扫描发现、且尚未接入的设备。 */
     std::string SnapshotJson() const;
 
-    /* 取图通道用的令牌（docs/media/snapshot-image.md 第 4 节）：用这台已接入设备的配对凭据算出，
+    /* 取图通道用的令牌（docs/contracts/snapshot-image.md 第 4 节）：用这台已接入设备的配对凭据算出，
      * 控制中枢向它取图时放在请求头里。设备不在已接入列表里，或者它的记录里没有配对凭据时返回空串。 */
     std::string MediaToken(const std::string& udid) const;
 
@@ -130,7 +130,7 @@ public:
     /* 已接入设备的标识；正在移除的不算。 */
     std::vector<std::string> PairedUdids() const;
 
-    /* 读设备的麦克风和扬声器特征（特征见 docs/events/wake-event.md 第 1 节）。
+    /* 读设备的麦克风和扬声器特征（特征见 docs/contracts/wake-event.md 第 1 节）。
      * 读到过一次就直接给出；没有读到过时向设备发读取语音服务的指令，最多等
      * voiceFeaturesTimeout 两次。设备不在已接入列表里、没有连着，或者等不到回读时返回 false，
      * out 不变。调用可能阻塞几秒；不能在协议核心的回调线程上调用（等的就是那条线程送来的上报）。 */

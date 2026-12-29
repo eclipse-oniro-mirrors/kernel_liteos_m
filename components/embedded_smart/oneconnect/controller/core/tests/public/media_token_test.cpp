@@ -15,7 +15,7 @@
 
 /*
  * 媒体通道的令牌测试。令牌由配对凭据里的 authCode 派生：控制中枢和设备各算一次，
- * 相等才放行（约定见 docs/media/snapshot-image.md 第 4 节）。
+ * 相等才放行（约定见 docs/contracts/snapshot-image.md 第 4 节）。
  * 两个核对值写在约定里，两边的实现各用它们核对自己的计算。
  */
 

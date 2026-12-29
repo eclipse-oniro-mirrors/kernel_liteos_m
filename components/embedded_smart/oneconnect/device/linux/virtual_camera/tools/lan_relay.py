@@ -19,7 +19,7 @@ WSL 里为每条流单开一个 socket 与虚拟摄像头通信，设备的应�
 访的那个地址；控制中枢对上报的确认源端口也是 5683，据此认出它并原样送回设备。
 
 取图通道是另一类流量：控制中枢用 TCP 连接设备的 8080 端口取抓拍图（约定见
-docs/media/snapshot-image.md）。本脚本在热点地址的 8080 端口上接受连接，转给 WSL 里的桥
+docs/contracts/snapshot-image.md）。本脚本在热点地址的 8080 端口上接受连接，转给 WSL 里的桥
 （--snapshot-upstream），由桥交给虚拟摄像头的取图接口；转接的实现在 tcp_forward.py。
 
 用法（Windows，先于虚拟摄像头启动）：

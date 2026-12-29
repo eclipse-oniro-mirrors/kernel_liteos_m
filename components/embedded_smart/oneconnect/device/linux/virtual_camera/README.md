@@ -54,9 +54,9 @@ cmake --build build/virtual_camera
 
 | 命令 | 效果 |
 | --- | --- |
-| `person` | 上报一次「有人经过」事件（载荷契约见 `docs/events/person-passed-event.md`） |
+| `person` | 上报一次「有人经过」事件（载荷契约见 `docs/contracts/person-passed-event.md`） |
 | `burst <N>` | 连发 N 次该事件（密集上报测试，1-1000） |
-| `wake [分数 [音量]]` | 上报一次唤醒（载荷契约见 `docs/events/wake-event.md`；分数、音量缺省 80、30） |
+| `wake [分数 [音量]]` | 上报一次唤醒（载荷契约见 `docs/contracts/wake-event.md`；分数、音量缺省 80、30） |
 | `speaker on\|off` | 声明有没有扬声器（缺省 `on`）；联调用，真实摄像头没有扬声器。控制中枢读到一次就记住，改过之后要重新打开控制中枢应用才生效 |
 
 未配对时调用无副作用（SDK 只向会话活跃的控制端发送；见事件定义文档
@@ -67,7 +67,7 @@ cmake --build build/virtual_camera
 | 命令 | 效果 |
 | --- | --- |
 | `[{"sid":"switch","data":{"on":1}}]`（customSecData 通道） | 官方样例的开关指令：置位 g_switchState，PUT 成功后设备回读并向会话活跃控制端上报新状态（官方反馈环） |
-| `[{"sid":"cust.unpair","data":{"unpair":1}}]`（customSecData 通道） | 「解除配对」（契约见 `docs/commands/unpair-command.md`）：受理（应答 errcode 0 + 回读回执）后约 1 秒执行恢复（`IotcOhRestore` 清配对数据），随后**进程退出**——以退出模拟设备重启，e2e 夹具/联调方需再起同数据目录的实例模拟重启回来；特征值非 1 一律拒绝（无副作用） |
+| `[{"sid":"cust.unpair","data":{"unpair":1}}]`（customSecData 通道） | 「解除配对」（契约见 `docs/contracts/unpair-command.md`）：受理（应答 errcode 0 + 回读回执）后约 1 秒执行恢复（`IotcOhRestore` 清配对数据），随后**进程退出**——以退出模拟设备重启，e2e 夹具/联调方需再起同数据目录的实例模拟重启回来；特征值非 1 一律拒绝（无副作用） |
 
 ### 可配置项（命令行优先于环境变量）
 
@@ -93,7 +93,7 @@ cmake --build build/virtual_camera
 
 控制中枢向设备的 TCP 8080 端口发 HTTP 请求：取图 `GET /snapshot.jpg`、音频上行
 `GET /audio`、音频下行 `POST /speech`。线上的约定是两个项目共用的，取图见
-`docs/media/snapshot-image.md`、语音见 `docs/media/voice-channel.md`；虚拟摄像头
+`docs/contracts/snapshot-image.md`、语音见 `docs/contracts/voice-channel.md`；虚拟摄像头
 是它们在设备侧的参考实现（`src/snapshot_server.c`）。取图返回一幅固定的图片
 （`src/snapshot.jpg`，由 `tools/make_snapshot.py` 生成）；音频上行送出一段固定的录音
 （`src/uplink.pcm`，16 kHz、16 位、单声道约 5.6 秒的中文真人语音，分小段流式送出、
@@ -156,7 +156,7 @@ python3 device/linux/virtual_camera/tools/discover.py
 - `devInfo.protType=1`：Wi-Fi 单模；`discType=100`：官方写死的发现能力位图。
 - `services`：设备声明的物模型服务（switch 官方样例占位 + `cust.detection`
   「有人经过」事件服务 + `cust.unpair` 解除配对命令服务，后两者契约见
-  `docs/events/` 与 `docs/commands/`）。
+  `docs/contracts/`）。
 - 设备对组播请求会按官方的盲发重传机制多发几份，工具已按（应答方+报文ID+负载）
   去重，多次应答只显示一条。
 

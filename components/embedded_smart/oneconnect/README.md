@@ -23,15 +23,15 @@ OneConnect 里有发起控制的一方（控制端）和被控制的一方（设
 | `controller/core/` | 协议核心（C、C++）：发现设备、配对与凭据签发、连接会话、订阅设备上报、日志开关。对外接口见 `controller/core/docs/api.md` |
 | `controller/management/` | 设备管理（C++）：把配对、连接、探活、移除的次序和状态收在一处，保存已接入设备的记录，送出事件和状态快照 |
 | `controller/ohos_standard/` | 富设备上给 OpenHarmony 应用用的原生桥 `liboneconnect_napi.so`：应用与设备管理之间，只做线程切换、参数编组和启动、停止 |
+| `docs/` | 控制端和设备都要遵守的约定：设备接入标准，以及身份、命令、事件、取图、语音、实时画面的约定。见 `docs/README.md` |
 | `device/` | 设备端：让一台设备能被控制端接入 |
 | `device/linux/virtual_camera/` | Linux 设备的参考实现，也是在电脑上测试时充当对端的虚拟摄像头：用官方的设备侧组件加上几份补丁组成。说明见 `device/linux/virtual_camera/README.md` |
 | `tests/pc/` | 设备管理的电脑版测试 |
 | `tools/` | 拉取第三方源码、生成协议核心的库等脚本 |
 | `third_party/` | 协议核心依赖的第三方源码（mbedtls、libcoap、cJSON、securec、googletest），由脚本拉取，不入库 |
 
-瘦设备一侧的代码（官方设备侧组件在 OpenHarmony 小型系统上的补丁，以及摄像头里实现约定的代码）和控制端、设备之间
-的约定文档，以后搬进 `device/ohos_small/` 和 `docs/`。以后如果有富设备要作为设备被接入，在 `device/` 下加一个
-`ohos_standard/` 目录。
+瘦设备一侧的代码（官方设备侧组件在 OpenHarmony 小型系统上的补丁，以及摄像头里实现约定的代码）以后搬进
+`device/ohos_small/`。以后如果有富设备要作为设备被接入，在 `device/` 下加一个 `ohos_standard/` 目录。
 
 控制端的应用带走的是 `controller/` 下的三部分：`controller/core/` 编成协议核心库，另外两部分编进原生桥。
 `tests/` 和 `device/` 只在开发和测试时使用，不进入控制端的应用。

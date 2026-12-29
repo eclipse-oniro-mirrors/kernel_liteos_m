@@ -1,7 +1,7 @@
 /*
  * 读取设备的麦克风和扬声器特征的电脑版测试。解析上报的那一部分在
  * device_report_test.cpp 里；这里测的是限时等待：用替身模拟设备的应答、不应答和应答来晚。
- * 上报的样例取自 docs/events/wake-event.md 第 1 节和第 3 节。
+ * 上报的样例取自 docs/contracts/wake-event.md 第 1 节和第 3 节。
  */
 
 #include "voice_features.h"

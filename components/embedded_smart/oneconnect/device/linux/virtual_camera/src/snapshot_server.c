@@ -1,6 +1,6 @@
 /*
  * 媒体接口：取图与语音，控制中枢经局域网访问设备时的 HTTP 端点，是取图通道约定
- * （docs/media/snapshot-image.md）和语音通道约定（docs/media/voice-channel.md）
+ * （docs/contracts/snapshot-image.md）和语音通道约定（docs/contracts/voice-channel.md）
  * 在设备侧的参考实现。
  *
  * 它独立于 OneConnect 的控制通道：不经 CoAP，也不加密。但它和实时画面一样
@@ -44,7 +44,7 @@
 #define IO_TIMEOUT_SEC 5      /* 等对端把请求发完、或把应答收走的时限 */
 #define AUDIO_STREAM_TIMEOUT_SEC 31 /* 音频上行：正文流式送完为止（契约最长 30 秒，留余量） */
 
-/* 令牌的约定（控制中枢仓库 docs/media/snapshot-image.md 第 4 节）：以 authCode 字符串的字节为密钥，
+/* 令牌的约定（docs/contracts/snapshot-image.md 第 4 节）：以 authCode 字符串的字节为密钥，
  * 对固定文字计算 HMAC-SHA256，结果写成小写的十六进制。 */
 #define MEDIA_TOKEN_LABEL "oneconnect-media-token-v1"
 #define MEDIA_TOKEN_LEN 64
@@ -340,7 +340,7 @@ static bool RequestIsAuthorized(int fd, const char *head, size_t headLen)
     return false;
 }
 
-/* 音频上行（契约 docs/media/voice-channel.md）：GET /audio 应答 200、
+/* 音频上行（契约 docs/contracts/voice-channel.md）：GET /audio 应答 200、
  * application/octet-stream、无 Content-Length，正文是固定的录音，分小段流式送出，
  * 送完关连接。段与段之间停 10 毫秒，模拟麦克风的实时性。 */
 static void ServeUplinkAudio(int fd)

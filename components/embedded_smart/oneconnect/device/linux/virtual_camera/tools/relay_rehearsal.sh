@@ -132,7 +132,7 @@ check "指令的回读上报到达了控制中枢一侧" has 'VC-CLI event.*"sid
 check "「有人经过」上报到达了控制中枢一侧" has "VC-CLI event.*cust.personPassed" watch.txt
 
 echo "== 4. 取图（经中转的 TCP 连接）：不带令牌被拒绝，带令牌取到画面"
-# 令牌按约定（docs/media/snapshot-image.md 第 4 节）在这里用另一种方式算一遍：密钥是
+# 令牌按约定（docs/contracts/snapshot-image.md 第 4 节）在这里用另一种方式算一遍：密钥是
 # 控制端保存的 authCode 字符串。设备一侧用它自己保存的配对凭据算，两边一致才放行。
 AUTH_CODE=$(sed -n 's/^authCode=//p' "$WORK/cred")
 TOKEN=$(python3 -c 'import hashlib,hmac,sys;print(hmac.new(sys.argv[1].encode(),b"oneconnect-media-token-v1",hashlib.sha256).hexdigest())' "$AUTH_CODE")

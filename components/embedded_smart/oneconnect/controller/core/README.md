@@ -84,12 +84,12 @@ ctest --test-dir build/pc -L e2e --output-on-failure     # 仅 e2e（发现 + �
   ~100 秒）：配对建会话后订阅事件、发一条指令激活设备侧会话（见
   `docs/api.md`「订阅后先发一条指令」），再经虚拟摄像头的 stdin 行协议
   触发上报。三个场景——单发按契约形状（服务/事件标识、唯一 eventId、
-  时间戳、seq，断言 `docs/events/person-passed-event.md` 的跨项目契约）、
+  时间戳、seq，断言 `docs/contracts/person-passed-event.md` 的跨项目契约）、
   50 连发按序全收不丢失、未配对设备的上报被忽略（静默 + 已配对设备
   阳性对照）。
 - **解除配对 e2e**（`oneconnect_unpair_e2e_tests`，打 `e2e` 标签，整轮实测
   ~150 秒）：配对建会话后发「解除配对」命令（契约见
-  `docs/commands/unpair-command.md`，指令载荷即 05 遗留的载荷对齐结论：
+  `docs/contracts/unpair-command.md`，指令载荷即 05 遗留的载荷对齐结论：
   customSecData 的**字符状态数组**形状）。三个场景——命令链路（回执经
   官方反馈环到达订阅观察者、设备恢复清配对数据并以进程退出模拟重启）、
   恢复与重配（重启后的设备对陌生控制端处于未配对态、重扫在列、重新 PIN

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 一条命令完成虚拟摄像头的自检（发现链路、取图接口）：
 #   构建 → 启动一个实例 → 发送官方发现请求 → 校验应答字段 → 校验取图接口 → 停止实例。
-# 取图接口的约定见 docs/media/snapshot-image.md。
+# 取图接口的约定见 docs/contracts/snapshot-image.md。
 #
 # 用法（在 WSL 里执行，在哪个目录执行都可以）：
 #   bash device/linux/virtual_camera/tools/check_discovery.sh

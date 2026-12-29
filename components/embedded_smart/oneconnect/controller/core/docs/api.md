@@ -203,7 +203,7 @@ session->Release();                       // 断开连接
 const std::string& data)`：**回调携带来源设备**（udid）——这是相对上游的
 有意偏离，见下节。`eventName` 为 `"onDeviceDataChanged"`（数据上报），
 `data` 为上报报文（解密后的 JSON 文本）。「有人经过」事件的载荷契约
-（服务/事件标识与参数）由两项目共用的 `docs/events/person-passed-event.md`
+（服务/事件标识与参数）由两项目共用的 `docs/contracts/person-passed-event.md`
 定义；应用侧在 `data` 的 `services` 数组里按 `sid` 取对应服务即可。
 `ConnectStateObserver::OnConnectStateChanged(ConnectState)` 与上游
 同形，状态是 `CONNECTED`/`DISCONNECTED`。
@@ -239,7 +239,7 @@ const std::string& data)`：**回调携带来源设备**（udid）——这是�
 `sid` 时 URI 会被改写成 `/<sid>`、走设备的服务资源处理链——那条链把整个
 载荷再包一层，应用收不到直形数据，**不要用这个形状**（曾致 05 的激活
 指令被设备以 -1/-131056 拒绝，见 porting-notes §10）。命令的线形状契约
-（含解除配对命令）成文于 `docs/commands/unpair-command.md` §2，两项目
+（含解除配对命令）成文于 `docs/contracts/unpair-command.md` §2，两项目
 共用。
 
 **空的字符状态数组** `[]` 是「读」的特例：设备侧把它当作「上报全部服务的状态」，
@@ -253,7 +253,7 @@ PUT 成功后设备立即回读该服务并向会话活跃的控制端发一条�
 `OnEvent`，按 `sid` 区分。
 
 **解除配对（移除设备）的完整顺序**（契约见
-`docs/commands/unpair-command.md`）：
+`docs/contracts/unpair-command.md`）：
 
 ```cpp
 session->SendCommand("customSecData", R"([{"sid":"cust.unpair","data":{"unpair":1}}])");

@@ -107,9 +107,9 @@ static IotcDeviceInfo g_devInfo = {
 
 /* 物模型服务列表：官方样例的 switch 服务（Get/Put 占位）+「有人经过」事件
  * 服务 cust.detection +「解除配对」命令服务 cust.unpair +「语音」服务
- * cust.voice。事件服务的线形状契约见 docs/events/person-passed-event.md、
- * docs/events/wake-event.md（均两项目共用），解除配对命令契约见
- * docs/commands/unpair-command.md，本文件是这些契约的设备侧参考实现。 */
+ * cust.voice。事件服务的线形状契约见 docs/contracts/person-passed-event.md、
+ * docs/contracts/wake-event.md（均两项目共用），解除配对命令契约见
+ * docs/contracts/unpair-command.md，本文件是这些契约的设备侧参考实现。 */
 static const IotcServiceInfo g_svcInfo[] = {
     {"switch", "switch"},
     {"cust.detection", "cust.detection"},
@@ -212,7 +212,7 @@ static void *UnpairRestoreThread(void *arg)
     return NULL;
 }
 
-/* 解除配对命令的 put 处理（契约见 docs/commands/unpair-command.md）：
+/* 解除配对命令的 put 处理（契约见 docs/contracts/unpair-command.md）：
  * 特征值 unpair==1 才执行；其余值拒绝（应答 errcode 非零、无回读、无恢复）。
  * 受理即返回成功并调度恢复线程——恢复的实际成败经退出行为可见（模拟重启）。 */
 static int32_t UnpairPutCharState(const char *data, uint32_t len)
@@ -295,7 +295,7 @@ static int32_t GetCharState(const IotcCharState state[], char *out[], uint32_t l
             out[i] = text;
             len[i] = (uint32_t)strlen(text);
         }
-        /* 「语音」服务的两个只读特征（契约 docs/events/wake-event.md §1）：虚拟摄像头
+        /* 「语音」服务的两个只读特征（契约 docs/contracts/wake-event.md §1）：虚拟摄像头
          * 有麦克风也有扬声器（它按契约应答音频上行的请求）。 */
         if (strcmp(state[i].svcId, "cust.voice") == 0) {
             const char *hasSpeaker = atomic_load(&g_hasSpeaker) != 0 ? "true" : "false";
@@ -343,7 +343,7 @@ static int32_t GetTrng(uint8_t *buf, uint32_t len)
 }
 
 /*
- * 「有人经过」事件上报（docs/events/person-passed-event.md §3 的参考实现）：
+ * 「有人经过」事件上报（docs/contracts/person-passed-event.md §3 的参考实现）：
  * eventType 固定 cust.personPassed；eventId 为 24 字符 hex 的唯一实例标识
  * （12 随机字节）；timestamp 为 epoch 毫秒。IotcOhDevReportCharState 内部
  * 会等异步执行器完成，栈上的 data 缓冲在返回后不再被引用。
@@ -378,7 +378,7 @@ static int32_t ReportPersonPassed(void)
 }
 
 /*
- * 唤醒上报（docs/events/wake-event.md §3 的参考实现）：eventType 固定 cust.wake；
+ * 唤醒上报（docs/contracts/wake-event.md §3 的参考实现）：eventType 固定 cust.wake；
  * wakeId 为 24 字符 hex 的唯一实例标识（12 随机字节），同一次唤醒的重发不变；带唤醒
  * 分数与音量；timestamp 为 epoch 毫秒。IotcOhDevReportCharState 内部会等异步执行器
  * 完成，栈上的 data 缓冲在返回后不再被引用。
@@ -568,10 +568,10 @@ static void PrintUsage(const char *prog)
            VC_DEFAULT_SNAPSHOT_BIND "\n"
            "  -h, --help           显示本帮助\n"
            "启动后从 stdin 逐行读触发命令（联调与测试的注入通道）：\n"
-           "  person       上报一次「有人经过」事件（契约见 docs/events/person-passed-event.md）\n"
+           "  person       上报一次「有人经过」事件（契约见 docs/contracts/person-passed-event.md）\n"
            "  burst <N>    连发 N 次该事件（密集上报）\n"
            "  wake [分数 [音量]]\n"
-           "               上报一次唤醒（契约见 docs/events/wake-event.md），分数、音量缺省 80、30\n"
+           "               上报一次唤醒（契约见 docs/contracts/wake-event.md），分数、音量缺省 80、30\n"
            "收到 SIGINT/SIGTERM 后优雅退出。\n",
            prog);
 }

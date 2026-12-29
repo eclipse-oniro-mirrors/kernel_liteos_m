@@ -7,6 +7,7 @@
 #define _SOC_H
 
 #include "soc_common.h"
+#include "asm/interrupt_config.h"
 
 #ifdef __ASSEMBLER__
 
@@ -90,14 +91,6 @@
 #define CLIC_BASE_ADDR         0xb0000000u
 
 #endif /* __ASSEMBLER__ */
-
-/* Interrupt numbers — per hs-fbb chip_core_irq.h (LOCAL_INTERRUPT0 = 16):
- *   TIMER_0_IRQN = 16 + 27 = 43 (DW timer) */
-#define NUM_HAL_INTERRUPT_TIMER 43
-/* Console UART (chip UART2): hs-fbb chip_core_irq.h UART_2_IRQN = 16 + 23 */
-#define NUM_HAL_INTERRUPT_UART  39
-
-#define OS_TICK_INT_NUM         NUM_HAL_INTERRUPT_TIMER
 
 /* RISC-V system interrupt IDs (standard, for liteos_m).
  * Hi3322 expands the standard 12 mie bits (0..11) with 14 custom mie bits

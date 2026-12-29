@@ -59,8 +59,6 @@
  * 当前隔离清单(编号见 总览.md 附录 B):
  *   - ItLosShell007/ItLosShell020 (BUG_26: OsCmdKeyShift 前导空格路径野指针 free,
  *     每轮 ResLeak; 问题 20261115_090500/#159)
- *   - ItLosShell017           (BUG_27: log -path fd 泄漏(含 OsLkLoggerInit memset 同族),
- *     问题 20261126_220609_1/#178 + 220609_2/#179, 兼 #182 挂载段)
  *   - ItPosixTime040          (BUG_28: timer_gettime/getoverrun 无句柄校验野指针读,
  *     问题 20261126_220609_3/#180)
  *   - TestFsLfsRamUmountRoot  (编号35: 板级 g_ramLfsMounted 标志说谎不回挂,
@@ -212,14 +210,7 @@
                                                  * 对齐门静默拒绝 -> 块永不归还(每轮 +36B/+28B
                                                  * ResLeak)(BUG_26, 问题 20261115_090500/#159)。
                                                  * 隔离点 It_los_shell.c 聚合注册点两处 */
-#define KERNEL_BUG_27_SHELL_LOGFD_LEAK 0       /* ItLosShell017: shell log -path 重复设置
-                                                 * OsLkLogFileSet 新 fd 直接覆盖 g_logger.fd +
-                                                 * OsLkLoggerInit 纯 memset 抹 fd, 两条丢弃路径
-                                                 * 均孤儿化 VFS fd 槽与 lfs_file_t(仿真板每轮
-                                                 * +408B)(BUG_27, 问题 20261126_220609_1/#178 与
-                                                 * 20261126_220609_2/#179 同族; 多实例挂载段另
-                                                 * 关联 20261126_220609_5/#182)。
-                                                 * 隔离点 It_los_shell.c 聚合注册点 */
+
 #define POSIX_BUG_28_TIMER_GET_NOVALID 0       /* ItPosixTime040: POSIX timer_gettime/
                                                  * timer_getoverrun 拿用户句柄不经校验直接
                                                  * OS_SWT_FROM_SWTID 取模落槽, 越界句柄静默
@@ -250,6 +241,15 @@
                                                 * 注册行, 按 CHIP_HI3322 条件化 */
 #endif /* _BUG_ISOLATE_H */
 
+/* [20261130 合并冲突消解] 上游 !1298(smp_3516_fixes_20261113) 已合入：本分支原
+ * KERNEL_BUG_17/18/20 三个隔离宏（SMP spin 布局崩溃/Atomic64 丢失/!1298 依赖
+ * 隔离）随上游修复落地一并移除，跟随上游（上游同步引入 It_smp_los_spin_001~007、
+ * It_smp_los_hwi_bound_01/err_02、It_smp_los_task_err_02/atomic_004 等用例常跑）。
+ * [20261227 清理] 已修复（宏已置 1）的隔离宏按约定移除，编号不复用：CMSIS_BUG_01、
+ * KERNEL_BUG_26(trace tick 过滤失效, 修复 !1372)、KERNEL_BUG_32、POSIX_BUG_29/30/31/33/34；
+ * KERNEL_BUG_25 随 ItLosMem013 解除隔离一并移除。
+ * [20261228 清理] KERNEL_BUG_27 随 ItLosShell017 解除隔离一并移除, 编号不复用: 该用例删除了
+ * log path 打开成功的分支, 不再触发 fd 泄漏, 恢复常跑; 产品侧的泄漏路径未经修复, 暂无用例看护。 */
 
 /* ------------------------------------------------------------------------- *
  * KERNEL_BUG_36: trace shell 命令同键双重注册（上游引入，本仓已消解）

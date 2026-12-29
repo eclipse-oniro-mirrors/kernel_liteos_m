@@ -30,6 +30,7 @@
  */
 
 #include "It_los_shell.h"
+#include "shcmd.h"
 
 #if defined(LOSCFG_SHELL_LK) && defined(LOSCFG_SHELL_DMESG)
 
@@ -43,8 +44,11 @@ static UINT32 Testcase(VOID)
     UINT32 ret;
     UINT32 savedLevel;
     INT32 readRet;
+    const CHAR *argvLvErr[2] = {"level", "2"};  /* 2 = TRACE_ERROR, 默认 LK 级别 */
 
-    OsLkLoggerInit("");
+    LOS_LkRegHook(OsLkDefaultFunc);
+    /* step2 的过滤结果依赖 LK 级别低于 TRACE_INFO, 显式设为默认值, 不依赖前序用例 */
+    (VOID)CmdLog(2, argvLvErr);
     savedLevel = OsDmesgLvGet();
 
     ret = LOS_DmesgMemSet(dmesgBuf, sizeof(dmesgBuf));
@@ -90,14 +94,15 @@ EXIT:
  * @par TestCase_Pretreatment_Condition
  * LOSCFG_SHELL_LK and LOSCFG_SHELL_DMESG enabled
  * @par TestCase_Test_Steps
- * step1: reset the LK logger via OsLkLoggerInit, save the dmesg log level,
+ * step1: attach the default LK hook via LOS_LkRegHook(OsLkDefaultFunc), set the LK level
+ *        to its default TRACE_ERROR via CmdLog, save the dmesg log level,
  *        install a small (64-byte) dmesg buffer, set level to TRACE_WARN
  * step2: write marker via LOS_LkPrint(TRACE_INFO), verify dmesg read returns 0 (filtered: INFO > WARN)
  * step3: set level to TRACE_DEBUG, clear, write marker via LOS_LkPrint(TRACE_ERROR)
  * step4: read back via LOS_DmesgRead, verify marker present (passed: ERROR <= DEBUG)
  * step5: cleanup (runs on pass and fail paths): restore the saved dmesg log
  *        level and the default 8KB malloc pool; the default LK hook
- *        registered by OsLkLoggerInit stays attached
+ *        attached at step1 stays attached; the LK level stays at TRACE_ERROR
  * @par TestCase_Expected_Result
  * 1. TRACE_INFO is filtered when level is TRACE_WARN (read returns 0)
  * 2. TRACE_ERROR passes when level is TRACE_DEBUG (read returns > 0, marker present)

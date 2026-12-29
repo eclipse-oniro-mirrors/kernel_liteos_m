@@ -44,7 +44,7 @@ extern VOID ItSuiteDtfuzzCmsisMq(VOID);
 extern VOID ItSuiteDtfuzzCmsisEvflag(VOID);
 extern VOID ItSuiteDtfuzzCmsisTimer(VOID);
 extern VOID ItSuiteDtfuzzCmsisKernel(VOID);
-/* posix 组：LOSCFG_POSIX_API 板（物理单板/可穿戴平台）才编译（仿真板 newlib 无 pthread 面） */
+/* posix 组：LOSCFG_POSIX_API 板（物理单板/可穿戴SoC）才编译（仿真板 newlib 无 pthread 面） */
 #ifdef LOSCFG_POSIX_API
 extern VOID ItSuiteDtfuzzPosixPthread(VOID);
 extern VOID ItSuiteDtfuzzPosixSem(VOID);

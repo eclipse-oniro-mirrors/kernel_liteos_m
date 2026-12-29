@@ -153,7 +153,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[2], TASK_PRIO_TEST - 1, frames[iSwPreempt].params[2], EXIT);
 
     /* 5-3 抢占核心帧链: RESUME(H, curTask=L, hwiActive=1) < SW(→H, newPrio=23 且 oldPrio≠23);
-     * SW(H) 的 curTask 双支: =L 走直切支(仿真板/可穿戴平台); ≠L 走板级容差支(物理单板同 tick
+     * SW(H) 的 curTask 双支: =L 走直切支(仿真板/可穿戴SoC); ≠L 走板级容差支(物理单板同 tick
      * 高优先级任务穿刺, 见下方容差支注释) */
     iCreateH = TraceScnIndex(frames, frameCnt, TASK_RESUME, hTid, 1); /* 第 2 个 RESUME(H)=tick 到期唤醒 */
     ICUNIT_GOTO_NOT_EQUAL(iCreateH, -1, iCreateH, EXIT);
@@ -171,12 +171,12 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames[iSwPreempt].params[0], frames[iSwPreempt].params[2],
                           frames[iSwPreempt].params[0], EXIT);
     if (TRACE_SCN_TID_OF(frames[iSwPreempt].curTask) == lTid) {
-        /* 直切支(仿真板/可穿戴平台恒走): SW(L→H), oldPrio=24, oldStatus=READY 不含 RUNNING 位
+        /* 直切支(仿真板/可穿戴SoC恒走): SW(L→H), oldPrio=24, oldStatus=READY 不含 RUNNING 位
          * (PR1290 修复直接证据, 旧版恒等) */
         ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[0], TASK_PRIO_TEST - 1, frames[iSwPreempt].params[0], EXIT);
         ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[1], OS_TASK_STATUS_READY, frames[iSwPreempt].params[1], EXIT);
     } else {
-        /* 容差支(物理单板): ShellInputPoll(prio 9, 2-tick 轮询, 见 targets/ws63_m 板
+        /* 容差支(物理单板): ShellInputPoll(prio 9, 2-tick 轮询, 见物理单板板级
          * uart_porting.c)与 H 的 tick 到期撞同一 tick 边界, 抢先调度把 L→H 直切拆成
          * L→Shell→H, SW(H) 帧 curTask=穿刺者而非 L; 须满足: 穿刺者优先级高于 L(24)、
          * 穿刺者在本 tick 被 ISR 唤醒(RESUME 帧先于本 SW 帧)——排除任意野任务 */

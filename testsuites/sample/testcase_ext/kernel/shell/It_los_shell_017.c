@@ -48,7 +48,7 @@
 #define LK017_PROBE_FILE  "/littlefs/lk017probe"
 
 /* 根挂载段依赖仿真板 virt_flash 回调(ram_virt_flash.h 为仿真板专用头文件),
- * 仅在仿真板产品编译; 其他启用 littlefs 的板(如可穿戴平台)不进入本段 */
+ * 仅在仿真板产品编译; 其他启用 littlefs 的板(如可穿戴SoC)不进入本段 */
 #if defined(LOSCFG_FS_LITTLEFS) && defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
 #define LK017_QEMU_ROOTFS 1
 #include <fcntl.h>

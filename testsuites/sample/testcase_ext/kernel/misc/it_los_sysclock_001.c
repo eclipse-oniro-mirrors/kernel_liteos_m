@@ -41,7 +41,7 @@
  * 0xFFFFFFFF}: LOS_SetSysClosk(v) 后断言 LOS_GetSysClosk()==v(GOTO EXIT
  * 变体保证任一断言失败也走恢复); EXIT 无条件 LOS_SetSysClosk(orig) 并断言
  * 回读==orig。gSysClock 全仓库仅本 getter 读取(改值无内核副作用, 源码核实), 双保险恢复不残留。板级: 仅物理单板(接口仅该板定义, 仿真板无
- * 此符号), gate LOSCFG_PLATFORM_WS63_M(接口仅物理单板 board.c 定义, 可穿戴平台无此符号)。 */
+ * 此符号), gate 物理单板平台宏(接口仅物理单板 board.c 定义, 可穿戴SoC无此符号)。 */
 extern VOID LOS_SetSysClosk(UINT32 clock);
 extern UINT32 LOS_GetSysClosk(VOID);
 

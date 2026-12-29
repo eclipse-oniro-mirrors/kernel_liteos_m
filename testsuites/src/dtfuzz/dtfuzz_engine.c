@@ -168,7 +168,7 @@ int DtfuzzRunTarget(const DtfuzzTarget *t)
     uint64_t budgetTicks = (uint64_t)maxSecs * LOSCFG_BASE_CORE_TICK_PER_SECOND;
 #ifdef LOSCFG_PLATFORM_WS63_M
     /* 物理单板 tick 物理周期 2 倍慢（上游声明 80M/实际 mtime 40MHz，板级代码禁改）：
-     * tick 预算折半，使声明秒数 = 物理墙钟。tick 准确板（可穿戴平台/仿真板）不受影响。 */
+     * tick 预算折半，使声明秒数 = 物理墙钟。tick 准确板（可穿戴SoC/仿真板）不受影响。 */
     budgetTicks /= 2;
 #endif
 

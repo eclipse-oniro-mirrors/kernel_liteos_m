@@ -107,7 +107,7 @@ VOID ItSuiteLosHwi()
 #endif
 #if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_LCMP_CLIC) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
     /* 060-064: 中断嵌套(高优先级抢占/同低优先级不嵌套/多个中断同时挂起/tick 抢占与不可被抢占/中断栈水位),
-     * 仅可穿戴平台(LCMP CLIC) */
+     * 仅可穿戴SoC(LCMP CLIC) */
 #endif
 #if defined(LOSCFG_ARM_GIC_V3) && defined(LOSCFG_MCS)
     /* 054-057: GICD MMU 访问开关(AMP 中断隔离), 仅 rk3568 AMP slave.

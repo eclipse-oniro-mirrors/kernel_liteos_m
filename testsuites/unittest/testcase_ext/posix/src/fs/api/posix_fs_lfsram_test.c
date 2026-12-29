@@ -50,7 +50,7 @@
  * 下轮起 /littlefs 块 IO 全部打到 RAM 测试盘(数据错位 LFS_ERR_CORRUPT),
  * 早于本套件执行的文件用例连坐(r2/r3 恒 160 fail 实证)。轮 1 自身全绿,
  * 隔离原因系副作用; 修复后对应隔离宏
- * 置 1 恢复注册执行。UmountRoot(仅 umount TEST_ROOT)在可穿戴平台
+ * 置 1 恢复注册执行。UmountRoot(仅 umount TEST_ROOT)在可穿戴SoC
  * 另受 POSIX_BUG_35 条件化隔离(板级 g_ramLfsMounted 标志说谎不回挂,
  * 问题 #190; 仿真板由 testsuites/src/test_common.c(仿真板分支) 强符号回挂补全,
  * 照常执行); MkconsistentGc(裸调 lfs_* API 不走 vfs)不隔离; FullDiskOps
@@ -422,7 +422,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTe
      * shell/dynload 大族)全灭。尾部立即经 TestFsVolumeEnsure 回挂恢复轮 1 拓扑:
      * 仿真板强符号由 testsuites/src/test_common.c(仿真板分支) 提供(stat 探测真实
      * 回挂, 测试侧补全); 板级强符号标志说谎(商用代码),
-     * 本用例在可穿戴平台默认隔离, 修复后恢复。 */
+     * 本用例在可穿戴SoC默认隔离, 修复后恢复。 */
     {
         extern int TestFsVolumeEnsure(void);
         ret = TestFsVolumeEnsure();
@@ -2122,7 +2122,7 @@ void PosixFsLfsRamTest(void)
     }
 
 #if !defined(CHIP_HI3322)
-    /* 非可穿戴平台: 轮末 TestFsVolumeEnsure 能真实回挂(仿真板强符号由
+    /* 非可穿戴SoC: 轮末 TestFsVolumeEnsure 能真实回挂(仿真板强符号由
      * testsuites/src/test_common.c(仿真板分支) 提供, stat 探测重挂; 物理单板无
      * littlefs 不编本套件), 照常执行; 用例前自行回挂, 不依赖外层挂载时序 */
     (void)TestFsVolumeEnsure();

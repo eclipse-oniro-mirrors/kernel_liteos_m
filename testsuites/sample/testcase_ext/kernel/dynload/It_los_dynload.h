@@ -59,7 +59,7 @@ extern "C" {
  * before any later "load + call" sequence, otherwise module calls raise an
  * instruction access fault. */
 #if defined(LOSCFG_PLATFORM_HI3322)
-#define IT_DYNLOAD_WX_POOL_BASE 0x40000u /* keep in sync with HI3322_DYNLOAD_POOL_BASE */
+#define IT_DYNLOAD_WX_POOL_BASE 0x40000u /* keep in sync with the wearable SoC dynload pool base */
 #define IT_DYNLOAD_EXEC_POOL_SET() \
     (VOID)LOS_DynMemPoolSet((VOID *)IT_DYNLOAD_WX_POOL_BASE)
 #else

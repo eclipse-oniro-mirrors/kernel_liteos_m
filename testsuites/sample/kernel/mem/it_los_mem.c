@@ -183,7 +183,7 @@ VOID TEST_MulPoolUnRegister(VOID)
  * (124KB, TestYaffsVolumeEnsure 时 LOS_MemInit、Release 刻意保持挂载),
  * r2 起链序=主池→yaffs池, mulpool 用例的全部分配被 yaffs 池承接:
  *   - 钩子永不触发 → g_poolMem[]/g_poolNum 账本全空
- *   - 用例断言"分配落在本套件扩展池内"必然失真(001/002/005, 可穿戴平台 r2+ 每轮 3 挂)
+ *   - 用例断言"分配落在本套件扩展池内"必然失真(001/002/005, 可穿戴SoC r2+ 每轮 3 挂)
  *   - 断言挂在中途 return 不释放 → 分配滞留 yaffs 池, 每轮再净泄(有耗尽风险)
  *   - 用例内 LOS_MulPoolShrink 还可能误回收链上无占用外源池
  *

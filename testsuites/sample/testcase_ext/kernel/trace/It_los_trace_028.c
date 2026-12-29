@@ -91,7 +91,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     /* 5-1 ALLOC 帧口径按分配器分置: TLSF=3(2 成功+1 条 ptr==0 失败尝试同口径);
-     * bestfit=2(参数级失败在埋点前早退不发帧, [2026-11-30 分配器口径] 见 027 注) */
+     * bestfit=2(参数级失败在埋点前早退不发帧, [分配器口径] 见 027 注) */
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
     allocCnt = TraceScnCount(frames, frameCnt, MEM_ALLOC, (UINTPTR)g_tracePool);
     ICUNIT_GOTO_EQUAL(allocCnt, 2, allocCnt, EXIT);

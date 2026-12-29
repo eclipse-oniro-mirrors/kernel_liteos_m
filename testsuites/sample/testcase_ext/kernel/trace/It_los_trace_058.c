@@ -83,7 +83,7 @@ static UINT32 Testcase(VOID)
 
     /* 步骤1: 归一(单 SEM flag 掩码)+清窗——用户事件经 M1(0xFFFFFFF0 与任意非零 mask 位
      * 重叠)恒放行, 而全量场景下默认 0x60 掩码会让 shell 任务周期唤醒/tick/packer 的
-     * TASK/HWI 噪声帧灌入窗口, 曾把最老的用户帧(T-A)环绕挤出(20261127_150047 全量轮
+     * TASK/HWI 噪声帧灌入窗口, 曾把最老的用户帧(T-A)环绕挤出(全量轮
      * 实证)——本用例只断言 3 条 EASY 帧与全局采样, 单 flag 掩码令窗口只含用户帧, 环绕
      * 不可能发生; "默认 0x60 下用户事件仍记录"的契约由 ItLosTrace059 阶段一承载, 此处不重复 */
     ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
@@ -138,7 +138,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxIsr], 1), TRUE, 0, EXIT);
     /* 5-3 回调上下文: curTask==回调采样 tid(发射时刻自洽); hwiActive 按板配置自适应——
      * 仿真板 target_config.h 硬定义 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(Kconfig 未设,
-     * 批次问题记录 20261126_0003), 回调在 tick ISR 内联执行(hwiActive==1,
+     * 批次问题记录), 回调在 tick ISR 内联执行(hwiActive==1,
      * curTask==被打断任务); 任务模式板回调跑在 Swt_Task(hwiActive==0) */
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxTmr].curTask),
                       g_traceRec[1],

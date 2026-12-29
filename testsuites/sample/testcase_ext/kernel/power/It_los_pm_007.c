@@ -25,7 +25,7 @@
  * 【修复方向】先检查 pm->lock < OS_PM_LOCK_MAX 再分配插入; 或失败时将节点从
  *            lockList 摘除并 LOS_MemFree 后再返回错误。
  *            聚合注册点(It_los_pm.c)恢复调用, 用例恢复执行作为回归看护常跑。
- * 【关联】    BUG_21 / resleak 批次问题记录 20261023_213005。 */
+ * 【关联】    BUG_21 / resleak 批次问题记录。 */
 #include "osTest.h"
 #include "It_los_pm.h"
 #include "los_pm.h"

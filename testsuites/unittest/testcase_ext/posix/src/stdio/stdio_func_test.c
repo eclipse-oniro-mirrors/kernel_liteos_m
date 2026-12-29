@@ -38,7 +38,7 @@
  * - 文件流用例依赖 TEST_ROOT 挂载点（同 posix_fs_test.h 的取值），仅在
  *   LOSCFG_SUPPORT_LITTLEFS/LOSCFG_SUPPORT_FATFS 打开的产品上编译执行，
  *   与 posix_test.c:80 对 PosixFsFuncTest 的门控方式保持一致。
- * - 2026-09-30 修正：fwrite 含 '\n' 数据会走 __fwritex 的 lbf 拆段直写
+ * - 修正：fwrite 含 '\n' 数据会走 __fwritex 的 lbf 拆段直写
  *   （fwrite.c:15-20），该子路径在本平台因 VfsWrite 0 长度写返回 -1
  *   （vfs_fs.c:419-422，违反 POSIX write(fd,buf,0)==0）叠加 __stdio_write
  *   顺序双写把 -1 计入 cnt 并越界读 iovs[2]（__stdio_write.c:15-16），

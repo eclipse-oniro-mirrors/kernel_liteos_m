@@ -43,7 +43,7 @@ extern "C" {
  *            tick timer 后 LOS_PmSuspend)时内核断言挂死:
  *            "ASSERT ERROR! los_pm.c, 146, OsPmTickTimerStop" 后 while(1),
  *            框架收不到 Test End; 时序相位敏感: 全量+双板并行负载 9/11 命中
- *            (daily 2026-09-29 !254~!265 九节点), 全量单跑/PM 模块单跑原生
+ *            (daily !254~!265 九节点), 全量单跑/PM 模块单跑原生
  *            不现; 物理单板(周期 tick)构造上不可触发, 照常通过。
  * 【根因】    los_pm.c OsPmTickTimerStop(:146): TICKLESS_GLOBAL 模式下
  *            expireTime = taskSortLink.baseTime(陈旧基准) + 最近节点 roll

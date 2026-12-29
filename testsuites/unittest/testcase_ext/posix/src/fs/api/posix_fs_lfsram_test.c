@@ -387,7 +387,7 @@ static int LfsRamDlFailCb(void *data, lfs_block_t block)
  * 【根因】    板级 ram_lfs_backend.c:96
  *             TestFsVolumeEnsure 以静态标志短路, 不跟踪"外部直接 umount"后的真实挂载态
  * 【修复方向】Ensure/Release 以 stat 真实挂载态为准, 已卸载则复用已注册盘体重挂
- * 【关联】    BUG_35 / 问题记录 20261130_113900/#190
+ * 【关联】    BUG_35 / 问题记录 #190
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTest | Level1)
 {

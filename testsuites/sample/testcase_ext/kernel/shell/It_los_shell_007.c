@@ -35,7 +35,7 @@
  * 【根因】    shell/src/base/shcmd.c OsCmdKeyShift(175-191): 压缩 output++ 跳过前导空格后
  *             两处 LOS_MemFree 释放块内偏移+1 野指针, TLSF/bestfit 对齐门静默拒绝, 块永不归还
  * 【修复方向】两处 free 改用分配器返回的原指针 outputBak
- * 【关联】    BUG_26 / 问题 20261115_090500(#159)
+ * 【关联】    BUG_26 / 问题 #159
  */
 #include "It_los_shell.h"
 #include "shmsg.h"

@@ -33,7 +33,7 @@
  * X-Macro 单源定义：每行一个枚举名，由 iCunit.h 的枚举和 iCunit.c 的
  * switch 同时展开。加新项只需在此加一行，枚举/字符串自动同步。
  *
- * 功能模块宏基线 = test-designer feature_baseline/features.csv（81 项 FN，2026-11-08 FN_Compat_MCSPthread 并入 FN_Compat_POSIX），
+ * 功能模块宏基线 = test-designer feature_baseline/features.csv（81 项 FN，FN_Compat_MCSPthread 并入 FN_Compat_POSIX），
  * 命名规则 TEST_<FN_ID 大写>；用例-功能对应关系见
  * feature_baseline/case_feature_map.csv（由 gen_case_feature_map.py 生成）。
  * 0 用例 FN 亦保留宏定义：iCunit 报告 'Not Executed Model' 行即其审计证据。

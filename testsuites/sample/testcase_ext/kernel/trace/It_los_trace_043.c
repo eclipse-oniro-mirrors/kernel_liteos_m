@@ -87,7 +87,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     /* 5-1 全窗 TRIGGER 恰 2(API 层帧不受 hook 影响, 两阶段各 1);
-     * [2026-11-30 板级口径] riscv(PLIC) 响应层帧 identity 与 API 层同号(VEC_BASE=0)——
+     * [板级口径] riscv(PLIC) 响应层帧 identity 与 API 层同号(VEC_BASE=0)——
      * 阶段一用户 hook 按号过滤时 API 层 TRIGGER 帧一并被滤(Cortex-M 依赖+16 层差可分);
      * 按 Arch 真实语义分置断言: riscv TRIGGER 恰 1(仅阶段二) */
 #if (TRACE_SCN_HWI_VEC_BASE == 0)

@@ -35,7 +35,7 @@
  * 【现象】    前导空格子项每轮 +28B ResLeak(仿真板); 旧用例编号 ItLosShell022(48B 悬案)
  * 【根因】    同 ItLosShell007: shcmd.c OsCmdKeyShift 两处 free 释放偏移+1 野指针
  * 【修复方向】free 改用分配器返回原指针 outputBak
- * 【关联】    BUG_26 / 问题 20261115_090500(#159)
+ * 【关联】    BUG_26 / 问题 #159
  */
 #include "It_los_shell.h"
 #include "shcmd.h"

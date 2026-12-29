@@ -32,9 +32,9 @@
 #include "los_hpl_logger_pri.h"
 #include "los_task_pri.h"
 
-/* 用例简要描述: HPL无记录钩子压缩周期早退受控复现与自愈测试——问题20261102_165607的复现载体：无hook窗口下preDelete暂存不释放（S1泄漏）、格式环形缓冲填满后新站点静默拒绝（S2丢弃）、checkpoint永不写入（S3），安装hook后暂存释放/缓冲条目补投/被拒站点重试成功（S4自愈） */
+/* 用例简要描述: HPL无记录钩子压缩周期早退受控复现与自愈测试——问题记录的复现载体：无hook窗口下preDelete暂存不释放（S1泄漏）、格式环形缓冲填满后新站点静默拒绝（S2丢弃）、checkpoint永不写入（S3），安装hook后暂存释放/缓冲条目补投/被拒站点重试成功（S4自愈） */
 
-/* Controlled reproduction carrier for problem record 20261102_165607:
+/* Controlled reproduction carrier for the problem record:
  * with recordHook NULL the periodic compression cycle bails out at the boot
  * checkpoint write (goto ERR) and skips the whole cycle body, so (S1) the
  * preDelete'd staging buffer of a deleted task is never freed, (S2) the

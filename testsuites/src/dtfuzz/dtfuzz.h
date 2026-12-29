@@ -71,7 +71,7 @@ extern "C" {
  * 物理单板 tick 物理周期是声明值 2 倍（上游物理单板声明 OS_SYS_CLOCK=80M +
  * TICK=100/s 即 10ms/tick，实测物理 20ms/tick；根因在板级代码，红线禁改），由引擎在
  * dtfuzz_engine.c 按物理单板平台宏将 tick 预算折半补偿（声明 3600s → 物理 3600s）。
- * 实证: 2026-12-14 物理单板正式轮 task_join/backtrace/sem_pend 三个时间预算型目标
+ * 实证: 物理单板正式轮 task_join/backtrace/sem_pend 三个时间预算型目标
  * 各精确跑 1:59:59.6（=声明 3600s 的 2 倍物理时长）；可穿戴SoC/仿真板同引擎精确 3600s 截断。 */
 #define DTFUZZ_SECS_PER_TARGET  3600 /* declared secs, physical on the real board, compensated in engine */
 #define DTFUZZ_HEARTBEAT_EVERY  4096 /* UART stats period (printing is costly) */

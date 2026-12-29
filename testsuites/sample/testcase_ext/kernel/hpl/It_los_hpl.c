@@ -111,7 +111,7 @@ UINT32 TestHplProbeHook(const UINT8 *buf, UINT32 size)
 VOID ItSuiteLosHpl(void)
 {
     /* ItLosHpl045 must stay the first HPL case: it reproduces the no-hook
-     * boot window (problem 20261102_165607) and self-asserts the ordering. */
+     * boot window (problem record) and self-asserts the ordering. */
     ItLosHpl045();
     ItLosHpl001();
     ItLosHpl002();

@@ -23,7 +23,7 @@
  *            既无人释放也未从各管道 wq 摘除。
  * 【修复方向】PollTable.node 改为节点链表头(或 AddPollWaitQueue 发现 table 已挂
  *            节点时先摘除旧节点), DestroyPollWait 遍历释放全部节点并从 wq 摘除。
- * 【关联】    BUG_17 / resleak 批次问题记录 20261023_213001。 */
+ * 【关联】    BUG_17 / resleak 批次问题记录。 */
 #include "It_posix_io.h"
 #include <poll.h>
 #include "los_memory.h"

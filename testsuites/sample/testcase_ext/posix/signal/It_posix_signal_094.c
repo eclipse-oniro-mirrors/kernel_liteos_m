@@ -34,7 +34,7 @@
 #include <pthread.h>
 
 /*
- * BUG_08(2026-09-12 实测定性, 2026-09-23 已修复): posix sigwait 族唤醒 mask 位序错位 ——
+ * BUG_08(实测定性, 已修复): posix sigwait 族唤醒 mask 位序错位 ——
  *  1) musl porting liteos_m signal.h sigaddset 原置位 1U<<sig(SIGUSR2=12 -> 0x1000);
  *  2) 内核 los_signal.h:101 LOS_SIGNAL_MASK(sigNo)=1U<<(sigNo-1)(12 -> 0x800);
  *  3) 位序不一致 -> LOS_SignalWait 灌入 sigCB->sigWaitFlag 的位(SignalTimedWait:

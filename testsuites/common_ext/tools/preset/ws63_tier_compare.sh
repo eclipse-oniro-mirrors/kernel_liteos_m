@@ -46,7 +46,7 @@
 #         缺失/--fresh → 现场构建(挡位纯净 config → 物理清理全量构建 → gen_flash_size → 还原)
 # 零源码侵入: 测量全程不修改任何开发代码(历史"仅测量守卫"已移除, 守卫1锚点经上游重构
 #           消失(g_swtmrExpiryBuf 归属 swtmr 模块, OsSwtmrInit 统一初始化), 守卫2规避的板级
-#           SWTMR 硬编码经 4d6826e5 上游删除, TINY 断链 20261118_0917 已修; 遗留 workaround.marker
+#           SWTMR 硬编码经 4d6826e5 上游删除, TINY 断链已修; 遗留 workaround.marker
 #           自动清理); 唯一换装面 = vendor kernel_configs config(构建入口, trap EXIT 还原 + diff 核验)
 # 互斥:   与 nightly_case_replay.sh 共用 /tmp/nightly_case_replay.lock(flock -w 7200 自动排队不互踩);
 #         被 nightly 直接调用时以 TIER_CMP_NO_LOCK=1 跳过(锁由父进程持有, 避免同锁自阻塞)

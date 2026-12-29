@@ -47,7 +47,7 @@
  *            若改为可区分错误码, 需同步调整 bestfit/tlsf/bestfit_little 三处
  *            resize==0 判断及本用例首段断言。
  * 【关联】    BUG_10 / question_record 问题 #51(完整分析与双板日志见
- *            question_artifacts/20260922_213645/)。
+ *            question_artifacts 归档)。
  */
 
 #include "osTest.h"

@@ -57,7 +57,7 @@
  * 【根因】    lib/posix/src/time.c:262/:281 拿用户句柄不经校验直接 OS_SWT_FROM_SWTID 取模落槽,
  *             静默别名到池内槽, 野指针读他人定时器并返回 0(POSIX 应返回 EINVAL)
  * 【修复方向】两处入口改用内核官方校验器 OsSwtmrIdVerify(kernel/base/include/los_swtmr_pri.h:113)
- * 【关联】    BUG_28 / 问题 20261126_220609_3(#180)
+ * 【关联】    BUG_28 / 问题 #180
  */
 #include "It_posix_time.h"
 

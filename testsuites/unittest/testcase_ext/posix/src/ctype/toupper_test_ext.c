@@ -1,7 +1,4 @@
 /*
- * Extension test cases split from toupper_test.c (baseline cases stay in the original file).
- */
-/*
  * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
  *
@@ -30,6 +27,10 @@
  * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * Extension test cases split from toupper_test.c (baseline cases stay in the original file).
  */
 
 /* toupper_l 等 locale 变体声明需要（ctype.h:40-62 段） */

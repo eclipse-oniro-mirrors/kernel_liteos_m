@@ -1,0 +1,12 @@
+diff --git a/core/device/config/config_revoke.c b/core/device/config/config_revoke.c
+index 6029d6f..6da10a9 100644
+--- a/core/device/config/config_revoke.c
++++ b/core/device/config/config_revoke.c
+@@ -37,6 +37,7 @@ static void RevokeEventConfigCallback(uint32_t event, void *param, uint32_t len)
+             IOTC_LOGW("clear auth info error %d", ret);
+         }
+     }
++#endif
+ }
+ 
+ int32_t ConfigRevokeInit(void)

@@ -1,0 +1,106 @@
+# mbedtls：按上游 third_party/mbedtls 的 BUILD.gn（mbedtls.gni 的 LIBRARYFILES 清单）直接编
+# 源码，不用其自带 CMake（其 CMake 依赖未随浅克隆带出的 framework 子模块）。
+add_library(iotc_mbedtls STATIC)
+set(IOTC_MBEDTLS_LIBRARY_SOURCES
+    aes.c
+    aesni.c
+    aesce.c
+    alignment.c
+    aria.c
+    asn1parse.c
+    asn1write.c
+    base64.c
+    bignum.c
+    bignum_core.c
+    camellia.c
+    ccm.c
+    chacha20.c
+    chachapoly.c
+    cipher.c
+    cipher_wrap.c
+    cmac.c
+    common.c
+    constant_time.c
+    ctr_drbg.c
+    des.c
+    dhm.c
+    ecdh.c
+    ecdsa.c
+    ecjpake.c
+    ecp.c
+    ecp_curves.c
+    entropy.c
+    entropy_poll.c
+    error.c
+    gcm.c
+    hkdf.c
+    hmac_drbg.c
+    md.c
+    md5.c
+    memory_buffer_alloc.c
+    mps_reader.c
+    mps_trace.c
+    net_sockets.c
+    nist_kw.c
+    oid.c
+    padlock.c
+    pem.c
+    pk.c
+    pk_ecc.c
+    pk_wrap.c
+    pkcs12.c
+    pkcs5.c
+    pkparse.c
+    pkwrite.c
+    platform.c
+    platform_util.c
+    poly1305.c
+    psa_crypto.c
+    psa_crypto_aead.c
+    psa_crypto_cipher.c
+    psa_crypto_client.c
+    psa_crypto_driver_wrappers.c
+    psa_crypto_ecp.c
+    psa_crypto_hash.c
+    psa_crypto_mac.c
+    psa_crypto_pake.c
+    psa_crypto_rsa.c
+    psa_crypto_se.c
+    psa_its_file.c
+    psa_crypto_storage.c
+    psa_crypto_slot_management.c
+    psa_util.c
+    ripemd160.c
+    rsa.c
+    rsa_alt_helpers.c
+    sha1.c
+    sha3.c
+    sha256.c
+    sha512.c
+    ssl_ciphersuites.c
+    ssl_client.c
+    ssl_tls12_client.c
+    ssl_msg.c
+    ssl_tls.c
+    ssl_tls13_client.c
+    ssl_tls13_generic.c
+    ssl_tls13_keys.c
+    ssl_tls13_server.c
+    threading.c
+    timing.c
+    version.c
+    version_features.c
+    x509.c
+    x509_crl.c
+    x509_crt.c
+)
+foreach(src IN LISTS IOTC_MBEDTLS_LIBRARY_SOURCES)
+    target_sources(iotc_mbedtls PRIVATE "${THIRD_PARTY_DIR}/mbedtls/library/${src}")
+endforeach()
+target_include_directories(iotc_mbedtls PUBLIC
+    "${THIRD_PARTY_DIR}/mbedtls/include"
+    "${THIRD_PARTY_DIR}/mbedtls/library"
+    "${THIRD_PARTY_DIR}/mbedtls/tests/include"
+    "${THIRD_PARTY_DIR}/mbedtls/port/config/compat_posix"
+)
+target_link_libraries(iotc_mbedtls PUBLIC iotc_libsec)

@@ -1,0 +1,68 @@
+diff --git a/core/infrastructure/service/CMakeLists.txt b/core/infrastructure/service/CMakeLists.txt
+index b6104e9..0cbad51 100644
+--- a/core/infrastructure/service/CMakeLists.txt
++++ b/core/infrastructure/service/CMakeLists.txt
+@@ -16,6 +16,7 @@ set(IOTC_SRC_LIST
+     ${IOTC_SRC_LIST}
+     ${CMAKE_CURRENT_SOURCE_DIR}/iotc_svc_conn.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/iotc_svc_dev.c
++    ${CMAKE_CURRENT_SOURCE_DIR}/iotc_svc_ble.c
+     PARENT_SCOPE
+ )
+ 
+diff --git a/core/wifi/application/cloud/biz/CMakeLists.txt b/core/wifi/application/cloud/biz/CMakeLists.txt
+index 7575508..78b179d 100644
+--- a/core/wifi/application/cloud/biz/CMakeLists.txt
++++ b/core/wifi/application/cloud/biz/CMakeLists.txt
+@@ -25,6 +25,10 @@ set(IOTC_SRC_LIST
+     ${CMAKE_CURRENT_SOURCE_DIR}/m2m_cloud_report.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/m2m_cloud_dev_del.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/m2m_cloud_revoke.c
++    ${CMAKE_CURRENT_SOURCE_DIR}/m2m_cloud_authcode.c
++    ${CMAKE_CURRENT_SOURCE_DIR}/m2m_cloud_dev_mgr.c
++    ${CMAKE_CURRENT_SOURCE_DIR}/m2m_cloud_psk.c
++    ${CMAKE_CURRENT_SOURCE_DIR}/m2m_cloud_response.c
+     PARENT_SCOPE
+ )
+ 
+diff --git a/core/wifi/application/cloud/link/sess/CMakeLists.txt b/core/wifi/application/cloud/link/sess/CMakeLists.txt
+index 0b0d882..87673c7 100644
+--- a/core/wifi/application/cloud/link/sess/CMakeLists.txt
++++ b/core/wifi/application/cloud/link/sess/CMakeLists.txt
+@@ -14,7 +14,10 @@
+ 
+ add_subdirectory(tls)
+ 
+-set(IOTC_SRC_LIST ${IOTC_SRC_LIST} PARENT_SCOPE)
++set(IOTC_SRC_LIST
++    ${IOTC_SRC_LIST}
++    ${CMAKE_CURRENT_SOURCE_DIR}/tcp/m2m_cloud_tcp_sess.c
++    PARENT_SCOPE)
+ set(IOTC_INC_LIST
+     ${IOTC_INC_LIST}
+     ${CMAKE_CURRENT_SOURCE_DIR}/include
+diff --git a/core/wifi/infrastructure/transport/socket/CMakeLists.txt b/core/wifi/infrastructure/transport/socket/CMakeLists.txt
+index d05d833..6c0b108 100644
+--- a/core/wifi/infrastructure/transport/socket/CMakeLists.txt
++++ b/core/wifi/infrastructure/transport/socket/CMakeLists.txt
+@@ -17,6 +17,7 @@ set(IOTC_SRC_LIST
+     ${CMAKE_CURRENT_SOURCE_DIR}/trans_socket_tls.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/trans_socket_udp.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/trans_socket.c
++    ${CMAKE_CURRENT_SOURCE_DIR}/trans_socket_tcp.c
+     PARENT_SCOPE
+ )
+ 
+diff --git a/core/wifi/infrastructure/utils/CMakeLists.txt b/core/wifi/infrastructure/utils/CMakeLists.txt
+index 54ae357..5fcd409 100644
+--- a/core/wifi/infrastructure/utils/CMakeLists.txt
++++ b/core/wifi/infrastructure/utils/CMakeLists.txt
+@@ -16,6 +16,8 @@ set(IOTC_SRC_LIST
+     ${IOTC_SRC_LIST}
+     ${CMAKE_CURRENT_SOURCE_DIR}/wifi_net_info.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/seq_num_utils.c
++    ${CMAKE_CURRENT_SOURCE_DIR}/base64_codec.c
++    ${CMAKE_CURRENT_SOURCE_DIR}/coap_sess_utils.c
+     PARENT_SCOPE
+ )
+ 

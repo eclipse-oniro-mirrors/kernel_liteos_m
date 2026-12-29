@@ -1,0 +1,23 @@
+diff --git a/sdk/oh_connect/api/iotc_oh_wifi.c b/sdk/oh_connect/api/iotc_oh_wifi.c
+index 00c5f17..cf29ede 100644
+--- a/sdk/oh_connect/api/iotc_oh_wifi.c
++++ b/sdk/oh_connect/api/iotc_oh_wifi.c
+@@ -94,6 +94,18 @@ static void EventBusStartWifiSvcCallback(uint32_t event, void *param, uint32_t l
+         IOTC_LOGE("start cloud error %d", ret);
+         return;
+     }
++
++    /* 无云部署：官方实现要等云端授权后才启动局域网发现与本地控制两个服务，
++     * 这里改为随 Wi-Fi 主服务直接启动。重复启动有幂等保护（两个 CoAP 栈都有
++     * 位图防重入），云端可用时也不受影响。 */
++    ret = ServiceProxyStartService(IOTC_SERVICE_ID_LOCAL_CONTROL, NULL);
++    if (ret != IOTC_OK) {
++        IOTC_LOGE("start local control service error %d", ret);
++    }
++    ret = ServiceProxyStartService(IOTC_SERVICE_ID_LAN_SEARCH, NULL);
++    if (ret != IOTC_OK) {
++        IOTC_LOGE("start lan search service error %d", ret);
++    }
+     return;
+ }
+ 

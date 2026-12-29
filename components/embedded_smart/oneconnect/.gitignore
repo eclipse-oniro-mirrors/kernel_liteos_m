@@ -1,0 +1,15 @@
+# 构建产物：协议核心的电脑版和控制中枢 arm64 版在 controller/core/build/ 下，虚拟摄像头的在
+# build/virtual_camera 下。
+build/
+# 例外：协议核心按上游布局保留了源码目录 core/home_base/coap/build/（见 controller/core/docs/porting-notes.md），
+# 它不是构建产物。目录与其下的文件逐层反选，这个目录里新增的源文件才不会被忽略。
+!controller/core/core/home_base/coap/build/
+!controller/core/core/home_base/coap/build/**
+
+# OpenHarmony 的 googletest 版本默认把结果写成 XML：测试程序每次运行都在当前目录写 <测试名>.xml。
+# 在 controller/core/ 或 tests/pc/ 目录下直接运行测试时会落到源码目录里，不让它混进仓库。
+controller/core/*.xml
+tests/pc/*.xml
+
+# 第三方源码：由 tools/fetch-third-party.sh 拉取，不入库
+third_party/

@@ -1,0 +1,17 @@
+diff --git a/adapter/include/iotc_log.h b/adapter/include/iotc_log.h
+index fb2f52d..e9a8dc4 100644
+--- a/adapter/include/iotc_log.h
++++ b/adapter/include/iotc_log.h
+@@ -36,12 +36,6 @@ void IotcLogOutputImpl(uint8_t level, const char *fileName,
+ void IotcSetLogLevel(uint8_t level);
+ 
+ uint8_t IotcGetLogLevel(void);
+-#define IotcPrintf(...) \
+-    do { \
+-        printf(__VA_ARGS__); \
+-        printf("\n"); \
+-    } while (0) 
+-
+ #if IOTC_CONF_LOG_BUILD_LEVEL >= IOTC_LOG_LEVEL_DEBUG
+ #if IOTC_CONF_LITEOS_M_LOG_PRINTF
+ #define IOTC_LOGD(...)\

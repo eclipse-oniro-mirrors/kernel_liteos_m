@@ -1,0 +1,19 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index decc7e8..bd18106 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -123,11 +123,4 @@ target_compile_options(${IOTC_TARGET} PRIVATE ${CC_ALL_OPTIONS})
+ set_target_properties(${IOTC_TARGET} PROPERTIES OUTPUT_NAME ${IOTC_LIB_NAME})
+ 
+ install(TARGETS ${IOTC_TARGET}
+-    LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)
+-
+-add_custom_command(TARGET ${IOTC_TARGET}
+-    COMMENT "${IOTC_LIB_NAME} install"
+-    POST_BUILD
+-    COMMAND $(MAKE) install
+-    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+-    VERBATIM)
+\ No newline at end of file
++    LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)
+\ No newline at end of file

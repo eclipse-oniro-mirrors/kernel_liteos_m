@@ -1,0 +1,82 @@
+diff --git a/sdk/oh_connect/api/CMakeLists.txt b/sdk/oh_connect/api/CMakeLists.txt
+index 83c2741..2df2b45 100644
+--- a/sdk/oh_connect/api/CMakeLists.txt
++++ b/sdk/oh_connect/api/CMakeLists.txt
+@@ -16,14 +16,12 @@ set(IOTC_SRC_LIST
+     ${IOTC_SRC_LIST}
+     ${CMAKE_CURRENT_SOURCE_DIR}/iotc_oh_connect.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/iotc_oh_device.c
+-    PARENT_SCOPE
+ )
+ 
+ if (ENABLE_WIFI)
+     set(IOTC_SRC_LIST
+         ${IOTC_SRC_LIST}
+         ${CMAKE_CURRENT_SOURCE_DIR}/iotc_oh_wifi.c
+-        PARENT_SCOPE
+     )
+ endif()
+ 
+@@ -31,7 +29,6 @@ if (ENABLE_BLE)
+     set(IOTC_SRC_LIST
+         ${IOTC_SRC_LIST}
+         ${CMAKE_CURRENT_SOURCE_DIR}/iotc_oh_ble.c
+-        PARENT_SCOPE
+     )
+ endif()
+ 
+@@ -39,6 +36,7 @@ if (ENABLE_SLE)
+     set(IOTC_SRC_LIST
+         ${IOTC_SRC_LIST}
+         ${CMAKE_CURRENT_SOURCE_DIR}/iotc_oh_sle.c
+-        PARENT_SCOPE
+     )
+-endif()
+\ No newline at end of file
++endif()
++
++set(IOTC_SRC_LIST ${IOTC_SRC_LIST} PARENT_SCOPE)
+diff --git a/sdk/oh_connect/biz/CMakeLists.txt b/sdk/oh_connect/biz/CMakeLists.txt
+index 739cb15..bd307e1 100644
+--- a/sdk/oh_connect/biz/CMakeLists.txt
++++ b/sdk/oh_connect/biz/CMakeLists.txt
+@@ -15,14 +15,12 @@
+ set(IOTC_SRC_LIST
+     ${IOTC_SRC_LIST}
+     ${CMAKE_CURRENT_SOURCE_DIR}/iotc_oh_option.c
+-    PARENT_SCOPE
+ )
+ 
+ if (ENABLE_WIFI)
+     set(IOTC_SRC_LIST
+         ${IOTC_SRC_LIST}
+         ${CMAKE_CURRENT_SOURCE_DIR}/iotc_oh_softap_name.c
+-        PARENT_SCOPE
+     )
+ endif()
+ 
+@@ -30,7 +28,6 @@ if (ENABLE_BLE)
+     set(IOTC_SRC_LIST
+         ${IOTC_SRC_LIST}
+         ${CMAKE_CURRENT_SOURCE_DIR}/iotc_oh_ble_adv_data.c
+-        PARENT_SCOPE
+     )
+ endif()
+ 
+@@ -38,7 +35,6 @@ if (ENABLE_SLE)
+     set(IOTC_SRC_LIST
+         ${IOTC_SRC_LIST}
+         ${CMAKE_CURRENT_SOURCE_DIR}/iotc_oh_sle_adv_data.c
+-        PARENT_SCOPE
+     )
+ endif()
+ 
+@@ -46,4 +42,6 @@ set(IOTC_INC_LIST
+     ${IOTC_INC_LIST}
+     ${CMAKE_CURRENT_SOURCE_DIR}/include
+     PARENT_SCOPE
+-)
+\ No newline at end of file
++)
++
++set(IOTC_SRC_LIST ${IOTC_SRC_LIST} PARENT_SCOPE)

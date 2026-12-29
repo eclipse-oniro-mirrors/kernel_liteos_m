@@ -40,7 +40,7 @@
 static VOID Scn039HwiHandler(VOID *parm) /* 对齐 HWI_PROC_FUNC: VOID (*)(VOID *parm) */
 {
     (VOID)parm;
-    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
+    TestHwiClear(HWI_NUM_TEST); /* the board TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 static VOID Scn039SwtmrHandler(UINTPTR arg)
@@ -126,7 +126,7 @@ static UINT32 Testcase(VOID)
     }
 
     /* 6-4 响应层(旅程级存在性): IN/OUT 各恰 2(vector 槽号)且每对 IN 先于 OUT。
-     * 去重瘦身(20261126 检视去重批次): hwiActive 逐帧/对间不交叉/去重等 IN/OUT 深度断言
+     * 去重瘦身(检视去重批次): hwiActive 逐帧/对间不交叉/去重等 IN/OUT 深度断言
      * 与 ItLosTrace040(M=8 配对率专项)同场景重复, 二选一归 040 承载, 本旅程用例只保留
      * 端到端叙事所需的存在性与基本序 */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, vecId), 2, 2, EXIT);

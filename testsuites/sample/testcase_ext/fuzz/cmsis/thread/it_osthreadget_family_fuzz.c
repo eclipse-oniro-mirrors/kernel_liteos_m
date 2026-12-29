@@ -54,8 +54,8 @@ static UINT32 TestCase(VOID)
                 if (tj != NULL) {
                     (VOID)osThreadJoin(tj);
                 }
-                /* detach branch removed pending ws63 hang analysis (question 40):
-                 * detached-thread exit path suspected to deadlock on ws63 -> tick
+                /* detach branch removed pending the board hang analysis (question 40):
+                 * detached-thread exit path suspected to deadlock on the board -> tick
                  * stops -> watchdog reset. osThreadDetach coverage temporarily lost. */
             }
             (VOID)osThreadGetCount();

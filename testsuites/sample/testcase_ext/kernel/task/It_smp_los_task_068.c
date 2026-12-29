@@ -40,7 +40,7 @@ extern "C" {
  * Ported from liteos_a testsuites task/smp It_smp_los_task_068.c.
  * Adaptations: LOSCFG_KERNEL_SMP body gate (UP builds compile an empty
  * registration stub); HalIrqSetAffinity -> LOS_HwiSetAffinity (public API,
- * FBB los_hwi.c shape, GICv2 ITARGETSR byte write = liteos_a gic_v2.c:63
+ * vendor los_hwi.c shape, GICv2 ITARGETSR byte write = liteos_a gic_v2.c:63
  * semantics); TEST_HwiClear/TEST_HwiDelete -> TestHwiClear/TestHwiDelete
  * (single soft-pend per trigger: GIC ACK consumes pending, SPI delivery
  * per osTest.h A7 note); atomic counter arg cast. Shared helpers live in

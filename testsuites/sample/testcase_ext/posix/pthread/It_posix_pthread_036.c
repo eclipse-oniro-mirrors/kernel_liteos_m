@@ -77,9 +77,9 @@ static UINT32 Testcase(VOID)
     ret = sem_init(&g_sem036, 0, 0);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 小栈(2KB)阻塞线程: 压低堆消耗。注: ws63 测试堆余量(~25KB)仍不足以容纳
+    /* 小栈(2KB)阻塞线程: 压低堆消耗。注: 物理单板测试堆余量(~25KB)仍不足以容纳
      * ~20 线程x2KB, 堆耗尽(ENOMEM)会先于任务限额(ENOSPC)发生——ENOMEM 亦为
-     * pthread_create 资源耗尽错误路径; qemu(大堆)按设计先触 ENOSPC。 */
+     * pthread_create 资源耗尽错误路径; 仿真板(大堆)按设计先触 ENOSPC。 */
     ret = pthread_attr_init(&attr);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ret = pthread_attr_setstacksize(&attr, 0x800); /* 0x800: 2KB minimal stack */

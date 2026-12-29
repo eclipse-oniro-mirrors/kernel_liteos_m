@@ -31,7 +31,7 @@
 /* 用例简要描述: log 命令分支(level/module/path 失败与 NULL/未知子命令)+根挂载 ls+LK 联动
  * 【范围说明】不执行 log path 打开成功的分支: 该分支会使日志器一直持有日志文件, 而产品侧
  *             没有关闭日志文件的接口, 用例结束时无法释放它
- * 【关联】    BUG_27 / 问题 20261126_220609_1(#178)+20261126_220609_2(#179); 挂载段 220609_5(#182)
+ * 【关联】    BUG_27 / 问题 #178+#179; 挂载段 #182
  */
 #include "It_los_shell.h"
 #include "shcmd.h"
@@ -46,8 +46,8 @@
 #define LK017_LEVEL_DEBUG  5
 #define LK017_PROBE_FILE  "/littlefs/lk017probe"
 
-/* 根挂载段依赖 qemu 板级 virt_flash 回调(ram_virt_flash.h 为 qemu 专用头文件),
- * 仅在 qemu 产品编译; 其他启用 littlefs 的板(如 hi3322)不进入本段 */
+/* 根挂载段依赖仿真板 virt_flash 回调(ram_virt_flash.h 为仿真板专用头文件),
+ * 仅在仿真板产品编译; 其他启用 littlefs 的板(如可穿戴SoC)不进入本段 */
 #if defined(LOSCFG_FS_LITTLEFS) && defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
 #define LK017_QEMU_ROOTFS 1
 #include <fcntl.h>
@@ -138,7 +138,7 @@ static VOID Lk017FillVirtCfg(struct PartitionCfg *cfg)
 
 /* 用例简要描述: log 命令(CmdLog)直调: argc 非法/level 合法与越界与非数字/
  * module 合法与越界/path 失败与 NULL/未知子命令, 覆盖 OsLkTraceLvSet/OsLkModuleLvSet/
- * OsLkCurLogLvGet 与 OsLkLogFileSet 的 NULL/失败分支; qemu 上另含: 在 "/" 临时挂载
+ * OsLkCurLogLvGet 与 OsLkLogFileSet 的 NULL/失败分支; 仿真板上另含: 在 "/" 临时挂载
  * RAM littlefs 使 opendir("/") 成功(覆盖 OsLs 根路径枚举与 BAD file 分支,结束重挂恢复
  * /littlefs)。
  * 用例自包含: 全部全局副作用在本用例内部闭合,与其余用例无执行顺序依赖 */
@@ -293,7 +293,7 @@ EXIT:
  * @tc.desc     验证 log 命令分支: argc 非法/level 合法、越界、非数字/
  *              module 合法与越界/path 失败与 NULL(不含 path 打开成功分支)/
  *              未知子命令; 覆盖 OsLkTraceLvSet/OsLkModuleLvSet/OsLkLogFileSet/
- *              OsLkCurLogLvGet; qemu 上另在 "/" 临时挂载 RAM littlefs 覆盖
+ *              OsLkCurLogLvGet; 仿真板上另在 "/" 临时挂载 RAM littlefs 覆盖
  *              OsLs 根路径枚举与 BAD file 分支(结束重挂恢复); DMESG 板经
  *              LOS_DmesgLvSet+LOS_LkPrint 触发越级日志的 dmesg 环形记录。
  *              用例自包含,与其余用例无执行顺序依赖

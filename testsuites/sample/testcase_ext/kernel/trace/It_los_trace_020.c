@@ -132,7 +132,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TASK_DELETE, TRACE_SCN_ID_ANY), 1, 1, EXIT);
 
     /* 6-2 成功删除: SWTMR_DELETE 帧按入参 id 对账(PR1372 埋点改函数入参, 与 CREATE/START/STOP
-     * 同轴; 原轮换口径见批次问题记录 20261126_0002, 已随上游修复回改) */
+     * 同轴; 原轮换口径见批次问题记录, 已随上游修复回改) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SWTMR_DELETE, swtmrId), 1,
                       swtmrId, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_DELETE, semId), 2, semId, EXIT); /* 1 成功+1 重复失败 */

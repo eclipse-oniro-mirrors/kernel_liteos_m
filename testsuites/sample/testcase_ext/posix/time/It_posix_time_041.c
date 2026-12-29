@@ -36,7 +36,7 @@
  *   lib/posix/src/time.c:
  *     timer_create :166-167  LOS_SwtmrCreate 返回 LOS_ERRNO_SWTMR_MAXSIZE →
  *                             errno=EAGAIN(liteos-m 单次触发 swtmr 池上限:
- *                             qemu SWTMR_LIMIT=48 / ws63 SWTMR_LIMIT=16)
+ *                             the emulated arm SWTMR_LIMIT=48 / the board SWTMR_LIMIT=16)
  *
  * 断言口径:
  *   循环 timer_create 至耗尽(池内可能已有前序用例留下的定时器, 也可能为空,

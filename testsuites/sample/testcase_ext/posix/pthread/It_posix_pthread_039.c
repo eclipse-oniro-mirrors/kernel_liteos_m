@@ -46,7 +46,7 @@
  *     返回值暴露失败, 不死循环。
  *
  * 实现语义偏离说明(对比初版):
- *   初版子线程为 1e6 次纯 testcancel 紧循环, qemu TCG 上可在主任务
+ *   初版子线程为 1e6 次纯 testcancel 紧循环, 仿真板 TCG 上可在主任务
  *   LOS_TaskDelay(2) 窗口内跑完整个循环并以哨兵值 0x99 返回, cancel
  *   永远赶不上(实测 RetCode=0x99)。改为每轮 testcancel + LOS_TaskDelay(1),
  *   线程稳定停留在取消点等 cancel 到达, 覆盖目标(DEFERRED 取消点生效)

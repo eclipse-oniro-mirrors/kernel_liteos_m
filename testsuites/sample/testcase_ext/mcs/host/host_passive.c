@@ -29,7 +29,7 @@
  */
 
 /*
- * host_passive.c — mcs host 被动服务（2026-11-10，自 mcs_test_server.c +
+ * host_passive.c — mcs host 被动服务（自 mcs_test_server.c +
  * netproxy_demo.c 合流移植进新架构 host_server）
  *
  * 服务面（从核用例期望的主核配合，rpmsg-rpc 端点）：
@@ -88,7 +88,7 @@
 #define ECHO_TCP_PORT       7001
 #define ECHO_BUF_MAX        2048
 #define CB_PORT             7005
-#define REQQ_DEPTH          256  /* 2026-11-14: 64→256——sched all 后段 combo 并发把队列打满丢帧（实测 14 drop）*/
+#define REQQ_DEPTH          256  /* 64→256——sched all 后段 combo 并发把队列打满丢帧（实测 14 drop）*/
 #define NP_CONNECT_TIMEOUT_MS 10000
 #define NP_ACCEPT_TIMEOUT_MS  10000
 
@@ -203,7 +203,7 @@ static int umt_copy_mem_init(void)
     }
     g_umt.instance_id = 0;
     if (ioctl(fd, _IOWR('A', 4, struct core_msg_mem_info), &g_umt) != 0) {
-        /* 已知配套错配（问题记录 20261023_15xxxx）: dts patch 的 region[0]
+        /* 已知配套错配（问题记录）: dts patch 的 region[0]
          * 仅 1MB(vring)，mcs_km 按 baremetal_mem[0]+13M 算 copy_mem 越界
          * EINVAL。fallback: 从核保留区 region[1] 内安全段 0x75000000。 */
         fprintf(stderr, "[np] umt: IOC_GET_COPY_MSG_MEM failed(errno=%d), "
@@ -212,7 +212,7 @@ static int umt_copy_mem_init(void)
         g_umt.size = 0x200000;
     }
     /* mmap 经 /dev/mcs（copy-msg 区对 /dev/mem 是 STRICT_DEVMEM 保留区，
-     * 直写 SIGBUS——实测 2026-11-14 尸检 sig=7；mcs_km.mmap 对该区
+     * 直写 SIGBUS——实测 尸检 sig=7；mcs_km.mmap 对该区
      * 有 remap_pfn_range 通路）。同一 fd：IOC 探区 + mmap。 */
     if (g_umt.phy_addr == 0) {
         close(fd);
@@ -447,7 +447,7 @@ static int send_resp_frag(uint32_t func_id, uint32_t req_id,
 }
 
 /* E2E umt 按需下行: rpc 0x322 触发发一帧（周期发送会因从核 passive 模式
- * hold rx buffer 不归还而耗尽 vring 池——库级缺陷，按需规避） */
+ * hold rx buffer 不归还而耗尽 vring 池——属库级行为，按需规避） */
 static void umt_send_one_frame(void)
 {
     char msg[32];
@@ -1418,7 +1418,7 @@ void host_passive_detach(void)
     }
     /* umt copy-mem 态随轮作废：mica_stop/固件重载后旧 mmap 指向的物理区
          * 已失效（实测 SIGBUS sig=7：第二轮 run 复用脏映射写崩——尸检
-         * addr 落 mmap 区实锤）。munmap + 全清，下轮 bind 重新
+         * addr 落 mmap 区实证）。munmap + 全清，下轮 bind 重新
          * umt_copy_mem_init + addr-probe。 */
     if (g_umt.vir_addr) {
         munmap(g_umt.vir_addr, g_umt.size);

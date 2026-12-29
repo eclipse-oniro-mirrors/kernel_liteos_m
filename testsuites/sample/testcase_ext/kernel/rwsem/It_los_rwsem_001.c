@@ -43,7 +43,7 @@ static UINT32 Testcase(VOID)
 
     /* F-Pos: 创建成功, 句柄有效(SYS_RES_CHECK 下句柄含代次高位 (count<<SPLIT)|index,
      * 原始值恒 >= LIMIT——轮 2 起代次>=1 必误杀; 校验 index 位段才是正确口径,
-     * 2026-11-24 循环实测 Errline 46/RetCode=句柄值)。 */
+     * 循环实测 Errline 46/RetCode=句柄值)。 */
     ret = LOS_RwsemCreate(&rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL((GET_RWSEM_INDEX(rwsemHandle) < (UINT32)LOSCFG_BASE_IPC_RWSEM_LIMIT), 1,

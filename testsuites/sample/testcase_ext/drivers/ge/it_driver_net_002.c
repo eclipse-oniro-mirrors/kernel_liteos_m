@@ -52,7 +52,7 @@ static UINT32 Testcase(VOID)
     ret = NetGetStats(dev, NULL);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 对照: 有效快照（不 assert 速率——台架对端相关，设计 §4.2.3） */
+    /* 对照: 有效快照（不 assert 速率——台架对端相关） */
     ret = NetGetLinkInfo(dev, &info);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = NetGetStats(dev, &stats);

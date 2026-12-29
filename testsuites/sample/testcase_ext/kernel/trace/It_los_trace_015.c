@@ -172,7 +172,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], 0, frames[idx].params[1], EXIT);        /* 成功删除 count==0 */
     /* SWTMR_DELETE 帧按入参 id 对账(PR1372 埋点改函数入参, 与 CREATE/START/STOP/EXPIRED 同轴;
-     * 原 id 轮换口径见批次问题记录 20261126_0002, 已随上游修复回改) */
+     * 原 id 轮换口径见批次问题记录, 已随上游修复回改) */
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_DELETE, swtmrId, 0),
                           -1, 0, EXIT);
 

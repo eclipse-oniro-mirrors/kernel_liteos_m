@@ -1721,7 +1721,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, testFsOpen004, Function | MediumTest | Leve
     /* [loop-fix r5] 链尾清理: testFsOpen002 创建并遗留 /a/FILE0(本用例依赖
      * 该残留: rmdir(/a) 失败 + 打开已存在文件), 本用例是链上最后使用者,
      * 结束时删除恢复轮初干净态。否则 /a 非空残留使下一轮 Opendir002/
-     * Remove002/004/Rmdir001-003 六连挂(qemu 实测 r2+ 每轮 8 fail 的
+     * Remove002/004/Rmdir001-003 六连挂(仿真板实测 r2+ 每轮 8 fail 的
      * 第一因, 另 2 个为 UmountRoot/Shell017 连坐)。 */
     (void)remove(FILE_IN_DIRA);
     (void)rmdir(DIRA);
@@ -2218,9 +2218,9 @@ void PosixFsAPITest(void)
 void PosixFsFuncTest()
 {
     /*
-     * 板级按需挂卷（弱默认=启动时已挂载，如 qemu）。失败则跳过整个 FS 域，
-     * 避免全部用例对未挂载的 TEST_ROOT 连锁失败（XTS_FS_RAMDISK_PLAN.md：
-     * hi3322_testsuits 由 ram_lfs_backend.c 提供 RAM 盘强符号）。
+     * 板级按需挂卷（弱默认=启动时已挂载，如仿真板）。失败则跳过整个 FS 域，
+     * 避免全部用例对未挂载的 TEST_ROOT 连锁失败（板级产品由
+     * ram_lfs_backend.c 提供 RAM 盘强符号）。
      */
     if (TestFsVolumeEnsure() != 0) {
         dprintf("PosixFsFuncTest: TEST_ROOT volume unavailable, skip\n");
@@ -2256,8 +2256,8 @@ void PosixFsFuncTest()
      *                       /littlefs 的用例之后执行
      * PosixFsLfsDirectTest: littlefs 核心 + rambd 直接 API 单测, 每例自建/自销实例 */
 #if !defined(LOSCFG_PLATFORM_WS63_M)
-    /* ws63 gate: LfsRam 家族(错误注入/几何驱动用例)自挂 /lfsram 设备在 ws63
-     * 环境下 mount 全量失败("mount failed, target /lfsram", 16/16, qemu 全过),
+    /* 物理单板 gate: LfsRam 家族(错误注入/几何驱动用例)自挂 /lfsram 设备在物理单板
+     * 环境下 mount 全量失败("mount failed, target /lfsram", 16/16, 仿真板全过),
      * 根因待查已登记; /littlefs 主链路覆盖由 PosixFsLfsTest/api 家族承担 */
 #endif
     (void)TestFsVolumeRelease();

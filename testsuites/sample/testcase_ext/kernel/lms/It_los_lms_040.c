@@ -28,7 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: 【BUG_10 缺陷回归看护用例(默认隔离)】仅用对外接口看护
+/* 用例简要描述: 【BUG_10 回归看护用例(默认隔离)】仅用对外接口看护
  * LOS_LmsAddCheckPool 的"小池 realSize 归零不得占用池表槽位"契约 —— 注册
  * 64 字节小池(64/17*16=48, align64 后 realSize=0, 返回 0 视为未注册),
  * 填表至满并确认, 随后删除小池并重试注册: 小池未注册则不应释放任何槽位,
@@ -46,7 +46,7 @@
  *            若改为可区分错误码, 需同步调整 bestfit/tlsf/bestfit_little 三处
  *            resize==0 判断及本用例首段断言。
  * 【关联】    BUG_10 / question_record 问题 #51(完整分析与双板日志见
- *            question_artifacts/20260922_213645/)。
+ *            question_artifacts 归档)。
  */
 
 #include "osTest.h"
@@ -54,7 +54,7 @@
 
 #define LMS040_SMALL_POOL_SIZE 64   /* 64/17*16=48, align64 后 realSize=0 */
 #define LMS040_EXTRA_POOL_SIZE 128  /* 128/17*16=112, align64 后 realSize=64 */
-#define LMS040_EXTRA_POOL_CNT  60   /* 覆盖 qemu(10)/ws63(50) 池表上限 */
+#define LMS040_EXTRA_POOL_CNT  60   /* 覆盖仿真板(10)/物理单板(50) 池表上限 */
 
 static UINT8 g_lms040Small[LMS040_SMALL_POOL_SIZE];
 static UINT8 g_lms040Extra[LMS040_EXTRA_POOL_CNT][LMS040_EXTRA_POOL_SIZE];

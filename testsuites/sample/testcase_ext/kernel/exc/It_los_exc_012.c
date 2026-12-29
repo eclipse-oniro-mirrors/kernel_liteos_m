@@ -70,7 +70,7 @@ static UINT32 Testcase(VOID)
  * Function test
  * @brief Test interface LOS_ExcInfoRegHook
  * @par TestCase_Pretreatment_Condition
- * LOSCFG_SHELL_EXCINFO_DUMP enabled (ws63).
+ * LOSCFG_SHELL_EXCINFO_DUMP enabled (the board).
  * @par TestCase_Test_Steps
  * step1: call LOS_ExcInfoRegHook with valid buffer and hook
  * step2: call LOS_ExcInfoRegHook with NULL hook (negative)

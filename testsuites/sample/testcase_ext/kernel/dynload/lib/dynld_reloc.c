@@ -47,7 +47,7 @@ extern int g_dynload_krel_store;
 
 #ifdef RELOC_WITH_COMMON
 /* COMMON symbol (tentative definition): loader SHN_COMMON path (see It_los_dynload_016,
- * isolated by KERNEL_BUG_14_DYNLOAD_SHN_COMMON while the OOB index defect is open). */
+ * isolated by KERNEL_BUG_14_DYNLOAD_SHN_COMMON while the OOB index issue is open). */
 int g_rel_common;
 #endif
 
@@ -114,7 +114,7 @@ void branch_target(void)
 /*
  * ADD/SUB relocation slots: one global symbol per relocation type, anchored on
  * a standalone (unreachable) .text word. The C accessors below read them via
- * absolute addressing (HI20/LO12_I, unaffected by the PCREL_LO12 defect), so
+ * absolute addressing (HI20/LO12_I, unaffected by the PCREL_LO12 issue), so
  * the patched word equals the (width-truncated) symbol address of g_rel_target.
  */
 #define RELOC_SLOT(name, rtype)                                        \

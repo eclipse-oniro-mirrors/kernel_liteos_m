@@ -42,7 +42,7 @@ static UINT32 Testcase(VOID)
     struct tm *ret = NULL;
     INT32 ret32;
 
-    /* settimezone: "XXX+8" means UTC+8 in the fbb string format,
+    /* settimezone: "XXX+8" means UTC+8 in the vendor string format,
      * stored with POSIX sign convention (west positive) => -28800 */
     settimezone("XXX+8");
     ret = localtime_r(&timeZero, &result);

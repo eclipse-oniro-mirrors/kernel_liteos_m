@@ -54,7 +54,7 @@ extern VOID ItMcsRpc302(VOID);
 extern VOID ItMcsRpc303(VOID);
 
 const mcs_case_fn_t mcs_cases_rpc[] = {
-    // ItMcsRpc001,   /* 临时屏蔽：101000 缺陷在案断言（resp 侧无守卫，OPEN） */
+    // ItMcsRpc001,   /* 临时屏蔽：101000 在案断言（resp 侧无守卫，OPEN） */
     ItMcsRpc002,
     ItMcsRpc003,
     ItMcsRpc004,

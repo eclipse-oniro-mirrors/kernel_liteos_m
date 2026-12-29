@@ -38,7 +38,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: bestfit(ws63) LOS_MemTaskIdGet/LOS_MemNodeSizeCheck/LOS_MemMrealloc/
+/* 用例简要描述: bestfit(物理单板) LOS_MemTaskIdGet/LOS_MemNodeSizeCheck/LOS_MemMrealloc/
  * LOS_MemMfree/LOS_MemInfoGet/LOS_MemRealloc 防御与契约分支一揽子(全程 GOTO 清理,
  * 任何失败路径均注销自建池, 不污染多池全局链影响后续 mulpool 用例):
  * 1) F-Pos/F-Inv: LOS_MemTaskIdGet 仅支持系统池指针——系统池在用 ptr 归属合法
@@ -93,7 +93,7 @@ static UINT32 TestCase(VOID)
     taskId = LOS_MemTaskIdGet(sysPtr);
     ICUNIT_GOTO_WITHIN_EQUAL(taskId, 0, LOSCFG_BASE_CORE_TSK_LIMIT, taskId, EXIT);
 
-    /* 释放系统池指针后查询其归属: ws63 开启 LMS, 对已释放(毒化)内存的节点头
+    /* 释放系统池指针后查询其归属: 物理单板开启 LMS, 对已释放(毒化)内存的节点头
      * 走查会触发 LMS 违规复位(实测), 该分支列为不可覆盖项(见分析报告 3.3)。 */
     ret = LOS_MemFree((VOID *)LOSCFG_SYS_HEAP_ADDR, sysPtr);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -207,7 +207,7 @@ EXIT:
  * Function test
  * @brief Test interface LOS_MemTaskIdGet/LOS_MemNodeSizeCheck/LOS_MemMrealloc/LOS_MemMfree/LOS_MemInfoGet/LOS_MemRealloc (bestfit)
  * @par TestCase_Pretreatment_Condition
- * bestfit memory (ws63).
+ * bestfit memory (the board).
  * @par TestCase_Test_Steps
  * step1: TaskIdGet on system-pool used/freed/foreign pointers.
  * step2: check level LOW/HIGH, NodeSizeCheck valid/misaligned/foreign pointers.

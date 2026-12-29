@@ -26,27 +26,27 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-# ws63_tier_compare.sh - ws63 三挡位(TINY/SMALL/STANDARD) RAM/ROM 预期 vs 实测对比 → Excel
+# ws63_tier_compare.sh - 物理单板三挡位(TINY/SMALL/STANDARD) RAM/ROM 预期 vs 实测对比 → Excel
 #
 # 预期值: kernel/liteos_m/kernel/Kconfig 挡位 help 标称(TINY ~2KB / SMALL ~5KB / STANDARD ~10KB RAM,
 #         脚本动态解析 help 原文, 板无关); ROM 实现与说明书均未定义标称 → N/A 不作符合性判定
 # 实际值: RAM = kernel/liteos_m/tools/footprint/footprint.py 内核域口径
 #               (静态符号 + 栈 + 动态申请 + 节点开销, 堆池不计入)
 #         ROM = 本目录 gen_flash_size.py nm 符号级 text+rodata
-#               (活产物 obj/ 逐 .o 扫描 + map 汇编兜底, ws63 flash 512KB, 不含 .data)
+#               (活产物 obj/ 逐 .o 扫描 + map 汇编兜底, 物理单板 flash 512KB, 不含 .data)
 # WS63 ROM 跟踪: 本脚本内联 flash_stat 测量, 按 vendor/hihope/ws63_m/kernel_configs/debug_flash_stat.config
-#               构建 ws63_m 产品(LOSCFG_TEST_KERNEL_FLASH_STAT=y: 测试套不编入, flash_link_ref.c 引用
+#               构建物理单板产品(LOSCFG_TEST_KERNEL_FLASH_STAT=y: 测试套不编入, flash_link_ref.c 引用
 #               全部内核对外 API 防链接裁剪, 固件≈纯内核), ROM=链接 map .startup 输出段(.text*/.rodata*
 #               归并入)=.text+.rodata 口径; 历史持久化 preset/ws63_rom_hist.json(脚本同目录, git 仓内
 #               .gitignore 豁免 nightly clean/手动删 testresult 不伤) 每轮追加,
 #               Excel "WS63 ROM" 页签持续跟踪(首条=基线, 后续每轮记与基线偏差); 失败不阻断主流程
 #               (测量方法随本脚本 git 跟踪常驻, 不依赖外部 flash_stat_ws63.sh —— untracked 工具
-#               会被 nightly 阶段2 git clean 清除, 2026-11-25 "本轮无测量数据" 事故根因)
+#               会被 nightly 阶段2 git clean 清除, "本轮无测量数据" 事故根因)
 # 数据源: tier_meas/ws63_{tiny,small,standard}/ 归档齐备 → 自动复用(footprint 现场重测, ROM 取构建期产物);
 #         缺失/--fresh → 现场构建(挡位纯净 config → 物理清理全量构建 → gen_flash_size → 还原)
 # 零源码侵入: 测量全程不修改任何开发代码(历史"仅测量守卫"已移除, 守卫1锚点经上游重构
-#           消失(g_swtmrExpiryBuf 归属 swtmr 模块, OsSwtmrInit 统一初始化), 守卫2规避的 ws63 板级
-#           SWTMR 硬编码经 4d6826e5 上游删除, TINY 断链缺陷 20261118_0917 已修; 遗留 workaround.marker
+#           消失(g_swtmrExpiryBuf 归属 swtmr 模块, OsSwtmrInit 统一初始化), 守卫2规避的板级
+#           SWTMR 硬编码经 4d6826e5 上游删除, TINY 断链已修; 遗留 workaround.marker
 #           自动清理); 唯一换装面 = vendor kernel_configs config(构建入口, trap EXIT 还原 + diff 核验)
 # 互斥:   与 nightly_case_replay.sh 共用 /tmp/nightly_case_replay.lock(flock -w 7200 自动排队不互踩);
 #         被 nightly 直接调用时以 TIER_CMP_NO_LOCK=1 跳过(锁由父进程持有, 避免同锁自阻塞)
@@ -54,11 +54,11 @@
 #         全部执行目录均为 ROOT 相对路径, 不绑定机器绝对路径
 # 输出:   当前目录/ws63挡位预期对比.xlsx(默认落在脚本执行时的 $PWD, --out 可覆盖; 超出标称 → ⚠ warning 红底标识)
 # 用法:   bash ws63_tier_compare.sh [--out 路径.xlsx] [--fresh]    # --fresh 强制现场构建
-#         SKIP_REBUILD=1 bash ws63_tier_compare.sh                 # 构建后不重建 ws63 基线镜像
+#         SKIP_REBUILD=1 bash ws63_tier_compare.sh                 # 构建后不重建物理单板基线镜像
 # 前置:   backup/ws63_debug.config.baseline(骨架回退源; 缺失时本脚本自动从 vendor 源自举,
 #         不依赖 nightly 阶段2 刷新);
 #         itp002 挡位 config 可选(ItPreset002 产物, 阶段3 未跑时自动回退基线骨架白名单自生成);
-#         ws63 riscv SDK 工具链; backup/ws63_debug.config.baseline; openpyxl
+#         板级 riscv 工具链; backup/ws63_debug.config.baseline; openpyxl
 
 set -uo pipefail
 
@@ -163,7 +163,7 @@ do_flash_stat() {   # 0=成功(rom_text_rodata.txt 已产出) 1=失败(跳过 RO
       && timeout -k 5 "$FS_TIMEOUT" bash -c "hb set -p ws63_m && hb build -p ws63_m -f"
   ) >>"$LOG" 2>&1 || { log "WARNING: ws63 flash_stat 编译失败 rc=$? (详见 $LOG), 本轮跳过 ROM 跟踪新增"; return 1; }
   [ -f "$FS_OUT/OHOS_Image.map" ] || { log "WARNING: 编译成功但 map 缺失: $FS_OUT/OHOS_Image.map"; return 1; }
-  # map 解析: ROM = .startup 输出段头 size(WS63 链接脚本将 .text*/.rodata* 只读输入段全归并入
+  # map 解析: ROM = .startup 输出段头 size(物理单板链接脚本将 .text*/.rodata* 只读输入段全归并入
   # PROGRAM_STARTUP flash 区, 段头即 rom=.text+.rodata); .text/.rodata 输入段累计为分解参考口径
   # map 输入段行两种格式: 单行" .name 0xaddr 0xsize obj..." / 双行" .name"换行" 0xaddr 0xsize obj..."
   local STATS ROM FS_TEXT FS_RODATA FS_TOTAL
@@ -267,7 +267,7 @@ for tier in ("tiny", "small", "standard"):
     # vendor 基线同样显式开; 非挡位管理组件, 不改变挡位口径)
     lines += ["LOSCFG_HWI_WITH_ARG=y",
               "# LOSCFG_KERNEL_TEST is not set", "# LOSCFG_NET_LWIP is not set"]
-    # TINY 不补 IPC_MUX: ws63 板 printf 走内核 base.los_printf.o + UartVprintf, 无 musl stdio/
+    # TINY 不补 IPC_MUX: 物理单板 printf 走内核 base.los_printf.o + UartVprintf, 无 musl stdio/
     # pthread 符号入镜像(实测 0 引用), Kconfig 挡位默认 MUX=n; 强开 144B 动态+12B 静态纯死重
     open(f"{OUT}/ws63_{tier}_meas.config", "w").write("\n".join(lines) + "\n")
 print("meas configs written (source: %s)" % ("itp002" if itp_ok else "baseline-skeleton"))

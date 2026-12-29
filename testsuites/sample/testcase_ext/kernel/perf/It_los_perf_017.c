@@ -51,7 +51,7 @@ static UINT32 PerfTestShellExec(const CHAR *cmdKey)
 /*
  * @tc.name      ItLosPerf017
  * @tc.desc      verify the perfstart / perfstop / perfdump shell commands of the hardware
- *               PMU on hi3322: perfstart runs a started hardware sampling session, perfstop
+ *               PMU on the wearable SoC: perfstart runs a started hardware sampling session, perfstop
  *               stops it and leaves a hardware section header, perfdump dumps the data and
  *               deinitialises the module, perfdump without a session is harmless
  * @tc.coverage interface: perf_hw_shellcmd.c OsPerfHwPmuStart / OsPerfDataDump

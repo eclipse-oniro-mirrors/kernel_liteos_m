@@ -33,9 +33,9 @@
 #include "los_hpl_logger_pri.h"
 #include "los_task_pri.h"
 
-/* 用例简要描述: HPL无记录钩子压缩周期早退缺陷受控复现与自愈测试——问题20261102_165607的复现载体：无hook窗口下preDelete暂存不释放（S1泄漏）、格式环形缓冲填满后新站点静默拒绝（S2丢弃）、checkpoint永不写入（S3），安装hook后暂存释放/缓冲条目补投/被拒站点重试成功（S4自愈） */
+/* 用例简要描述: HPL无记录钩子压缩周期早退受控复现与自愈测试——问题记录的复现载体：无hook窗口下preDelete暂存不释放（S1泄漏）、格式环形缓冲填满后新站点静默拒绝（S2丢弃）、checkpoint永不写入（S3），安装hook后暂存释放/缓冲条目补投/被拒站点重试成功（S4自愈） */
 
-/* Controlled reproduction carrier for problem record 20261102_165607:
+/* Controlled reproduction carrier for the problem record:
  * with recordHook NULL the periodic compression cycle bails out at the boot
  * checkpoint write (goto ERR) and skips the whole cycle body, so (S1) the
  * preDelete'd staging buffer of a deleted task is never freed, (S2) the
@@ -55,7 +55,7 @@
  * only exists from boot until the first hook installer. The white-box
  * precondition assert below fails loudly if this ordering is ever violated.
  *
- * Sentinel note: the S1 defect-era assert (buffer stays inited at the poll
+ * Sentinel note: the S1 legacy assert (buffer stays inited at the poll
  * cap) flips to "freed" once the product side decouples the reclaim scan
  * from the sink (problem record fix plan a); update it together with the
  * fix. The S2 rejection assert stays valid under fix plan a: draining the
@@ -72,7 +72,7 @@ STATIC volatile UINT32 g_gate45a;   /* S1 worker release */
 STATIC volatile UINT32 g_gate45b;   /* S2 worker phase B release */
 STATIC volatile UINT32 g_probe45Done;
 STATIC UINT32 g_probe45Fmt[HPL_045_SITES]; /* recorded fmtId per probe site */
-/* 循环重入(2026-11-25): 本用例复现的"无钩窗口"仅存在于 boot 后至首个
+/* 循环重入: 本用例复现的"无钩窗口"仅存在于 boot 后至首个
  * 钩子安装者之间——公共 API LOS_HplSetLogRecordHook 拒绝 NULL(钩子无法
  * 卸载), 轮 1 结束后 recordHook 恒为已安装态; 且 66 个探针点的 STATIC
  * fmtId 已全部赋值(los_hpl_c_preprocessor.c OsHplAssistant: 已赋值即跳
@@ -209,7 +209,7 @@ static UINT32 TestCase(VOID)
     HplHandle *hpl = NULL;
     TSK_INIT_PARAM_S taskParam = {0};
 
-    /* 循环重入(2026-11-25): 首轮之后的稳态路径——无钩窗口与未赋值探针
+    /* 循环重入: 首轮之后的稳态路径——无钩窗口与未赋值探针
      * 点均已不可复原(见 s_hpl045First 注释), 只验证 S4 恢复后的持续
      * 可用性: 级别可开、钩子在位、探针日志经压缩任务按时投递(1 条
      * args 条目), 其余断言留给首轮全量复现。 */
@@ -290,7 +290,7 @@ static UINT32 TestCase(VOID)
         wait++;
         hpl = (HplHandle *)OS_TCB_FROM_TID(g_testTaskID01)->hpl;
     } while ((hpl != NULL) && (hpl->inited == TRUE) && (wait < HPL_045_WAIT_CAP));
-    ICUNIT_ASSERT_EQUAL((hpl != NULL) && (hpl->inited == TRUE), 1, wait); /* S1 defect-era */
+    ICUNIT_ASSERT_EQUAL((hpl != NULL) && (hpl->inited == TRUE), 1, wait); /* S1 legacy */
     ICUNIT_ASSERT_EQUAL(g_hplCheckpointCnt - ckptBefore, 0, g_hplCheckpointCnt - ckptBefore); /* S3 */
 
     for (i = 0; i < HPL_045_SITES; i++) {

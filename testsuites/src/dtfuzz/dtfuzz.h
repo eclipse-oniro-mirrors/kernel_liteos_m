@@ -32,9 +32,9 @@
 
 /* 打印路由（板无关铁律）：测试框架惯例同款（osTest.h `#ifndef dprintf ->
  * #define dprintf PRINTK`）。引擎源文件不含 osTest.h，若不路由，newlib 板
- * （qemu）会把 dprintf 链接到 newlib 的 int dprintf(int fd, ...) →
+ * （仿真板）会把 dprintf 链接到 newlib 的 int dprintf(int fd, ...) →
  * _write_r → _write（ecall 半主机桩）→ "ecall form M-mode" 异常挂死；
- * musl 板（WS63/hi3322）恰好无此坑故未暴露。宏展开发生在使用点，
+ * musl 板（物理单板/可穿戴SoC）恰好无此坑故未暴露。宏展开发生在使用点，
  * PRINTK（los_debug.h）届时已定义。 */
 #ifndef dprintf
 #define dprintf PRINTK
@@ -48,7 +48,7 @@ extern "C" {
  * dtfuzz.h -- coverage-guided fuzzing engine for LiteOS-M (DTFuzz-on-MCU).
  *
  * 与 test_developertest/libs/fuzzlib (DTFuzz/libFuzzer) 的关系：
- *   libFuzzer 依赖 LLVM 插桩运行时 + Linux 主机环境，无法原生跑在 WS63
+ *   libFuzzer 依赖 LLVM 插桩运行时 + Linux 主机环境，无法原生跑在物理单板
  *   (GCC riscv32, 无 OS 文件/信号面)。本引擎把 DTFuzz 的核心机制落到板上：
  *     - 插桩:   GCC -fsanitize-coverage=trace-pc（每个基本块回调
  *               __sanitizer_cov_trace_pc，见 dtfuzz_cov.c）
@@ -67,13 +67,13 @@ extern "C" {
 #define DTFUZZ_MAP_SIZE         (1u << DTFUZZ_MAP_BITS)
 #define DTFUZZ_CORPUS_SLOTS     64    /* RAM corpus capacity */
 #define DTFUZZ_EXECS_PER_TARGET 10000000 /* default exec budget per target (正式轮: 一千万次) */
-/* 正式轮时间预算: 每目标物理 1 小时（声明值）。tick 准确板（hi3322/qemu）声明=物理；
- * WS63 板级 tick 物理周期是声明值 2 倍（上游 targets/ws63_m 声明 OS_SYS_CLOCK=80M +
+/* 正式轮时间预算: 每目标物理 1 小时（声明值）。tick 准确板（可穿戴SoC/仿真板）声明=物理；
+ * 物理单板 tick 物理周期是声明值 2 倍（上游物理单板声明 OS_SYS_CLOCK=80M +
  * TICK=100/s 即 10ms/tick，实测物理 20ms/tick；根因在板级代码，红线禁改），由引擎在
- * dtfuzz_engine.c 按 LOSCFG_PLATFORM_WS63_M 将 tick 预算折半补偿（声明 3600s → 物理 3600s）。
- * 实证: 2026-12-14 dtfuzz_ws63 正式轮 task_join/backtrace/sem_pend 三个时间预算型目标
- * 各精确跑 1:59:59.6（=声明 3600s 的 2 倍物理时长）；hi3322/qemu 同引擎精确 3600s 截断。 */
-#define DTFUZZ_SECS_PER_TARGET  3600 /* declared secs, physical on ws63 compensated in engine */
+ * dtfuzz_engine.c 按物理单板平台宏将 tick 预算折半补偿（声明 3600s → 物理 3600s）。
+ * 实证: 物理单板正式轮 task_join/backtrace/sem_pend 三个时间预算型目标
+ * 各精确跑 1:59:59.6（=声明 3600s 的 2 倍物理时长）；可穿戴SoC/仿真板同引擎精确 3600s 截断。 */
+#define DTFUZZ_SECS_PER_TARGET  3600 /* declared secs, physical on the real board, compensated in engine */
 #define DTFUZZ_HEARTBEAT_EVERY  4096 /* UART stats period (printing is costly) */
 #define DTFUZZ_YIELD_EVERY      256   /* LOS_TaskDelay(1) period: let idle task
                                        * reclaim terminated-thread stacks etc. */

@@ -153,7 +153,7 @@ struct TestMemPoolHead {
 #define LOS_MEM_POOL_SIZE sizeof(struct TestMemPoolHead)
 
 /*
- * bestfit (ws63) white-box offset copies, for fuzz cases ItLosMem328/329/330/331.
+ * bestfit (the board) white-box offset copies, for fuzz cases ItLosMem328/329/330/331.
  * Layout mirrors kernel sources exactly (do not drift):
  *   - LosMemPoolInfo  : kernel/base/include/los_memory_pri.h:47-64 (bestfit branch)
  *   - LosMemCtlNode/LosMemDynNode : kernel/base/mem/bestfit/los_memory_internal.h:44-80
@@ -162,7 +162,7 @@ struct TestMemPoolHead {
  * It_los_mem_301.c includes los_slab_pri.h); only the bestfit-directory
  * structures need copies because mem/bestfit is not on the include path.
  * Guarded by LOSCFG_KERNEL_MEM_BESTFIT to avoid clashing with the TLSF copies
- * above on qemu builds.
+ * above on emulated-arm builds.
  */
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
 /* copy of bestfit LosMemPoolInfo (los_memory_pri.h:49-64) */

@@ -322,7 +322,7 @@ int main(int argc, char **argv)
         sigaction(SIGSEGV, &sa, NULL);
         sigaction(SIGABRT, &sa, NULL);
         sigaction(SIGBUS, &sa, NULL); /* umt mmap 写崩溃为 SIGBUS（signal 7）——
-                                         2026-11-13 实测无尸检，补钩 */
+                                         实测无尸检，补钩 */
     }
     for (;;) {
         cli = accept(srv, NULL, NULL);

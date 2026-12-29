@@ -77,7 +77,7 @@ static UINT32 Testcase(VOID)
  * Function test
  * @brief Exception raised inside a nested interrupt handler
  * @par TestCase_Pretreatment_Condition
- * hi3322 (riscv LCMP CLIC) board with LOSCFG_ARCH_INTERRUPT_PREEMPTION enabled.
+ * the LCMP CLIC board with LOSCFG_ARCH_INTERRUPT_PREEMPTION enabled.
  * @par TestCase_Test_Steps
  * step1: create a lowest-priority interrupt that triggers a highest-priority one, which faults
  *        with a wild store to NULL.

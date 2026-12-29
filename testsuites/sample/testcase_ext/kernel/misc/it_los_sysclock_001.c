@@ -31,17 +31,16 @@
 #include "it_los_misc.h"
 
 #if defined(LOSCFG_PLATFORM_WS63_M)
-/* LOS_SetSysClosk/LOS_GetSysClosk 仅 ws63 板级 board.c:16/21 定义(历史拼写
- * Closk), 无公共头文件声明(全仓库仅定义), 按设计(ws63_board_test_design
- * §5.1 注)在用例内 extern 原型声明, 不引私有头 */
+/* LOS_SetSysClosk/LOS_GetSysClosk 仅板级 board.c:16/21 定义(历史拼写
+ * Closk), 无公共头文件声明(全仓库仅定义), 按设计约定
+ * 在用例内 extern 原型声明, 不引私有头 */
 
 /* 用例简要描述: 系统时钟设值回读并恢复原值
  * F-Pos+BVA: 取 orig=LOS_GetSysClosk() -> 对采样值 v ∈ {0, OS_SYS_CLOCK,
  * 0xFFFFFFFF}: LOS_SetSysClosk(v) 后断言 LOS_GetSysClosk()==v(GOTO EXIT
  * 变体保证任一断言失败也走恢复); EXIT 无条件 LOS_SetSysClosk(orig) 并断言
- * 回读==orig。gSysClock 全仓库仅本 getter 读取(改值无内核副作用, 缺口分析
- * §7 源码核实), 双保险恢复不残留。板级: 仅 ws63(接口仅该板定义, qemu 板无
- * 此符号), gate LOSCFG_PLATFORM_WS63_M(接口仅 ws63 board.c 定义, hi3322 无此符号)。 */
+ * 回读==orig。gSysClock 全仓库仅本 getter 读取(改值无内核副作用, 源码核实), 双保险恢复不残留。板级: 仅物理单板(接口仅该板定义, 仿真板无
+ * 此符号), gate 物理单板平台宏(接口仅物理单板 board.c 定义, 可穿戴SoC无此符号)。 */
 extern VOID LOS_SetSysClosk(UINT32 clock);
 extern UINT32 LOS_GetSysClosk(VOID);
 
@@ -66,7 +65,7 @@ EXIT:
     ICUNIT_ASSERT_EQUAL(LOS_GetSysClosk(), orig, orig);
     return LOS_OK;
 }
-#endif /* LOSCFG_PLATFORM_WS63_M */
+#endif
 
 VOID ItLosSysClock001(VOID)
 {

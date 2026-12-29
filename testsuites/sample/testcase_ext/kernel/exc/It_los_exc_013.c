@@ -37,7 +37,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* exchook 头目录不在 testsuites include 路径(qemu 侧),按工程先例 extern 声明
+/* exchook 头目录不在 testsuites include 路径(仿真板侧),按工程先例 extern 声明
    (实现: kernel/extended/exchook/los_exchook.c; 先例: It_los_exc_011.c:38-39) */
 extern UINT32 LOS_RegExcHook(EXC_TYPE excType, ExcHookFn excHookFn);
 extern UINT32 LOS_UnRegExcHook(EXC_TYPE excType, ExcHookFn excHookFn);
@@ -150,7 +150,7 @@ EXIT:
  * Function test
  * @brief Test LOS_RegExcHook/LOS_UnRegExcHook full-pool and non-head-node removal
  * @par TestCase_Pretreatment_Condition
- * LOSCFG_PLATFORM_EXC enabled (ws63).
+ * LOSCFG_PLATFORM_EXC enabled (the board).
  * @par TestCase_Test_Steps
  * step1: register two hooks of the same type, dispatch via OsDoExcHook (reverse order).
  * step2: unregister the first-registered (non-head) hook -> preNode relink

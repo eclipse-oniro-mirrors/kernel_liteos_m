@@ -74,7 +74,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountAlreadyMounted, Function | Mediu
 
     /* 对已挂载的 TEST_ROOT 重复挂载: 精确命中挂载根, vfs_mount.c 的
      * VfsMountPointInit 报 EBUSY(资源占用; EINVAL 留给"目标嵌套在其它
-     * 挂载点内部"的语义, 2026-11-25 修正) */
+     * 挂载点内部"的语义, 修正) */
     ret = mount(NULL, TEST_ROOT, "littlefs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(errno, EBUSY, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);

@@ -53,7 +53,7 @@ static UINT32 Scn007TaskL(UINT32 arg)
     UINT64 startTick;
     (VOID)arg;
     /* 有界自旋等 H 置标志: 以 tick 差值为上界(H delay(5) 到期必然置标志, 8 tick 窗口
-     * 自保护, 硬约束 C2)——迭代次数上界在 qemu 上不可移植(虚拟时钟下 10 万次自旋
+     * 自保护, 硬约束 C2)——迭代次数上界在仿真板上不可移植(虚拟时钟下 10 万次自旋
      * 不足 1 tick, 实测 140 首版即因 L 过早跑完自旋而 H 未唤醒失败);
      * H 到期后在 tick ISR 中唤醒并抢占本任务 */
     startTick = LOS_TickCountGet();
@@ -153,7 +153,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[2], TASK_PRIO_TEST - 1, frames[iSwPreempt].params[2], EXIT);
 
     /* 5-3 抢占核心帧链: RESUME(H, curTask=L, hwiActive=1) < SW(→H, newPrio=23 且 oldPrio≠23);
-     * SW(H) 的 curTask 双支: =L 走直切支(qemu/hi3322); ≠L 走板级容差支(WS63 同 tick
+     * SW(H) 的 curTask 双支: =L 走直切支(仿真板/可穿戴SoC); ≠L 走板级容差支(物理单板同 tick
      * 高优先级任务穿刺, 见下方容差支注释) */
     iCreateH = TraceScnIndex(frames, frameCnt, TASK_RESUME, hTid, 1); /* 第 2 个 RESUME(H)=tick 到期唤醒 */
     ICUNIT_GOTO_NOT_EQUAL(iCreateH, -1, iCreateH, EXIT);
@@ -166,17 +166,17 @@ static UINT32 Testcase(VOID)
     anchor = &frames[iCreateH];
     iSwPreempt = TraceScnAfter(frames, frameCnt, anchor, TASK_SWITCH, hTid);
     ICUNIT_GOTO_NOT_EQUAL(iSwPreempt, -1, iSwPreempt, EXIT);
-    /* 两支共有核心证据: SW 帧新任务=H(23) 且 oldPrio≠newPrio(PR1290 旧版恒等缺陷) */
+    /* 两支共有核心证据: SW 帧新任务=H(23) 且 oldPrio≠newPrio(PR1290 旧版恒等现象) */
     ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[2], TASK_PRIO_TEST - 2, frames[iSwPreempt].params[2], EXIT);
     ICUNIT_GOTO_NOT_EQUAL(frames[iSwPreempt].params[0], frames[iSwPreempt].params[2],
                           frames[iSwPreempt].params[0], EXIT);
     if (TRACE_SCN_TID_OF(frames[iSwPreempt].curTask) == lTid) {
-        /* 直切支(qemu/hi3322 恒走): SW(L→H), oldPrio=24, oldStatus=READY 不含 RUNNING 位
+        /* 直切支(仿真板/可穿戴SoC恒走): SW(L→H), oldPrio=24, oldStatus=READY 不含 RUNNING 位
          * (PR1290 修复直接证据, 旧版恒等) */
         ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[0], TASK_PRIO_TEST - 1, frames[iSwPreempt].params[0], EXIT);
         ICUNIT_GOTO_EQUAL(frames[iSwPreempt].params[1], OS_TASK_STATUS_READY, frames[iSwPreempt].params[1], EXIT);
     } else {
-        /* 容差支(WS63 板级): ShellInputPoll(prio 9, 2-tick 轮询, 见 targets/ws63_m 板
+        /* 容差支(物理单板): ShellInputPoll(prio 9, 2-tick 轮询, 见物理单板板级
          * uart_porting.c)与 H 的 tick 到期撞同一 tick 边界, 抢先调度把 L→H 直切拆成
          * L→Shell→H, SW(H) 帧 curTask=穿刺者而非 L; 须满足: 穿刺者优先级高于 L(24)、
          * 穿刺者在本 tick 被 ISR 唤醒(RESUME 帧先于本 SW 帧)——排除任意野任务 */

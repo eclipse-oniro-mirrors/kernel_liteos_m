@@ -27,7 +27,7 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
- * Cache maintenance interface test suite (ws63 RISC-V arch/cache.h).
+ * Cache maintenance interface test suite (the board RISC-V arch/cache.h).
  * Covers: enable/disable-size validation, prefetch validation, full
  * flush/invalidate, by-VA flush/clean/invalidate, by-addr wrappers,
  * alignment-boundary behaviour and zero-size edge cases.

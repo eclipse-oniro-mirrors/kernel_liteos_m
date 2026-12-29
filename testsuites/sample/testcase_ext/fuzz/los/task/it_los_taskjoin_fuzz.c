@@ -66,7 +66,7 @@ static UINT32 TestCase(VOID)
 (VOID)LOS_TaskJoin(mId, &retval);
         /* unconditional re-join of this round's own tid: a joinable task whose
          * mutated join failed must still be reaped, else ZOMBIEs accumulate
-         * (ws63: +22 tasks to the TSK limit) */
+         * (the board: +22 tasks to the TSK limit) */
         (VOID)LOS_TaskJoin(tid, &retval);
     }
     DT_Clear(g_element);

@@ -40,8 +40,8 @@
  * 强符号 nand_yaffs_test_backend.c 挂真实 NAND /boot 单卷；弱默认语义为
  * "卷已由启动流程挂载"。挂载失败时整域跳过（避免对未挂载路径连锁失败）。
  *
- * errno 口径：VFS/适配器层已证实的契约直接断言 errno（vfs_fs.c/vfs_yaffs2.c
- * 行号见梳理文档）；yaffs 闭源库内部行为待板确认的项只断言失败（ret == -1）
+ * errno 口径：VFS/适配器层已证实的契约直接断言 errno（见 vfs_fs.c/
+ * vfs_yaffs2.c）；yaffs 库内部行为待板确认的项只断言失败（ret == -1）
  * 并打印实际 errno，便于首轮板测后收紧。
  */
 /* musl dirent.h exposes DT_REG/DT_DIR only under _GNU_SOURCE/_BSD_SOURCE
@@ -223,7 +223,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenBadPath, Function | MediumT
     return 0;
 }
 
-/* TC-YFF-005 open 挂载点（目录）：板测 2026-10-12 证实 yaffs direct 允许
+/* TC-YFF-005 open 挂载点（目录）：板测证实 yaffs direct 允许
  * open 挂载点目录并返回有效 fd（与 POSIX open(2) 的 EISDIR 语义不同），
  * 按实际行为记录，并验证 close 回收 */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenDir, Function | MediumTest | Level1)
@@ -732,9 +732,9 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
     int i;
     int total = 0;
 
-    /* [loop-fix diag 2026-11-26] r2+ 每轮固定 +36B 泄漏的分步定位: 水位快照,
-     * 跳变点即泄漏步(探针, 定位后移除)。printf 仅 hi3322 编译此文件(yaffs 门控),
-     * 无 WS63 链接问题。 */
+    /* [loop-fix diag] r2+ 每轮固定 +36B 泄漏的分步定位: 水位快照,
+     * 跳变点即泄漏步(探针, 定位后移除)。printf 仅可穿戴SoC编译此文件(yaffs 门控),
+     * 无物理单板链接问题。 */
 #define YRC_SNAP(tag) printf("[YRCLk] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))
     YRC_SNAP("entry");
     for (i = 0; i < 5; i++) {
@@ -829,7 +829,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsDirEmptyEof, Function | MediumT
 }
 
 /* TC-YFF-030 closedir 双调用失败（EBADF，宽松） */
-/* 板测 2026-10-12：liteos_m VFS closedir 后即回收 DIR 对象，重复
+/* 板测：liteos_m VFS closedir 后即回收 DIR 对象，重复
  * closedir 是未定义行为（首轮板测在此挂死触发 WDT 复位），不可测；
  * 本用例改为验证"关闭后可重新打开同一目录"的资源回收正确性 */
 /* 用例简要描述: yaffs 二次 closedir(越约探针)
@@ -859,7 +859,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLongName, Function | MediumTest
     int fd;
     DIR *dir;
 
-    /* 板测 2026-10-12 三轮实测：255 失败 → 254 失败 → 255 成功——fbb 库
+    /* 板测三轮实测：255 失败 → 254 失败 → 255 成功——vendor 库
      * 长名称失败随 NAND 状态漂移、不可复现，不是稳定的名称长度契约
      * （statfs 名义 f_namelen=255 同样不可信）。100 字符为唯一硬断言的
      * 安全端点；255 探测仅 printf 记录 */
@@ -1023,10 +1023,10 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveBoth, Function | MediumTe
 
     (void)rmdir(YAFFS_DIR0);
     ICUNIT_ASSERT_EQUAL(mkdir(YAFFS_DIR0, YAFFS_MODE), 0, errno);
-    /* 板测 2026-10-12：remove(空目录) 失败（-1，errno 见 printf 行）——VFS remove 的
+    /* 板测：remove(空目录) 失败（-1，errno 见 printf 行）——VFS remove 的
      * "-EISDIR → rmdir" 转发在 liteos_m 上失效（unlink 已 POSIX 化为 -1，
-     * vfs_fs.c:1258-1266 比较永假，littlefs 同受影响，存量缺陷），删目录
-     * 应直接用 rmdir。行为记录，不作为 yaffs 缺陷 */
+     * vfs_fs.c:1258-1266 比较永假，littlefs 同受影响，存量未修），删目录
+     * 应直接用 rmdir。行为记录，不归因 yaffs */
     ret = remove(YAFFS_DIR0);
     printf("yaffs remove empty dir: ret=%d errno=%d\n", ret, errno);
     ICUNIT_ASSERT_EQUAL(rmdir(YAFFS_DIR0), 0, errno);
@@ -1045,9 +1045,9 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveNonEmpty, Function | Medi
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
     ICUNIT_ASSERT_EQUAL(close(fd), 0, fd);
 
-    /* 板测 2026-10-12：remove(非空目录) 实际返回 0——fbb 库 unlink 目录
+    /* 板测：remove(非空目录) 实际返回 0——vendor 库 unlink 目录
      * 无 ENOTEMPTY 防护（yaffs 标准语义应拒绝），子对象成为孤儿待 GC；
-     * VFS -EISDIR 转发链失效叠加（见 TC-YFF-038 注）。防护语义待闭源库
+     * VFS -EISDIR 转发链失效叠加（见 TC-YFF-038 注）。防护语义待库行为
      * 确认后收紧，此处仅 printf 记录不硬断言 */
     errno = 0;
     ret = remove(YAFFS_DIR0);

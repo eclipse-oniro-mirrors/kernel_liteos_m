@@ -34,7 +34,7 @@
 #define MAX_OPEN_FILE_NUM               16
 #define PRESSURE_RUN_TIMES              (FS_PRESSURE_ON ? 200 : 1)
 /* testsuits 本地适配:上游为 150,但本平台 littlefs 元数据提交单次 ~15-30ms
- * (源仓库同款栈板测同慢,XTS_FS_RAMDISK_PLAN.md 6.6),150 轮单用例 ~45min。
+ * (板测同慢),150 轮单用例 ~45min。
  * 压测开(FS_PRESSURE_ON,见 posix_fs_test.h)用 20 轮;关 = 单轮。 */
 #define PRESSURE_RUN_TIMES003           (FS_PRESSURE_ON ? 20 : 1)
 #define READ_WRITE_BUF_SIZE             1024
@@ -108,7 +108,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsPressure002, Function | MediumTest | 
     for (int32_t times = 0; times < PRESSURE_RUN_TIMES; times++) {
         (void)memset_s(readBuf, READ_WRITE_BUF_SIZE, 'r', READ_WRITE_BUF_SIZE);
         fd = open(tmpFileName, O_CREAT | O_RDWR, TEST_MODE_HIGH);
-        /* [loop-fix 2026-11-25 r3] GOTO 化: 循环内 open 失败直接 return 会
+        /* [loop-fix r3] GOTO 化: 循环内 open 失败直接 return 会
          * 泄漏双缓冲(每次 +2080B), 统一走 EXIT1 清理 */
         ICUNIT_GOTO_NOT_EQUAL(fd, POSIX_FS_IS_ERROR, fd, EXIT1);
 
@@ -141,7 +141,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsPressure002, Function | MediumTest | 
     return POSIX_FS_NO_ERROR;
 
 EXIT1:
-    /* [loop-fix 2026-11-25 r3] fd 守卫 + 断言后置: open 失败(fd=-1)从循环内
+    /* [loop-fix r3] fd 守卫 + 断言后置: open 失败(fd=-1)从循环内
      * GOTO 进入时 close(-1) 必失败, 原断言在此 return 会跳过双缓冲 free */
     if (fd >= 0) {
         ret = close(fd);

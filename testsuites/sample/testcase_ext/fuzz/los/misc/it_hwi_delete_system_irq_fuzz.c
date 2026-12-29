@@ -29,14 +29,13 @@
  */
 
 /*
- * ItFuzzHwiDeleteSystemIrq: 删除系统在用中断（ws63 TIMER_1，tick 依赖）
+ * ItFuzzHwiDeleteSystemIrq: 删除系统在用中断（物理单板 TIMER_1，tick 依赖）
  *
  * 【现象】LOS_HwiDelete(TIMER_1_IRQN=28) 静默删掉系统 tick 中断 → tick 停
  * → 喂狗停 → 看门狗复位（问题 40：fuzz 中断号变异曾致 6/7 全量复位）。
  * 【根因】kernel/base/los_hwi.c LOS_HwiDelete 仅校验号段，无"系统在用
  * 中断"防护（对照 LOS_TaskDelete 的 OS_TASK_FLAG_SYSTEM 防护）。
  * 【修复方向】系统中断注册/占用校验，删除在用系统中断返回错误码。
- * 【恢复方法】修复后把 bug_isolate.h 中 FUZZ_BUG_S14_HWI_DEL_SYSTEM 置 1，
  * 本探针恢复编译执行，期待删除被拒绝（非 LOS_OK）且系统继续运行。
  */
 #include "it_los_misc_fuzz.h"
@@ -46,7 +45,7 @@ static UINT32 TestCase(VOID)
     INIT_FuzzEnvironment();
     for (int i = 0; i < 1; i++) {
         FuzzWatchdogFeed();
-        /* ws63 TIMER_1_IRQN = 28 (chip_core_irq.h), the tick source;
+        /* the board TIMER_1_IRQN = 28 (chip_core_irq.h), the tick source;
          * pre-fix: silently deleted -> watchdog reset; post-fix: rejected */
         (VOID)LOS_HwiDelete(28, NULL);
     }

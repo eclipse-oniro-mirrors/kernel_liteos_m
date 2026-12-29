@@ -40,7 +40,7 @@
 static VOID Scn040HwiHandler(VOID *parm)
 {
     (VOID)parm;
-    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
+    TestHwiClear(HWI_NUM_TEST); /* the board TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 static UINT32 Testcase(VOID)
@@ -77,7 +77,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     /* 3-1 API 层帧: CREATE(+SHARE)/ENABLE 至少各 1(外部号, ENABLE 帧数按注入通道 1~9:
-     * 用例自身 1 次恒有, qemu NVIC 通道 TestHwiTrigger 每轮前置使能会叠加); TRIGGER 恰 8(hwiActive=0) */
+     * 用例自身 1 次恒有, 仿真板 NVIC 通道 TestHwiTrigger 每轮前置使能会叠加); TRIGGER 恰 8(hwiActive=0) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_CREATE, HWI_NUM_TEST), 1, 1, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnCount(frames, frameCnt, HWI_ENABLE, HWI_NUM_TEST), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_TRIGGER, HWI_NUM_TEST), trigTimes, trigTimes, EXIT);

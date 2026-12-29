@@ -51,7 +51,7 @@ static UINT32 Testcase(VOID)
     ret = np_connect(fd, addr, 16); /* 已关 fd */
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* [缺陷 20261024_110000 隔离] addr=NULL → 从核 memcpy 读 NULL 崩溃
+    /* [隔离] addr=NULL → 从核 memcpy 读 NULL 崩溃
      * （np_connect addr 侧无守卫族）。修复后恢复。 */
     fd = np_socket(2, 1, 0);
     ICUNIT_GOTO_NOT_EQUAL(fd, -1, fd, EXIT);
@@ -65,7 +65,7 @@ static UINT32 Testcase(VOID)
     ret = np_connect(fd, addr, 0);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 #if 0
-    /* [缺陷 20261024_110000 隔离] addrLen=128 → 从核 data abort 崩溃
+    /* [隔离] addrLen=128 → 从核 data abort 崩溃
      * （np_connect 无 addrLen 上限校验，越界 memcpy 读穿 16B 用户缓冲）。
      * 修复后恢复断言。 */
     ret = np_connect(fd, addr, 128);

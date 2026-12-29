@@ -31,7 +31,7 @@
 结构对齐 it_los_atomic_001.c + It_los_task.c:
   - it_footprint_nnn.py 内 it_footprint_nnn() 仅做 test_add_case 自注册
   - 本入口依序调用注册函数, 再由 icunit_run 统一执行并输出板端同款日志
-前置:  artifacts/qemu_baseline (板级阶段归档) + fx/ 夹具 (gen_inputs.py 再生成),
+前置:  artifacts/ 下仿真板基线归档 (板级阶段归档) + fx/ 夹具 (gen_inputs.py 再生成),
        缺失时套件整体 SKIP, 不计 FAIL。
 用法:  python3 it_footprint.py [用例名...]   (默认全部)
 """

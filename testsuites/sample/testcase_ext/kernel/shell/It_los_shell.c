@@ -31,8 +31,8 @@
 
 #include "It_los_shell.h"
 
-/* RAM 盘挂载钩子(强符号由 ws63/hi3322 板级 ram_lfs_backend.c / 弱默认 posix_test.c 提供)。
- * ws63/hi3322: 每个 vfs 用例间新鲜重挂(清 tc12-15 残留孤儿块), 盘几何沿用后端默认值。 */
+/* RAM 盘挂载钩子(强符号由板级 ram_lfs_backend.c / 弱默认 posix_test.c 提供)。
+ * 物理单板: 每个 vfs 用例间新鲜重挂(清 tc12-15 残留孤儿块), 盘几何沿用后端默认值。 */
 extern int TestFsVolumeEnsure(void);
 extern int TestFsVolumeRelease(void);
 #if defined(LOSCFG_FS_LITTLEFS)
@@ -87,13 +87,13 @@ VOID ItSuiteLosShell(VOID)
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_FS_LITTLEFS)
     ItLosShell012();
-    (VOID)TestFsVolumeRelease(); /* 新鲜重挂: 清上一用例孤儿块(ws63 小盘几何) */
+    (VOID)TestFsVolumeRelease(); /* 新鲜重挂: 清上一用例孤儿块(物理单板小盘几何) */
     (VOID)TestFsVolumeEnsure();
     ItLosShell013(); /* touch/cat/mkdir 成功与失败路径 */
     (VOID)TestFsVolumeRelease();
     (VOID)TestFsVolumeEnsure();
     ItLosShell014(); /* cp 全分支(含通配符/深路径/fd 耗尽) */
-    (VOID)TestFsVolumeRelease(); /* 新鲜重挂: 清上一用例孤儿块(ws63 小盘几何) */
+    (VOID)TestFsVolumeRelease(); /* 新鲜重挂: 清上一用例孤儿块(物理单板小盘几何) */
     (VOID)TestFsVolumeEnsure();
     ItLosShell015(); /* rm/rmdir 全分支(含通配符矩阵/句柄耗尽/极限路径) */
 #endif

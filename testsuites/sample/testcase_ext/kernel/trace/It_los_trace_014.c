@@ -136,7 +136,7 @@ static UINT32 Testcase(VOID)
     /* C-3 环绕遍历时序一致: 按 eventCount 升序排列后 eventCount 严格递增且 curTime 单调非降
      * (环绕后物理序!=时间序, 须先按 eventCount 排序再校验, 设计 147（旧编号）Part C 口径) */
     {
-        UINT32 order[128]; /* 128: 帧环容量上限拷贝(PR1372 后 qemu 帧环 69>旧 64 界) */
+        UINT32 order[128]; /* 128: 帧环容量上限拷贝(PR1372 后仿真板帧环 69>旧 64 界) */
         UINT32 ordCnt = 0;
         UINT32 a, b;
         for (i = 0; (i < frameCnt) && (ordCnt < 128); i++) {

@@ -28,7 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: 【BUG_18 缺陷暴露用例】mux 池耗尽时 pthread_cond_init 假成功且 destroy 泄漏堆块
+/* 用例简要描述: 【BUG_18 暴露用例】mux 池耗尽时 pthread_cond_init 假成功且 destroy 泄漏堆块
  *
  * 【现象】    内核 mux 池耗尽(LOS_MuxCreate 返回 ALL_BUSY)时:
  *            1) pthread_cond_init 对内部锁 pthread_mutex_init 失败毫无感知,
@@ -43,9 +43,8 @@
  * 【修复方向】init: 内部锁初始化失败时 free(cond->mutex) 并返回错误码(如 EAGAIN),
  *            不应假成功; destroy: 无论 mutex_destroy 结果如何都要释放 cond->mutex
  *            (半初始化对象更应回收), 或 init 失败时置 cond->mutex=NULL 使 destroy 走空路径。
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_18_PTHREAD_COND_MUTEX_LEAK 置 1,
  *            聚合注册点(It_posix_pthread.c)恢复调用, 用例恢复执行作为回归看护常跑。
- * 【关联】    BUG_18 / resleak 批次问题记录 20261023_213002。 */
+ * 【关联】    BUG_18 / resleak 批次问题记录。 */
 #include "It_posix_pthread.h"
 #include "los_mux.h"
 #include "los_memory.h"
@@ -73,7 +72,7 @@ static UINT32 Testcase(VOID)
 
     memUsedBefore = LOS_MemTotalUsedGet(m_aucSysMem0);
 
-    /* 池探针(ws63 取证): malloc 归属池与 m_aucSysMem0 区间比对 */
+    /* 池探针(物理单板取证): malloc 归属池与 m_aucSysMem0 区间比对 */
     {
         VOID *probeP = malloc(64); /* 64: 探针块 */
         dprintf("[Pthread043] poolProbe m0=%p malloc64=%p insideM0=%d\n",

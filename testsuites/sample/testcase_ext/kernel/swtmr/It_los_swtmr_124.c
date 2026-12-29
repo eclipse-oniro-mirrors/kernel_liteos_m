@@ -28,7 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: 【BUG_23 缺陷暴露用例】同 tick 到期数量超过 expiryList 容量时 ONCE 定时器槽位泄漏
+/* 用例简要描述: 【BUG_23 暴露用例】同 tick 到期数量超过 expiryList 容量时 ONCE 定时器槽位泄漏
  *
  * 【现象】    同一 tick 内到期的定时器数超过 expiryList 容量(=LOSCFG_BASE_CORE_
  *            SWTMR_LIMIT)时, OsSwtmrScan 对溢出定时器不入队(inProcess 不增),
@@ -52,20 +52,19 @@
  *            两者组合使被丢弃的 ONCE 定时器进入无人回收的 DELETING 终态。
  * 【修复方向】入队失败分支对 ONCE 定时器直接同步执行 OsSwtmrDelete(或至少
  *            保持 CREATED 状态允许用户补删), 不应置 DELETING 后丢弃。
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_23_SWTMR_EXPIRYLIST_LEAK 置 1,
  *            聚合注册点(It_los_swtmr.c)恢复调用, 用例恢复执行作为回归看护常跑。
- * 【关联】    BUG_23 / resleak 批次问题记录 20261023_213007。
+ * 【关联】    BUG_23 / resleak 批次问题记录。
  * 修正记录:  ①未计系统占用槽位; ②慢回调 LOS_TaskDelay 在系统任务被拒(:1677);
  *            ③LOS_SwtmrCreate 禁止 handler==NULL(:531), A/探测传 NULL 必然
  *            创建失败(三轮假绿根因); ④计数断言被系统定时器自然消亡的基线
  *            漂移抵消, 改读 A 控制块(timerId 代数 + state==DELETING)判定;
  *            ⑤215 tick 长忙等触发 tickless 时间片响应模式(g_schedResponseID,
  *            los_sched_tick.c:202/423)冻结 tick 内 swtmr 扫描; ⑥最终定位:
- *            qemu 产品配置 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(debug.config),
+ *            仿真板产品配置 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(debug.config),
  *            回调在 tick ISR 内联执行, expiryList 环形队列分支整体编译出局
- *            (镜像无 OsSwtmrTask, expiryList.free 为 BSS 零假象) —— 本缺陷
- *            在 qemu 结构性不可达, 仅 swtmr 任务形态板(周期 tick, 如 ws63)
- *            可触发; 注册点加板级外层条件, qemu 不注册不执行。
+ *            (镜像无 OsSwtmrTask, expiryList.free 为 BSS 零假象) —— 该现象
+ *            在仿真板结构性不可达, 仅 swtmr 任务形态板(周期 tick, 如物理单板)
+ *            可触发; 注册点加板级外层条件, 仿真板不注册不执行。
  *            环形形态板上的构造: B 族(ONCE,10tick)到期入队 + 首条目回调
  *            tick 计数忙等 10 tick 压住排水 + C(PERIODIC,1tick)每 tick 补格
  *            打满 + A(ONCE,16tick)到期必遇 free==0 被丢弃。 */

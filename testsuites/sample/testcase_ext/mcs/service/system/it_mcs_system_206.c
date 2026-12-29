@@ -29,7 +29,7 @@
  */
 /* ItMcsSystem206: mica_send_data (UMT) offset out-of-window validation.
  * Before the fix these calls memcpy'd past the 1MB send window and killed
- * the slave with a data abort (see issue 20261023_164500, It_McsSvc010). */
+ * the slave with a data abort (see the issue record, It_McsSvc010). */
 #include "it_mcs.h"
 
 static UINT32 Testcase(VOID)

@@ -52,14 +52,14 @@ extern "C" {
 } while (0)
 
 /* Boards whose only executable region for dynamically loaded modules is a dedicated
- * W^X pool window (hi3322: 64KB ITCM window at 0x40000, PMP entry19, registered by
- * board main.c via LOS_DynMemPoolSet at boot; see targets/hispark_hiditing/
- * liteos_m/board/pmp_init.h HI3322_DYNLOAD_POOL_BASE). LOS_LdDestroy() resets the
+ * W^X pool window (board: 64KB ITCM window at 0x40000, PMP entry19, registered by
+ * board main.c via LOS_DynMemPoolSet at boot; see the board's
+ * pmp_init.h pool window base). LOS_LdDestroy() resets the
  * loader heap to the non-executable system heap, so the window must be re-registered
  * before any later "load + call" sequence, otherwise module calls raise an
  * instruction access fault. */
 #if defined(LOSCFG_PLATFORM_HI3322)
-#define IT_DYNLOAD_WX_POOL_BASE 0x40000u /* keep in sync with HI3322_DYNLOAD_POOL_BASE */
+#define IT_DYNLOAD_WX_POOL_BASE 0x40000u /* keep in sync with the wearable SoC dynload pool base */
 #define IT_DYNLOAD_EXEC_POOL_SET() \
     (VOID)LOS_DynMemPoolSet((VOID *)IT_DYNLOAD_WX_POOL_BASE)
 #else

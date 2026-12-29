@@ -41,7 +41,7 @@
 static VOID Scn045HwiHandler(VOID *parm)
 {
     (VOID)parm;
-    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
+    TestHwiClear(HWI_NUM_TEST); /* the board TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 static VOID Scn045SwtmrHandler(UINTPTR arg)
@@ -74,7 +74,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤2: 创建中断→触发→EASY(0xE) 收尾打点(首版前置 0xD 打点在 BUG_26 tick 噪声
-     * 叠加 packer 噪声下被环绕挤出 50 帧窗口, 实测 20261126_220743, 故收进为单尾标记) */
+     * 叠加 packer 噪声下被环绕挤出 50 帧窗口, 实测曾复现, 故收进为单尾标记) */
     ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn045HwiHandler, NULL); /* 2: 优先级 */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
@@ -126,8 +126,8 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxEasyE], 0), TRUE, 0, EXIT);
 
     /* 4-2 定时器链: EXPIRED<回调 EASY(0x3)(先扫描后回调)——回调上下文按板配置自适应:
-     * qemu 板 target_config.h 硬定义 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(Kconfig 未设,
-     * 批次问题记录 20261126_0003), 回调实际在 tick ISR 内联执行(hwiActive=1,
+     * 仿真板 target_config.h 硬定义 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(Kconfig 未设,
+     * 批次问题记录), 回调实际在 tick ISR 内联执行(hwiActive=1,
      * curTask==被打断任务==回调采样 tid); 任务模式板(Swt_Task)则 hwiActive=0 且
      * EXPIRED(curTask)与回调(curTask==Swt_Task)两级上下文可分 */
     idxExpired = TraceScnIndex(frames, frameCnt, SWTMR_EXPIRED, swtmrId, 0);
@@ -154,7 +154,7 @@ static UINT32 Testcase(VOID)
                           EXIT);
 #endif
 
-    /* 4-3 恒等缺陷2 破除佐证: 存在≥1 条 SW 帧 params[0]!=params[2](oldPrio!=newPrio) */
+    /* 4-3 恒等现象2 破除佐证: 存在≥1 条 SW 帧 params[0]!=params[2](oldPrio!=newPrio) */
     {
         UINT32 found = 0;
         for (i = 0; i < frameCnt; i++) {

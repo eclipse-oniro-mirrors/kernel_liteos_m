@@ -124,7 +124,7 @@ static void sched_exec(struct mcs_test_msg *cmd)
 
     g_state = MCS_TEST_ST_RUNNING;
     if (cmd->cmd == MCS_TEST_CMD_RUN_ALL) {
-        /* 2026-11-14: 逐模块独立作用域（模拟 sequential dispatch 调用栈形态
+        /* 逐模块独立作用域（模拟 sequential dispatch 调用栈形态
          * ——单循环直跑实测后段 master TX 耗尽；让拍/kick/时长均无效，
          * 唯函数调用栈形态差异。变量 j 隔离每模块迭代域。） */
         int mi;
@@ -269,7 +269,7 @@ int mcs_test_init_service(void)
     return ret;
 }
 
-/* ── 模块表（原 mcs_modules.c 并入，2026-11-10）── */
+/* ── 模块表（原 mcs_modules.c 并入）── */
 /*
  * mcs_modules.c — 从核调度模块表（纯引用：模块结构在各 <mod>_cases.c 自拼）
  * 加用例只改模块文件（extern+数组行）；新增模块目录才需在此加 2 行。

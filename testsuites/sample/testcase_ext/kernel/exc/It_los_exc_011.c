@@ -33,7 +33,7 @@
 #include "los_debug.h" /* EXC_TYPE/ExcHookFn */
 #include "los_debug_pri.h" /* OsExcHookRegister */
 
-/* exchook 头目录不在 testsuites include 路径(qemu 侧),按工程先例 extern 声明
+/* exchook 头目录不在 testsuites include 路径(仿真板侧),按工程先例 extern 声明
    (实现: kernel/extended/exchook/los_exchook.c) */
 extern UINT32 LOS_RegExcHook(EXC_TYPE excType, ExcHookFn excHookFn);
 extern UINT32 LOS_UnRegExcHook(EXC_TYPE excType, ExcHookFn excHookFn);

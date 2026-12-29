@@ -39,15 +39,14 @@
  *        （0xfff2*40≈6.5MB 偏移），无错误码返回路径。
  * 【修复方向】保留索引统一处理：SHN_COMMON→按 BSS 类符号分配（配合 elflib.c 的
  *        LD_SHN_COMMON 分配分支）或返回 LD_SYM_UNDF 拒绝；SHN_UNDEF 等同理。
- * 【恢复方法】KERNEL_BUG_14_DYNLOAD_SHN_COMMON 置 1（bug_isolate.h），本用例恢复
  *        注册常跑；上游修复后以本用例为回归验收。
- * 【关联】MAINTEST_1194/问题记录/20261020_002000；看护 !1194。
+ * 【关联】MAINTEST_1194 问题记录；看护 !1194。
  */
 
 extern const UINT8 _binary_relocc_o_start[];
 extern const UINT8 _binary_relocc_o_end[];
 
-/* 用例简要描述: 含 SHN_COMMON 符号对象加载与 COMMON 变量分配（缺陷看护） */
+/* 用例简要描述: 含 SHN_COMMON 符号对象加载与 COMMON 变量分配（看护） */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

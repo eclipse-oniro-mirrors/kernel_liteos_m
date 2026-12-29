@@ -37,7 +37,6 @@
  * 上下文，随即 ((LosSemCB *)id)->semID 解引用取内部句柄 —— 未校验 id 是否
  * 为本池已分配的信号量 CB（semStat==OS_SEM_USED）。
  * 【修复方向】适配层对 id 指向的 LosSemCB 做已分配状态校验后再取 semID。
- * 【恢复方法】修复后把 bug_isolate.h 中 FUZZ_BUG_S01_CMSIS_SEMWILD 置 1，
  * 本用例恢复编译执行，作为回归看护用例常跑。
  */
 

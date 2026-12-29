@@ -26,7 +26,7 @@
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
-# Cache maintenance interface test suite (ws63 arch/cache.h). Gated by
+# Cache maintenance interface test suite (the board arch/cache.h). Gated by
 # LOSCFG_ARCH_CACHE (the arch/risc-v/src/linx131/los_cache.c provider must
 # be compiled for the ArchICache*/ArchDCache* symbols to resolve) and
 # LOSCFG_KERNEL_TEST.

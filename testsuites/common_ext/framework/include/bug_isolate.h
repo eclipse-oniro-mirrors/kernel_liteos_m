@@ -27,10 +27,10 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
- * 产品 BUG 用例隔离宏(全局唯一定义点)。
+ * 失败用例隔离宏(全局唯一定义点)。
  *
- * ==================== 机制(20260923 统一) ====================
- * 发现商用代码 BUG 时, 暴露缺陷的用例按"注册点隔离"法接入本文件:
+ * ==================== 机制(统一) ====================
+ * 商用代码有用例失败时, 失败用例按"注册点隔离"法接入本文件:
  *   1. 宏统一定义于此(命名 <层>_BUG_<编号>_<摘要>, 层 ∈ KERNEL/POSIX/
  *      CMSIS/FUZZ, 编号沿用隔离清单 BUG_NN, 不复用已消解编号);
  *   2. 隔离点:
@@ -44,68 +44,67 @@
  *   3. 守卫统一使用严格形式且必须单独一行: #if defined(<宏>) && <宏> == 1
  *      (仅精确 1 才执行: 未定义/拼写错/误设 2 等一律保持隔离,
  *       与 LOSCFG_XXX == 1 既有风格一致);
- *      多条件场景(如架构限定): 其它条件放外层, BUG 宏守卫单独一行放最里层,
+ *      多条件场景(如架构限定): 其它条件放外层, 隔离宏守卫单独一行放最里层,
  *      禁止与其它条件合并为一个 #if 表达式;
  *   4. 用例断言必须写"修复后契约"(未修复=红灯), 修复后置 1 即通过;
  *   5. 本文件由 osTest.h 顶层统一 #include(自顶向下), 全部测试翻译单元
- *      自动可见 —— 任何文件不得再散落 #include "bug_isolate.h"
+ *      自动可见 —— 任何文件不得再散落 本头文件
  *      (散落引用曾致聚合守卫读不到宏定义、置 1 无法恢复的隐患)。
  *
  * 宏开关语义(全部一致):
- *   0 = 缺陷未修复: 用例不注册不执行, 基线保持全绿;
- *   1 = 缺陷已修复: 用例恢复注册执行, 作为回归看护用例常跑。
+ *   0 = 失败用例未修复: 用例不注册不执行, 基线保持全绿;
+ *   1 = 失败用例已修复: 用例恢复注册执行, 作为回归看护用例常跑。
  *
- * 当前隔离清单(缺陷编号见 总览.md 附录 B):
+ * 当前隔离清单(编号见 总览.md 附录 B):
  *   - ItLosShell007/ItLosShell020 (BUG_26: OsCmdKeyShift 前导空格路径野指针 free,
- *     每轮 ResLeak; 问题 20261115_090500/#159)
+ *     每轮 ResLeak; 问题 #159)
  *   - ItPosixTime040          (BUG_28: timer_gettime/getoverrun 无句柄校验野指针读,
- *     问题 20261126_220609_3/#180)
- *   - TestFsLfsRamUmountRoot  (BUG_35: hi3322 板级 g_ramLfsMounted 标志说谎不回挂,
- *     循环 r2+ FS 大族全灭, 仅 hi3322 隔离; qemu 由 testsuites 强符号回挂补全,
- *     问题 20261130_113900/#190)
+ *     问题 #180)
+ *   - TestFsLfsRamUmountRoot  (编号35: 板级 g_ramLfsMounted 标志说谎不回挂,
+ *     循环 r2+ FS 大族全灭, 仅可穿戴SoC隔离; 仿真板由 testsuites 强符号回挂补全,
+ *     问题 #190)
  *   - ItLosTrace047           (BUG_36: 上游 los_trace.c/shcmd.c trace 命令同键
- *     双注册; 本仓已消解置 1 常跑看护, 纯上游基座因宏缺失隔离; 问题 20261207_170318)
+ *     双注册; 本仓已消解置 1 常跑看护, 纯上游基座因宏缺失隔离)
  *   - ItLosMux002/003/004/005 (BUG_37: LOS_MuxDelete/Pend/Post 校验前 LOS_TRACE
  *     解引用未初始化 owner(OsMuxInit 不清零池), 边界句柄 LIMIT-1 触发野指针
- *     崩溃; ws63/hi3322 双板复现, qemu 因内存清零侥幸绿; 问题 20261207_173751)
+ *     崩溃; 两块物理单板复现, 仿真板因内存清零侥幸绿)
  *   - ItLosTrace008/049/053   (BUG_38: 合并上游 67ba7a86 后 idle 不休眠(wfi 立即
  *     返回), IDLE_SLEEP/WAKE 帧对 µs 级连发洪泛 trace 窗口挤出叙事帧;
- *     ws63+hi3322 双板隔离; 问题 20261207_181241)
- *   - ItLosTrace010/042/045   (BUG_38 同根因, 双板隔离; 20261211 注入通道修复后
- *     dump 实证 ws63 红因=IDLE 洪泛挤出叙事帧而非 0009, 归因修正并统一双板;
- *     问题 20261207_181241)
+ *     两块物理单板隔离)
+ *   - ItLosTrace010/042/045   (BUG_38 同根因, 双板隔离; 注入通道修复后
+ *     dump 实证物理单板红因=IDLE 洪泛挤出叙事帧而非 0009, 归因修正并统一双板)
  */
 
 #ifndef _BUG_ISOLATE_H
 #define _BUG_ISOLATE_H
 
 /*
- * ==================== 隔离用例 BUG 注释规范 ====================
+ * ==================== 隔离用例注释规范 ====================
  * 被隔离的用例（宏=0 期间）是正常的测试用例源文件，按正常用例命名
  * （文件名 It_los_<模块>_<编号>.c / it_<接口描述>_fuzz.c，用例函数名
- * It<模块><接口>），仅在 bug_isolate.h 留一个宏开关。
+ * It<模块><接口>），仅在本文件留一个宏开关。
  * 用例文件头必须按以下字段写注释（字段顺序固定，全部必填除【关联】）：
  *
  *   【现象】    触发条件 + 观察到的错误行为（崩溃类型/错误码/复现单板）
- *   【根因】    缺陷代码位置(文件:函数) + 出错机理（缺失的校验/错误的逻辑）
+ *   【根因】    出错代码位置(文件:函数) + 出错机理（缺失的校验/错误的逻辑）
  *   【修复方向】期望的正确行为（应返回的错误码/应增加的校验）
- *   【恢复方法】修复后把 bug_isolate.h 中对应宏置 1，用例恢复注册执行，
+ *   【恢复方法】修复后把本文件中对应宏置 1，用例恢复注册执行，
  *               作为回归看护用例常跑
- *   【关联】    (可选) 缺陷单号 / 同源隔离项
+ *   【关联】    (可选) 单号 / 同源隔离项
  *
  * 宏开关语义：
- *   0 = 缺陷未修复: 用例不注册不执行, 基线保持全绿
- *   1 = 缺陷已修复: 用例恢复执行, 作为回归看护常跑
+ *   0 = 失败用例未修复: 用例不注册不执行, 基线保持全绿
+ *   1 = 失败用例已修复: 用例恢复执行, 作为回归看护常跑
  * ==============================================================
  */
 
 /* ==================== 功能用例隔离宏(每用例一个) ==================== */
-#define KERNEL_BUG_11_PM_TICKTIMER_ASSERT  0 /* ItLosPm005: qemu(TICKLESS_GLOBAL)下 OsPmTickTimerStop
+#define KERNEL_BUG_11_PM_TICKTIMER_ASSERT  0 /* ItLosPm005: 仿真板(TICKLESS_GLOBAL)下 OsPmTickTimerStop
                                                * 的 LOS_ASSERT(expireTime > currTime) 时序竞态挂死
                                                * (BUG_11): 最近到期点落进关中断窗口即触发
                                                * (欠账 1~2K cycles), 全量+双板并行负载 9/11 命中,
                                                * 单跑相位敏感不现; 隔离点在 It_los_pm.c 聚合注册点,
-                                               * 仅 tickless 板隔离, ws63(周期 tick)构造上不可触发
+                                               * 仅 tickless 板隔离, 物理单板(周期 tick)构造上不可触发
                                                * 照常执行; 修复后置 1 恢复 */
 
 #define KERNEL_BUG_14_DYNLOAD_SHN_COMMON 0 /* ItLosDynload016(!1194 dynload 新模块): 加载含 SHN_COMMON
@@ -119,7 +118,7 @@
                                             * COMMON 按 BSS 分配(配合 elflib.c LD_SHN_COMMON 分支)或返回
                                             * LD_SYM_UNDF。【恢复方法】修复后置 1, ItLosDynload016 以
                                             * "加载成功+common_inc 可用"为回归验收; 隔离点在 It_los_dynload.c
-                                            * 聚合注册点; 关联 MAINTEST_1194/问题记录/20261020_002000 */
+                                            * 聚合注册点; 关联 MAINTEST_1194 问题记录 */
 
 #define KERNEL_BUG_15_DYNLOAD_PCREL_LO12 0 /* ItLosDynload017(!1194 dynload 新模块): PCREL_LO12 重定位
                                             * 低 12 位计算系统性错误。【现象】加载含 PCREL_HI20+LO12_I/S
@@ -136,7 +135,7 @@
                                             * (目标符号+addend-AUIPC地址) 低 12 位。【恢复方法】修复后
                                             * 置 1, ItLosDynload017 以"取址==目标地址/存储写到目标"为
                                             * 回归验收; 隔离点在 It_los_dynload.c 聚合注册点;
-                                            * 关联 MAINTEST_1194/问题记录/20261020_002100 */
+                                            * 关联 MAINTEST_1194 问题记录 */
 
 #define KERNEL_BUG_16_DYNLOAD_REL_REFCNT 0 /* ItLosDynload018(!1194 dynload 新模块): ET_REL 同名二次
                                             * 加载不递增引用计数。【现象】LOS_MemLoad/LOS_ObjLoad 同名
@@ -148,7 +147,7 @@
                                             * 行为不对称)。【修复方向】taken+IS_LOADED 分支 refCnt 递增后
                                             * 返回。【恢复方法】修复后置 1, ItLosDynload018 以"卸载一次后
                                             * 句柄仍可查符号"为回归验收; 隔离点在 It_los_dynload.c 聚合
-                                            * 注册点; 关联 MAINTEST_1194/问题记录/20261020_002200 */
+                                            * 注册点; 关联 MAINTEST_1194 问题记录 */
 
 /* ==================== fuzz 探针隔离宏(每用例一个) ====================
  * 探针为 sample/fuzz 各模块目录下的正常用例文件 it_<接口描述>_fuzz.c,
@@ -161,13 +160,12 @@
 #define FUZZ_BUG_S11_OSKERNEL_REINIT     0 /* osKernelInitialize Running 态重入(与 BUG_01 同源) */
 #define FUZZ_BUG_S14_HWI_DEL_SYSTEM      0 /* LOS_HwiDelete 可删系统在用中断: tick 被删看门狗复位(问题40) */
 
-/* ==================== resleak 批次(20261023) 资源泄漏缺陷隔离宏 ====================
- * 7 个商用代码资源泄漏缺陷的暴露用例(每条断言修复后契约, 修复前=红灯):
+/* ==================== resleak 批次 资源泄漏隔离宏 ====================
+ * 7 个商用代码资源泄漏用例(每条断言修复后契约, 修复前=红灯):
  * 宏=0 期间不注册不执行, 基线保持全绿; 修复后置 1 恢复作为回归看护常跑。
- * qemu 全量取证(20261024, logs/qemu_test_20261024_112643.log 等): BUG_17/18/
- * 19/20/21/22 六条红灯实锤([Failed]+[ResLeak] 佐证), BUG_23 在 qemu 结构性
- * 不可达(SWTMR_IN_ISR 形态, 见宏注释), 待环形形态板验证。
- * 问题详情见 批次目录 resleak_test_design/resleak_MR_NONE_20261023_2130/问题记录/。 */
+ * 仿真板全量取证(logs/ 下当轮全量日志等): BUG_17/18/
+ * 19/20/21/22 六条红灯实证([Failed]+[ResLeak] 佐证), BUG_23 在仿真板结构性
+ * 不可达(SWTMR_IN_ISR 形态, 见宏注释), 待环形形态板验证。 */
 #define POSIX_BUG_20_PTHREAD_CANCEL_KEY_LEAK 0 /* ItPosixPthread044: 异步取消线程
                                                  * DoPthreadCancel(pthread.c:449-453)不释放
                                                  * TSD key 数组(512B)且跳过析构器(仅
@@ -182,7 +180,7 @@
                                                * expiryList 容量时 ONCE 定时器被丢弃置
                                                * DELETING(los_swtmr.c:410-418+:219), 无人
                                                * 回收且不可再删, 槽位永久泄漏。仅 swtmr
-                                               * 任务形态板可触发(qemu 配置
+                                               * 任务形态板可触发(仿真板配置
                                                * LOSCFG_BASE_CORE_SWTMR_IN_ISR=1, 环形队列
                                                * 分支编译出局, 结构性不可达); 注册点在
                                                * It_los_swtmr.c, 外层加
@@ -197,71 +195,70 @@
                                                * 变化, 修复前 delta=0)。LOS_MemTotalUsedGet 不合并 slab
                                                * =设计如此(slab 大块已计入, 合并重复计算); 孤儿=问题
                                                * (extern+完整实现+零 consumer)。修复: 提供公共 API 暴露
-                                               * slab usedSize 或删除孤儿函数。仅 slab 板注册(qemu 无
+                                               * slab usedSize 或删除孤儿函数。仅 slab 板注册(仿真板无
                                                * slab 不注册)。 */
 
-/* ==================== loop-fix 168h 长稳隔离宏(20261128, 8 条商用缺陷入册后隔离) ==================== */
-/* 取值语义同上: 0 = 缺陷未修复(隔离, 不注册不执行, 基线全绿); 1 = 修复后恢复回归。 */
+/* ==================== loop-fix 168h 长稳隔离宏 ==================== */
+/* 取值语义同上: 0 = 未修复(隔离, 不注册不执行, 基线全绿); 1 = 修复后恢复回归。 */
 
 #define KERNEL_BUG_26_SHCMD_KEYSHIFT_WILDFREE 0 /* ItLosShell007/ItLosShell020: OsCmdKeyShift
                                                  * 压缩结果带前导空格时 output++ 后两处
                                                  * LOS_MemFree 释放块内偏移+1 野指针, TLSF/bestfit
                                                  * 对齐门静默拒绝 -> 块永不归还(每轮 +36B/+28B
-                                                 * ResLeak)(BUG_26, 问题 20261115_090500/#159)。
+                                                 * ResLeak)(BUG_26, 问题 #159)。
                                                  * 隔离点 It_los_shell.c 聚合注册点两处 */
+
 #define POSIX_BUG_28_TIMER_GET_NOVALID 0       /* ItPosixTime040: POSIX timer_gettime/
                                                  * timer_getoverrun 拿用户句柄不经校验直接
                                                  * OS_SWT_FROM_SWTID 取模落槽, 越界句柄静默
                                                  * 别名到池内槽, 野指针读他人定时器(应
-                                                 * EINVAL); hi3322/WS63 偶发 Failed@111
-                                                 * (BUG_28, 问题 20261126_220609_3/#180)。
+                                                 * EINVAL); 两块物理单板偶发 Failed@111
+                                                 * (BUG_28, 问题 #180)。
                                                  * 隔离点 It_posix_time.c 聚合注册点 */
 #define POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG 0 /* TestFsLfsRamUmountRoot(LfsRamUmountRoot) 1 例:
-                                                * hi3322 板级 ram_lfs_backend.c 的
+                                                * 板级 ram_lfs_backend.c 的
                                                 * TestFsVolumeEnsure 用静态标志
                                                 * g_ramLfsMounted 短路(96 行), 不跟踪
                                                 * 真实挂载态: 本用例直接 umount("/littlefs")
                                                 * 后标志仍为 1"说谎", Ensure 返 0 却不
                                                 * 回挂 → 循环 r2+ 起依赖该卷的 stdio/fs/
-                                                * shell/dynload 大族全灭。仅 hi3322 暴露
-                                                * (板级强符号缺陷, 测试侧无法覆盖);
-                                                * qemu 同路径由 testsuites/src/
-                                                * test_common.c(qemu 分支)强符号(stat 探测
-                                                * 真实回挂)补全, 用例照常执行; WS63 无
+                                                * shell/dynload 大族全灭。仅可穿戴SoC暴露
+                                                * (板级强符号所致, 测试侧无法覆盖);
+                                                * 仿真板同路径由 testsuites/src/
+                                                * test_common.c(仿真板分支)强符号(stat 探测
+                                                * 真实回挂)补全, 用例照常执行; 物理单板无
                                                 * littlefs 不编本套件。隔离后 /littlefs
                                                 * 跨轮保持挂载, FS 大族基线全绿。
                                                 * 商用修复方向: Ensure/Release 以 stat
-                                                * 真实挂载态为准(2026-11-25 工作树修复
+                                                * 真实挂载态为准(工作树修复
                                                 * 已按纪律还原, 未合入上游)。修复后把
-                                                * 本宏置 1 恢复用例(仅 hi3322 分支)
-                                                * (BUG_35, 问题 20261130_113900/#190)。
+                                                * 本宏置 1 恢复用例(仅可穿戴SoC分支)
+                                                * (BUG_35, 问题 #190)。
                                                 * 隔离点 posix_fs_lfsram_test.c 套件
-                                                * 注册行, 按 CHIP_HI3322 条件化 */
+                                                * 注册行, 按可穿戴SoC条件化 */
 #endif /* _BUG_ISOLATE_H */
 
-/* [20261130 合并冲突消解] 上游 !1298(smp_3516_fixes_20261113) 已合入：本分支原
+/* [合并冲突消解] 上游 !1298(smp_3516_fixes_20261113) 已合入：本分支原
  * KERNEL_BUG_17/18/20 三个隔离宏（SMP spin 布局崩溃/Atomic64 丢失/!1298 依赖
  * 隔离）随上游修复落地一并移除，跟随上游（上游同步引入 It_smp_los_spin_001~007、
  * It_smp_los_hwi_bound_01/err_02、It_smp_los_task_err_02/atomic_004 等用例常跑）。
- * [20261227 清理] 缺陷已修复（宏已置 1）的隔离宏按约定移除，编号不复用：CMSIS_BUG_01、
+ * [清理] 已修复（宏已置 1）的隔离宏按约定移除，编号不复用：CMSIS_BUG_01、
  * KERNEL_BUG_26(trace tick 过滤失效, 修复 !1372)、KERNEL_BUG_32、POSIX_BUG_29/30/31/33/34；
  * KERNEL_BUG_25 随 ItLosMem013 解除隔离一并移除。
- * [20261228 清理] KERNEL_BUG_27 随 ItLosShell017 解除隔离一并移除, 编号不复用: 该用例删除了
+ * [清理] KERNEL_BUG_27 随 ItLosShell017 解除隔离一并移除, 编号不复用: 该用例删除了
  * log path 打开成功的分支, 不再触发 fd 泄漏, 恢复常跑; 产品侧的泄漏路径未经修复, 暂无用例看护。 */
 
 /* ------------------------------------------------------------------------- *
- * KERNEL_BUG_36: trace shell 命令同键双重注册（上游缺陷，本仓已消解）
- * 【现象】纯上游基座（evolve 67ba7a86 系）构建 qemu_mini_system_demo 时
+ * KERNEL_BUG_36: trace shell 命令同键双重注册（上游引入，本仓已消解）
+ * 【现象】纯上游基座（evolve 67ba7a86 系）构建仿真板 mini-system demo 时
  *   los_trace.c:581-585 与 shell/src/base/shcmd.c:119-123 两处同键
  *   SHELLCMD_ENTRY 并存，每键注册 2 次，ItLosTrace047 hitCnt==2 红灯
- *   （20261207 MR 分支 qemu_test_20261207_164732 实证，Errline:86 RetCode:0x2）。
- * 【本仓消解】20261130 合并裁决：保留 shcmd.c 注册、移除 los_trace.c 本处
+ *   （MR 分支仿真板全量轮实证，Errline:86 RetCode:0x2）。
+ * 【本仓消解】合并裁决：保留 shcmd.c 注册、移除 los_trace.c 本处
  *   注册（与上游零分叉），故本仓基线 047 绿 → 宏置 1 常跑看护。
  * 【上游修复方向】los_trace.c 删除本套 5 条 SHELLCMD_ENTRY（以 shcmd.c 为
  *   唯一注册点）；修复合入上游前，纯上游基座上 047 置 0 隔离
- *   （20261214 MR 基座 qemu 实证 hitCnt==2 红灯，Errline:95 RetCode:0x2）。
- * 【恢复方法】上游修复合入后，在 bug_isolate.h 置 1（本仓已置 1 常跑）。
- * 【关联】问题记录 20261207_170318。
+ *   （MR 基座仿真板实证 hitCnt==2 红灯，Errline:95 RetCode:0x2）。
  * ------------------------------------------------------------------------- */
 #define KERNEL_BUG_36_TRACE_SHELLCMD_DUP_REG 0
 
@@ -269,14 +266,14 @@
  * KERNEL_BUG_37: LOS_MuxDelete/Pend/Post 校验前 LOS_TRACE 解引用未初始化 owner
  * 【现象】LOSCFG_KERNEL_TRACE=y 时对"合法索引但从未创建"的互斥锁句柄
  *   （LOSCFG_BASE_IPC_MUX_LIMIT-1）调 LOS_MuxDelete/Pend/Post，野指针
- *   崩溃：ws63 Load access fault（mepc=LOS_MuxDelete, faultAddr=0x8b879a15
- *   =owner+0x38）、hi3322 Load address misaligned（faultAddr=0x5b3eab19
+ *   崩溃：物理单板 Load access fault（mepc=LOS_MuxDelete, faultAddr=0x8b879a15
+ *   =owner+0x38）、可穿戴SoC Load address misaligned（faultAddr=0x5b3eab19
  *   =owner+0x38），双板均在 ItLosMux001 通过后于 ItLosMux002 首次
- *   Delete(LIMIT-1) 即崩（20261207 ws63_capture_20261207_172250 /
- *   hi3322_capture_20261207_172341，崩溃前 307/310 过 0 失败）。
- *   合并上游 67ba7a86（2026-12-07）后内存布局改变、池内垃圾非空而暴露；
- *   11-27/11-30 全量曾全过（垃圾恰为 NULL 的侥幸）；qemu 四板因 RAM
- *   初始清零全绿（owner 恒读 NULL）——缺陷早已潜伏，非本仓引入。
+ *   Delete(LIMIT-1) 即崩（板级 capture 日志 /
+ *   另一次板级 capture，崩溃前 307/310 过 0 失败）。
+ *   合并上游 67ba7a86 后内存布局改变、池内垃圾非空而暴露；
+ *   全量曾全过（垃圾恰为 NULL 的侥幸）；各仿真板因 RAM
+ *   初始清零全绿（owner 恒读 NULL）——潜伏已久，非本仓引入。
  * 【根因】kernel/base/los_mux.c: OsMuxInit() 用 LOS_MemAlloc 原始内存
  *   建池，仅初始化 muxId/muxStat，不清零 owner；LOS_MuxDelete(:170)/
  *   LOS_MuxPend(:326)/LOS_MuxPost(:443) 的 LOS_TRACE 参数在
@@ -285,31 +282,24 @@
  * 【修复方向】二选一（或并用）：① OsMuxInit 建池时清零 owner（或
  *   memset 全池）；② LOS_TRACE 移到状态校验之后。修复后 002/003/004/005
  *   的既有断言（LOS_ERRNO_MUX_INVALID）即为契约，直接通过。
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_37_MUX_TRACE_OWNER_DEREF
- *   置 1，恢复 ItLosMux002/003/004/005（聚合注册点隔离, It_los_mux.c）。
- * 【关联】问题记录 20261207_173751。
  * ------------------------------------------------------------------------- */
 #define KERNEL_BUG_37_MUX_TRACE_OWNER_DEREF 0
 
 /* ------------------------------------------------------------------------- *
  * KERNEL_BUG_38: idle 不休眠——wfi 立即返回, IDLE 帧对 µs 级连发洪泛 trace 窗口
- * 【现象】合并上游 67ba7a86(2026-12-07)后 WS63/HI3322 双板 OsIdleTask 的
- *   ArchEnterSleep()(wfi) 立即返回(hi3322 实测 SLEEP→WAKE 71-82 cycles≈2.5µs,
- *   ws63 同时间戳 0 间隔; 12-01 合并前同用例 IDLE 帧间隔≈800ms), idle 全速
+ * 【现象】合并上游 67ba7a86 后两块物理单板 OsIdleTask 的
+ *   ArchEnterSleep()(wfi) 立即返回(可穿戴SoC实测 SLEEP→WAKE 71-82 cycles≈2.5µs,
+ *   物理单板同时间戳 0 间隔; 合并前同用例 IDLE 帧间隔≈800ms), idle 全速
  *   空转, TASK_IDLE_SLEEP(0x4a)/WAKE(0x4b) 对持续灌入 2048B trace 离线窗
  *   (~21 帧), 挤出/漂移叙事帧: 008 延时切出链找不到(-1)、049 注入帧全被
  *   覆盖(taskDelayCnt=0 而窗满)、053 三次快照漂移(i=0x14/0x15)、010 轮转帧
  *   rotCnt<4、042 窗二 TASK 帧计数=0、045 HWI 链帧找不到(掩码含 TASK 位,
- *   IDLE 对入窗)。qemu/qemu_riscv wfi 正常睡、用例全绿——平台级回归非测试
- *   码缺陷(12-01 双板同内容全过实证, 断言窗口静默契约正确)。
+ *   IDLE 对入窗)。两块仿真板 wfi 正常睡、用例全绿——平台级回归, 非测试代码所致
+ *   (双板同内容全过实证, 断言窗口静默契约正确)。
  * 【根因】合并后中断环境变化(某源持续 pending 使 wfi 即刻唤醒), 待上游/板级
- *   真机读 PLIC pending 定位; wfi 实现未变(合并仅把 arch/risc-v los_timer.c
+ *   物理单板读 PLIC pending 定位; wfi 实现未变(合并仅把 arch/risc-v los_timer.c
  *   的 ArchEnterSleep 移到 los_sleep.c, 指令相同)。
  * 【修复方向】消除合并引入的持续 pending 中断源, 使 wfi 恢复正常休眠; 修复
- *   后 6 例既有断言即为契约直接通过(hi3322 12-01 同内容实证)。
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_38_TRACE_IDLE_FLOOD 置 1
- *   恢复: 六例(008/010/042/045/049/053)于双板; ws63 注入通道已修复(20261211,
- *   TestHwiTrigger TIMER1 通道+handler 清 EOI), 恢复后红灯即洪泛残留纯净信号。
- * 【关联】问题记录 20261207_181241。
+ *   后 6 例既有断言即为契约直接通过(可穿戴SoC同内容实证)。
  * ------------------------------------------------------------------------- */
 #define KERNEL_BUG_38_TRACE_IDLE_FLOOD 0

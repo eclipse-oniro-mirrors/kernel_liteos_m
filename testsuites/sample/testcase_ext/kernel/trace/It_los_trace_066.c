@@ -45,7 +45,7 @@
 static VOID Scn066HwiHandler(VOID *parm)
 {
     (VOID)parm;
-    TestHwiClear(HWI_NUM_TEST); /* WS63 TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
+    TestHwiClear(HWI_NUM_TEST); /* the board TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
 #if TRACE_SCN_SMP_DUALCORE

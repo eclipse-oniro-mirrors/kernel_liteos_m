@@ -33,8 +33,8 @@
 
 /* 用例简要描述: LOS_HwiTrigger（对外接口）软触发中断正/负路径——
  * 非法中断号（>OS_HWI_MAX_NUM）负路径；合法中断号正路径：
- * ws63 himideerv200 PLIC 无软触发 CSR，恒返回 LOS_NOK；
- * qemu NVIC 走 pending 位（先掩蔽+清 pending，确保不派发真实中断） */
+ * 物理单板 himideerv200 PLIC 无软触发 CSR，恒返回 LOS_NOK；
+ * 仿真板 NVIC 走 pending 位（先掩蔽+清 pending，确保不派发真实中断） */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -42,14 +42,14 @@ static UINT32 Testcase(VOID)
     /* F-Inv: 中断号超出 OS_HWI_MAX_NUM */
     ret = LOS_HwiTrigger(OS_HWI_MAX_NUM + 1);
 #ifdef LOSCFG_PLATFORM_WS63_M
-    /* F-Inv: ws63 软触发不支持，任意参数返回 LOS_NOK */
+    /* F-Inv: 物理单板软触发不支持，任意参数返回 LOS_NOK */
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
     /* F-Pos: 合法中断号，返回 LOS_NOK 且无副作用 */
     ret = LOS_HwiTrigger(HWI_NUM_TEST);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 #else
-    /* F-Inv: qemu NVIC HwiPending 边界检查拦截 */
+    /* F-Inv: 仿真板 NVIC HwiPending 边界检查拦截 */
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_HWI_NUM_INVALID, ret);
 
     /* F-Pos: 先掩蔽中断线并清残留 pending，软触发只置 pending 位不派发 */
@@ -77,8 +77,8 @@ static UINT32 Testcase(VOID)
  * step1: call LOS_HwiTrigger(OS_HWI_MAX_NUM + 1) negative path
  * step2: call LOS_HwiTrigger(HWI_NUM_TEST) positive path (masked line, no dispatch)
  * @par TestCase_Expected_Result
- * 1. ws63: both calls return LOS_NOK (no software-pending CSR)
- * 2. qemu: invalid num returns LOS_ERRNO_HWI_NUM_INVALID, valid num returns LOS_OK
+ * 1. the board: both calls return LOS_NOK (no software-pending CSR)
+ * 2. the emulated arm: invalid num returns LOS_ERRNO_HWI_NUM_INVALID, valid num returns LOS_OK
  * @par TestCase_Level
  * Level 1
  * @par TestCase_Automated

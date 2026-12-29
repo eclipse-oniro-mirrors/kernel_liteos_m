@@ -31,11 +31,10 @@
 /*
  * ItFuzzLosMemAllocWildPool: LOS_MemAlloc 传入野池地址
  *
- * 【现象】LOS_MemAlloc 传入野池地址（如 0x20000000）触发 load access fault（ws63）。
+ * 【现象】LOS_MemAlloc 传入野池地址（如 0x20000000）触发 load access fault（物理单板）。
  * 【根因】LOS_MemAlloc 仅校验 pool==NULL/size==0，随即把传入地址当作
  * LosMemPoolInfo 池头加锁并行走空闲链表 —— 无池头魔数/注册范围校验。
  * 【修复方向】进入分配路径前校验池头合法性（魔数/已注册范围）。
- * 【恢复方法】修复后把 bug_isolate.h 中 FUZZ_BUG_S05_LOSMEM_WILDPOOL 置 1，
  * 本用例恢复编译执行，作为回归看护用例常跑。
  */
 

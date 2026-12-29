@@ -28,11 +28,11 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 """Host-side HPL end-to-end verification (stage 3).
 
-Pipeline: QEMU serial log -> extract "HPLDUMP:" HEX lines -> rebuild the
+Pipeline: emulated-arm serial log -> extract "HPLDUMP:" HEX lines -> rebuild the
 compressed stream -> mkDecompressor/decompressor -> compare the restored text
 against the anchors emitted by It_los_hpl_031.c (in order).
 
-Usage: hpl_e2e.py <qemu_serial_log> [--metadata <file>] [--print-raw]
+Usage: hpl_e2e.py <emulated_arm_serial_log> [--metadata <file>] [--print-raw]
   --metadata: script-preprocessor mode; the format dictionary comes from the
   4-lines-per-entry metadata file generated at build time
   (out/<board>/<product>/hpl/preprocess/Metadata_0) via "decompressor -m".

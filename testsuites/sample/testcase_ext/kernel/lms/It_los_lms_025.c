@@ -92,7 +92,6 @@ static UINT32 TestCase(VOID)
     return LOS_OK;
 }
 
-/* LmsTestFbbCompatApiAndErrHook */
 VOID ItLosLms025(void)
 {
     TEST_ADD_CASE("ItLosLms025", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

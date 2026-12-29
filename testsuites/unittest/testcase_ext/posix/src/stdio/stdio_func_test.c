@@ -39,11 +39,11 @@
  * - 文件流用例依赖 TEST_ROOT 挂载点（同 posix_fs_test.h 的取值），仅在
  *   LOSCFG_SUPPORT_LITTLEFS/LOSCFG_SUPPORT_FATFS 打开的产品上编译执行，
  *   与 posix_test.c:80 对 PosixFsFuncTest 的门控方式保持一致。
- * - 20260930 修正：fwrite 含 '\n' 数据会走 __fwritex 的 lbf 拆段直写
+ * - 修正：fwrite 含 '\n' 数据会走 __fwritex 的 lbf 拆段直写
  *   （fwrite.c:15-20），该子路径在本平台因 VfsWrite 0 长度写返回 -1
  *   （vfs_fs.c:419-422，违反 POSIX write(fd,buf,0)==0）叠加 __stdio_write
  *   顺序双写把 -1 计入 cnt 并越界读 iovs[2]（__stdio_write.c:15-16），
- *   实测返回短计数且文件被 '\n' 污染、结果不确定——已登记实现缺陷，
+ *   实测返回短计数且文件被 '\n' 污染、结果不确定——已登记在案，
  *   testStdioFreadBuffered001/testStdioFwriteLinebuf001 场景收敛为
  *   无 '\n' 数据（纯缓冲 memcpy 路径 + fflush 单发直写路径，均正常）。
  */
@@ -159,7 +159,7 @@ LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioPrintfInt001, Function | Medium
     int ret;
     int cnt = 0;
 
-    /* %x/%X/%o 及 '#' 前缀（vfprintf fmt_x/fmt_o 循环体，ws63 整函数未覆盖） */
+    /* %x/%X/%o 及 '#' 前缀（vfprintf fmt_x/fmt_o 循环体，物理单板整函数未覆盖） */
     ret = snprintf(buf, sizeof(buf), "%x", 255);
     ICUNIT_ASSERT_EQUAL(ret, 2, ret);
     ICUNIT_ASSERT_STRING_EQUAL(buf, "ff", 0);
@@ -441,7 +441,7 @@ LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioPrintfStdout001, Function | Med
 
     /* 无格式参数字面量直出：首次输出触发 __stdout_write→__stdio_write
      * 全缓冲切换（vfprintf.c:455-458，双板 VFS 均开）。
-     * 注：porting 无 printf/fprintf/vprintf 定义（qemu 的 printf 是板级
+     * 注：porting 无 printf/fprintf/vprintf 定义（仿真板的 printf 是板级
      * dprintf.c 实现且走 vsnprintf_s，不经 vfprintf），故用公开 API
      * vfprintf(stdout,...) 直接触达该分支。 */
     ret = TestStdioVfprintfStdoutSub("PosixStdioPrintfStdout001\n");
@@ -856,7 +856,7 @@ LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioFreadBuffered001, Function | Me
     fp = fopen(STDIO_TEST_FILE, "w+");
     ICUNIT_GOTO_NOT_EQUAL(fp, NULL, 0, EXIT);
     /* 原用 "hello\nworld" 由 fgets 按 '\n' 截半段, 但含 '\n' 的 fwrite 走 lbf
-     * 拆段直写, 踩 VfsWrite 0 长度写返回 -1 + __stdio_write 双写缺陷(见文件头),
+     * 拆段直写, 踩 VfsWrite 0 长度写返回 -1 + __stdio_write 双写(见文件头),
      * 改用无 '\n' 数据 + fgets 尺寸截断, 构造同样的 5 字节缓冲残留 */
     ICUNIT_GOTO_EQUAL(fwrite("helloworld", 1, 10, fp), 10, 10, EXIT);
     ICUNIT_GOTO_EQUAL(fflush(fp), 0, 0, EXIT);
@@ -938,8 +938,8 @@ LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioFwriteLinebuf001, Function | Me
      * 扫描（fwrite.c:12-14）但 i==0 不拆段直写, 整段落入缓冲, 由 fflush 的
      * f->write(f,0,0) 单发直写落盘（单 write 路径正常）。
      * 注: 含 '\n' 的拆段直写子路径(fwrite.c:15-20)在本平台踩 VfsWrite 0 长度写
-     * 返回 -1 + __stdio_write 双写缺陷(见文件头), 实测短计数且结果不确定,
-     * 登记实现缺陷后隔离, 场景收敛为无 '\n' 的 lbf 缓冲路径 */
+     * 返回 -1 + __stdio_write 双写(见文件头), 实测短计数且结果不确定,
+     * 登记在案后隔离, 场景收敛为无 '\n' 的 lbf 缓冲路径 */
     fp = fopen(STDIO_TEST_FILE, "w+");
     ICUNIT_GOTO_NOT_EQUAL(fp, NULL, 0, EXIT);
     ICUNIT_GOTO_EQUAL(fwrite("abcde", 1, 5, fp), 5, 5, EXIT);
@@ -1075,8 +1075,8 @@ void PosixStdioFuncTest(void)
     LOG("begin PosixStdioFuncTest....");
     /*
      * 文件流用例（STDIO_TEST_ROOT 门控段）需要 TEST_ROOT 可写挂载；板级按需
-     * 挂卷（弱默认=启动时已挂载，如 qemu），失败则跳过本套件
-     * （XTS_FS_RAMDISK_PLAN.md：hi3322_testsuits 由 ram_lfs_backend.c
+     * 挂卷（弱默认=启动时已挂载，如仿真板），失败则跳过本套件
+     * （板级产品由 ram_lfs_backend.c
      * 提供 RAM 盘强符号）。
      */
     if (TestFsVolumeEnsure() != 0) {

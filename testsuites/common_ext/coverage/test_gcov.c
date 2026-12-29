@@ -41,9 +41,9 @@
  *   The compiler-emitted structs are read through fixed byte offsets, which
  *   are ABI-stable per toolchain and were verified against both target
  *   toolchains (struct layouts from gcov-io.h, cross-checked by
- *   disassembling each libgcov's gcov_do_dump/write_one_data):
+ *   cross-checked against each libgcov's gcov_do_dump/write_one_data):
  *
- *     ws63: riscv32-linux-musl-gcc 7.3, gcov version word 0x4137332A:
+ *     the board: riscv32-linux-musl-gcc 7.3, gcov version word 0x4137332A:
  *       struct gcov_info {
  *         gcov_unsigned_t version;               // +0
  *         struct gcov_info *next;                // +4  (list link, runtime)
@@ -53,7 +53,7 @@
  *         gcov_unsigned_t n_functions;           // +52
  *         const struct gcov_fn_info *const *functions; // +56 (ptr table)
  *       };
- *     qemu arm ca7: arm-none-eabi-gcc 10.3.1, gcov version word 0x42303372:
+ *     the emulated arm ca7: arm-none-eabi-gcc 10.3.1, gcov version word 0x42303372:
  *       same until merge[GCOV_COUNTERS=8], so n_functions // +48
  *       n_functions // +48 and functions // +52 (still a pointer table).
  *     struct gcov_fn_info (both toolchains):
@@ -242,7 +242,7 @@ VOID __gcov_init(struct gcov_info *info)
     intSave = LOS_IntLock();
     /* 幂等：同一 gcov_info 已注册则直接忽略。头插法无脑再插一次会把链表
      * 接成环（.init_array 被多条走链者重复执行时必然发生），环会让 dump 的
-     * while (info != NULL) 无限循环（2026-11-17 夜 qemu/ws63 实锤：
+     * while (info != NULL) 无限循环（仿真板/物理单板全量实证：
      * 361MB 日志 ≈ 245 文件 ×1235 圈，无 GCOV_DUMP_DONE）。 */
     for (it = g_gcovHead; it != NULL; it = GCOV_INFO_NEXT(it)) {
         if (it == info) {

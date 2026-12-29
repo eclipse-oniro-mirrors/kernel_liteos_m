@@ -43,8 +43,8 @@ static UINT32 Testcase(VOID)
     /* 2. 停所有服务接收 */
     mica_stop_receiver();
 
-    /* 3. 行为记录（实测 2026-10-23）: stop_receiver 停掉接收线程（任务数 -1）
-     * 但 rpc_call 的响应路径独立、仍可用（ret=0）。设计说明书 §4.2.4 表述
+    /* 3. 行为记录（实测）: stop_receiver 停掉接收线程（任务数 -1）
+     * 但 rpc_call 的响应路径独立、仍可用（ret=0）。申报表述
      * "停所有服务接收"与实测不符——按实测语义断言（文档差异登记，见目录描述）。 */
     respLen = 0;
     ret = mica_rpc_call(RPC_FUNC_PING, req, 2, resp, sizeof(resp), &respLen, 2000);

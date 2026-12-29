@@ -64,7 +64,7 @@ static UINT32 TestCase(VOID)
  * NA.
  * @par TestCase_Test_Steps
  * step1: Loop DELAY_TEST_COUNT times, each iteration records tick count before and after LOS_Msleep.
- * step2: Verify the tick delta is within [DELAY_TICKS-1, DELAY_TICKS+2] (tolerate scheduling jitter on both QEMU and real hardware).
+ * step2: Verify the tick delta is within [DELAY_TICKS-1, DELAY_TICKS+2] (tolerate scheduling jitter on both the emulated arm and real hardware).
  * @par TestCase_Expected_Result
  * 1.Tick count delta after each LOS_Msleep call falls within [DELAY_TICKS-1, DELAY_TICKS+2].
  * @par TestCase_Level

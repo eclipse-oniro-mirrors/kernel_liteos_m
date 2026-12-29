@@ -42,11 +42,11 @@
  * - wcrtomb.c：s 为 NULL 返回 1 表示处于初始移位态（:8）、按码点区间输出
  *   1/2/3/4 字节（:9-:33）、代理区与超出 0x10FFFF 的码点返回 (size_t)-1 并置
  *   EILSEQ（:35）；UTF-8 无状态，st 参数不被使用（wctomb 传 0 亦合法）。
- * - mbrtowc.c（apigap 批次 20261119 补齐）：src 为 NULL 且状态初始返回 0、
+ * - mbrtowc.c（apigap 批次补齐）：src 为 NULL 且状态初始返回 0、
  *   状态非零走 ilseq（:19-21）、n 为 0 返回 -2（:24）、ASCII/!! 归一（:26）、
  *   多字节按 bittab/续字节 OOB 界定（:27-:33）、截断序列保留状态返回 -2
  *   （:49-:51 tail）、完成时清零状态并返回消费字节数（:38-:42）；
- * - mbsinit.c（apigap 批次 20261119 补齐）：!st || !*(unsigned *)st（:34-35），
+ * - mbsinit.c（apigap 批次补齐）：!st || !*(unsigned *)st（:34-35），
  *   NULL 与零状态返回非 0，状态字非零返回 0。
  */
 

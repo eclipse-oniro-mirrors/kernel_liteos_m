@@ -35,7 +35,6 @@ VOID ItSuiteFuzzCmsisKernel(VOID)
     ItFuzzOsKernelGetters();
     ItFuzzOsDelay();
 #if defined(FUZZ_BUG_S11_OSKERNEL_REINIT) && FUZZ_BUG_S11_OSKERNEL_REINIT == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItFuzzOsKernelReinit();
 #endif
 }

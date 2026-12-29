@@ -38,7 +38,6 @@ VOID ItSuiteFuzzLosMisc(VOID)
     ItFuzzLosRwsem();
     ItFuzzLosHwi();
 #if defined(FUZZ_BUG_S14_HWI_DEL_SYSTEM) && FUZZ_BUG_S14_HWI_DEL_SYSTEM == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItFuzzHwiDeleteSystemIrq();
 #endif
 }

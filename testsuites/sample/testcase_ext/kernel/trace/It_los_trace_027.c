@@ -81,7 +81,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     /* 4-1 帧数恰: 语义失败尝试帧口径按分配器分置
-     * [20261130 分配器口径] bestfit: 超池界/带 magic 位的失败在埋点前早退(LOS_MemAlloc 参数校验/
+     * [分配器口径] bestfit: 超池界/带 magic 位的失败在埋点前早退(LOS_MemAlloc 参数校验/
      * LOS_MemFree 池界校验), 语义失败尝试不产帧(仅 Alloc(P,0x1000) 超容量 1 条经埋点);
      * TLSF: 语义失败经埋点产 ptr==0 尝试帧 2 条(含野指针 free 尝试帧)——两分配器埋点口径不一致
      * (失败路径可观测性差异, 批次问题记录) */

@@ -33,13 +33,13 @@
 #include <pthread.h>
 
 /*
- * BUG_08(20260912 实测定性, 20260923 已修复): posix sigwait 族唤醒 mask 位序错位 ——
+ * BUG_08(实测定性, 已修复): posix sigwait 族唤醒 mask 位序错位 ——
  *  1) musl porting liteos_m signal.h sigaddset 原置位 1U<<sig(SIGUSR2=12 -> 0x1000);
  *  2) 内核 los_signal.h:101 LOS_SIGNAL_MASK(sigNo)=1U<<(sigNo-1)(12 -> 0x800);
  *  3) 位序不一致 -> LOS_SignalWait 灌入 sigCB->sigWaitFlag 的位(SignalTimedWait:
  *     los_signal.c:350)与 SignalSend 唤醒判断(los_signal.c:210)所用
  *     LOS_SIGNAL_MASK 位永不重合 -> 等待任务永睡;
- *  4) qemu 内核探针实证 "[094K] WAIT set but mask miss waitFlag=1000 sigNo=12"。
+ *  4) 仿真板内核探针实证 "[094K] WAIT set but mask miss waitFlag=1000 sigNo=12"。
  *
  * 修复方案(已落地, 位序统一为内核/POSIX 标准: sigset 位 = 信号号 - 1):
  *  1) musl porting signal.h sigaddset/sigdelset/sigismember 改置 1U<<(sig-1),

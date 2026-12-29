@@ -47,10 +47,10 @@ VOID ItSuiteLosTrace(VOID)
 {
 /* [trace 用例执行先决条件] LOSCFG_KERNEL_TRACE 与 LOSCFG_KERNEL_INITCALL 须同时开启:
  * trace 记录器经 LOS_SYS_INIT(OsTraceInitEntry, SYS_INIT_LEVEL_KERNEL) 挂在 sysinitcall
- * 链(los_trace.c), INITCALL 关闭的板 boot 不初始化 trace(001/002 红灯即此因; WS63 曾
+ * 链(los_trace.c), INITCALL 关闭的板 boot 不初始化 trace(001/002 红灯即此因; 物理单板曾
  * 被 !1339 误关、target_config.h 置 1 恢复)。宏不同开的板整体不注册本套件, 不再
- * 依赖"用例失败路径副作用承担 LOS_TraceInit"的侥幸初始化(qemu_riscv 曾如此)。
- * [注册组织] 相同调用条件的用例集中一组(20261214 冗余收敛轮, 不按编号序):
+ * 依赖"用例失败路径副作用承担 LOS_TraceInit"的侥幸初始化(RISC-V 仿真板曾如此)。
+ * [注册组织] 相同调用条件的用例集中一组(冗余收敛轮, 不按编号序):
  * 无条件组 → BUG_36 组 → 软触发组(!NO_SOFTTRIG 系) → 软触发×板级窗组 → 板级窗组。 */
 #if defined(LOSCFG_KERNEL_TRACE) && defined(LOSCFG_KERNEL_INITCALL) && (LOSCFG_KERNEL_INITCALL == 1)
 
@@ -109,7 +109,7 @@ VOID ItSuiteLosTrace(VOID)
     ItLosTrace062();
     ItLosTrace063();
     /* 多核批次(trace_multicore, ItLosTrace064~079): 双分支自适应——单核板退化执行, SMP 板真值断言
-     * 20261130 场景包含归并: 旧编号 205/208 并入 212(现 070, 分族计数断言形式并入), 详见各用例头注 */
+     * 场景包含归并: 旧编号 205/208 并入 212(现 070, 分族计数断言形式并入), 详见各用例头注 */
     ItLosTrace064();
     ItLosTrace067();
     ItLosTrace068();
@@ -127,19 +127,19 @@ VOID ItSuiteLosTrace(VOID)
 
 #if defined(KERNEL_BUG_36_TRACE_SHELLCMD_DUP_REG) && KERNEL_BUG_36_TRACE_SHELLCMD_DUP_REG == 1
     /* —— BUG_36 组: 上游 los_trace.c+shcmd.c 同键双注册未修复前纯上游基座隔离(宏缺失=
-     * 不注册); 本仓已消解(单注册)置 1 常跑看护, 宏见 bug_isolate.h —— */
+     * 不注册); 本仓已消解(单注册)置 1 常跑看护 —— */
     ItLosTrace047();
 #endif
 
 #if !defined(TEST_HWI_TRIG_NO_SOFTTRIG)
     /* —— 软触发注入组: TestHwiTrigger/LOS_HwiTrigger 通道依赖, 无软触发通道板
-     * (qemu_riscv riscv_virt PLIC)不注册, 能力宏见 osTest.h —— */
+     * (RISC-V 仿真板 riscv_virt PLIC)不注册, 能力宏见 osTest.h —— */
     ItLosTrace043();
     ItLosTrace058();
     ItLosTrace065();
     ItLosTrace066();
 #if (LOS_KERNEL_MULTI_HWI_TEST == 1)
-    /* 041 需双测试中断号嵌套, WS63 单测试向量板不注册(编译门控同 It_los_trace_041.c) */
+    /* 041 需双测试中断号嵌套, 物理单板仅单测试向量, 不注册(编译门控同 It_los_trace_041.c) */
     ItLosTrace041();
 #endif
     ItLosTrace039();
@@ -161,7 +161,7 @@ VOID ItSuiteLosTrace(VOID)
 #endif
 
 #if !defined(CHIP_HI3322) && !defined(CHIP_WS63)
-    /* —— 板级窗组(qemu/qemu_riscv 执行): 008/010/049/053 窗口叙事契约, 双板受
+    /* —— 板级窗组(两块仿真板执行): 008/010/049/053 窗口叙事契约, 双板受
      * BUG_38 IDLE 洪泛连坐走下方恢复组 —— */
     ItLosTrace008();
     ItLosTrace010();
@@ -170,7 +170,7 @@ VOID ItSuiteLosTrace(VOID)
 #endif
 #if (defined(CHIP_HI3322) || defined(CHIP_WS63)) && \
     defined(KERNEL_BUG_38_TRACE_IDLE_FLOOD) && KERNEL_BUG_38_TRACE_IDLE_FLOOD == 1
-    /* —— 板级窗恢复组(hi3322/ws63): BUG_38(idle busy-spin 洪泛)修复前置 1 恢复
+    /* —— 板级窗恢复组(物理单板): idle busy-spin 洪泛修复后恢复
      * 008/010(dump 0x4a/0x4b 灌满挤出轮转/延时切出帧)、049(环绕覆盖 taskDelayCnt=0)、
      * 053(快照稳定契约被 IDLE 对漂移打破) —— */
     ItLosTrace008();

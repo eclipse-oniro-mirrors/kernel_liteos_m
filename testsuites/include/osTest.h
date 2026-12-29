@@ -38,7 +38,7 @@
 #include <stdint.h>
 
 #include "iCunit.h"
-#include "bug_isolate.h" /* BUG 隔离宏顶层统一引入: 全部测试翻译单元可见, 勿在各文件散落引用 */
+#include "bug_isolate.h" /* 隔离宏顶层统一引入: 全部测试翻译单元可见, 勿在各文件散落引用 */
 
 #include "los_debug.h"
 #include "los_config.h"
@@ -213,7 +213,7 @@ extern "C" {
 
 #ifndef LOS_FEATURE_ADAPTED
 /* rk3568_m joins the ADAPTED=0 list: LOS_MDelay under IntLock hangs the
- * same way as on ws63 (master-kicked tick), and the trigger-shim
+ * same way as on the board (master-kicked tick), and the trigger-shim
  * re-enable breaks the disable-window/ops error-code expectations. */
 #if defined(LOSCFG_PLATFORM_WS63_M) || defined(LOSCFG_PLATFORM_HI3322) || \
     defined(LOSCFG_PLATFORM_RK3568_M)
@@ -610,10 +610,10 @@ extern VOID TestHwiSync(VOID);
 extern VOID TestHwiClear(UINT32 hwiNum);
 
 /* [软触发通道能力声明] 与 src/osTest.c TestHwiTrigger 派发链同口径镜像:
- * RISC-V 且非 WS63(TIMER1 硬件通道)非 CLIC(hi3322 软触发)时, TestHwiTrigger 落到
+ * RISC-V 且非 TIMER1 硬件通道板、非 CLIC 软触发板时, TestHwiTrigger 落到
  * no-op 兜底桩(仅 HalIrqEnable, 无真中断注入; LOS_HwiTrigger 对应 triggerIrq op
  * 亦为空), 依赖中断注入的用例(如 trace 039~066 注入链族)在该类板上不可执行,
- * 注册点按本宏隔离——qemu_riscv(riscv_virt PLIC 无软触发)即此类板。 */
+ * 注册点按本宏隔离——RISC-V 仿真板(riscv_virt PLIC 无软触发)即此类板。 */
 #if defined(__RISC_V__) && !defined(LOSCFG_PLATFORM_WS63_M) && !defined(LOSCFG_RISCV_LCMP_CLIC)
 #define TEST_HWI_TRIG_NO_SOFTTRIG 1
 #endif

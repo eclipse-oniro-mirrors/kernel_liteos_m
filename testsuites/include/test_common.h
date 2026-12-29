@@ -49,7 +49,7 @@ VOID OsTestCalibrateBusyDelay(VOID);
 
 /* Tick-based delay: yields CPU via LOS_TaskDelay(1) in a loop.
  * Exits early when (count) >= (target) or timeout ticks elapse.
- * CPU-speed independent — works on both real hardware and QEMU.
+ * CPU-speed independent — works on both real hardware and the emulated arm.
  */
 #define TEST_DELAY(count, target, timeout) \
     do { \

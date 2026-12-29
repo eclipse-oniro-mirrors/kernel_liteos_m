@@ -28,7 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* it_driver_timer.h — timer 驱动域自持头（2026-11-14 自 It_mcs_drv.h 拆分，域间解耦） */
+/* it_driver_timer.h — timer 驱动域自持头（自 It_mcs_drv.h 拆分，域间解耦） */
 #ifndef _IT_DRIVER_TIMER_H_
 #define _IT_DRIVER_TIMER_H_
 

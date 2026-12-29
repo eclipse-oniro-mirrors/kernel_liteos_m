@@ -34,10 +34,10 @@
 
 /* [loop-fix r4] 外源池隔离 helper(测试侧新增, 内核零改动, 见头文件注) */
 
-/* [loop-fix 2026-11-25 r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
+/* [loop-fix r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
  * DeInit 无条件安全, 但其 LOS_MuxDelete(g_mulPoolMux) 不查注册态: 未注册时
- * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——hi3322 首轮曾
- * 因此 LOS_FsLock 全线失败(maintest_hi3322_loopfix2_20261125_194600, 1430
+ * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——可穿戴SoC首轮曾
+ * 因此 LOS_FsLock 全线失败(1430
  * 次)。g_poolFlag!=0 时句柄必为 Register 创建的有效自有锁, 清理安全。 */
 static VOID MulPoolUnRegisterIfRegistered(VOID)
 {
@@ -56,14 +56,14 @@ static UINT32 TestCaseInner(VOID)
     VOID *ptr3 = NULL;
     UINT32 allocSize = TEST_EACH_POOL_SIZE / 2;
 
-    /* [loop-fix 2026-11-25] 循环自愈: 上轮任一 mulpool 用例若断言中途
+    /* [loop-fix] 循环自愈: 上轮任一 mulpool 用例若断言中途
      * 退出, 其尾部清理被跳过, 钩子/槽位/池链残留(flag 仍 REGISTER ->
      * 本例 Register 直接 NOK; 分配落入残留池 -> 地址断言失真)。入口先
      * 清理, 每轮从"未注册 + 空池链"起步; r1 首入为未注册态, 守卫直接
      * 跳过(未注册态删锁会误杀 0 号 mux, 见上方包装注释)。 */
     MulPoolUnRegisterIfRegistered();
 
-    /* [loop-fix diag] r2+ 首挂第一因取证: 入口池槽/注册态快照(2026-11-25) */
+    /* [loop-fix diag] r2+ 首挂第一因取证: 入口池槽/注册态快照 */
     dprintf("[MulPoolDiag] 001 entry: slots 0=%p 1=%p 2=%p\n", g_poolMem[0], g_poolMem[1], g_poolMem[2]);
 
     g_poolNum = 0;

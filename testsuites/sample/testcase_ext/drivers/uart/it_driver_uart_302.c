@@ -56,8 +56,8 @@ static UINT32 Testcase(VOID)
             break;
         }
     }
-    /* [问题 20261024_170000 已反馈] ResLeak 观测点：本轮预期 after-before==100
-     * （每次 init 泄漏 1 mux）；缺陷修复后应==0。断言本轮 API 返回值全部正确，
+    /* [问题已反馈] ResLeak 观测点：本轮预期 after-before==100
+     * （每次 init 泄漏 1 mux）；修复后应==0。断言本轮 API 返回值全部正确，
      * 泄漏由框架 ResLeak 输出量化（不在此断言泄漏数——ResLeak 报告在用例外）。 */
     dprintf("[StressUart02] rounds=%d fails=%d (ResLeak delta expected: 100 pre-fix / 0 post-fix)\n", i, fails);
     ICUNIT_GOTO_EQUAL(fails, 0, fails, EXIT);

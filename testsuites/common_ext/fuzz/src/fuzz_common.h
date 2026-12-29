@@ -126,7 +126,7 @@ void FuzzWatchdogFeed(void);
  *
  * 防接口混用：
  *   1. CMSIS 的 id 是指针（LosSemCB* 等，池地址域），不是索引——禁止把
- *      索引域变异值直接当 CMSIS id 传参；CMSIS 野 id 探测走 bug_isolate
+ *      索引域变异值直接当 CMSIS id 传参；CMSIS 野 id 探测走
  *      隔离探针（如 S01），不进基线变异循环。
  *   2. POSIX 对象（pthread_mutex_t/sem_t 等）为结构体，只传自建对象，
  *      不变异其内部 handle 字段。

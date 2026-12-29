@@ -11,7 +11,7 @@ system 服务生命周期、combo 跨服务并发。**与驱动套件相反：�
 
 产品 `rk3568_m_testsuits`，形态 B 配方（**先打本地配套 patch**，见
 `patches/README.md`——0001 必打=TEST_MCS_SUITE 编译依赖，0002/0003 强烈
-建议=已知缺陷规避）：
+建议=规避已知项）：
 
 ```bash
 # kernel/liteos_m 仓根：打本地 patch（上游仓边界外的配套改动）
@@ -109,7 +109,7 @@ sched 模式完成判定 = host 汇总 DONE 行（串口仅诊断）；日志包
 
 ### 2.3 已知限制与工作模式
 
-**RUN_ALL 单次连续 dispatch 的机制缺陷**：`run all` 一次调度全部模块时，后段
+**RUN_ALL 单次连续 dispatch 的机制局限**：`run all` 一次调度全部模块时，后段
 （system/combo）出现 master TX buffer 耗尽（host send_resp_frag 失败）——
 模块间让拍（20tick/500tick/10s）、vring 刷新帧、模块重排均无效；**同一套用例
 逐模块 dispatch 全绿**。**工作模式：逐模块调度**（`run <mod> all` 依次执行；
@@ -174,7 +174,7 @@ count 收缩后序号顺延）。
 从核 rpc/tty 端点以 `dest=RPMSG_ADDR_ANY` 创建；`is_rpmsg_ept_ready` 要求
 **先收到主核一帧**学习 dest_addr 才置 ready。host_passive 对 rpc（PING 探测）/
 umt（addr-probe）/tty（换行探测）bind 后各发一帧激活——否则从核服务永不就绪
-（2026-11-14 实测坑：tty 无探测导致 ItMcsTty 用例与 Combo401 失败）。
+（实测坑：tty 无探测导致 ItMcsTty 用例与 Combo401 失败）。
 
 ## 附录 B：host_server 架构（三线程模型）
 
@@ -194,7 +194,7 @@ umt（addr-probe）/tty（换行探测）bind 后各发一帧激活——否则�
 每条 `run` 命令一个轮次：mica_create → mica_start（拉核+NS 绑定）→ 被动端点
 attach → 发命令帧 → 等 ACK/DONE → 端点 detach → mica_stop → mica_remove。
 **轮间状态清零**（umt mmap 等）——上一轮的映射/端点随固件重载失效，复用即崩
-（2026-11-14 实测：umt copy-mem 脏映射写 SIGBUS）。
+（实测：umt copy-mem 脏映射写 SIGBUS）。
 
 ### B.3 tx 串行化
 
@@ -213,4 +213,4 @@ openamp 无内部锁：host 侧所有 rpmsg 发送（RUN 帧/STOP 帧/worker 响
 - **np echo 意图**：echo 用例目标为**网段外部主机**（验证 ARP/交换机/对端栈
   全路径），非主核自连（local 路由丢失验证意图）；对端 echo 由 runner 侧
   echo_agent.ps1 常驻提供
-- **RUN_ALL 已知缺陷**：见 §2.3
+- **RUN_ALL 已知局限**：见 §2.3

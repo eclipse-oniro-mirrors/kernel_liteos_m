@@ -166,7 +166,7 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam001, Function | Mediu
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 注: "destroy 后失效句柄"段已移除(20260912 第 1 轮实测): sem_destroy 不清 s_magic
+    /* 注: "destroy 后失效句柄"段已移除(第 1 轮实测): sem_destroy 不清 s_magic
      * 且 LOS_SemPend 对已删除句柄实测返回 LOS_OK(句柄失效防线缺失, 属误用/异常路径+内核
      * 行为待产品侧裁决——建议 destroy 清零 s_magic 并使 LOS 层对 UNUSED 句柄报 INVALID);
      * 该路径与 MapError 表长尾一并归入异常分支, 本轮不覆盖。 */
@@ -182,7 +182,7 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam002, Function | Mediu
     int ret;
     int i;
 
-    /* 循环 init 至 sem 池耗尽(qemu 48 / ws63 32, 扣除运行时存量)。
+    /* 循环 init 至 sem 池耗尽(仿真板 48 / 物理单板 32, 扣除运行时存量)。
      * 池上限即 LOSCFG_BASE_IPC_SEM_LIMIT, 运行时存量可能为 0(此前用例恰好全部
      * 销毁, 全量跑实测如此), 故多试 1 次保证任意存量下都必触耗尽 */
     for (i = 0; i < LOSCFG_BASE_IPC_SEM_LIMIT + 1; i++) {

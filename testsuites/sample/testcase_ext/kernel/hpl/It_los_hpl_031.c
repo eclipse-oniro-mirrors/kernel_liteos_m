@@ -86,7 +86,7 @@ STATIC VOID TaskF31(VOID)
 }
 
 /* Persist the stream through VFS/littlefs using plain POSIX I/O: the musl
- * stdio write path on this platform has a registered defect
+ * stdio write path on this platform has a registered issue
  * (__stdio_write's iov handling on a zero-length VfsWrite, see the header
  * note in testsuites/unittest/posix/src/stdio/stdio_func_test.c), while a
  * single direct write() is the verified-good path. The deep
@@ -131,7 +131,7 @@ OUT:
 
 STATIC UINT32 TestCase(VOID)
 {
-    /* 循环重入(2026-11-25): 每调用点 STATIC fmtId 跨轮缓存
+    /* 循环重入: 每调用点 STATIC fmtId 跨轮缓存
      * (los_hpl_c_preprocessor.c OsHplAssistant: 已赋值即跳过静态信息
      * 重注册)——首轮 10 个锚点调用点各产生 1 条 fmt 条目, 后续轮静态
      * 信息不再进入流(fmtCnt==0, 与 script 模式同形); args 条目数断言

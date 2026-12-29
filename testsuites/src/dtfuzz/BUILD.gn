@@ -31,10 +31,10 @@ import("//kernel/liteos_m/liteos.gni")
 config("dtfuzz_instrument") {
   cflags = [
     "-fsanitize-coverage=trace-pc",
-    # -fno-lto：clang LTO 板（hi3322/BiSheng）bitcode 编译期不落 trace-pc 插桩
+    # -fno-lto：clang LTO 板（可穿戴SoC/BiSheng）bitcode 编译期不落 trace-pc 插桩
     # （推给 LTO 链接期，而链接命令不带旗标 → 插桩静默丢失，实测 .o 里 0 处
     # __sanitizer_cov_trace_pc 调用）。禁 LTO 后插桩直接落在 .o；GCC 板
-    # （WS63/qemu_riscv）无 LTO，此旗标 no-op。
+    # （物理单板/RISC-V 仿真板）无 LTO，此旗标 no-op。
     "-fno-lto",
   ]
 }

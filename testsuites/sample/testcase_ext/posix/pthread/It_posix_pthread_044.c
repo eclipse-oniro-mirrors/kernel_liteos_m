@@ -28,7 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: 【BUG_20 缺陷暴露用例】异步取消线程泄漏 pthread TSD key 数组且跳过析构器
+/* 用例简要描述: 【BUG_20 暴露用例】异步取消线程泄漏 pthread TSD key 数组且跳过析构器
  *
  * 【现象】    线程设置 PTHREAD_CANCEL_ASYNCHRONOUS 后调用 pthread_setspecific
  *            (首次调用 malloc PTHREAD_KEYS_MAX*sizeof(uintptr_t)=512B key 数组),
@@ -42,9 +42,8 @@
  *            异步取消路径完全绕过。
  * 【修复方向】DoPthreadCancel 在 free(task->arg) 前调用 PthreadExitKeyDtor
  *            (释放 key 数组 + 执行析构器), 再摘链表/释放 PthreadData/删任务。
- * 【恢复方法】修复后把 bug_isolate.h 中 POSIX_BUG_20_PTHREAD_CANCEL_KEY_LEAK 置 1,
  *            聚合注册点(It_posix_pthread.c)恢复调用, 用例恢复执行作为回归看护常跑。
- * 【关联】    BUG_20 / resleak 批次问题记录 20261023_213004。
+ * 【关联】    BUG_20 / resleak 批次问题记录。
  * 修正记录:  第 1 轮 victim 阻塞在 LOS_TaskDelay 且默认 joinable, 引入延时态
  *            删除与 ZOMBIE 残留噪音(delta 4644 含 4KB 栈); 第 2 轮改 sem_wait
  *            PEND 态+DETACHED 属性(连带发现: joinable 线程被 DoPthreadCancel

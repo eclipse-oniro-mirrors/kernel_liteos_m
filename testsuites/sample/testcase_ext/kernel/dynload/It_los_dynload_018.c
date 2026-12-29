@@ -38,15 +38,14 @@
  *        未做 refCnt++（对照 ET_SO 路径 los_ld_dllib.c LD_DlNeededExtract 的 taken 分支
  *        有 LD_DlAdd2NeededDlList + LD_DlRefCntInc，行为不对称）。
  * 【修复方向】taken+IS_LOADED 分支对 moduleHandle->refCnt 递增后再返回。
- * 【恢复方法】KERNEL_BUG_16_DYNLOAD_REL_REFCNT 置 1（bug_isolate.h），本用例恢复注册
  *        常跑；上游修复后以本用例为回归验收。
- * 【关联】MAINTEST_1194/问题记录/20261020_002200；看护 !1194。
+ * 【关联】MAINTEST_1194 问题记录；看护 !1194。
  */
 
 extern const UINT8 _binary_reloc_o_start[];
 extern const UINT8 _binary_reloc_o_end[];
 
-/* 用例简要描述: ET_REL 同名二次加载引用计数与句柄存续（缺陷看护） */
+/* 用例简要描述: ET_REL 同名二次加载引用计数与句柄存续（看护） */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

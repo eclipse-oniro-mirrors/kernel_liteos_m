@@ -36,7 +36,6 @@
  * —— 重新初始化内存池/调度链表等使用中的全局结构。
  * 【修复方向】修正 g_kernelState guard，非 Inactive 态返回 osError；修复后与 BUG_01
  * 一并恢复。
- * 【恢复方法】修复后把 bug_isolate.h 中 FUZZ_BUG_S11_OSKERNEL_REINIT 置 1，
  * 本用例恢复编译执行，作为回归看护用例常跑。
  * 【关联】同源: 本文件 BUG_01(ItLosTestCmsisKernel008)
  */

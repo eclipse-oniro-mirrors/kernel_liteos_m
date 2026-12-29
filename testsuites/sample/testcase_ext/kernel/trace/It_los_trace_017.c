@@ -83,7 +83,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_SwtmrStart(t1Tid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     LOS_TaskDelay(3); /* 3: 等待到期+自动清理完成 */
-    /* 注: 本树无 LOS_SwtmrStatusGet 对外接口(设计文档与源码偏差, 以对外接口口径佐证):
+    /* 注: 本树无 LOS_SwtmrStatusGet 对外接口(以对外接口口径佐证):
      * 自动清理后(SYS_RES_CHECK 下 id 轮换)对旧 id Delete 返回非 LOS_OK——"回收完成"佐证;
      * 该失败删除在埋点前早退(OsSwtmrIdVerify), 不产 SWTMR_DELETE 帧(见 scn05 178 实核) */
     ret = LOS_SwtmrDelete(t1Tid);
@@ -98,7 +98,7 @@ static UINT32 Testcase(VOID)
 
     /* 5-1 T2 链: CREATE+START+STOP+DELETE 各 1——SWTMR_DELETE 帧按入参 id 对账
      * (PR1372 埋点改函数入参, 轮换前 id 与 CREATE/START/STOP/EXPIRED 同轴; 原轮换口径
-     * 见批次问题记录 20261126_0002, 已随上游修复回改) */
+     * 见批次问题记录, 已随上游修复回改) */
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_CREATE, t2Tid, 0), -1, 0, EXIT);
     idx = TraceScnIndex(frames, frameCnt, SWTMR_START, t2Tid, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
@@ -117,7 +117,7 @@ static UINT32 Testcase(VOID)
                           -1, 0, EXIT);
 
     /* 5-3 T1 链: CREATE+START+EXPIRED 恰 1 且 DELETE 0 条(自动清理无埋点——审计白名单, 与任务自删产帧对照)。
-     * "恰 1"为去重合并吸收项: 原 ItLosTrace178（旧编号）窗一(与 T1 链同场景, 20261126 检视去重批次裁撤,
+     * "恰 1"为去重合并吸收项: 原 ItLosTrace178（旧编号）窗一(与 T1 链同场景, 检视去重批次裁撤,
      * 其独有强断言 EXPIRED==1 并入此处; 旧编号 178 其余断言——旧 id Delete 返回 NOT_CREATED 且 0 帧——
      * 由本例步骤 4 断言 + 5-4 总数==2 传递覆盖) */
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_CREATE, t1Tid, 0), -1, 0, EXIT);

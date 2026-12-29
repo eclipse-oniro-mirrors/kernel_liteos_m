@@ -130,7 +130,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL((UINT32)strlen(cmdBuf), SHOW_MAX_LEN - 1, (UINT32)strlen(cmdBuf), EXIT);
 
 EXIT:
-    /* 清理: 删除临时文件, 工作目录写回为进入用例时的值(qemu 上 cd / 不生效)。
+    /* 清理: 删除临时文件, 工作目录写回为进入用例时的值(仿真板上 cd / 不生效)。
      * 无论断言是否失败都执行, 失败提前跳转时也不把临时文件和工作目录留给后续用例 */
     for (loop = 0; loop < SHELL043_FILE_CNT; loop++) {
         (VOID)unlink(files[loop]);

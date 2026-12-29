@@ -35,7 +35,7 @@
 /*
  * @tc.name      ItLosTrace022
  * @tc.desc      多会话：reset 后第二遍起停仍配对。
- * @tc.coverage scenario: 多会话审计可重复 + reset 清空无残留(原 ItLosTrace007（旧编号）未验证项, 该用例已于 20261130 归并裁撤)
+ * @tc.coverage scenario: 多会话审计可重复 + reset 清空无残留(原 ItLosTrace007（旧编号）未验证项, 该用例已归并裁撤)
  */
 
 static UINT32 Testcase(VOID)

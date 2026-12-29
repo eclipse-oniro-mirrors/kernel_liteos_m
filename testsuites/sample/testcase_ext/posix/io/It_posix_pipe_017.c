@@ -28,7 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: 【BUG_17 缺陷暴露用例】poll() 监听多个无事件 fd 时 PollWaitNode 堆节点泄漏
+/* 用例简要描述: 【BUG_17 暴露用例】poll() 监听多个无事件 fd 时 PollWaitNode 堆节点泄漏
  *
  * 【现象】    poll() 同时监听 >=2 个无就绪事件的管道读端(timeout != 0)时, 每次调用
  *            永久泄漏 (nfds-1) 个 struct PollWaitNode 堆节点; 泄漏节点仍挂在各管道
@@ -41,7 +41,7 @@
  *            既无人释放也未从各管道 wq 摘除。
  * 【修复方向】PollTable.node 改为节点链表头(或 AddPollWaitQueue 发现 table 已挂
  *            节点时先摘除旧节点), DestroyPollWait 遍历释放全部节点并从 wq 摘除。
- * 【关联】    BUG_17 / resleak 批次问题记录 20261023_213001。 */
+ * 【关联】    BUG_17 / resleak 批次问题记录。 */
 #include "It_posix_io.h"
 #include <poll.h>
 #include "los_memory.h"

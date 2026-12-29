@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-# build_host.sh — mcs host 工具编译（2026-11-09 新架构）
+# build_host.sh — mcs host 工具编译（新架构）
 # 产物：host_server + mcs_cmd（板 /data）
 # 工具链：OH clang + musl sysroot（MUSL 环境变量可覆盖）
 # libmica：master-code staging（RK3568_MASTER_ROOT 可覆盖）

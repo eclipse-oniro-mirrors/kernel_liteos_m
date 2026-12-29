@@ -107,7 +107,7 @@ EXIT:
  * @par TestCase_Automated
  * true
  * @par TestCase_Remark
- * Unlike ItLosSem306 (swtmr callback runs in ISR on qemu), the idle task is a system task on every board.
+ * Unlike ItLosSem306 (swtmr callback runs in ISR on the emulated arm), the idle task is a system task on every board.
  */
 
 VOID ItLosSem307(VOID)

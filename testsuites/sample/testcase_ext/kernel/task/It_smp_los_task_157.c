@@ -62,7 +62,7 @@ static void TaskF01(void)
 
     /* 迁移完成验证：AffiSet 返回即迁移已发生（内部 OsSchedAffiChange+IPI+调度），
      * 当前核应为原核的下一核。原断言 ArchCurrCpuid()==ArchCurrCpuid()+1 恒假
-     * （_VOID 语义吞掉失败，迁移从未被真正验证——2026-11-19 MR 检视修复） */
+     * （_VOID 语义吞掉失败，迁移从未被真正验证—— MR 检视修复） */
     ICUNIT_ASSERT_EQUAL_VOID(ArchCurrCpuid(), (srcCpu + 1) % (LOSCFG_KERNEL_CORE_NUM), ArchCurrCpuid());
 }
 

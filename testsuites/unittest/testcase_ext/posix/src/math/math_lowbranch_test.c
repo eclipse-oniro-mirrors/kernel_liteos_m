@@ -28,10 +28,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 低垂果实批量组（musl src 行覆盖提升，逐行归因报告 §4 低垂清单）：
+/* 低垂果实批量组（musl src 行覆盖提升）：
  * log 接近 1.0 邻域快速路径（log.c:59-76——x∈(0.9375,1.0634) 且 ≠1 触发，
- *   qemu 精确断言、ws63 %g 记数法差异用 PRODUCT_BUG_ISOLATE 隔离——平台差异
- *   候选问题：ws63 musl vfprintf 浮点格式化分叉）
+ *   仿真板精确断言、物理单板 %g 记数法差异按平台差异处理
+ *   候选问题：物理单板 musl vfprintf 浮点格式化分叉）
  * log 次正规归一化（log.c:87-88——DBL_TRUE_MIN 输入）
  * sqrt 次正规归一化循环（sqrt.c:106-115）
  * frexp 次正规递归分支（frexp.c:11-12——ee==0 且 x!=0 且 x 次正规）
@@ -60,7 +60,7 @@
 #endif
 
 #ifdef LOSCFG_SUPPORT_LITTLEFS
-/* littlefs ram disk 板（hi3322 等）的挂载窗口由 fs 域用例 mount/umount 管理，
+/* littlefs ram disk 板（可穿戴SoC等）的挂载窗口由 fs 域用例 mount/umount 管理，
  * 非 fs 域用例执行时可能未挂载——用例入口运行时探测，未挂载显式跳过 */
 #define LTREE_ROOT "/littlefs"
 #endif
@@ -207,8 +207,8 @@ LITE_TEST_CASE(PosixMathLowBranchFuncTestSuite, testStdioFlushNull001, Function 
     fp = fopen(fileName, "w+");
         if (fp == NULL) {
         if (errno == ENOENT) {
-            /* littlefs ram disk 板（hi3322 等）的挂载窗口由 fs 域用例 mount/umount 管理，
-             * 根不存在=未挂载（时序窗外），显式跳过；常驻 FS 板（qemu FATFS/littlefs）正常执行 */
+            /* littlefs ram disk 板（可穿戴SoC等）的挂载窗口由 fs 域用例 mount/umount 管理，
+             * 根不存在=未挂载（时序窗外），显式跳过；常驻 FS 板（仿真板 FATFS/littlefs）正常执行 */
             dprintf("  [Skip]-%s: FS root %s not mounted, skipped\n", __func__, LTREE_ROOT);
             return 0;
         }
@@ -224,7 +224,7 @@ LITE_TEST_CASE(PosixMathLowBranchFuncTestSuite, testStdioFlushNull001, Function 
     ret = fflush(NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     /* 重复调用：锁内核 mux 为懒初始化全局单例（首触创建后复用，mux +2 不再增长），
-     * ResLeak 按用例前后差值报告的"泄漏"属框架误报模式，非缺陷 */
+     * ResLeak 按用例前后差值报告的"泄漏"属框架误报模式，非真实泄漏 */
     ret = fflush(NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 

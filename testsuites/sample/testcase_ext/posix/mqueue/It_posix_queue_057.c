@@ -54,15 +54,15 @@
  *   2) 初版断言"阻塞等待者在场时 close → -1/EAGAIN(IN_TSKUSE)": 该分支
  *      (mqueue.c:148-151) 虽可触发, 但 DoMqueueDelete 在 LOS_QueueDelete
  *      失败前已释放名字并置空 mqcb(:135-140), 底层 LOS 队列句柄永久
- *      滞留(队列/内存泄漏, ResLeak 必报)——实现缺陷, 已记录待报。按
- *      "实现缺陷用例按实际行为隔离"原则, 本用例改为断言等待者退出后
+ *      滞留(队列/内存泄漏, ResLeak 必报)——已记录待报。按
+ *      "实现不符用例按实际行为隔离"原则, 本用例改为断言等待者退出后
  *      的干净删除路径, EAGAIN 分支隔离待实现修复后补回。
  *   3) 超时 deadline 取固定小纪元值 {0, 500ms} 而非 now+500ms:
  *      mqueue 的 ConvertTimeout(mqueue.c:507) 把绝对 deadline 交给
  *      OsTimeSpec2Tick 按相对时长换算(time_internal.h:95-106, 对比
  *      cond/sem 使用的 OsGetTickTimeFromNow 是正确写法)——实际阻塞
  *      时长 ≈ deadline 的纪元绝对值(≈ 系统已运行秒数), 随用例在套件
- *      中的位置线性增长(全量跑实测远超轮询窗)。实现缺陷已记录待报;
+ *      中的位置线性增长(全量跑实测远超轮询窗)。已记录待报;
  *      为保证用例在任意执行位置确定有界, 取小纪元 deadline 使实际
  *      阻塞 ≈ 50 tick(500ms), 阻塞/超时/清理路径覆盖不变。实现修复后
  *      应恢复 now+500ms 的正规 deadline。

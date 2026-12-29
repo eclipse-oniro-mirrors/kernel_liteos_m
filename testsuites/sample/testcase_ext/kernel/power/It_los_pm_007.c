@@ -28,23 +28,22 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: 【BUG_21 缺陷暴露用例】PM 唤醒锁全局计数打满后新锁节点插入链表不回滚泄漏
+/* 用例简要描述: 【BUG_21 暴露用例】PM 唤醒锁全局计数打满后新锁节点插入链表不回滚泄漏
  *
  * 【现象】    LOS_PmLockRequest 同名循环持有至全局计数 pm->lock 达上限(0xFFFF)后,
  *            以新名字再请求: OsPmLockRequest 先分配 OsPmLockCB 节点并插入
  *            pm->lockList, 之后才发现 pm->lock 已满, 返回 LOS_ERRNO_PM_NOT_LOCK
  *            但节点不摘除不释放 -> 调用方收到失败不会再去 Release, 节点永久
  *            滞留链表(每次重复触发泄漏一个节点)。
- *            附带缺陷: 若按该失败名字调 LOS_PmLockRelease, 会在未持锁的情况下
+ *            附带现象: 若按该失败名字调 LOS_PmLockRelease, 会在未持锁的情况下
  *            pm->lock--, 偷减其他持有者的全局计数。
  * 【根因】    kernel/extended/power/los_pm.c:594-617 OsPmLockRequest 资源获取
  *            顺序颠倒: 节点分配+插入链表(:603)先于全局容量检查
  *            (:614 if (pm->lock < OS_PM_LOCK_MAX)), 失败路径无回滚。
  * 【修复方向】先检查 pm->lock < OS_PM_LOCK_MAX 再分配插入; 或失败时将节点从
  *            lockList 摘除并 LOS_MemFree 后再返回错误。
- * 【恢复方法】修复后把 bug_isolate.h 中 KERNEL_BUG_21_PM_LOCKCNT_FULL_LEAK 置 1,
  *            聚合注册点(It_los_pm.c)恢复调用, 用例恢复执行作为回归看护常跑。
- * 【关联】    BUG_21 / resleak 批次问题记录 20261023_213005。 */
+ * 【关联】    BUG_21 / resleak 批次问题记录。 */
 #include "osTest.h"
 #include "It_los_pm.h"
 #include "los_pm.h"

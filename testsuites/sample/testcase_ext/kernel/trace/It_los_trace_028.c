@@ -35,7 +35,7 @@
 /*
  * @tc.name      ItLosTrace028
  * @tc.desc      两算法对照：TLSF 与 BESTFIT 同流程单次记录一致。
- * @tc.coverage scenario: 同一断言集在 TLSF(qemu 默认)构建上执行, 记录帧向量 V
+ * @tc.coverage scenario: 同一断言集在 TLSF(仿真板默认)构建上执行, 记录帧向量 V
  */
 
 static UINT32 Testcase(VOID)
@@ -90,7 +90,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     /* 5-1 ALLOC 帧口径按分配器分置: TLSF=3(2 成功+1 条 ptr==0 失败尝试同口径);
-     * bestfit=2(参数级失败在埋点前早退不发帧, [20261130 分配器口径] 见 027 注) */
+     * bestfit=2(参数级失败在埋点前早退不发帧, [分配器口径] 见 027 注) */
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
     allocCnt = TraceScnCount(frames, frameCnt, MEM_ALLOC, (UINTPTR)g_tracePool);
     ICUNIT_GOTO_EQUAL(allocCnt, 2, allocCnt, EXIT);

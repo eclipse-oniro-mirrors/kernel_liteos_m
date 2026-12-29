@@ -33,7 +33,7 @@
  * 用例描述: rwlock 慢路径 RwList 链头越界写邻槽 stackPointer(BUG_17)
  *
  * 【现象】
- *   qemu fuzz 全灭: ItFuzzPosixRwlock 执行中 TracePacker 任务 SP error 挂死
+ *   仿真板 fuzz 全灭: ItFuzzPosixRwlock 执行中 TracePacker 任务 SP error 挂死
  *   (调度器 OsTaskSwitchCheck SP 检查失败合成 EXC_STACKOVERFLOW)。
  *   gdb 硬件监视点指令级闭环: 持锁窗口内邻槽 stackPointer 被写成 malloc
  *   节点堆指针。任意"加锁任务下一槽为活任务"布局均可命中(与 HPL 无关,
@@ -51,7 +51,7 @@
  *
  * 断言口径(修复后契约):
  *   测试任务在关中断窗口内快照邻槽(自身 TCB 起偏移 sizeof(LosTaskCB) 处,
- *   即缺陷越界写落点)stackPointer, 无争用 rdlock/wrlock(同一
+ *   即越界写落点)stackPointer, 无争用 rdlock/wrlock(同一
  *   OsRwlockAddNode 调用点, 加锁窗口无调度)后持锁探测:
  *   - 加锁返回 0;
  *   - 持锁期间邻槽 stackPointer 与快照严格相等(未修复=malloc 堆指针, 红灯)。

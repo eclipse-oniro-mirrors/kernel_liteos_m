@@ -95,7 +95,7 @@ static UINT32 Testcase(VOID)
      * (空读1+写2+满写1+超时写1+清空读2+超时读1)+CREATE 恰 1。
      * 注: 不再断言"全窗总帧数==9"——系统存在后台队列用户(lwip tcpip 线程 mbox 走
      * LOS_Queue*, 其定时投递与本窗重叠时 QUEUE_RW 帧入窗, 全局总数为时序敏感量
-     * (实测 20261126_220227 轮被击中); 审计对象自身的帧数恒精确 */
+     * (实测某轮被击中); 审计对象自身的帧数恒精确 */
     rwCnt = TraceScnCount(frames, frameCnt, QUEUE_RW, queueId);
     ICUNIT_GOTO_EQUAL(rwCnt, 8, rwCnt, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, QUEUE_CREATE, queueId, 0), -1, 0, EXIT);
@@ -118,7 +118,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(readCnt, 4, readCnt, EXIT);  /* 空读1+清空读2+超时读1 */
     ICUNIT_GOTO_EQUAL(writeCnt, 4, writeCnt, EXIT); /* 成功写2+满写1+超时写1 */
 
-    /* 4-3 单次记录: 帧数==尝试次数已断言(无成对重复——串讲缺陷1 的队列侧回归) */
+    /* 4-3 单次记录: 帧数==尝试次数已断言(无成对重复——串讲案例1 的队列侧回归) */
 
 EXIT:
     (VOID)LOS_QueueDelete(queueId);

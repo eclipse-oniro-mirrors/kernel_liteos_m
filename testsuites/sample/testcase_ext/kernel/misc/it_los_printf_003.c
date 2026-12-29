@@ -36,8 +36,8 @@
  * MANUAL 模式手工执行，参考 It_los_exc_004~009 惯例）：
  * LOS_Panic 经 UartVprintf 直接输出 panic 信息（los_printf.c 中 UartVprintf
  * 的唯一调用链），随后 OsDoExcHook(EXC_PANIC) → LOS_BackTrace 打印回溯 →
- * ArchTaskExit 关中断死循环：ws63 由看门狗约 10s 后复位；qemu 无看门狗，
- * 需手工终止模拟器进程。 */
+ * ArchTaskExit 关中断死循环：物理单板由看门狗约 10s 后复位；仿真板无看门狗，
+ * 需手工终止仿真板进程。 */
 static UINT32 TestCase(VOID)
 {
     /* F-Pos: 验证 panic 文本经 UartVprintf 原样输出 + 回溯打印后系统停机 */
@@ -60,8 +60,8 @@ static UINT32 TestCase(VOID)
  * step1: call LOS_Panic with a marker message
  * @par TestCase_Expected_Result
  * 1. the marker message printed via UartVprintf
- * 2. backtrace printed, then ArchTaskExit halts (ws63: watchdog reset ~10s;
- *    qemu: no watchdog, kill the emulator manually)
+ * 2. backtrace printed, then ArchTaskExit halts (the board: watchdog reset ~10s;
+ *    the emulated arm: no watchdog, kill it manually)
  * @par TestCase_Level
  * Level 1
  * @par TestCase_Automated

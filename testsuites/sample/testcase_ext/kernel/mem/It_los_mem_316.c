@@ -40,13 +40,13 @@ extern "C" {
 #endif /* __cplusplus */
 
 /* 用例简要描述: LOS_MemInit/LOS_MemPoolInit 参数校验分支 + 内存池 Show/Debug 对外接口一揽子。
- * TLSF(qemu):
+ * TLSF(仿真板):
  * 1) F-Inv: LOS_MemInit 池地址未对齐 → LOS_NOK; size 未对齐 → LOS_NOK; size<=MIN → LOS_NOK;
  * 2) F-Pos: 合法静态池 LOS_MemInit OK 后, 小块(0x10)+大块(0x400)各分配再释放制造
  *    小/大桶空闲节点, LOS_MemFreeNodeShow 覆盖小/大桶两条打印分支;
  * 3) F-Inv: LOS_MemUsedNodeShow(NULL) → OsAllMemNodeDoHandle 池空保护分支;
  * 4) F-Pos: LOS_MemUsedNodeShow(pool)/LOS_MemPoolList 冒烟 + LOS_MemDeInit 收尾。
- * BESTFIT(ws63):
+ * BESTFIT(the board):
  * 5) F-Inv: LOS_MemPoolInit(NULL/size 越界) → LOS_NOK; 地址未对齐自动对齐告警分支继续初始化;
  * 6) F-Pos: 合法池上 LOS_MemUsedBlksGet/LOS_MemFreeBlksGet 空闲/占用块计数契约
  *    (分配增/释放减), LOS_MemUsedNodeShow(pool) 冒烟。 */

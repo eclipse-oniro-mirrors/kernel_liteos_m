@@ -120,7 +120,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], x2Addr, frames[idx].params[0], EXIT);
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
-    /* [20261130 分配器口径] bestfit 埋点发原始 size(4); TLSF 发 min-clamp 后(8, OS_MEM_MIN_ALLOC_SIZE) */
+    /* [分配器口径] bestfit 埋点发原始 size(4); TLSF 发 min-clamp 后(8, OS_MEM_MIN_ALLOC_SIZE) */
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], 4, frames[idx].params[1], EXIT);
 #else
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], 8, frames[idx].params[1], EXIT);
@@ -149,7 +149,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], (UINTPTR)NULL, frames[idx].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], 4, frames[idx].params[1], EXIT);
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
-    /* [20261130 分配器口径] bestfit 委托 ALLOC 帧先于 REALLOC 帧入队(先调 LOS_MemAlloc、OUT 出口后发 REALLOC);
+    /* [分配器口径] bestfit 委托 ALLOC 帧先于 REALLOC 帧入队(先调 LOS_MemAlloc、OUT 出口后发 REALLOC);
      * TLSF 相反(REALLOC 先发再委托)——委托帧查找方向按分配器分置 */
     idx = (INT32)TraceScnPrior(frames, frameCnt, &frames[idx], MEM_ALLOC, (UINTPTR)g_tracePool);
 #else
@@ -157,14 +157,14 @@ static UINT32 Testcase(VOID)
 #endif
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
-    /* [20261130 分配器口径] bestfit 委托 ALLOC 帧发原始 size(4); TLSF 发 min-clamp 后(8) */
+    /* [分配器口径] bestfit 委托 ALLOC 帧发原始 size(4); TLSF 发 min-clamp 后(8) */
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], 4, frames[idx].params[1], EXIT);
 #else
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], 8, frames[idx].params[1], EXIT);
 #endif
 
     /* 6-6 ALLOC/FREE 总数恰: 委托语义
-     * [20261130 分配器口径] TLSF: ALLOC==2(两次 NULL 委托)/FREE==4(缩零委托1+显式释放3);
+     * [分配器口径] TLSF: ALLOC==2(两次 NULL 委托)/FREE==4(缩零委托1+显式释放3);
      * bestfit+SLAB: slab 块跨类增长(64→128)经公共 API(OsMemReallocSlab 调 LOS_MemAlloc+
      * LOS_MemFree 迁移旧块)各产 1 帧 → ALLOC==3/FREE==5(帧数含迁移对账, 批次问题记录) */
 #if defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_KERNEL_MEM_SLAB_EXTENTION)

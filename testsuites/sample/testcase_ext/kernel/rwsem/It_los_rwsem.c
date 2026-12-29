@@ -32,7 +32,7 @@
 
 #include "It_los_rwsem.h"
 
-/* rwsem 仅在 LOSCFG_BASE_IPC_RWSEM=1 时有实现(qemu 开启,ws63 未开);
+/* rwsem 仅在 LOSCFG_BASE_IPC_RWSEM=1 时有实现(仿真板开启,物理单板未开);
    聚合体恒定义, 内部用例函数在未编入侧为空体, 保证两板链接一致 */
 VOID ItSuiteLosRwsem(VOID)
 {

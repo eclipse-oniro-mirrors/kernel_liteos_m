@@ -37,11 +37,9 @@ VOID ItSuiteFuzzLosMem(VOID)
     ItFuzzLosMemAllocAlign();
     ItFuzzLosMemStats();
 #if defined(FUZZ_BUG_S04_LOSMEM_DBLFREE) && FUZZ_BUG_S04_LOSMEM_DBLFREE == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItFuzzLosMemFreeDoubleFree();
 #endif
 #if defined(FUZZ_BUG_S05_LOSMEM_WILDPOOL) && FUZZ_BUG_S05_LOSMEM_WILDPOOL == 1
-    /* BUG 宏见 bug_isolate.h: 修复前隔离(不注册不执行), 修复后置 1 恢复 */
     ItFuzzLosMemAllocWildPool();
 #endif
 }

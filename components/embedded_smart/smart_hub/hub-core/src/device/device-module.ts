@@ -3,9 +3,10 @@ import path from 'node:path';
 import type { HubConfig } from '../common/config.ts';
 import { IdGenerator, ID_PREFIX } from '../common/ids.ts';
 import { LOG_KIND, type Logger } from '../common/log.ts';
-import type { DeviceId, PropertyValue, Recorder, RoomId } from '../common/types.ts';
+import type { DeviceId, FetchLike, PropertyValue, Recorder, RoomId } from '../common/types.ts';
 import type { AdapterContext, DeviceAdapter, Frame } from './adapter.ts';
 import { DeviceControl } from './control.ts';
+import { OneConnectAdapter } from './oneconnect-adapter.ts';
 import { DEVICES_FILE, DeviceRegistry } from './registry.ts';
 import { SIMULATED_FILE, SimulatedAdapter } from './simulated.ts';
 import { DeviceEventBus, DeviceStateStore, type DeviceEventHandler } from './state.ts';
@@ -19,8 +20,10 @@ export interface DeviceModuleOptions {
   defaultsDir: string;
   config: HubConfig;
   logger: Logger;
-  /** 适配器列表，默认只有模拟适配器 */
+  /** 适配器列表，默认是模拟适配器和 OneConnect 适配器 */
   adapters?: DeviceAdapter[];
+  /** 发 HTTP 请求时使用的函数，测试时使用 */
+  fetchImpl?: FetchLike;
 }
 
 export class DeviceModule implements AdapterContext {
@@ -39,7 +42,11 @@ export class DeviceModule implements AdapterContext {
   constructor(options: DeviceModuleOptions) {
     this.log = options.logger.scoped('device');
     this.#config = options.config;
-    this.#adapters = options.adapters ?? [new SimulatedAdapter({ file: path.join(options.dataDir, SIMULATED_FILE), defaultsDir: options.defaultsDir, log: this.log })];
+    this.#adapters = options.adapters ?? [
+      new SimulatedAdapter({ file: path.join(options.dataDir, SIMULATED_FILE), defaultsDir: options.defaultsDir, log: this.log }),
+      // OneConnect 适配器：oneconnect.url 留空时不接入 OneConnect 设备
+      ...(options.config.oneconnect.url === '' ? [] : [new OneConnectAdapter({ url: options.config.oneconnect.url, log: this.log, fetchImpl: options.fetchImpl })]),
+    ];
     this.registry = new DeviceRegistry(path.join(options.dataDir, DEVICES_FILE), this.log);
     this.stateStore = new DeviceStateStore();
     this.bus = new DeviceEventBus(this.log);
@@ -81,6 +88,10 @@ export class DeviceModule implements AdapterContext {
   }
 
   // ---- AdapterContext：适配器向模块上报数据 ----
+
+  listDevices(filter?: DeviceFilter): DeviceMeta[] {
+    return this.registry.listDevices(filter);
+  }
 
   registerDevice(meta: DeviceMeta, capability: DeviceCapability): void {
     this.registry.registerDevice(meta, capability);
@@ -146,10 +157,6 @@ export class DeviceModule implements AdapterContext {
     for (const deviceId of this.registry.markOffline(this.#config.offlineTimeoutMs, now)) {
       this.log.log(LOG_KIND.deviceOffline, { deviceId, idleMs: now - (this.registry.getDevice(deviceId)?.lastSeenAt ?? now) });
     }
-  }
-
-  listDevices(filter?: DeviceFilter): DeviceMeta[] {
-    return this.registry.listDevices(filter);
   }
 
   listGroups(): GroupMeta[] {

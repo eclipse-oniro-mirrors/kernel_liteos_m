@@ -14,6 +14,8 @@
 | `POST /cancel` | 中止当前这次回答 |
 | `POST /permission` | 请求体 `{"id": "...", "reply": "once" | "always" | "reject"}`，回答 Agent 的一条许可请求 |
 | `POST /question` | 请求体 `{"id": "...", "answers": [["选项一"], ...]}`，回答 Agent 的提问；`{"id": "...", "reject": true}` 表示不回答 |
+| `GET /oneconnect/devices` | 中枢服务查询 OneConnect 已接入的设备，返回 `{"ok": true, "running": true, "devices": [{"udid": "...", "name": "...", "type": "摄像头", "online": true}]}`。设备管理没有启动时 `running` 为 `false`，`devices` 为空 |
+| `GET /oneconnect/events?since=<序号>` | 中枢服务查询设备的上报（有人经过、唤醒上报），返回 `{"ok": true, "epoch": 1790000000000, "seq": 12, "events": [{"seq": 11, "type": "personPassed", "udid": "...", "eventId": "...", "wakeId": "", "score": 0, "loudness": 0, "timestamp": 1790000000000}, ...]}`。`events` 是序号大于 `since` 的上报，按序号从小到大，每条都带有这几个字段：`eventId` 和 `timestamp` 用于有人经过，`wakeId`、`score`、`loudness` 和 `timestamp` 用于唤醒上报，其余字段是 0 或空字符串。应用只保留最近 200 条，`seq` 是目前最大的序号。应用重启后序号从 1 重新开始，`epoch`（编号的批次）随之改变 |
 
 ## 流式回答
 
@@ -92,12 +94,12 @@ hub-app/
 │     ├─ AgentRuntime.ets             把安装包里的运行时解压到沙箱（按版本识别，升级时重装）
 │     ├─ AgentGateway.ets             提供上面几个接口；保持一条到上游事件流的连接，用来取得过程事件
 │     └─ SandboxFiles.ets             文件操作
-│  └─ oneconnect/                     OneConnect 设备接入在 ArkTS 一侧的代码：设备管理服务、首页的设备卡片
+│  └─ oneconnect/                     OneConnect 设备接入在 ArkTS 一侧的代码：设备管理服务、首页的设备卡片、供中枢服务查询的两个接口
 ├─ entry/src/main/cpp/                原生库：修改文件权限、启动和结束进程；与 OneConnect 设备管理之间的桥
 ├─ tools/build.sh                     编译垫片 → 安装依赖 → 构建 → 签名 → 安装
 ├─ tools/run_log.sh                   启动应用并输出应用日志
 └─ tools/syscall_shim.c               系统调用垫片（见下文）
-tests/                                在电脑上运行的测试：启动顺序、看护逻辑、设备管理服务（运行方法见 tests/load-ets.mjs 的开头）
+tests/                                在电脑上运行的测试：启动顺序、看护逻辑、设备管理服务和供中枢服务查询的两个接口（运行方法见 tests/load-ets.mjs 的开头）
 ```
 
 ## 构建

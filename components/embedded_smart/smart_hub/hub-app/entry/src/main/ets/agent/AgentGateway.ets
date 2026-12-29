@@ -8,6 +8,10 @@
  *   POST /permission {id, reply}          回答 Agent 的许可请求：reply 为 once、always、reject
  *   POST /question   {id, answers | reject} 回答 Agent 的提问：answers 是每个问题选中的选项；reject 表示不回答
  *
+ * 另有两个查询 OneConnect 设备的只读接口，路径都以 /oneconnect/ 开头，由 oneconnect/OneConnectRoutes.ets 处理：
+ *   GET  /oneconnect/devices              已接入的设备和各自的在线状态
+ *   GET  /oneconnect/events?since=<序号>   序号之后的设备上报（有人经过、唤醒上报）
+ *
  * 接口只监听 127.0.0.1:8766。请求被转给上游 OpenDesk 自带的 HTTP 服务（127.0.0.1:4096）。
  *
  * 流式回答的响应是一串事件，每个事件一行 data: {...}，按发生的先后排列：
@@ -33,6 +37,9 @@ import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { AGENT_BASE_URL, AGENT_PORT } from './AgentProcess';
+import { DeviceService } from '../oneconnect/DeviceService';
+import type { OneConnectReply } from '../oneconnect/OneConnectRoutes';
+import { handleOneConnectRequest } from '../oneconnect/OneConnectRoutes';
 
 const TAG = 'HubGateway';
 const DOMAIN = 0x1201;
@@ -736,6 +743,8 @@ class TurnTracker {
 class HttpRequest {
   method: string = '';
   path: string = '';
+  /** 查询串：路径中问号之后的部分，没有时是空字符串 */
+  query: string = '';
   body: string = '';
 }
 
@@ -1189,6 +1198,7 @@ export class AgentGateway {
     const request = new HttpRequest();
     request.method = requestLine.length > 0 ? requestLine[0] : '';
     request.path = requestLine.length > 1 ? requestLine[1].split('?')[0] : '';
+    request.query = requestLine.length > 1 ? (requestLine[1].split('?')[1] ?? '') : '';
     request.body = new util.TextDecoder('utf-8').decodeToString(buffer.slice(bodyStart, bodyStart + contentLength));
     return request;
   }
@@ -1218,6 +1228,11 @@ export class AgentGateway {
       } else if (request.method === 'POST' && request.path === '/question') {
         await this.answerQuestion(request.body);
         payload = '{"ok":true}';
+      } else if (request.path.startsWith('/oneconnect/')) {
+        // OneConnect 设备的两个查询由 OneConnectRoutes 处理，数据来自设备管理服务
+        const reply: OneConnectReply = handleOneConnectRequest(DeviceService.getInstance(), request.method, request.path, request.query);
+        status = reply.status;
+        payload = reply.body;
       } else {
         throw new GatewayError('接口不存在', 404);
       }

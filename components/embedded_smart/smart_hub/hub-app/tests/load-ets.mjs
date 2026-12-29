@@ -20,7 +20,8 @@ const STUBS = {
   '@kit.BasicServicesKit': 'kit-basic-services-kit.mjs',
   '@kit.LocalizationKit': 'kit-localization-kit.mjs',
   '@kit.ArkTS': 'kit-ark-ts.mjs',
-  'libhub_process.so': 'hub-process.mjs'
+  'libhub_process.so': 'hub-process.mjs',
+  'liboneconnect_napi.so': 'oneconnect-native.mjs'
 };
 
 const stubsDir = fileURLToPath(new URL('./stubs/', import.meta.url));

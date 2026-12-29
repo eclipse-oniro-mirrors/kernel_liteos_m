@@ -15,7 +15,8 @@
 //   元信息里，所以不再声明一个重复的属性。
 // - 在线状态：以设备管理给出的为准。在线的设备每取一次设备列表就上报一次状态，设备由此保持在线
 //   （设备管理模块把超过 offlineTimeoutMs 没有消息的设备判为离线）。
-// - 设备的增减：应用里新出现的设备登记一次，应用里已经没有的设备注销。应用里的设备管理没有启动时不改动已登记的设备。
+// - 设备的增减：应用里新出现的设备登记一次，应用里已经没有的设备注销，包括上次运行时登记、之后被移除的设备。
+//   应用里的设备管理没有启动时不改动已登记的设备。
 // - 事件：有人经过（personPassed）和唤醒上报（wakeReported）换成这里的设备标识后转交，参数原样保留，其余类型的不转交。
 //   设备还没有登记时收到的上报先记下，等设备列表更新之后再转交。启动后第一次取事件只用来对齐应用当前的序号，
 //   更早的事件不转交。应用重启后序号从 1 重新开始，之后的上报照常转交。
@@ -137,6 +138,8 @@ export class OneConnectAdapter implements DeviceAdapter {
   #since = 0;
   /** 这个适配器名下、目前仍在的设备 */
   readonly #devices = new Set<DeviceId>();
+  /** 是否已经把自己名下的设备与应用核对过一次 */
+  #synced = false;
   /** 设备还没有登记、等设备列表更新之后再转交的上报 */
   readonly #held: AppReport[] = [];
   /** 取设备上报、取设备列表各自是否有一次正在进行 */
@@ -181,6 +184,7 @@ export class OneConnectAdapter implements DeviceAdapter {
     this.#epoch = undefined;
     this.#since = 0;
     this.#devices.clear();
+    this.#synced = false;
     this.#held.length = 0;
     this.#refreshWanted = false;
   }
@@ -243,6 +247,13 @@ export class OneConnectAdapter implements DeviceAdapter {
       // 应用里的设备管理没有启动：设备列表是空的，但这不表示设备被移除了，所以不改动已登记的设备
       if (!reply.running) return;
       const ctx = this.#ctx;
+      if (!this.#synced) {
+        // 上次运行时登记的设备先都当作还在：下面按应用里的列表核对，其中已经不在应用里的会被注销
+        for (const meta of ctx.listDevices()) {
+          if (meta.adapter === this.id) this.#devices.add(meta.deviceId);
+        }
+        this.#synced = true;
+      }
       const present = new Set<DeviceId>();
       for (const device of reply.devices) {
         const deviceId = deviceIdOf(device.udid);

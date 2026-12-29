@@ -33,8 +33,8 @@
 
 #if defined(LOSCFG_PLATFORM_WS63_M)
 /* LOS_SetSysClosk/LOS_GetSysClosk 仅板级 board.c:16/21 定义(历史拼写
- * Closk), 无公共头文件声明(全仓库仅定义), 按设计(板级测试设计文档
- * §5.1 注)在用例内 extern 原型声明, 不引私有头 */
+ * Closk), 无公共头文件声明(全仓库仅定义), 按设计约定
+ * 在用例内 extern 原型声明, 不引私有头 */
 
 /* 用例简要描述: 系统时钟设值回读并恢复原值
  * F-Pos+BVA: 取 orig=LOS_GetSysClosk() -> 对采样值 v ∈ {0, OS_SYS_CLOCK,

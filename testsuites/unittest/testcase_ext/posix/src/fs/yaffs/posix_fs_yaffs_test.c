@@ -11,8 +11,8 @@
  * 强符号 nand_yaffs_test_backend.c 挂真实 NAND /boot 单卷；弱默认语义为
  * "卷已由启动流程挂载"。挂载失败时整域跳过（避免对未挂载路径连锁失败）。
  *
- * errno 口径：VFS/适配器层已证实的契约直接断言 errno（vfs_fs.c/vfs_yaffs2.c
- * 行号见梳理文档）；yaffs 闭源库内部行为待板确认的项只断言失败（ret == -1）
+ * errno 口径：VFS/适配器层已证实的契约直接断言 errno（见 vfs_fs.c/
+ * vfs_yaffs2.c）；yaffs 库内部行为待板确认的项只断言失败（ret == -1）
  * 并打印实际 errno，便于首轮板测后收紧。
  */
 /* musl dirent.h exposes DT_REG/DT_DIR only under _GNU_SOURCE/_BSD_SOURCE
@@ -1018,7 +1018,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveNonEmpty, Function | Medi
 
     /* 板测：remove(非空目录) 实际返回 0——vendor 库 unlink 目录
      * 无 ENOTEMPTY 防护（yaffs 标准语义应拒绝），子对象成为孤儿待 GC；
-     * VFS -EISDIR 转发链失效叠加（见 TC-YFF-038 注）。防护语义待闭源库
+     * VFS -EISDIR 转发链失效叠加（见 TC-YFF-038 注）。防护语义待库行为
      * 确认后收紧，此处仅 printf 记录不硬断言 */
     errno = 0;
     ret = remove(YAFFS_DIR0);

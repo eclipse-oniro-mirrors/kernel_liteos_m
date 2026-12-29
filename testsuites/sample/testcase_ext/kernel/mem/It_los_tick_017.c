@@ -96,7 +96,7 @@ static UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_CLOCK_INVALID, ret);
 
     /* 3 F-Inv: freq < tick/s */
-    timer.freq = LOSCFG_BASE_CORE_TICK_PER_SECOND / 2; /* 模拟器/真机 tick/s >= 2, 结果非 0 */
+    timer.freq = LOSCFG_BASE_CORE_TICK_PER_SECOND / 2; /* 仿真板/物理单板 tick/s >= 2, 结果非 0 */
     if (timer.freq == 0) {
         timer.freq = 0; /* 若 tick/s == 1 则 freq/2 == 0 已由分支 2 覆盖, 保持 0 */
     }

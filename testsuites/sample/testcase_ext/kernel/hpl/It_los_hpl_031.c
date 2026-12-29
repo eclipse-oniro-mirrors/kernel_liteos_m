@@ -76,7 +76,7 @@ STATIC VOID TaskF31(VOID)
 }
 
 /* Persist the stream through VFS/littlefs using plain POSIX I/O: the musl
- * stdio write path on this platform has a registered defect
+ * stdio write path on this platform has a registered issue
  * (__stdio_write's iov handling on a zero-length VfsWrite, see the header
  * note in testsuites/unittest/posix/src/stdio/stdio_func_test.c), while a
  * single direct write() is the verified-good path. The deep

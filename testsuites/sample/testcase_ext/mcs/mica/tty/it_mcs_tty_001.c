@@ -24,7 +24,7 @@ static UINT32 Testcase(VOID)
     dprintf("[ApiTty01] send len=0 ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret <= 0), 1, ret, EXIT);
 
-    /* [缺陷 20261024_112000 隔离] len 超限 → 截断发送后从核崩溃（无上限守卫）。
+    /* [20261024_112000 隔离] len 超限 → 截断发送后从核崩溃（无上限守卫）。
      * printf fmt=NULL 同族预防隔离。修复后恢复。 */
 #if 0
     ret = mica_tty_send(ok, 0x10000);

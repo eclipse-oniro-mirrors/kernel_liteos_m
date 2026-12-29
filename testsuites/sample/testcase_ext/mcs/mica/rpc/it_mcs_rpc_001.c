@@ -27,7 +27,7 @@ static UINT32 Testcase(VOID)
     ret = mica_rpc_call(RPC_FUNC_PING, req, 4, resp, sizeof(resp), &respLen, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* [缺陷 20261024_101000 FAIL 在案] resp 侧系统性无守卫（实测均 ret=0）：
+    /* [20261024_101000 FAIL 在案] resp 侧系统性无守卫（实测均 ret=0）：
      * resp=NULL(cap>0) / resp_cap=0 / resp_len=NULL / resp=NULL+cap=0 组合。
      * 修复后应负返回。整组置尾保证前序断言完整执行。 */
     ret = mica_rpc_call(RPC_FUNC_PING, req, 4, NULL, sizeof(resp), &respLen, 3000);

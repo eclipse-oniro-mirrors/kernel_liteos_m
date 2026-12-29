@@ -96,7 +96,7 @@ VOID ItLosLms040(void);
 /* LMS 错误报告在关中断状态下打印 backtrace+mem dump(gcov 插桩下单份约 4s),
  * 期间 tick 大量丢失, 喂狗任务 app_task 无法按 100 tick 周期唤醒, 连续报告
  * 会耗尽 60s 看门狗窗口导致单板复位。在用例边界/报告组之间直接调用板级
- * 喂狗接口(app_task 喂的是同一个看门狗), 不依赖调度恢复。仅真机且开启
+ * 喂狗接口(app_task 喂的是同一个看门狗), 不依赖调度恢复。仅物理单板且开启
  * LMS 时生效, 其它平台/配置编译为空。 */
 extern void ws63_watchdog_feed(void);
 #define LMS_FEED_WDT() ws63_watchdog_feed()

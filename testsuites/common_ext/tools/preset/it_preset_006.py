@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItPreset006: apply_preset 多挡位双选防御测试 (preset_全量用例.md 2002/FT-04, 缺陷⑨ 死防御代码)."""
+"""ItPreset006: apply_preset 多挡位双选防御测试 (preset_全量用例.md 2002/FT-04, 编号⑨ 死防御代码)."""
 import os
 import re
 import shutil

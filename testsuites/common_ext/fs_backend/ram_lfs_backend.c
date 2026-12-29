@@ -11,13 +11,13 @@
  * 卸载并归还内存，套件外零占用；产品未开启 littlefs 时强符号降级返回 0
  * （弱默认语义），stdio 域非文件后端用例照常执行。
  *
- * 后端选型：RAM 虚拟 flash（不落真机真实 flash；测试写入不允许破坏产品分区）。
+ * 后端选型：RAM 虚拟 flash（不落物理单板真实 flash；测试写入不允许破坏产品分区）。
  * 挂载时机：惰性——首个调用 TestFsVolumeEnsure 的套件挂载, TestFsVolumeRelease
- * 卸载归还。盘不能常驻: 真机测试堆余量在 pthread 域仅 ~42KB, 常驻盘会挤压
+ * 卸载归还。盘不能常驻: 物理单板测试堆余量在 pthread 域仅 ~42KB, 常驻盘会挤压
  * XTS pthread 用例的 8KB 线程栈分配(实测 48KB/32KB 常驻盘均致挂死)。
  *   - 每次挂载前整盘清 0xFF，空盘使 LfsMount 自动走 format 兜底
  *     （lfs_adapter.c: mount 失败 → format → 重挂），套件之间天然干净盘；
- *   - 盘体从内核堆懒分配（真机测试产品堆约 296KB，board.ld g_intheap_size），
+ *   - 盘体从内核堆懒分配（物理单板测试产品堆约 296KB，board.ld g_intheap_size），
  *     96KB 单块分配余量充足（可穿戴平台先例：470KB 堆用 128KB）。
  *
  * 约束：lfs_adapter.c 的 g_partitionCfg 是全局单套块回调（LfsMount 覆盖式
@@ -26,7 +26,7 @@
  */
 
 /* 测试代码承载(仅 testsuites): 板级产品的 RAM littlefs 后端。
- * 仅真机平台编入——模拟器由 board fs_init.c 启动挂载 /littlefs、可穿戴平台由其
+ * 仅物理单板编入——仿真板由 board fs_init.c 启动挂载 /littlefs、可穿戴平台由其
  * board/ram_lfs_backend.c 提供同符号后端(曾因 ARCH_RISCV 宽门控在板级产品
  * 上重复定义, 已收窄到平台宏), 其它板本文件编译为空,
  * TestFsVolumeEnsure/Release 走 posix_test.c 弱默认。 */
@@ -42,7 +42,7 @@
 #define RAM_LFS_BLOCK_SIZE   2048U
 #define RAM_LFS_BLOCK_COUNT  24U /* 48KB/22 数据块: shell 用例(~12-16 目录块)与 FS 域(LfsRam 家族
                                   * 实测需 >6 数据块, 16KB 盘 Lfs 家族 7 例失败)共用同一几何;
-                                  * 真机 fs 域期堆空闲 ~92KB, 48KB 盘+余量经 run8/run9 两轮实测标定 */ /* 48KB/2KB 块(22 数据块): shell vfs 用例需 ~12-16 目录块
+                                  * 物理单板 fs 域期堆空闲 ~92KB, 48KB 盘+余量经 run8/run9 两轮实测标定 */ /* 48KB/2KB 块(22 数据块): shell vfs 用例需 ~12-16 目录块
                                   * (含 tc12/13 残留与 cp 深路径), 32KB/16 块实测 ENOSPC(ItLosShell014
                                   * 长名目录 237 行); FS 域 ~6 块。惰性挂载+真实释放: shell 套件期空闲
                                   * ~90KB 可容纳 48KB, pthread 域运行期盘已归还堆余量与无盘基线一致 */
@@ -149,7 +149,7 @@ int TestFsVolumeEnsure(void)
     cfg.readFunc = RamLfsRead;
     cfg.writeFunc = RamLfsWrite;
     cfg.eraseFunc = RamLfsErase;
-    /* 256/16/1000：模拟器 fs_init.c 与可穿戴平台同款（小 cache 控制挂载内存，
+    /* 256/16/1000：仿真板 fs_init.c 与可穿戴平台同款（小 cache 控制挂载内存，
      * 大 cache 反而擦除次数上升，见板级文件头注释） */
     cfg.readSize = 256;
     cfg.writeSize = 256;
@@ -177,7 +177,7 @@ int TestFsVolumeEnsure(void)
  * 惰性挂载语义（同可穿戴平台）：套件首尾 Ensure/Release 挂/卸并归还盘体。
  * 消费方: It_los_shell.c(shell vfs 用例, 先于 FS 域) 与 posix_test.c(stdio/fs 域)。
  * pthread 域(两消费方之间)运行期盘已归还, 堆余量与无盘基线一致
- * (真机实测: 盘常驻时 XTS pthread 用例 0x2024 栈分配失败挂死, 见文件头注)。
+ * (物理单板实测: 盘常驻时 XTS pthread 用例 0x2024 栈分配失败挂死, 见文件头注)。
  */
 int TestFsVolumeRelease(void)
 {

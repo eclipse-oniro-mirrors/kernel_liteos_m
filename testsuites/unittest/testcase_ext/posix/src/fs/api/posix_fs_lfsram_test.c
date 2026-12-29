@@ -43,16 +43,16 @@
  * 缓冲实现这三个回调作为可控"块设备"(等价上游 lfs_emubd 的角色), 并提供
  * 读/写/擦失败开关与内存破坏入口, 从外部接口驱动 littlefs 核心错误分支。
  *
- * 【缺陷隔离】本套件 19 用例中 16 个会经对外接口制造第二个
+ * 【隔离】本套件 19 用例中 16 个会经对外接口制造第二个
  * littlefs 挂载点(vfs mount /lfsram 系卷)或注册新设备(flash9/flash8), 触发
- * fs/littlefs/lfs_adapter.c 全局单例多挂载点互踩商用缺陷: 后挂载覆写全局
+ * fs/littlefs/lfs_adapter.c 全局单例多挂载点互踩商用代码: 后挂载覆写全局
  * g_partitionCfg 回调、新注册设备变设备表链头使 g_lfsDevice 解析漂移, 循环
  * 下轮起 /littlefs 块 IO 全部打到 RAM 测试盘(数据错位 LFS_ERR_CORRUPT),
  * 早于本套件执行的文件用例连坐(r2/r3 恒 160 fail 实证)。轮 1 自身全绿,
  * 隔离原因系副作用; 修复后对应隔离宏
  * 置 1 恢复注册执行。UmountRoot(仅 umount TEST_ROOT)在可穿戴平台
  * 另受 POSIX_BUG_35 条件化隔离(板级 g_ramLfsMounted 标志说谎不回挂,
- * 问题 #190; 模拟器由 testsuites/src/test_common.c(模拟器分支) 强符号回挂补全,
+ * 问题 #190; 仿真板由 testsuites/src/test_common.c(仿真板分支) 强符号回挂补全,
  * 照常执行); MkconsistentGc(裸调 lfs_* API 不走 vfs)不隔离; FullDiskOps
  * 亦属本污染族但已由 BUG_29 守卫(修复后置 1 时仍受 BUG_33 约束)。
  */
@@ -134,7 +134,7 @@ static int LfsRamWrite(int partition, UINT32 *offset, const void *buf, UINT32 si
     return 0;
 }
 
-/* RAM 盘擦回调: 与模拟器 virt flash 一致擦 0 */
+/* RAM 盘擦回调: 与仿真板 virt flash 一致擦 0 */
 static int LfsRamErase(int partition, UINT32 offset, UINT32 size)
 {
     (void)partition;
@@ -381,7 +381,7 @@ static int LfsRamDlFailCb(void *data, lfs_block_t block)
  * @tc.name     LfsRamUmountRoot
  * @tc.desc     卸载 /littlefs: LfsUmount/lfs_unmount/MpDeleteFromList(引用非零失败->成功)
  *
- * 【缺陷回归看护用例(板级默认隔离)】卸载根卷后经 TestFsVolumeEnsure 回挂
+ * 【回归看护用例(板级默认隔离)】卸载根卷后经 TestFsVolumeEnsure 回挂
  * 【现象】    板级 Ensure 见 g_ramLfsMounted==1 短路返 0 却不真回挂,
  *             循环 r2+ 起依赖 /littlefs 的 stdio/fs/shell/dynload 大族全灭
  * 【根因】    板级 ram_lfs_backend.c:96
@@ -420,8 +420,8 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTe
     /* 循环重入: 本用例是 /littlefs 的唯一卸载者; 单轮语义
      * "卸载状态保留至套件结束", 循环下轮使所有依赖该卷的用例(stdio/fs/
      * shell/dynload 大族)全灭。尾部立即经 TestFsVolumeEnsure 回挂恢复轮 1 拓扑:
-     * 模拟器强符号由 testsuites/src/test_common.c(模拟器分支) 提供(stat 探测真实
-     * 回挂, 测试侧补全); 板级强符号标志说谎(商用缺陷),
+     * 仿真板强符号由 testsuites/src/test_common.c(仿真板分支) 提供(stat 探测真实
+     * 回挂, 测试侧补全); 板级强符号标志说谎(商用代码),
      * 本用例在可穿戴平台默认隔离, 修复后恢复。 */
     {
         extern int TestFsVolumeEnsure(void);
@@ -438,7 +438,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTe
  */
 /* 用例简要描述: 设备注册/重复注册/空地址数组分支
  * 【预期残留】套件内一次性 ResLeak(+152B): flash9/flash8 设备注册项, 设备表无注销 API,
- *             属既有夹具形态(同 VfsRegister), 非缺陷
+ *             属既有夹具形态(同 VfsRegister), 并非异常
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamDiskPartition, Function | MediumTest | Level1)
 {
@@ -2122,8 +2122,8 @@ void PosixFsLfsRamTest(void)
     }
 
 #if !defined(CHIP_HI3322)
-    /* 非可穿戴平台: 轮末 TestFsVolumeEnsure 能真实回挂(模拟器强符号由
-     * testsuites/src/test_common.c(模拟器分支) 提供, stat 探测重挂; 真机无
+    /* 非可穿戴平台: 轮末 TestFsVolumeEnsure 能真实回挂(仿真板强符号由
+     * testsuites/src/test_common.c(仿真板分支) 提供, stat 探测重挂; 物理单板无
      * littlefs 不编本套件), 照常执行; 用例前自行回挂, 不依赖外层挂载时序 */
     (void)TestFsVolumeEnsure();
     RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);

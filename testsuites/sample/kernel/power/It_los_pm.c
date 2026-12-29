@@ -38,7 +38,7 @@ VOID ItSuiteLosPm(VOID)
     ItLosPm003();
 #ifdef LOSCFG_KERNEL_TICK_PERIODIC
 #else
-    /* tickless 板(模拟器) 不执行 ItLosPm006: 前一次 suspend 的恢复补偿会把更近的到期点推到过去,
+    /* tickless 板(仿真板) 不执行 ItLosPm006: 前一次 suspend 的恢复补偿会把更近的到期点推到过去,
      * 下一次 suspend 只按最小响应周期(0.75ms, 不足 1 tick)停表, 不满足本用例
      * "编程周期在 [1 tick, 100 tick] 内"的契约(实测两轮中一轮失败于 Errline:230) */
 #endif

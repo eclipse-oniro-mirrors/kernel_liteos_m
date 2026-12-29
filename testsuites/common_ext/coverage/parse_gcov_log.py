@@ -215,7 +215,7 @@ def parse_log(log_path):
         if line == 'GCOV_END':
             if cur_file is not None:
                 raw = ''.join(cur_b64)
-                # Tolerate a historical device-side base64 padding bug where
+                # Tolerate a historical device-side base64 padding where
                 # a 1-byte trailing group was emitted as "XY=A" not "XY==".
                 if raw.endswith('=A'):
                     raw = raw[:-1] + '='

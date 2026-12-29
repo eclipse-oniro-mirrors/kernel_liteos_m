@@ -38,7 +38,7 @@ iCunit 镜像 (对齐 testsuites/include/iCunit.h + src/iCunit.c):
   - 失败行格式: [Failed]-<name>-<layer>-<module>-<level>-<type>-[Errline: N RetCode:0xM]
     (Errline = 用例内 record() 调用行号; RetCode = 首个失败检查项序号; 异常 = 0x0EF00001)
 
-前置(真实镜像类用例):  artifacts/ 下模拟器基线归档 + 真机基线归档
+前置(真实镜像类用例):  artifacts/ 下仿真板基线归档 + 物理单板基线归档
        (板级阶段归档); 合成样本随仓 fx/。缺失时用例记 [Skipped], 不计 FAIL。
 """
 import json

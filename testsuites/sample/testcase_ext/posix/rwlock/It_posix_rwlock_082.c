@@ -32,7 +32,7 @@
 /*
  * 用例名称: ItPosixRwlock082
  * 用例描述: rwlock 读锁交互回归看护（读后写 EDEADLK 误报 / 读持有 trywrlock
- *           异常成功 / 组合操作后 rdlock 永久阻塞——缺陷三联形态）
+ *           异常成功 / 组合操作后 rdlock 永久阻塞——三联形态）
  *
  * 断言口径（修复后契约，对应问题记录 20260925_191208）:
  *   - rdlock→unlock 后 trywrlock 返回 0（owner 节点随 unlock 移除，不再误报 EDEADLK）;

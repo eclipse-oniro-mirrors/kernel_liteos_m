@@ -28,7 +28,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-/* 仅真机(himideerv200 PLIC): 高段向量 32..95 的 LOCIEN0/1 与 LOCIPRI reg1-8 */
+/* 仅物理单板(himideerv200 PLIC): 高段向量 32..95 的 LOCIEN0/1 与 LOCIPRI reg1-8 */
 #if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_HIMIDEERV200_PLIC)
 
 /* 高段使能/屏蔽代表向量: 40/56(LOCIEN0, 32..63), 88(LOCIEN1, 64..95) */

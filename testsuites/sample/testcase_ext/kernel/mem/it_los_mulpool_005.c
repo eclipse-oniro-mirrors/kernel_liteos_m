@@ -75,7 +75,7 @@ static UINT32 TestCaseInner(VOID)
     /* 清理先前 mulpool 用例遗留在全局池链上的 g_poolMem 槽位池：
      * LOS_MulPoolAlloc 按全局池链顺序找可用池, 残留池(001-004 退出只注销
      * hook 不 DeInit 池)会让本用例的分配落入旧池而不触发扩池, g_poolNum
-     * 断言失真(实测真机首轮即如此)。DeInit 未注册的槽位返回错误, 忽略。
+     * 断言失真(实测物理单板首轮即如此)。DeInit 未注册的槽位返回错误, 忽略。
      * 注: DeInit 本身不回调 freeMemPoolFunc(仅 shrink/扩池失败路径回调,
      * los_multipool.c:202/330), 池已注销成功后须显式归还动态缓冲,
      * 否则 4 槽位 32KB 常驻堆内(覆盖率构建实测挤占 pthread 栈预算)。 */
@@ -112,9 +112,9 @@ static UINT32 TestCaseInner(VOID)
 
     ret = LOS_MulPoolShrink();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* 注: 不断言 g_poolNum==0(池被 shrink 归还)——真机开 SLAB 扩展, 池 init 即
+    /* 注: 不断言 g_poolNum==0(池被 shrink 归还)——物理单板开 SLAB 扩展, 池 init 即
      * 刻划走 slab 类(used 节点占池头), OsCheckPoolNoUsed 的"原始态"判定永假,
-     * 分配全释放后池也不可回到可回收态(该路径仅无 SLAB 板可达, 模拟器/TLSF 可);
+     * 分配全释放后池也不可回到可回收态(该路径仅无 SLAB 板可达, 仿真板/TLSF 可);
      * 以"释放后分配功能正常"作为池健康的等价行为断言。 */
     ptr = LOS_MulPoolAlloc(0x40);
     ICUNIT_GOTO_NOT_EQUAL(ptr, NULL, 0, EXIT);

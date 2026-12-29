@@ -17,7 +17,7 @@ static UINT32 Testcase(VOID)
     fd = np_socket(2, 1, 0);
     ICUNIT_GOTO_NOT_EQUAL(fd, -1, fd, EXIT);
 
-    /* [缺陷 20261024_110000 隔离] buf=NULL → 同族崩溃风险。修复后恢复。 */
+    /* [20261024_110000 隔离] buf=NULL → 同族崩溃风险。修复后恢复。 */
 #if 0
     ret = np_recv(fd, NULL, 16, 0, 100);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
@@ -41,7 +41,7 @@ static UINT32 Testcase(VOID)
     dprintf("[ApiNpRecv01] timeout=100 ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* [缺陷 20261024_110000 隔离] recvfrom from/fromLen=NULL → 同族。
+    /* [20261024_110000 隔离] recvfrom from/fromLen=NULL → 同族。
      * fromLen=NULL 尚未实测（保守一并隔离）。修复后恢复。 */
 #if 0
     ret = np_recvfrom(fd, buf, sizeof(buf), 0, 100, NULL, &fromLen);

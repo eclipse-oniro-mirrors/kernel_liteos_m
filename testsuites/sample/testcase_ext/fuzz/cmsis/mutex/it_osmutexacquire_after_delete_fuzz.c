@@ -27,9 +27,9 @@
 /*
  * ItFuzzOsMutexAcquireAfterDel: osMutexAcquire 于 osMutexDelete 之后
  *
- * 【现象】osMutexDelete 后再 osMutexAcquire 同一 id 触发 use-after-destroy（真机）。
+ * 【现象】osMutexDelete 后再 osMutexAcquire 同一 id 触发 use-after-destroy（物理单板）。
  * 【根因】osMutexDelete 后互斥锁 CB 已回池；osMutexAcquire 仍直接读取其内部
- * handle 字段并 LOS_MuxPend —— 对已回收 CB 无失效校验（与 S07 同类缺陷）。
+ * handle 字段并 LOS_MuxPend —— 对已回收 CB 无失效校验（与 S07 同类）。
  * 【修复方向】适配层在取 handle 前校验 CB 是否仍处于已分配状态。
  * 【看护方式】探针无条件注册常跑，验证失效 id 场景返回错误码不崩溃。
  */

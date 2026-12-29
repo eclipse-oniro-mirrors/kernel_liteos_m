@@ -31,8 +31,8 @@
 
 #include <stdio.h>
 
-/* 用例简要描述: 【BUG_26 缺陷回归看护用例(默认隔离)】OsCmdKeyShift 边界(NULL/超限/前导空格)
- * 【现象】    前导空格子项每轮 +28B ResLeak(模拟器); 旧用例编号 ItLosShell022(48B 悬案)
+/* 用例简要描述: 【BUG_26 回归看护用例(默认隔离)】OsCmdKeyShift 边界(NULL/超限/前导空格)
+ * 【现象】    前导空格子项每轮 +28B ResLeak(仿真板); 旧用例编号 ItLosShell022(48B 悬案)
  * 【根因】    同 ItLosShell007: shcmd.c OsCmdKeyShift 两处 free 释放偏移+1 野指针
  * 【修复方向】free 改用分配器返回原指针 outputBak
  * 【关联】    BUG_26 / 问题 20261115_090500(#159)
@@ -56,10 +56,10 @@ static UINT32 Testcase(VOID)
     CmdKeyLink *node1 = NULL;
     CmdKeyLink *node2 = NULL;
 
-    /* [loop-fix diag] r2+ 每轮固定 +36B(模拟器 +28B)泄漏的分步定位:
+    /* [loop-fix diag] r2+ 每轮固定 +36B(仿真板 +28B)泄漏的分步定位:
      * 水位快照, 跳变点即泄漏步(探针, 定位后移除)。
      * [r4→r6 修正] 同 It_los_shell_007: newlib dprintf(int fd,...) 静默失败;
-     * r4 改 printf 在真机(riscv musl 静态链接)无符号致链接失败;
+     * r4 改 printf 在物理单板(riscv musl 静态链接)无符号致链接失败;
      * r6 改 PRINTK(osTest.h 链路内可见, It_los_lms_010/014 先例, 三板通用)。 */
 #define S20_SNAP(tag) PRINTK("[S20Leak] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))
 

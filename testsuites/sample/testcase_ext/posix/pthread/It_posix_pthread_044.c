@@ -10,7 +10,7 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  */
 
-/* 用例简要描述: 【BUG_20 缺陷暴露用例】异步取消线程泄漏 pthread TSD key 数组且跳过析构器
+/* 用例简要描述: 【BUG_20 暴露用例】异步取消线程泄漏 pthread TSD key 数组且跳过析构器
  *
  * 【现象】    线程设置 PTHREAD_CANCEL_ASYNCHRONOUS 后调用 pthread_setspecific
  *            (首次调用 malloc PTHREAD_KEYS_MAX*sizeof(uintptr_t)=512B key 数组),

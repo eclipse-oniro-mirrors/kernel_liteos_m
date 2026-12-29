@@ -32,8 +32,8 @@
  * MANUAL 模式手工执行，参考 It_los_exc_004~009 惯例）：
  * LOS_Panic 经 UartVprintf 直接输出 panic 信息（los_printf.c 中 UartVprintf
  * 的唯一调用链），随后 OsDoExcHook(EXC_PANIC) → LOS_BackTrace 打印回溯 →
- * ArchTaskExit 关中断死循环：真机由看门狗约 10s 后复位；模拟器无看门狗，
- * 需手工终止模拟器进程。 */
+ * ArchTaskExit 关中断死循环：物理单板由看门狗约 10s 后复位；仿真板无看门狗，
+ * 需手工终止仿真板进程。 */
 static UINT32 TestCase(VOID)
 {
     /* F-Pos: 验证 panic 文本经 UartVprintf 原样输出 + 回溯打印后系统停机 */

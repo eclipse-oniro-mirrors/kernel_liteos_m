@@ -19,7 +19,7 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* exchook 头目录不在 testsuites include 路径(模拟器侧),按工程先例 extern 声明
+/* exchook 头目录不在 testsuites include 路径(仿真板侧),按工程先例 extern 声明
    (实现: kernel/extended/exchook/los_exchook.c; 先例: It_los_exc_011.c:38-39) */
 extern UINT32 LOS_RegExcHook(EXC_TYPE excType, ExcHookFn excHookFn);
 extern UINT32 LOS_UnRegExcHook(EXC_TYPE excType, ExcHookFn excHookFn);

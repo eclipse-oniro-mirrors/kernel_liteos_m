@@ -11,7 +11,7 @@ system 服务生命周期、combo 跨服务并发。**与驱动套件相反：�
 
 产品 `rk3568_m_testsuits`，形态 B 配方（**先打本地配套 patch**，见
 `patches/README.md`——0001 必打=TEST_MCS_SUITE 编译依赖，0002/0003 强烈
-建议=已知缺陷规避）：
+建议=规避已知项）：
 
 ```bash
 # kernel/liteos_m 仓根：打本地 patch（上游仓边界外的配套改动）
@@ -109,7 +109,7 @@ sched 模式完成判定 = host 汇总 DONE 行（串口仅诊断）；日志包
 
 ### 2.3 已知限制与工作模式
 
-**RUN_ALL 单次连续 dispatch 的机制缺陷**：`run all` 一次调度全部模块时，后段
+**RUN_ALL 单次连续 dispatch 的机制局限**：`run all` 一次调度全部模块时，后段
 （system/combo）出现 master TX buffer 耗尽（host send_resp_frag 失败）——
 模块间让拍（20tick/500tick/10s）、vring 刷新帧、模块重排均无效；**同一套用例
 逐模块 dispatch 全绿**。**工作模式：逐模块调度**（`run <mod> all` 依次执行；
@@ -213,4 +213,4 @@ openamp 无内部锁：host 侧所有 rpmsg 发送（RUN 帧/STOP 帧/worker 响
 - **np echo 意图**：echo 用例目标为**网段外部主机**（验证 ARP/交换机/对端栈
   全路径），非主核自连（local 路由丢失验证意图）；对端 echo 由 runner 侧
   echo_agent.ps1 常驻提供
-- **RUN_ALL 已知缺陷**：见 §2.3
+- **RUN_ALL 已知局限**：见 §2.3

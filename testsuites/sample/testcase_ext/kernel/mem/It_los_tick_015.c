@@ -96,11 +96,11 @@ static UINT32 TestCase(VOID)
 
     /* 采样: 任务链最近到期(辅助任务剩余 ~20 tick)与 swtmr 链取最小, <= 20+1 余量。
      * 下界取 0(与步 2/4 一致): 链上其他周期任务恰处亚 tick 到期时, cycle->tick
-     * 换算向下截断可观测到瞬态 0, 非被测语义缺陷 */
+     * 换算向下截断可观测到瞬态 0, 与被测语义无关 */
     sleepTicks = LOS_SleepTicksGet();
     ICUNIT_ASSERT_WITHIN_EQUAL(sleepTicks, 0, 21, sleepTicks);
 
-    /* 有界等待辅助任务自然唤醒退出(非删除, 无缺陷13风险) */
+    /* 有界等待辅助任务自然唤醒退出(非删除, 无问题13风险) */
     loop = 0;
     while ((g_testCount < 2) && (loop < 100)) {
         loop++;

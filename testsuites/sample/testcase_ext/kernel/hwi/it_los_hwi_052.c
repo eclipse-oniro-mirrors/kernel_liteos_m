@@ -28,7 +28,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-/* 仅模拟器(cortex-m NVIC): it_los_hwi_040 换桩后真驱动 HwiClear 从未执行 */
+/* 仅仿真板(cortex-m NVIC): it_los_hwi_040 换桩后真驱动 HwiClear 从未执行 */
 #if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
 
 static VOID HwiF052(VOID)

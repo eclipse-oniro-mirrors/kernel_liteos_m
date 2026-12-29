@@ -7,7 +7,7 @@ qemu=`vendor/ohemu/qemu_mini_system_demo`，ws63=`vendor/hihope/ws63_m_testsuits
 
 前置条件：`lcov` 已安装（`sudo apt-get install -y lcov`）。
 
-模拟器与真机流程完全相同，仅脚本与产物路径不同，按下表替换即可。
+仿真板与物理单板流程完全相同，仅脚本与产物路径不同，按下表替换即可。
 
 ---
 
@@ -16,18 +16,18 @@ qemu=`vendor/ohemu/qemu_mini_system_demo`，ws63=`vendor/hihope/ws63_m_testsuits
 ### 步骤 1：编译
 
 ```bash
-# 模拟器
+# 仿真板
 bash ~/.config/opencode/skills/board-test-runner/scripts/qemu-system-arm/compile.sh
-# 真机
+# 物理单板
 bash ~/.config/opencode/skills/board-test-runner/scripts/ws63/compile.sh
 ```
 
 ### 步骤 2：运行测试（自动捕获串口日志）
 
 ```bash
-# 模拟器（日志 logs/qemu_test_<时间戳>.log）
+# 仿真板（日志 logs/qemu_test_<时间戳>.log）
 bash ~/.config/opencode/skills/board-test-runner/scripts/qemu-system-arm/run.sh
-# 真机（日志 logs/ws63_capture_<时间戳>.txt）
+# 物理单板（日志 logs/ws63_capture_<时间戳>.txt）
 bash ~/.config/opencode/skills/board-test-runner/scripts/ws63/run.sh
 ```
 

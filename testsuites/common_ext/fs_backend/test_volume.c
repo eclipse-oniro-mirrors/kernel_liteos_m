@@ -32,9 +32,9 @@
  * 测试卷挂载 / 卸载接口（声明见 unittest/posix/src/kernel_test.h）。
  * 文件系统用例在访问文件前调用 TestFsVolumeEnsure / TestYaffsVolumeEnsure，
  * 结束后调用对应的 Release。默认实现恒返回成功，语义为"卷已由启动流程挂载好"；
- * 平台可提供同名强符号覆盖（如真机的 ram_lfs_backend.c）。
+ * 平台可提供同名强符号覆盖（如物理单板的 ram_lfs_backend.c）。
  *
- * 编译隔离：通用文件系统接口在启用 LOSCFG_FS_VFS 时编译，其中模拟器且启用
+ * 编译隔离：通用文件系统接口在启用 LOSCFG_FS_VFS 时编译，其中仿真板且启用
  * littlefs 时给出真实的回挂实现；yaffs 接口在启用 LOSCFG_FS_YAFFS 时编译。
  * 未启用任何文件系统的平台（如 Taurus）本文件编译为空，这些平台上也没有调用方。
  */
@@ -42,23 +42,23 @@
 
 /*
  * 板级按需挂卷钩子的弱默认实现（声明见 kernel_test.h）：恒成功（返回 0），
- * 语义为"卷已由启动流程挂载"（模拟器产品的 LfsLowLevelInit 路径）。
- * 板级产品的后端、真机的 ram_lfs_backend.c 提供
+ * 语义为"卷已由启动流程挂载"（仿真板产品的 LfsLowLevelInit 路径）。
+ * 板级产品的后端、物理单板的 ram_lfs_backend.c 提供
  * 强符号覆盖（按套件挂/卸）。放在 test_init 公共层：启用了文件系统的测试目录组合下
  * 均可用（shell 的 vfs 用例族与 posix fs 族都依赖该钩子，不再绑定
  * unittest/posix 目录开关）。
- * 模拟器例外: 板级无强符号且循环下真实卸载, 弱默认"说谎"致 r2+ 大族全灭,
- * 故模拟器+littlefs 分支直接给出回挂实现(见下 #if)。
+ * 仿真板例外: 板级无强符号且循环下真实卸载, 弱默认"说谎"致 r2+ 大族全灭,
+ * 故仿真板+littlefs 分支直接给出回挂实现(见下 #if)。
  */
 #if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4) && defined(LOSCFG_SUPPORT_LITTLEFS)
-/* 模拟器专用回挂后端(#190 板级缺陷的测试侧补全, 仅 testsuites, 不改商用板级代码):
+/* 仿真板专用回挂后端(#190 板级行为的测试侧补全, 仅 testsuites, 不改商用板级代码):
  * 循环耐久下 LfsRamUmountRoot 用例直接 umount("/littlefs")(不经板级后端),
  * 轮末依赖 TestFsVolumeEnsure 回挂。stat 探测真实挂载态, 已挂载直接返回;
  * 已卸载复用启动时 LfsLowLevelInit 注册的 "flash0" 分区与 virt_flash 盘体
  * (superblock 仍在, 不重格式化, DSO 等文件内容保留)直接重挂。
- * 板级自带强符号(其 g_ramLfsMounted 标志说谎缺陷无法测试侧覆盖,
- * 触发用例按缺陷35隔离); 真机无 littlefs, 走 ram_lfs_backend.c。
- * 头文件 "flash/ram_virt_flash.h" 经模拟器 board public config 的 "driver"
+ * 板级自带强符号(其 g_ramLfsMounted 标志说谎, 测试侧无法覆盖,
+ * 触发用例按编号35隔离); 物理单板无 littlefs, 走 ram_lfs_backend.c。
+ * 头文件 "flash/ram_virt_flash.h" 经仿真板 board public config 的 "driver"
  * include 目录解析。板级/弱默认的真实挂载态探测修复合入上游后应移除本分支。 */
 #include <stdio.h>
 #include <sys/stat.h>

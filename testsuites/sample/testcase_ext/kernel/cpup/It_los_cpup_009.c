@@ -39,7 +39,7 @@
  *      flag=0 且 maxNum 超上限 → LOS_ERRNO_CPUP_MAXNUM_INVALID(:738-741);
  *      flag=1 任务段正常查询 → LOS_OK(:748-771),出参校验;
  *      flag=0 含 IRQ 段偏移路径(:742-749) → LOS_OK。
- *  - LOS_GetAllIrqCpuUsage(:830-863,仅 LOSCFG_CPUP_INCLUDE_IRQ=1 编译,模拟器 config.h 已开):
+ *  - LOS_GetAllIrqCpuUsage(:830-863,仅 LOSCFG_CPUP_INCLUDE_IRQ=1 编译,仿真板 config.h 已开):
  *      三档 mode → LOS_OK;经 OsCpupGetPos→OsCpupHisPosGet 间接触达内部函数;
  *      IRQ CB 非配置模式为固定映射(hwiNum+TASK_CB_NUM),条目数据取决于板级
  *      外设中断活动,只做范围校验不做非零强断言(串口中断是否发生不可控)。
@@ -95,7 +95,7 @@ static UINT32 TestCase009(VOID)
 
 #ifdef LOSCFG_CPUP_INCLUDE_IRQ
     /* F-Inv: flag=0(含 IRQ 段)且 maxNum 超上限 → LOS_ERRNO_CPUP_MAXNUM_INVALID
-       (los_cpup.c:738-741;模拟器 TSK_LIMIT=24,上限=0xFFFF-25=65510,0xFFFF 越界) */
+       (los_cpup.c:738-741;仿真板 TSK_LIMIT=24,上限=0xFFFF-25=65510,0xFFFF 越界) */
     ret = LOS_AllCpuUsage(0xFFFF, taskCpup, CPUP_ALL_TIME, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_CPUP_MAXNUM_INVALID, ret);
 #endif
@@ -181,7 +181,7 @@ static UINT32 TestCase009(VOID)
         ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
         /* 出参校验: IRQ 段活跃条目(若有)usage 必在 [0,PRECISION]。
-           条目是否非零取决于板级外设中断活动(模拟器串口中断不可控),不做非零强断言 */
+           条目是否非零取决于板级外设中断活动(仿真板串口中断不可控),不做非零强断言 */
         for (loop = 0; loop < LOSCFG_PLATFORM_HWI_LIMIT; loop++) {
             if (irqCpup[loop].usStatus != 0) {
                 ICUNIT_ASSERT_WITHIN_EQUAL(irqCpup[loop].uwUsage, 0, LOS_CPUP_PRECISION,

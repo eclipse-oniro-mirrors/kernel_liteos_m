@@ -705,7 +705,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
 
     /* [loop-fix diag] r2+ 每轮固定 +36B 泄漏的分步定位: 水位快照,
      * 跳变点即泄漏步(探针, 定位后移除)。printf 仅可穿戴平台编译此文件(yaffs 门控),
-     * 无真机链接问题。 */
+     * 无物理单板链接问题。 */
 #define YRC_SNAP(tag) printf("[YRCLk] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))
     YRC_SNAP("entry");
     for (i = 0; i < 5; i++) {
@@ -996,8 +996,8 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveBoth, Function | MediumTe
     ICUNIT_ASSERT_EQUAL(mkdir(YAFFS_DIR0, YAFFS_MODE), 0, errno);
     /* 板测：remove(空目录) 失败（-1，errno 见 printf 行）——VFS remove 的
      * "-EISDIR → rmdir" 转发在 liteos_m 上失效（unlink 已 POSIX 化为 -1，
-     * vfs_fs.c:1258-1266 比较永假，littlefs 同受影响，存量缺陷），删目录
-     * 应直接用 rmdir。行为记录，不作为 yaffs 缺陷 */
+     * vfs_fs.c:1258-1266 比较永假，littlefs 同受影响，存量未修），删目录
+     * 应直接用 rmdir。行为记录，不归因 yaffs */
     ret = remove(YAFFS_DIR0);
     printf("yaffs remove empty dir: ret=%d errno=%d\n", ret, errno);
     ICUNIT_ASSERT_EQUAL(rmdir(YAFFS_DIR0), 0, errno);

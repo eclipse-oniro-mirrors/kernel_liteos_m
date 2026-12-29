@@ -32,7 +32,7 @@
 #include "los_hpl_logger_pri.h"
 #include "los_task_pri.h"
 
-/* 用例简要描述: HPL无记录钩子压缩周期早退缺陷受控复现与自愈测试——问题20261102_165607的复现载体：无hook窗口下preDelete暂存不释放（S1泄漏）、格式环形缓冲填满后新站点静默拒绝（S2丢弃）、checkpoint永不写入（S3），安装hook后暂存释放/缓冲条目补投/被拒站点重试成功（S4自愈） */
+/* 用例简要描述: HPL无记录钩子压缩周期早退受控复现与自愈测试——问题20261102_165607的复现载体：无hook窗口下preDelete暂存不释放（S1泄漏）、格式环形缓冲填满后新站点静默拒绝（S2丢弃）、checkpoint永不写入（S3），安装hook后暂存释放/缓冲条目补投/被拒站点重试成功（S4自愈） */
 
 /* Controlled reproduction carrier for problem record 20261102_165607:
  * with recordHook NULL the periodic compression cycle bails out at the boot
@@ -54,7 +54,7 @@
  * only exists from boot until the first hook installer. The white-box
  * precondition assert below fails loudly if this ordering is ever violated.
  *
- * Sentinel note: the S1 defect-era assert (buffer stays inited at the poll
+ * Sentinel note: the S1 legacy assert (buffer stays inited at the poll
  * cap) flips to "freed" once the product side decouples the reclaim scan
  * from the sink (problem record fix plan a); update it together with the
  * fix. The S2 rejection assert stays valid under fix plan a: draining the
@@ -289,7 +289,7 @@ static UINT32 TestCase(VOID)
         wait++;
         hpl = (HplHandle *)OS_TCB_FROM_TID(g_testTaskID01)->hpl;
     } while ((hpl != NULL) && (hpl->inited == TRUE) && (wait < HPL_045_WAIT_CAP));
-    ICUNIT_ASSERT_EQUAL((hpl != NULL) && (hpl->inited == TRUE), 1, wait); /* S1 defect-era */
+    ICUNIT_ASSERT_EQUAL((hpl != NULL) && (hpl->inited == TRUE), 1, wait); /* S1 legacy */
     ICUNIT_ASSERT_EQUAL(g_hplCheckpointCnt - ckptBefore, 0, g_hplCheckpointCnt - ckptBefore); /* S3 */
 
     for (i = 0; i < HPL_045_SITES; i++) {

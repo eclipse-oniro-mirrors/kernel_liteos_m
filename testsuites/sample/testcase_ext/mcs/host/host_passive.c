@@ -432,7 +432,7 @@ static int send_resp_frag(uint32_t func_id, uint32_t req_id,
 }
 
 /* E2E umt 按需下行: rpc 0x322 触发发一帧（周期发送会因从核 passive 模式
- * hold rx buffer 不归还而耗尽 vring 池——库级缺陷，按需规避） */
+ * hold rx buffer 不归还而耗尽 vring 池——属库级行为，按需规避） */
 static void umt_send_one_frame(void)
 {
     char msg[32];

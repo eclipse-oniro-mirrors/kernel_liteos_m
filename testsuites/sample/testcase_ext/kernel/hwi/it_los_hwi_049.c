@@ -73,7 +73,7 @@ static UINT32 Testcase(VOID)
  * step2: call LOS_HwiTrigger(HWI_NUM_TEST) positive path (masked line, no dispatch)
  * @par TestCase_Expected_Result
  * 1. the board: both calls return LOS_NOK (no software-pending CSR)
- * 2. the emulator: invalid num returns LOS_ERRNO_HWI_NUM_INVALID, valid num returns LOS_OK
+ * 2. the emulated arm: invalid num returns LOS_ERRNO_HWI_NUM_INVALID, valid num returns LOS_OK
  * @par TestCase_Level
  * Level 1
  * @par TestCase_Automated

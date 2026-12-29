@@ -57,7 +57,7 @@ static UINT32 TestCase(VOID)
  * @par TestCase_Expected_Result
  * 1. the marker message printed via UartVprintf
  * 2. backtrace printed, then ArchTaskExit halts (the board: watchdog reset ~10s;
- *    the emulator: no watchdog, kill it manually)
+ *    the emulated arm: no watchdog, kill it manually)
  * @par TestCase_Level
  * Level 1
  * @par TestCase_Automated

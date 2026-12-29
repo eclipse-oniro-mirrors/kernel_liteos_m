@@ -125,7 +125,7 @@ static inline UINT32 LmsTestRunInSandbox(LmsTestImplFn impl, UINT32 poolSize)
          * LMS-checked. Wiping first would store into the still-registered
          * pool's PAINT-marked header ([pool, firstNode)) and emit a spurious
          * "UnKnown Error / Illegal WRITE" report at every sandbox re-init
-         * (11 reports on the board, 14 on the emulator; each dumps backtrace+memory with
+         * (11 reports on the board, 14 on the emulated arm; each dumps backtrace+memory with
          * interrupts locked for ~4s under gcov, risking watchdog reset). */
         (VOID)LOS_MemDeInit(g_lmsSandboxBuf);
         (VOID)memset_s(g_lmsSandboxBuf, LMS_TEST_SANDBOX_SIZE, 0, LMS_TEST_SANDBOX_SIZE);

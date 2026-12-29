@@ -24,10 +24,10 @@ volatile UINT32 g_itersPerTick = 0;
  *
  * The swtmr approach measures actual CPU instruction throughput by counting
  * loop iterations between two swtmr triggers (exactly 10 ticks apart).
- * This works on the emulator where CPU speed != SysTick virtual clock frequency.
+ * This works on the emulated arm where CPU speed != SysTick virtual clock frequency.
  *
  * The fallback uses LOS_SysCycleGet() across LOS_TaskDelay(10) and assumes
- * CPU frequency == g_sysClock (true on real hardware, not on the emulator).
+ * CPU frequency == g_sysClock (true on real hardware, not on the emulated arm).
  * ======================================================================== */
 #ifdef LOSCFG_BASE_CORE_SWTMR
 

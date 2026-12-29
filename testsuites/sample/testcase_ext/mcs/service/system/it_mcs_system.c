@@ -21,7 +21,7 @@ extern VOID ItMcsSystem301(VOID);
 
 const mcs_case_fn_t mcs_cases_system[] = {
     ItMcsSystem001,
-    // ItMcsSystem002,   /* 临时屏蔽：其用例后 OsResLeakCheckEnd 挂死（np_system 嫌疑，[Passed] 后调度线程静默——3 轮同点实锤），后续单独调 */
+    // ItMcsSystem002,   /* 临时屏蔽：其用例后 OsResLeakCheckEnd 挂死（np_system 嫌疑，[Passed] 后调度线程静默——3 轮同点复现），后续单独调 */
     // ItMcsSystem201,   /* 临时屏蔽：断言失败（Svc 域服务状态类，后续单独调） */
     // ItMcsSystem202,   /* 临时屏蔽：断言失败（Svc 域服务状态类，后续单独调） */
     // ItMcsSystem203,   /* 临时屏蔽：断言失败（Svc 域服务状态类，后续单独调） */

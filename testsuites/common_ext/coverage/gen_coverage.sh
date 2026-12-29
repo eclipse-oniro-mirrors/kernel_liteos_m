@@ -28,7 +28,7 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 # Description: End-to-end coverage report generator using the standard
-#              lcov + genhtml (qemu and the board, one entry point).
+#              lcov + genhtml (the emulator and the board, one entry point).
 #
 # Usage:       gen_coverage.sh <capture.log> [html_out_dir] [info_out_path]
 #
@@ -48,7 +48,7 @@ REPO_ROOT=$(cd "$HERE/../../../../.." && pwd)  # testsuites/common_ext/coverage 
 # RV_GCOV is inside the repo; ARM_GCOV is on the system PATH (outside repo)
 RV_GCOV="$REPO_ROOT/device/soc/hisilicon/ws63v100/sdk/tools/bin/compiler/riscv/cc_riscv32_musl_100/cc_riscv32_musl/bin/riscv32-linux-musl-gcov"
 ARM_GCOV="$(command -v arm-none-eabi-gcov || echo "$REPO_ROOT/gcc-arm-none-eabi-10.3-2021.10/bin/arm-none-eabi-gcov")"
-# clang 板（可穿戴板/BiSheng）：llvm-cov 的 gcov 兼容模式（必须带 gcov 子命令，lcov 需可执行文件 → shim 包装）
+# clang 板（可穿戴平台/BiSheng）：llvm-cov 的 gcov 兼容模式（必须带 gcov 子命令，lcov 需可执行文件 → shim 包装）
 LLVM_COV="$REPO_ROOT/prebuilts/clang/ohos/linux-x86_64/llvm/bin/llvm-cov"
 LLVM_GCOV=""
 if [ -x "$LLVM_COV" ]; then

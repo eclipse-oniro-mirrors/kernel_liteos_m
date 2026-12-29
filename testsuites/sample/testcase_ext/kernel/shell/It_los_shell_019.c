@@ -122,7 +122,7 @@ static UINT32 Testcase(VOID)
 
     /* F-Pos: -s 缩容到 4096(已有日志超过新容量,触发截断拷贝分支)。
      * 注：OsDmesgChangeSize 内部 malloc(size + sizeof(DmesgInfo)) 需连续块，
-     * 小堆板(如可穿戴板堆 197KB)碎片化时 malloc 可能失败，-s 返回 LOS_NOK
+     * 小堆板(如可穿戴平台堆 197KB)碎片化时 malloc 可能失败，-s 返回 LOS_NOK
      * 是合理的资源不足行为，非功能缺陷，跳过后续 dmesg size 断言。 */
     ret = OsShellCmdDmesg(3, argvSzHalf);
     if (ret != LOS_OK) {

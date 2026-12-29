@@ -28,9 +28,9 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 """Regenerate footprint replay inputs (fx/ fixtures + it010/sizeof_inject.json).
 
-Run AFTER run_all_cases.sh board stage (needs artifacts/qemu_baseline).
-- fx/plain/OHOS_Image.map  <- copy of archived qemu baseline map
-- fx/full.config           <- kconfiglib full .config resolved from qemu vendor baseline
+Run AFTER run_all_cases.sh board stage (needs the emulator baseline archive under artifacts/).
+- fx/plain/OHOS_Image.map  <- copy of the archived emulator baseline map
+- fx/full.config           <- kconfiglib full .config resolved from the emulator vendor baseline
 - fx/{twomaps,noconfig,empty}, st_{array,str,zero}.json
 - it010/sizeof_inject.json <- probe values captured by monkey-patching
                               anchors.process_anchors during one real --out run

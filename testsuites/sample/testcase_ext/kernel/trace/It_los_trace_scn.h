@@ -37,7 +37,7 @@
 /* tick 的响应层 vector 槽号审计口径——"tick 零噪声帧"断言按真实 vector 号:
  *  · Cortex-M: IPSR 异常槽号 15(= OS_SYS_VECTOR_CNT - 1, 板级 interrupt_config.h 同值);
  *  · 非 Cortex-M: 板级 asm/interrupt_config.h 的 OS_TICK_INT_NUM(PR1372 后 los_trace.c
- *    亦经该头取真实 tick 号过滤; 四板均在位: qemu 15/riscv_virt 7/实板 26/可穿戴板 各板头值)。
+ *    亦经该头取真实 tick 号过滤; 四板均在位: 模拟器 15/riscv_virt 7/真机 26/可穿戴平台各板头值)。
  *  [20261130 PR1372 修复激活暴露] 原非 Cortex-M 哨兵 0xFFFFFFFF 与 TRACE_SCN_ID_ANY 撞值——
  *  039/040/042/066 的 tick 零帧断言经助手匹配退化为"数全部响应帧", 修复激活后必假失败;
  *  无板头板回退哨兵时该哨兵与 ID_ANY 语义冲突, tick 断言不可用(须板级头重核, 见 scn05 §5-2)。
@@ -95,7 +95,7 @@ extern "C" {
  * STOP/EXPIRED 同轴, los_swtmr.c:925 埋点改函数入参)——原 id 轮换口径宏(20261126_0002)退役,
  * 用例对账回归裸 id; 轮换仍发生在 CB 侧, 仅帧身份口径变更 */
 
-/* [20261130 PR1372 同步] 对象表跟踪启用板(如 qemu TRACE_OBJ_MAX_NUM=32)上 TASK 族帧
+/* [20261130 PR1372 同步] 对象表跟踪启用板(如模拟器 TRACE_OBJ_MAX_NUM=32)上 TASK 族帧
  * identity 与 curTask 携带代次掩码(trace_offline.c g_tidMask[tid]<<16, OsTraceGetMaskTid);
  * 对象表关闭板(默认 0)恒为裸 tid。掩码对裸值恒等(低 16 位), 以下宏四板通用:
  *  - TRACE_SCN_TID_OF: 取帧字段的裸 tid 侧(与用例持有的裸 tid 对账);

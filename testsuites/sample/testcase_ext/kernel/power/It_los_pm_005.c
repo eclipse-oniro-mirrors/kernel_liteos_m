@@ -39,12 +39,12 @@ extern "C" {
  *    非 0 两条路径; 未注册 tick timer 时覆盖 !tickTimerStop 分支;
  * 9) F-Pos: 收尾恢复: NORMAL 模式 + 注销 sysctrl/tick timer + 释放全部锁。
  *
- * 【现象】    qemu(TICKLESS_GLOBAL)全量执行至本用例 8b 步(362 行, 注册 freq=1
+ * 【现象】模拟器(TICKLESS_GLOBAL)全量执行至本用例 8b 步(362 行, 注册 freq=1
  *            tick timer 后 LOS_PmSuspend)时内核断言挂死:
  *            "ASSERT ERROR! los_pm.c, 146, OsPmTickTimerStop" 后 while(1),
  *            框架收不到 Test End; 时序相位敏感: 全量+双板并行负载 9/11 命中
  *            (daily 20260929 !254~!265 九节点), 全量单跑/PM 模块单跑原生
- *            不现; 实板(周期 tick)构造上不可触发, 照常通过。
+ *            不现; 真机(周期 tick)构造上不可触发, 照常通过。
  * 【根因】    los_pm.c OsPmTickTimerStop(:146): TICKLESS_GLOBAL 模式下
  *            expireTime = taskSortLink.baseTime(陈旧基准) + 最近节点 roll
  *            = 真实绝对到期点; OsPmSuspendSleep 调用前 LOS_IntLock 关中断,
@@ -405,8 +405,8 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_PmModeSet(LOS_SYS_NORMAL_SLEEP);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* 计数为信息性: qemu(TICKLESS_GLOBAL) 下 tickLock/timerStart/恢复链全部执行;
-     * 实板无 TICKLESS, next-expire 基准异常(见分析报告 3.3), sleepCycle 恒 0 走 FALSE 分支 */
+    /* 计数为信息性: 模拟器(TICKLESS_GLOBAL) 下 tickLock/timerStart/恢复链全部执行;
+     * 真机无 TICKLESS, next-expire 基准异常(见分析报告 3.3), sleepCycle 恒 0 走 FALSE 分支 */
     (VOID)g_pmTickLockCnt005;
     (VOID)g_pmTickUnlockCnt005;
     (VOID)g_pmTimerStartCnt005;

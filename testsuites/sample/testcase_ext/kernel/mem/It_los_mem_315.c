@@ -34,7 +34,7 @@
  * 落在合法池范围之外 → 进入错误打印链：
  * EXCINFO_PRINT_ERR → OsMemNodeInfo（EXCINFO_PRINTK + OsDumpMemByte/DumpByte，
  * 即 los_misc.c 全链）→ EXCINFO_PANIC → LOS_Panic（UartVprintf 输出）→
- * ArchTaskExit 关中断死循环；实板由看门狗约 10s 后复位板子。
+ * ArchTaskExit 关中断死循环；真机由看门狗约 10s 后复位板子。
  * 预期手工检查日志：memory check error 横幅 + broken node 十六进制转储
  * （OsDumpMemByte 输出）+ 任务信息 + backtrace 后复位。 */
 static UINT32 Testcase(VOID)

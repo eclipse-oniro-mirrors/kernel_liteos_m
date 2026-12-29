@@ -59,11 +59,11 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     /* 步骤3: 负载——3 alloc + 故意只 free 2(泄漏模拟) */
-    p1 = LOS_MemAlloc(g_tracePool, 256) /* 256: >128 绕开 SLAB 类(实板水位口径) */;
+    p1 = LOS_MemAlloc(g_tracePool, 256) /* 256: >128 绕开 SLAB 类(真机水位口径) */;
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)p1, (UINTPTR)NULL, 0, EXIT);
-    p2 = LOS_MemAlloc(g_tracePool, 256) /* 256: >128 绕开 SLAB 类(实板水位口径) */;
+    p2 = LOS_MemAlloc(g_tracePool, 256) /* 256: >128 绕开 SLAB 类(真机水位口径) */;
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)p2, (UINTPTR)NULL, 0, EXIT);
-    p3 = LOS_MemAlloc(g_tracePool, 256) /* 256: >128 绕开 SLAB 类(实板水位口径) */;
+    p3 = LOS_MemAlloc(g_tracePool, 256) /* 256: >128 绕开 SLAB 类(真机水位口径) */;
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)p3, (UINTPTR)NULL, 0, EXIT);
     ret = LOS_MemFree(g_tracePool, p1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);

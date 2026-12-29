@@ -26,20 +26,20 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-# ws63_tier_compare.sh - ws63 三挡位(TINY/SMALL/STANDARD) RAM/ROM 预期 vs 实测对比 → Excel
+# ws63_tier_compare.sh - 真机三挡位(TINY/SMALL/STANDARD) RAM/ROM 预期 vs 实测对比 → Excel
 #
 # 预期值: kernel/liteos_m/kernel/Kconfig 挡位 help 标称(TINY ~2KB / SMALL ~5KB / STANDARD ~10KB RAM,
 #         脚本动态解析 help 原文, 板无关); ROM 实现与说明书均未定义标称 → N/A 不作符合性判定
 # 实际值: RAM = kernel/liteos_m/tools/footprint/footprint.py 内核域口径
 #               (静态符号 + 栈 + 动态申请 + 节点开销, 堆池不计入)
 #         ROM = 本目录 gen_flash_size.py nm 符号级 text+rodata
-#               (活产物 obj/ 逐 .o 扫描 + map 汇编兜底, 实板 flash 512KB, 不含 .data)
-# WS63 ROM 跟踪: 本脚本内联 flash_stat 测量, 按 vendor/hihope/ws63_m/kernel_configs/debug_flash_stat.config
-#               构建实板产品(LOSCFG_TEST_KERNEL_FLASH_STAT=y: 测试套不编入, flash_link_ref.c 引用
+#               (活产物 obj/ 逐 .o 扫描 + map 汇编兜底, 真机 flash 512KB, 不含 .data)
+# 真机 ROM 跟踪: 本脚本内联 flash_stat 测量, 按 vendor/hihope/ws63_m/kernel_configs/debug_flash_stat.config
+#               构建真机产品(LOSCFG_TEST_KERNEL_FLASH_STAT=y: 测试套不编入, flash_link_ref.c 引用
 #               全部内核对外 API 防链接裁剪, 固件≈纯内核), ROM=链接 map .startup 输出段(.text*/.rodata*
 #               归并入)=.text+.rodata 口径; 历史持久化 preset/ws63_rom_hist.json(脚本同目录, git 仓内
 #               .gitignore 豁免 nightly clean/手动删 testresult 不伤) 每轮追加,
-#               Excel "实板 ROM" 页签持续跟踪(首条=基线, 后续每轮记与基线偏差); 失败不阻断主流程
+#               Excel "真机 ROM" 页签持续跟踪(首条=基线, 后续每轮记与基线偏差); 失败不阻断主流程
 #               (测量方法随本脚本 git 跟踪常驻, 不依赖外部 flash_stat_ws63.sh —— untracked 工具
 #               会被 nightly 阶段2 git clean 清除, "本轮无测量数据" 事故根因)
 # 数据源: tier_meas/ws63_{tiny,small,standard}/ 归档齐备 → 自动复用(footprint 现场重测, ROM 取构建期产物);
@@ -52,9 +52,9 @@
 #         被 nightly 直接调用时以 TIER_CMP_NO_LOCK=1 跳过(锁由父进程持有, 避免同锁自阻塞)
 # 定位:   ROOT 按脚本自身位置自定位(本文件所在 preset 目录上溯 6 级 = 工程根, 同 os_test.py 口径),
 #         全部执行目录均为 ROOT 相对路径, 不绑定机器绝对路径
-# 输出:   当前目录/ws63挡位预期对比.xlsx(默认落在脚本执行时的 $PWD, --out 可覆盖; 超出标称 → ⚠ warning 红底标识)
+# 输出:   当前目录/真机挡位预期对比.xlsx(默认落在脚本执行时的 $PWD, --out 可覆盖; 超出标称 → ⚠ warning 红底标识)
 # 用法:   bash ws63_tier_compare.sh [--out 路径.xlsx] [--fresh]    # --fresh 强制现场构建
-#         SKIP_REBUILD=1 bash ws63_tier_compare.sh                 # 构建后不重建 ws63 基线镜像
+#         SKIP_REBUILD=1 bash ws63_tier_compare.sh                 # 构建后不重建真机基线镜像
 # 前置:   backup/ws63_debug.config.baseline(骨架回退源; 缺失时本脚本自动从 vendor 源自举,
 #         不依赖 nightly 阶段2 刷新);
 #         itp002 挡位 config 可选(ItPreset002 产物, 阶段3 未跑时自动回退基线骨架白名单自生成);
@@ -138,11 +138,11 @@ flash_stat_complete() {
   return 0
 }
 
-# ---------------- 实板 ROM 测量(debug_flash_stat.config, rom=.text+.rodata)→ 历史跟踪 ----------------
+# ---------------- 真机 ROM 测量(debug_flash_stat.config, rom=.text+.rodata)→ 历史跟踪 ----------------
 # 在挡位测量构建前执行(镜像纯净); 方法内联于本脚本(见头注释), vendor config 换装/还原经
 # 子 shell trap 保证; board-test-runner resource 全局锁互斥(子 shell fd 8, 独立于任务锁 fd 9);
 # 产物 $FS_OUT/rom_text_rodata.txt(机器可读 ROM 字节数)+OHOS_Image.map, 归档 tier_meas/ws63_flash_stat/
-# 供 reuse 复用, Excel "实板 ROM" 页签基线跟踪; 任一环节失败仅 WARNING 跳过, 不阻断主流程
+# 供 reuse 复用, Excel "真机 ROM" 页签基线跟踪; 任一环节失败仅 WARNING 跳过, 不阻断主流程
 FSC=$ROOT/vendor/hihope/ws63_m/kernel_configs/debug_flash_stat.config   # 测量配置(=debug.config+FLASH_STAT)
 FSD=$ROOT/vendor/hihope/ws63_m/kernel_configs/debug.config              # 被临时换装的 vendor 原配置
 FS_LOCK="${BOARD_LOCK_DIR:-$HOME/.cache/board_locks}/resource.lock"     # board-test-runner 全局编译/烧写锁
@@ -163,7 +163,7 @@ do_flash_stat() {   # 0=成功(rom_text_rodata.txt 已产出) 1=失败(跳过 RO
       && timeout -k 5 "$FS_TIMEOUT" bash -c "hb set -p ws63_m && hb build -p ws63_m -f"
   ) >>"$LOG" 2>&1 || { log "WARNING: ws63 flash_stat 编译失败 rc=$? (详见 $LOG), 本轮跳过 ROM 跟踪新增"; return 1; }
   [ -f "$FS_OUT/OHOS_Image.map" ] || { log "WARNING: 编译成功但 map 缺失: $FS_OUT/OHOS_Image.map"; return 1; }
-  # map 解析: ROM = .startup 输出段头 size(实板链接脚本将 .text*/.rodata* 只读输入段全归并入
+  # map 解析: ROM = .startup 输出段头 size(真机链接脚本将 .text*/.rodata* 只读输入段全归并入
   # PROGRAM_STARTUP flash 区, 段头即 rom=.text+.rodata); .text/.rodata 输入段累计为分解参考口径
   # map 输入段行两种格式: 单行" .name 0xaddr 0xsize obj..." / 双行" .name"换行" 0xaddr 0xsize obj..."
   local STATS ROM FS_TEXT FS_RODATA FS_TOTAL
@@ -267,7 +267,7 @@ for tier in ("tiny", "small", "standard"):
     # vendor 基线同样显式开; 非挡位管理组件, 不改变挡位口径)
     lines += ["LOSCFG_HWI_WITH_ARG=y",
               "# LOSCFG_KERNEL_TEST is not set", "# LOSCFG_NET_LWIP is not set"]
-    # TINY 不补 IPC_MUX: 实板 printf 走内核 base.los_printf.o + UartVprintf, 无 musl stdio/
+    # TINY 不补 IPC_MUX: 真机 printf 走内核 base.los_printf.o + UartVprintf, 无 musl stdio/
     # pthread 符号入镜像(实测 0 引用), Kconfig 挡位默认 MUX=n; 强开 144B 动态+12B 静态纯死重
     open(f"{OUT}/ws63_{tier}_meas.config", "w").write("\n".join(lines) + "\n")
 print("meas configs written (source: %s)" % ("itp002" if itp_ok else "baseline-skeleton"))
@@ -369,7 +369,7 @@ head = subprocess.run(["git", "-C", KLM, "log", "--oneline", "-1", "--format=%h 
 
 gen_time = datetime.datetime.now().strftime("%F %H:%M")
 
-# ---- 实板 ROM 持续跟踪历史(持久化于脚本同目录 preset/: git 仓内 .gitignore 豁免, nightly clean
+# ---- 真机 ROM 持续跟踪历史(持久化于脚本同目录 preset/: git 仓内 .gitignore 豁免, nightly clean
 # 不清此处且手动删 testresult 亦不伤基线; 每轮清的是 tier_meas, 本文件跨轮累积) ----
 # 条目: {"time","mtime","head","rom","config"}; 首条=基线; 追加去重键=(rom,mtime,head) 防 reuse 重复记
 HISTF = f"{HERE}/ws63_rom_hist.json"
@@ -520,8 +520,8 @@ for i, row in enumerate(rows, 2):
     put(ws, i, 6, "一致" if ok else "⚠ 偏差",
         font=OK_FONT if ok else WARN_FONT, fill=OK_FILL if ok else WARN_FILL)
 
-# ---- Sheet4 实板 ROM 持续跟踪(debug_flash_stat.config 构建, rom=.text+.rodata) ----
-# 记录内容: 实板 ROM 基线(首条=基线锚定) / 最新数据 / 和基线偏差; 偏差>0 → 判定列 ⚠ warning
+# ---- Sheet4 真机 ROM 持续跟踪(debug_flash_stat.config 构建, rom=.text+.rodata) ----
+# 记录内容: 真机 ROM 基线(首条=基线锚定) / 最新数据 / 和基线偏差; 偏差>0 → 判定列 ⚠ warning
 ws = put_sheet("WS63 ROM",
                ["测量时间", "代码版本", "WS63 ROM 基线(B)", "WS63 ROM 最新数据(B)", "和基线偏差(B)", "判定"],
                [17, 46, 18, 20, 15, 16])

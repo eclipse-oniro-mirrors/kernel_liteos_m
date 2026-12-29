@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint014: 实板平台与双工具链发现测试 (rpt_path 为 ItFootprint023 的比对输入)."""
+"""ItFootprint014: 真机平台与双工具链发现测试 (rpt_path 为 ItFootprint023 的比对输入)."""
 import json
 import os
 

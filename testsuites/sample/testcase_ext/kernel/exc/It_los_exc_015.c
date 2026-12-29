@@ -66,7 +66,7 @@ static UINT32 Testcase(VOID)
  * Function test
  * @brief Test LOS_ExcRegHook (ArchSetExcHook alias) register/unregister on both arches
  * @par TestCase_Pretreatment_Condition
- * none (ARM qemu + RISC-V board both compile this case).
+ * none (ARM emulator + RISC-V board both compile this case).
  * @par TestCase_Test_Steps
  * step1: LOS_ExcRegHook(hook) -> ArchSetExcHook writes g_excRegHook, returns LOS_OK.
  * step2: LOS_ExcRegHook(NULL) -> unregisters, returns LOS_OK.

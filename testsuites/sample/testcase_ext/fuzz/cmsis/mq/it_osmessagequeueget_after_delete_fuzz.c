@@ -27,7 +27,7 @@
 /*
  * ItFuzzOsMqGetAfterDel: osMessageQueueGet 于 osMessageQueueDelete 之后
  *
- * 【现象】osMessageQueueDelete 后再 osMessageQueueGet 同一 id 触发 use-after-destroy（实板）。
+ * 【现象】osMessageQueueDelete 后再 osMessageQueueGet 同一 id 触发 use-after-destroy（真机）。
  * 【根因】队列 CB 已回池；osMessageQueueGet 直接读取其 queueID 并读队列 ——
  * 对已回收 CB 无失效校验（与 S07/S08 同类缺陷）。
  * 【修复方向】适配层在取 queueID 前校验 CB 是否仍处于已分配状态。

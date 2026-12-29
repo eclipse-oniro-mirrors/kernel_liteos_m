@@ -57,8 +57,8 @@ static UINT32 TestCase(VOID)
         (VOID)LOS_TaskDelay(1);
     }
     ICUNIT_ASSERT_EQUAL(g_semCbDone306, 1, g_semCbDone306);
-    /* qemu: swtmr 到期回调在中断上下文(SWTMR_IN_ISR) → PEND_INTERR;
-     * 实板: 回调运行于系统标志的 swtmr 任务 → PEND_IN_SYSTEM_TASK。
+    /* 模拟器: swtmr 到期回调在中断上下文(SWTMR_IN_ISR) → PEND_INTERR;
+     * 真机: 回调运行于系统标志的 swtmr 任务 → PEND_IN_SYSTEM_TASK。
      * 两者均为防御分支命中, 依板型接受其一。 */
     ICUNIT_ASSERT_EQUAL((g_semCbRet306 == LOS_ERRNO_SEM_PEND_INTERR) ||
                         (g_semCbRet306 == LOS_ERRNO_SEM_PEND_IN_SYSTEM_TASK), 1, g_semCbRet306);

@@ -30,7 +30,7 @@
  */
 
 /* 用例简要描述: 【BUG_27 缺陷回归看护用例(默认隔离)】log 命令全分支+根挂载 ls+LK 联动
- * 【现象】    qemu 每轮 +408B ResLeak(CmdLog path 成功分支); 多实例挂载段 r2+ 漂移(关联 #182)
+ * 【现象】模拟器每轮 +408B ResLeak(CmdLog path 成功分支); 多实例挂载段 r2+ 漂移(关联 #182)
  * 【根因】    shell/src/base/shell_lk.c OsLkLogFileSet(110-125) 新 fd 直接覆盖 g_logger.fd;
  *             OsLkLoggerInit(243) 纯 memset 抹 fd: 两条丢弃路径均孤儿化 VFS fd 槽与 lfs_file_t
  * 【修复方向】覆盖/memset 前 if (g_logger.fd > 0) close(g_logger.fd)
@@ -50,8 +50,8 @@
 #define LK017_LOG_FILE    "/littlefs/lk017.log"
 #define LK017_PROBE_FILE  "/littlefs/lk017probe"
 
-/* 根挂载段依赖 qemu 板级 virt_flash 回调(ram_virt_flash.h 为 qemu 专用头文件),
- * 仅在 qemu 产品编译; 其他启用 littlefs 的板(如可穿戴板)不进入本段 */
+/* 根挂载段依赖模拟器板级 virt_flash 回调(ram_virt_flash.h 为模拟器专用头文件),
+ * 仅在模拟器产品编译; 其他启用 littlefs 的板(如可穿戴平台)不进入本段 */
 #if defined(LOSCFG_FS_LITTLEFS) && defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
 #define LK017_QEMU_ROOTFS 1
 #include <fcntl.h>
@@ -142,7 +142,7 @@ static VOID Lk017FillVirtCfg(struct PartitionCfg *cfg)
 
 /* 用例简要描述: log 命令(CmdLog)直调全分支: argc 非法/level 合法与越界与非数字/
  * module 合法与越界/path 失败与 NULL/未知子命令, 覆盖 OsLkTraceLvSet/OsLkModuleLvSet/
- * OsLkLogFileSet/OsLkCurLogLvGet; qemu 上另含: 在 "/" 临时挂载 RAM littlefs 使
+ * OsLkLogFileSet/OsLkCurLogLvGet; 模拟器上另含: 在 "/" 临时挂载 RAM littlefs 使
  * opendir("/") 成功(覆盖 OsLs 根路径枚举与 BAD file 分支,结束重挂恢复 /littlefs),
  * 之后才执行 path 打开成功分支(日志 fd 由 g_logger 持有至本用例收尾,
  * EXIT 经 OsLkLoggerInit 释放, 内存与 fd 槽在用例内闭环)。
@@ -312,10 +312,10 @@ EXIT:
 /*
  * @tc.name     ItLosShell017
  * @tc.desc     验证 log 命令对外接口全分支: argc 非法/level 合法、越界、非数字/
- *              module 合法与越界/path 成功(qemu,日志 fd 持有至收尾经
+ *              module 合法与越界/path 成功(模拟器,日志 fd 持有至收尾经
  *              OsLkLoggerInit 释放)与失败与 NULL/
  *              未知子命令; 覆盖 OsLkTraceLvSet/OsLkModuleLvSet/OsLkLogFileSet/
- *              OsLkCurLogLvGet; qemu 上另在 "/" 临时挂载 RAM littlefs 覆盖
+ *              OsLkCurLogLvGet; 模拟器上另在 "/" 临时挂载 RAM littlefs 覆盖
  *              OsLs 根路径枚举与 BAD file 分支(结束重挂恢复); DMESG 板经
  *              LOS_DmesgLvSet+LOS_LkPrint 触发越级日志的 dmesg 环形记录。
  *              用例自包含,与其余用例无执行顺序依赖

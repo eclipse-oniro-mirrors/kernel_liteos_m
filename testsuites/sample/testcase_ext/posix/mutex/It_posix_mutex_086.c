@@ -39,7 +39,7 @@
  *     pthread_mutex_init :256  LOS_MuxCreate 失败 → MapError(ret)
  *
  * 断言口径:
- *   循环 pthread_mutex_init 至耗尽(qemu MUX_LIMIT=24 约 20 个, 实板 MUX_LIMIT=60
+ *   循环 pthread_mutex_init 至耗尽(模拟器 MUX_LIMIT=24 约 20 个, 真机 MUX_LIMIT=60
  *   约 55 个, 精确数量随运行时存量浮动——只断言在配额上限内耗尽):
  *   - 失败那次 init 返回 EAGAIN
  *   - 全部 destroy 后可重建(资源恢复)

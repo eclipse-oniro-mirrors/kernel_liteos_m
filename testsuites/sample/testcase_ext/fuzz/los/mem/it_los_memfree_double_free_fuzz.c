@@ -28,7 +28,7 @@
  * ItFuzzLosMemFreeDoubleFree: LOS_MemFree 同一指针二次释放
  *
  * 【现象】LOS_MemFree 同一指针两次触发 LOS_PANIC("node has been corrupted") 停机
- * （实板），而非返回错误码。
+ * （真机），而非返回错误码。
  * 【根因】首次释放后节点 used 已为 NODE_UNUSED；二次释放在
  * LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK=y 时被完整性检查（los_heap.c
  * OsHeapIntegrityCheck）判为节点破坏直接 LOS_PANIC —— API 契约应返回 LOS_NOK，

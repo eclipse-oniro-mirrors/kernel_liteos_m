@@ -33,7 +33,7 @@ static VOID HwiF01(VOID)
 }
 
 #ifndef LOSCFG_PLATFORM_WS63_M
-/* qemu 注入桩：使 setIrqPriority 固定失败，驱动 LOS_HwiCreate 走失败回退分支 */
+/* 模拟器注入桩：使 setIrqPriority 固定失败，驱动 LOS_HwiCreate 走失败回退分支 */
 static UINT32 HwiSetPriorityFail(HWI_HANDLE_T hwiNum, HWI_PRIOR_T priority)
 {
     (VOID)hwiNum;
@@ -43,7 +43,7 @@ static UINT32 HwiSetPriorityFail(HWI_HANDLE_T hwiNum, HWI_PRIOR_T priority)
 #endif
 
 /* 用例简要描述: LOS_HwiCreate（对外接口）优先级设置失败回退路径（los_hwi.c 148-153）——
- * 实板传越界优先级（>=7）真实触发 setIrqPriority 失败；qemu 通过对外接口
+ * 真机传越界优先级（>=7）真实触发 setIrqPriority 失败；模拟器通过对外接口
  * LOS_HwiOpsGet 临时替换 setIrqPriority 为失败桩；均验证失败后 OsHwiDel
  * 回退清理表项（同号再创建成功，无 ALREADY_CREATED 残留），最后删除恢复 */
 static UINT32 Testcase(VOID)
@@ -52,7 +52,7 @@ static UINT32 Testcase(VOID)
     HWI_MODE_T mode = 0;
 
     g_testCount = 0;
-    /* 前置防御：清理 HWI_NUM_TEST 可能的历史残留（实板顺带停 timer1） */
+    /* 前置防御：清理 HWI_NUM_TEST 可能的历史残留（真机顺带停 timer1） */
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
 #ifdef LOSCFG_PLATFORM_WS63_M
@@ -104,11 +104,11 @@ static UINT32 Testcase(VOID)
  * NA.
  * @par TestCase_Test_Steps
  * step1: (the board) LOS_HwiCreate(HWI_NUM_TEST, 7, ...) out-of-range priority;
- *        (qemu) swap ops->setIrqPriority to a failing stub via LOS_HwiOpsGet
+ *        (the emulator) swap ops->setIrqPriority to a failing stub via LOS_HwiOpsGet
  * step2: re-create the same irq num with valid priority (proves rollback cleanup)
  * step3: delete the irq and verify no real interrupt dispatched
  * @par TestCase_Expected_Result
- * 1. first create fails (the board: LOS_ERRNO_HWI_PRIO_INVALID / qemu stub: LOS_NOK)
+ * 1. first create fails (the board: LOS_ERRNO_HWI_PRIO_INVALID / the emulator stub: LOS_NOK)
  * 2. second create returns LOS_OK (no ALREADY_CREATED residue)
  * 3. g_testCount stays 0 (no real IRQ dispatched)
  * @par TestCase_Level

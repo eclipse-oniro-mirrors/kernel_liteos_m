@@ -36,7 +36,7 @@
 /*
  * @tc.name      ItLosTrace028
  * @tc.desc      两算法对照：TLSF 与 BESTFIT 同流程单次记录一致。
- * @tc.coverage scenario: 同一断言集在 TLSF(qemu 默认)构建上执行, 记录帧向量 V
+ * @tc.coverage scenario: 同一断言集在 TLSF(模拟器默认)构建上执行, 记录帧向量 V
  */
 
 static UINT32 Testcase(VOID)

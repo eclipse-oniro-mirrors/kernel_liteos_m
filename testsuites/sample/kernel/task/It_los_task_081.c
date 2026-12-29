@@ -36,7 +36,7 @@
  * 【合法误差】周期 tick 模式延时到期由 tick 中断驱动(排序链每 ISR 恰好前进 1,
  *             los_sched_tick.c OsTickScanAdvance), LOS_TaskDelay(n) 实等 n 个 tick
  *             中断, 真实耗时 ∈ ((n-1)·P, n·P](首段为残 tick, 周期 tick RTOS 固有
- *             量化特性); LOS_TickCountGet 为 cycle 域(los_tick.c:310), 可穿戴板
+ *             量化特性); LOS_TickCountGet 为 cycle 域(los_tick.c:310), 可穿戴平台
  *             两硬件源存在 <1 tick 固定相位差, 偶发读数 n-1 属合法测量误差,
  *             非内核缺陷(20261201 源码机制核查定性, 原隔离撤销)
  * 【断言】    容忍 n-1(TaskF01 >=9, TaskF02 9~12); <n-1 才是真早醒缺陷,

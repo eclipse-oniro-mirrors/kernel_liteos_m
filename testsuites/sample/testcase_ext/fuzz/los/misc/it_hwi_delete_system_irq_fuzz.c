@@ -25,7 +25,7 @@
  */
 
 /*
- * ItFuzzHwiDeleteSystemIrq: 删除系统在用中断（实板 TIMER_1，tick 依赖）
+ * ItFuzzHwiDeleteSystemIrq: 删除系统在用中断（真机 TIMER_1，tick 依赖）
  *
  * 【现象】LOS_HwiDelete(TIMER_1_IRQN=28) 静默删掉系统 tick 中断 → tick 停
  * → 喂狗停 → 看门狗复位（问题 40：fuzz 中断号变异曾致 6/7 全量复位）。

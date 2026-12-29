@@ -131,7 +131,7 @@ void ItSuitePosixUnittestExt(void)
 void PosixFsFuncTestExt(void)
 {
     /* 自建自销 RAM 盘的套件先于 TEST_ROOT 卷挂载执行: gcov 构建下系统堆紧张
-     * (可穿戴板实测约 110KB), 根卷挂载占用约 50KB 后剩余最大空闲块不足 32KB,
+     * (可穿戴平台实测约 110KB), 根卷挂载占用约 50KB 后剩余最大空闲块不足 32KB,
      * 排在其后会因申请 RAM 盘失败而整族跳过; LfsRamUmountRoot 用例执行前自行
      * 回挂根卷, 不依赖本处的挂载时序 */
     PosixFsLfsDirectTest();

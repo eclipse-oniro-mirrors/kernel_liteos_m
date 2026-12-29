@@ -1403,7 +1403,7 @@ void host_passive_detach(void)
     }
     /* umt copy-mem 态随轮作废：mica_stop/固件重载后旧 mmap 指向的物理区
          * 已失效（实测 SIGBUS sig=7：第二轮 run 复用脏映射写崩——尸检
-         * addr 落 mmap 区实锤）。munmap + 全清，下轮 bind 重新
+         * addr 落 mmap 区实证）。munmap + 全清，下轮 bind 重新
          * umt_copy_mem_init + addr-probe。 */
     if (g_umt.vir_addr) {
         munmap(g_umt.vir_addr, g_umt.size);

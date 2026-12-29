@@ -181,7 +181,7 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam002, Function | Mediu
     int ret;
     int i;
 
-    /* 循环 init 至 sem 池耗尽(qemu 48 / 实板 32, 扣除运行时存量)。
+    /* 循环 init 至 sem 池耗尽(模拟器 48 / 真机 32, 扣除运行时存量)。
      * 池上限即 LOSCFG_BASE_IPC_SEM_LIMIT, 运行时存量可能为 0(此前用例恰好全部
      * 销毁, 全量跑实测如此), 故多试 1 次保证任意存量下都必触耗尽 */
     for (i = 0; i < LOSCFG_BASE_IPC_SEM_LIMIT + 1; i++) {

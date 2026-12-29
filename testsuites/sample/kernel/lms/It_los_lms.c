@@ -138,7 +138,7 @@ VOID ItSuiteLosLms(void)
      * 数组, 注册池打印尺寸 0x1e00), 下一轮 MulPool001 走链撞池爆 Errline 53/64,
      * 002~005 级联(fix4 日志 LOS_MemPoolList dump: pool1=0xa23668=g_lmsSandboxBuf,
      * 符号化精确命中; MulPool001 diag: s0..s3 全 NULL 而分配落 0xa237e8)。
-     * 轮 2+ LMS 用例自身不受影响(入口幂等分支先 DeInit 再 init, 轮轮新池),
+     * 轮 2+ LMS 用例自身不受影响(入口幂等分支先 DeInit 再 init, 每轮新池),
      * 受害者仅是走链断言——与 g_testLmsPool 同款尾部摘链, 下轮 LMS 用例入口
      * 的 DeInit 幂等空转, memset+init 行为不变。 */
     (VOID)LOS_MemDeInit(g_testLmsPool);

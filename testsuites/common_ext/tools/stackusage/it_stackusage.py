@@ -31,7 +31,7 @@
 结构对齐 it_los_atomic_001.c + It_los_task.c:
   - it_stackusage_nnn.py 内 it_stackusage_nnn() 仅做 test_add_case 自注册
   - 本入口依序调用注册函数, 再由 icunit_run 统一执行并输出板端同款日志
-前置(真实镜像类用例):  artifacts/qemu_baseline + artifacts/ws63_baseline
+前置(真实镜像类用例):  artifacts/ 下模拟器基线归档 + 真机基线归档
        (板级阶段归档); 合成样本随仓 fx/。缺失时用例记 [Skipped], 不计 FAIL。
 用法:  python3 it_stackusage.py [用例名...]   (默认全部)
 """

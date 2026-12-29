@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage015: qemu 真实镜像 -irq 中断栈测试 (W11, 数值以当前基线为准)."""
+"""ItStackusage015: 模拟器真实镜像 -irq 中断栈测试 (W11, 数值以当前基线为准)."""
 from os_test import (QASM, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
                      have_real_images, load_json, mk, record, run, skip, test_add_case)
 

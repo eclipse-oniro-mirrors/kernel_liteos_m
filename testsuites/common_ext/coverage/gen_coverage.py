@@ -66,7 +66,7 @@ ARM_GCOV = shutil.which("arm-none-eabi-gcov") or os.path.join(
 
 # gcov version words (GCOV_VERSION encoding) -> matching host gcov tool.
 # The word is read from the .gcno next to each .gcda, so one entry point
-# serves both toolchains: the board (riscv32-linux-musl-gcc 7.3) and qemu arm
+# serves both toolchains: the board (riscv32-linux-musl-gcc 7.3) and the emulated arm
 # ca7 (arm-none-eabi-gcc 10.3.1).
 GCOV_VERSION_73 = 0x4137332A   # "A73*"
 GCOV_VERSION_103 = 0x42303372  # "B03r"

@@ -57,7 +57,7 @@ VOID ItSuiteLosHwi()
  * IRQ while interrupts are masked and deletes it before it can ever be serviced;
  * g_testCount never reaches 10 and the busy-wait loop hangs. Skip under ISR mode.
  */
-#ifndef LOSCFG_TEST_AMP_SLAVE /* align re-arm turns 1-tick aligned periodic timers into back-to-back fire on this port (prio-0 swtmr task starves the busy-wait test); kernel clamps do not rescue it (verified 20261027 clean-firmware release test) */
+#ifndef LOSCFG_TEST_AMP_SLAVE /* align re-arm turns 1-tick aligned periodic timers into back-to-back fire on this port (prio-0 swtmr task starves the busy-wait test); kernel clamps do not rescue it (verified 2026-10-27 clean-firmware release test) */
     ItLosHwi026();
 #endif
 #endif

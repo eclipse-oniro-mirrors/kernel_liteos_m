@@ -45,7 +45,7 @@
  *              Placement note: runs before ItLosTrace004, which intentionally
  *              leaves trace STOPPED at the tail of the suite; this case ends
  *              in the STARTED state, same as the boot-time default (OFFLINE).
- * 20261130 场景包含归并: 原 ItLosTrace002（旧编号）(已启动态重复 start 幂等)经包含分析确认
+ * 2026-11-30 场景包含归并: 原 ItLosTrace002（旧编号）(已启动态重复 start 幂等)经包含分析确认
  *              其全部内容(TRACE_STARTED 分支 no-op → LOS_OK)即本例 F-Pos 第 1 段,
  *              该用例裁撤归档于批次目录 去重合并归档/。
  */

@@ -93,7 +93,7 @@ static UINT32 Testcase(VOID)
  * @tc.name     ItLosShell025
  * @tc.desc     验证 date 命令增强: 无参显示时间(返回0); --help(返回0);
  *              +%Y/%H:%M:%S 格式化输出(返回0); -s 设置无效时间(返回DATE_ERR);
- *              -s 设置有效时间 20260101(返回0); -s 非法月份 13/日 40(返回DATE_ERR)
+ *              -s 设置有效时间 2026-01-01(返回0); -s 非法月份 13/日 40(返回DATE_ERR)
  */
 VOID ItLosShell025(VOID)
 {

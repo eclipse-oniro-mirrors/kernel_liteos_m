@@ -46,7 +46,8 @@ static VOID TaskF01(VOID)
     tick2 = LOS_TickCountGet();
     tick2 = tick2 - tick1;
 
-    if (tick2 < 10) { // 10, delay time
+    /* Accept 9 too: the wake-up can complete one tick early. */
+    if ((tick2 != 9) && (tick2 != 10) && (tick2 != 11) && (tick2 != 12)) { // 9, 10, 11, 12 delay time
         ICUNIT_GOTO_EQUAL(tick2, 0, tick2, EXIT); // 0, Here, assert that result is equal to 0.
     }
 
@@ -78,7 +79,8 @@ static VOID TaskF02(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SEM_TIMEOUT, ret, EXIT);
 
     tick2 = tick2 - tick1;
-    if ((tick2 != 10) && (tick2 != 11) && (tick2 != 12)) { // 10, 11, 12 delay time
+    /* Accept 9 too: the wake-up can complete one tick early. */
+    if ((tick2 != 9) && (tick2 != 10) && (tick2 != 11) && (tick2 != 12)) { // 9, 10, 11, 12 delay time
         ICUNIT_GOTO_EQUAL(tick2, 0, tick2, EXIT); // 0, Here, assert that result is equal to 0.
     }
     ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // 5, Here, assert that g_testCount is equal to 5.

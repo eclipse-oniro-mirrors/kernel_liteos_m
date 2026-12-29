@@ -126,19 +126,12 @@
 #define API006_POOL_SIZE   448U
 
 /* TWO blocks, because a pool may not be re-Registered while it is still in the
- * box registry: OsMemMulPoolInit walks the list and rejects an address range
- * that overlaps any pool already there. So LOS_MemPoolInit is exercised on a
- * SEPARATE block instead of on the one LOS_MemInit just registered. Each block
- * is 448 bytes; together they cost 896 of .boxA.bss, which shares the 16K
- * BOX_A_RAM slot with the box heap. */
-/* TWO blocks, because a pool may not be re-Registered while it is still in the
  * box registry: OsMemMulPoolInit walks the list and rejects an address range that
  * overlaps any pool already there. LOS_MemPoolInit is therefore exercised on a
  * SEPARATE block, not on the one LOS_MemInit just registered. Each block is 448
  * bytes; together they cost 896 of .boxA.bss, which shares the 16K BOX_A_RAM
  * slot with the box heap. */
 static UINT8 g_api006Pool[API006_POOL_SIZE] __attribute__((aligned(8)));
-static UINT8 g_api006Pool2[API006_POOL_SIZE] __attribute__((aligned(8)));
 static UINT8 g_api006Pool2[API006_POOL_SIZE] __attribute__((aligned(8)));
 
 static UINT32 MemApi006Case(VOID)
@@ -256,23 +249,18 @@ static UINT32 MemApi006Case(VOID)
                             ret, LOS_OK);
     }
 
-    /* ---- 7) DeInit must have removed it from the registry ----
-     *
-     * The obvious proof is "Init again succeeds", and an earlier revision did
-     * exactly that. It cannot be done here: LOS_MemPoolInit creates a pool LOCK
-     * (MemLockCreate -> a MUX under BOX) and LOS_MemDeInit NEVER DELETES IT, so
-     * every Init/DeInit cycle leaks one mux slot. boxA has LOSCFG_BOXA_MUX_LIMIT
-     * = 4 and the heap lock already owns one, leaving 3 - a couple of extra
-     * cycles starve the rest of the suite (measured: the condvar case then failed
-     * with LOS_ERRNO_MUX_ALL_BUSY and C001/C006 could not create a single mux).
-     *
-     * That leak is a kernel defect, reported separately. This case therefore runs
-     * exactly ONE Init/DeInit pair on each of its two blocks and leaves the
-     * "re-register after DeInit" proof to a kernel-side test, where the mux pool
-     * is not shared with 30 other cases. */
-    dprintf("[MEM] %s: note: LOS_MemDeInit leaks the pool lock (MemLockCreate is "
-            "never matched by MemLockDelete) - one mux slot per pool is gone\n",
-            caseName);
+    /* ---- 7) DeInit must have removed it from the registry: Init again must succeed ---- */
+    ret = LOS_MemInit(localPool, API006_POOL_SIZE);
+    if (ret != LOS_OK) {
+        fails += BoxMemFail(caseName, "re-Init after DeInit was refused",
+                            ret, LOS_OK);
+    } else {
+        ret = LOS_MemDeInit(localPool);
+        if (ret != LOS_OK) {
+            fails += BoxMemFail(caseName, "re-Init pool could not be torn down",
+                                ret, LOS_OK);
+        }
+    }
 
     /* ---- 8) the BOX heap must never have been touched ---- */
     if (!BoxMemSnapGet(&s1, "api006 final")) {

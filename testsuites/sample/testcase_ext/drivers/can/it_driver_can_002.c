@@ -23,7 +23,7 @@ static UINT32 Testcase(VOID)
     ret = CanGetStats(dev, NULL);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 非 RUNNING: state==STOPPED 且计数 0（§4.2.3） */
+    /* 非 RUNNING: state==STOPPED 且计数 0 */
     ret = CanGetBusState(dev, &info);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(info.state, CAN_BUS_STOPPED, info.state, EXIT);

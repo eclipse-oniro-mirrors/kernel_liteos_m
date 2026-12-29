@@ -121,7 +121,7 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxInB], 1), TRUE, 0, EXIT);
     } else {
         /* 仿真板(mps2_an386) 不模拟软 pending 的 NVIC 优先级抢占: B 在 A 的 ISR 退出后才派发,
-         * 帧序退化为顺序对 IN(A)→TRIG(B)→OUT(A)→IN(B)→OUT(B)(设计 §5-3 预判的退化形态,
+         * 帧序退化为顺序对 IN(A)→TRIG(B)→OUT(A)→IN(B)→OUT(B)(预判的退化形态,
          * 用例按 FAIL 揭示改为按板能力自适应断言——嵌套形态需在支持抢占的真板验证) */
         ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxOutA], &frames[idxInB]), TRUE, 0, EXIT);
         ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxInB], 1), TRUE, 0, EXIT);

@@ -1,7 +1,7 @@
 /* 用例简要描述: McsSvc008 mica_create_service 单类型（EXPERIMENTAL 关闭时弱符号探测登记跳过） */
 #include "it_mcs.h"
 
-/* 设计说明书 §4.1 申报"已实现"，实际被 mica_service.c:84 的 #ifdef EXPERIMENTAL
+/* 申报口径为"已实现"，实际被 mica_service.c:84 的 #ifdef EXPERIMENTAL
  * 关闭（固件构建未定义该宏 → 链接无符号，实测 undefined symbol）。
  * 弱符号探测: 未编入时登记跳过；上游启用后本用例自动转为实测定语义。 */
 extern int mica_create_service(enum mica_service_type type) __attribute__((weak));

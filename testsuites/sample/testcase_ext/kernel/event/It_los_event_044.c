@@ -49,7 +49,7 @@ static VOID TaskF01(VOID)
     /* 高优先级任务先运行: 置计数后阻塞于事件读, 被 CondWrite 全唤醒 */
     ret = LOS_EventRead(&g_pevent, 0x1111, LOS_WAITMODE_AND, LOS_WAIT_FOREVER);
     /* CondWrite 不置事件位 -> 二次轮询未命中: OsEventRead 尾部 OsEventPoll 返回 0
-     * (los_event.c:154), LOS_EventRead 原样返回 0(非错误码, 契约见设计说明书 §4.7) */
+     * (los_event.c:154), LOS_EventRead 原样返回 0(非错误码) */
     g_condReadRet = ret;
     g_testCount++;
 

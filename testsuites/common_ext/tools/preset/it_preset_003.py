@@ -26,9 +26,9 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItPreset003: 三挡位 managed 符号 §7.2 值一致性测试 (preset_全量用例.md 1003/FT-02).
+"""ItPreset003: 三挡位 managed 符号值一致性测试.
 
-内联 §7.2 表比对(原 check_preset_values.py 承载体已随 run_20261111 删除,
+内联参考表比对(原 check_preset_values.py 承载体已随 run_20261111 删除,
 语义保留: 逐 config PASS/DEV/FAIL 计数 + 已登记偏差注册表).
 """
 from os_test import (OUT, TEST_FN_BUILDTOOL_RAMPRESET, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, kload,

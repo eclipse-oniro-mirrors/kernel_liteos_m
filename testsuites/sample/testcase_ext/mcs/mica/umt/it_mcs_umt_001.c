@@ -24,7 +24,7 @@ static UINT32 Testcase(VOID)
     ret = mica_umt_register_rcv_cb(ApiUmtCb, NULL);
     ICUNIT_GOTO_EQUAL(ret, -114, ret, EXIT);
 
-    /* 回调模式中调 mica_rcv_data → -EBUSY（§4.2.4 互斥） */
+    /* 回调模式中调 mica_rcv_data → -EBUSY（互斥） */
     ret = mica_rcv_data(buf, &len);
     dprintf("[ApiUmt01] rcv in cb-mode ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL(ret, -16, ret, EXIT);

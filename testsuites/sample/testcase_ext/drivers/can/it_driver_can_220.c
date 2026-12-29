@@ -33,7 +33,7 @@ static UINT32 Testcase(VOID)
         LOS_TaskDelay(10);
     }
 
-    /* 12 字段逐项（§4.2.3 字段速查） */
+    /* 12 字段逐项 */
     ret = CanGetStats(dev, &st);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(st.txAccepted, 1, st.txAccepted, EXIT);

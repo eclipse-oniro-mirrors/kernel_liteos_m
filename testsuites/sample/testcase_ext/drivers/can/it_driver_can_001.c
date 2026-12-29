@@ -23,7 +23,7 @@ static UINT32 Testcase(VOID)
     ret = CanInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 时序不可达: 800k@100MHz（设计 §4.2.1 明示示例） */
+    /* 时序不可达: 800k@100MHz */
     cfg.workMode = CAN_WORK_LOOPBACK;
     cfg.bitrate = 800000;
     ret = CanInit(&cfg, &dev);

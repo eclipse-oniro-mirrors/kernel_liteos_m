@@ -27,7 +27,7 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 低垂果实批量组（musl src 行覆盖提升，逐行归因报告 §4 低垂清单）：
+/* 低垂果实批量组（musl src 行覆盖提升）：
  * log 接近 1.0 邻域快速路径（log.c:59-76——x∈(0.9375,1.0634) 且 ≠1 触发，
  *   仿真板精确断言、物理单板 %g 记数法差异按平台差异处理
  *   候选问题：物理单板 musl vfprintf 浮点格式化分叉）

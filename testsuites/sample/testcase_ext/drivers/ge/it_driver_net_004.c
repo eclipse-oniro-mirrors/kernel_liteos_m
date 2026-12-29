@@ -25,8 +25,8 @@ static UINT32 Testcase(VOID)
     ret = NetStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* len=13（<14，len 越界）→ -EMSGSIZE（设计 §4.2.2：NULL 才 -EINVAL，
-     * len 越界统一 -EMSGSIZE；实测与设计一致，首轮断言误写 -22 已修正） */
+    /* len=13（<14，len 越界）→ -EMSGSIZE（NULL 才 -EINVAL，
+     * len 越界统一 -EMSGSIZE；实测与契约一致，首轮断言误写 -22 已修正） */
     ret = NetSend(dev, frame, 13);
     ICUNIT_GOTO_EQUAL(ret, -90, ret, EXIT);
 

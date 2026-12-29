@@ -1,4 +1,4 @@
-/* 用例简要描述: ItDriverCan217 NORMAL 单节点 TX 悬挂→-ETIMEDOUT（D1/§7.4，无副作用证明） */
+/* 用例简要描述: ItDriverCan217 NORMAL 单节点 TX 悬挂→-ETIMEDOUT（无副作用证明） */
 #include "it_driver_can.h"
 
 static UINT32 Testcase(VOID)
@@ -25,7 +25,7 @@ static UINT32 Testcase(VOID)
     f.len = 8;
     (void)memset_s(f.data, sizeof(f.data), 0x55, 8);
 
-    /* NORMAL 单节点：无 ACK → TX 悬挂 → -ETIMEDOUT（设计 §7.4 预期） */
+    /* NORMAL 单节点：无 ACK → TX 悬挂 → -ETIMEDOUT（预期） */
     ret = CanSend(dev, &f, 5000);
     dprintf("[CanScn01] NORMAL no-ack send ret=%d (expect -110)\n", ret);
     ICUNIT_GOTO_EQUAL(ret, -110, ret, EXIT);

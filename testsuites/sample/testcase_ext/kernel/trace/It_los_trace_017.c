@@ -84,7 +84,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_SwtmrStart(t1Tid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     LOS_TaskDelay(3); /* 3: 等待到期+自动清理完成 */
-    /* 注: 本树无 LOS_SwtmrStatusGet 对外接口(设计文档与源码偏差, 以对外接口口径佐证):
+    /* 注: 本树无 LOS_SwtmrStatusGet 对外接口(以对外接口口径佐证):
      * 自动清理后(SYS_RES_CHECK 下 id 轮换)对旧 id Delete 返回非 LOS_OK——"回收完成"佐证;
      * 该失败删除在埋点前早退(OsSwtmrIdVerify), 不产 SWTMR_DELETE 帧(见 scn05 178 实核) */
     ret = LOS_SwtmrDelete(t1Tid);

@@ -33,9 +33,10 @@
 
 #if (LOSCFG_TEST_KERNEL_MUX == 1)
 
-#define BOX_MUX_POOL_MAX  16U
+/* Probe upper bound only: the real pool capacity is config-dependent. */
+#define BOX_MUX004_PROBE_MAX  64U
 
-static UINT32 g_mux004Handles[BOX_MUX_POOL_MAX];
+static UINT32 g_mux004Handles[BOX_MUX004_PROBE_MAX];
 
 static UINT32 Mux004Case(VOID)
 {
@@ -44,35 +45,45 @@ static UINT32 Mux004Case(VOID)
     UINT32 i;
     UINT32 ret;
 
-    for (i = 0; i < BOX_MUX_POOL_MAX; i++) {
+    for (i = 0; i < BOX_MUX004_PROBE_MAX; i++) {
+        g_mux004Handles[i] = 0;
+    }
+
+    /* Probe the actual capacity: create until the pool refuses. */
+    for (i = 0; i < BOX_MUX004_PROBE_MAX; i++) {
         ret = LOS_MuxCreate(&g_mux004Handles[i]);
         if (ret != LOS_OK) {
             break;
         }
         count++;
     }
-    ICUNIT_ASSERT_NOT_EQUAL(count, 0, count);
+    ICUNIT_GOTO_NOT_EQUAL(count, 0, count, EXIT);
 
+    /* One more create must report ALL_BUSY when the pool is exhausted. */
     ret = LOS_MuxCreate(&probe);
-    ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_MUX_ALL_BUSY, ret);
+    ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_MUX_ALL_BUSY, ret, EXIT);
 
+    /* Every created mux must be usable. */
     for (i = 0; i < count; i++) {
         ret = LOS_MuxPend(g_mux004Handles[i], 0);
-        ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+        ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
         ret = LOS_MuxPost(g_mux004Handles[i]);
-        ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+        ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     }
 
+    /* Deleting one mux must recycle exactly one slot. */
     ret = LOS_MuxDelete(g_mux004Handles[0]);
-    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     g_mux004Handles[0] = 0;
 
     ret = LOS_MuxCreate(&probe);
-    ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     g_mux004Handles[0] = probe;
 
-    for (i = 0; i < BOX_MUX_POOL_MAX; i++) {
+    /* Cleanup: no pool slot may be leaked on any path. */
+EXIT:
+    for (i = 0; i < BOX_MUX004_PROBE_MAX; i++) {
         if (g_mux004Handles[i] != 0U) {
             (VOID)LOS_MuxDelete(g_mux004Handles[i]);
             g_mux004Handles[i] = 0U;

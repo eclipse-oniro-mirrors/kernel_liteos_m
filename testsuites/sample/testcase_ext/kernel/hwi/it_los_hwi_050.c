@@ -93,7 +93,7 @@ static UINT32 Testcase(VOID)
  * @par TestCase_Expected_Result
  * 1. invalid irq num returns LOS_ERRNO_HWI_NUM_INVALID
  * 2. the board prio 7 returns LOS_ERRNO_HWI_PRIO_INVALID; local vector returns LOS_OK
- * 3. valid calls return LOS_OK; the emulator CurIrqNum returns 0 (thread mode IPSR)
+ * 3. valid calls return LOS_OK; the emulated arm CurIrqNum returns 0 (thread mode IPSR)
  * @par TestCase_Level
  * Level 1
  * @par TestCase_Automated

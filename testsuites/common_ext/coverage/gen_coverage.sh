@@ -28,7 +28,7 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 # Description: End-to-end coverage report generator using the standard
-#              lcov + genhtml (the emulator and the board, one entry point).
+#              lcov + genhtml (the emulated arm and the board, one entry point).
 #
 # Usage:       gen_coverage.sh <capture.log> [html_out_dir] [info_out_path]
 #

@@ -104,11 +104,11 @@ static UINT32 Testcase(VOID)
  * NA.
  * @par TestCase_Test_Steps
  * step1: (the board) LOS_HwiCreate(HWI_NUM_TEST, 7, ...) out-of-range priority;
- *        (the emulator) swap ops->setIrqPriority to a failing stub via LOS_HwiOpsGet
+ *        (the emulated arm) swap ops->setIrqPriority to a failing stub via LOS_HwiOpsGet
  * step2: re-create the same irq num with valid priority (proves rollback cleanup)
  * step3: delete the irq and verify no real interrupt dispatched
  * @par TestCase_Expected_Result
- * 1. first create fails (the board: LOS_ERRNO_HWI_PRIO_INVALID / the emulator stub: LOS_NOK)
+ * 1. first create fails (the board: LOS_ERRNO_HWI_PRIO_INVALID / the emulated arm stub: LOS_NOK)
  * 2. second create returns LOS_OK (no ALREADY_CREATED residue)
  * 3. g_testCount stays 0 (no real IRQ dispatched)
  * @par TestCase_Level

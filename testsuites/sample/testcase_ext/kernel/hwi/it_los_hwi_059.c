@@ -95,7 +95,7 @@ EXIT:
  * Function test
  * @brief Test interface LOS_HwiCreate/LOS_HwiTrigger/LOS_HwiEnable with HWI_ENABLE_ON_CREATE enabled
  * @par TestCase_Pretreatment_Condition
- * ARM Cortex-M NVIC board (the emulator), LOSCFG_HWI_ENABLE_ON_CREATE on. The case is compiled and
+ * ARM Cortex-M NVIC board (the emulated arm), LOSCFG_HWI_ENABLE_ON_CREATE on. The case is compiled and
  * registered only when the switch is on.
  * @par TestCase_Test_Steps
  * step1: clear pending and delete leftovers of HWI_NUM_TEST, then create it without LOS_HwiEnable.

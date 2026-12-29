@@ -104,7 +104,7 @@ EXIT:
  * Function test
  * @brief Test interface LOS_HwiCreate/LOS_HwiTrigger/LOS_HwiClear/LOS_HwiDelete with real ops
  * @par TestCase_Pretreatment_Condition
- * ARM Cortex-M NVIC board (the emulator).
+ * ARM Cortex-M NVIC board (the emulated arm).
  * @par TestCase_Test_Steps
  * step1: create HWI_NUM_TEST with real controller ops (no stub swap).
  * step2: enable + trigger -> handler runs once (real HwiPending path).

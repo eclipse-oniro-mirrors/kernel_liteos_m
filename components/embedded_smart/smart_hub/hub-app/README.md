@@ -82,8 +82,9 @@ Agent 请求许可或提问时，`chat.py` 会停下来问你，再把你的回�
 hub-app/
 ├─ entry/src/main/ets/
 │  ├─ entryability/EntryAbility.ets   入口，同时是设备的桌面
-│  ├─ pages/Index.ets                 状态页，可直接输入一句话与 Agent 对话
-│  └─ agent/
+│  ├─ pages/Index.ets                 状态页，可直接输入一句话与 Agent 对话；下面是已接入的 OneConnect 设备
+│  ├─ pages/OneConnectDevices.ets     设备管理页：发现、配对、移除 OneConnect 设备
+│  ├─ agent/
 │     ├─ AgentHub.ets                 统一管理：启动顺序、状态、进程退出后重启
 │     ├─ HubCoreProcess.ets           启动中枢服务（hub-core）并等待就绪
 │     ├─ AgentProcess.ets             启动上游 OpenDesk 的 HTTP 服务并等待就绪
@@ -91,11 +92,12 @@ hub-app/
 │     ├─ AgentRuntime.ets             把安装包里的运行时解压到沙箱（按版本识别，升级时重装）
 │     ├─ AgentGateway.ets             提供上面几个接口；保持一条到上游事件流的连接，用来取得过程事件
 │     └─ SandboxFiles.ets             文件操作
-├─ entry/src/main/cpp/                原生库：修改文件权限、启动和结束进程
+│  └─ oneconnect/                     OneConnect 设备接入在 ArkTS 一侧的代码：设备管理服务、首页的设备卡片
+├─ entry/src/main/cpp/                原生库：修改文件权限、启动和结束进程；与 OneConnect 设备管理之间的桥
 ├─ tools/build.sh                     编译垫片 → 安装依赖 → 构建 → 签名 → 安装
 ├─ tools/run_log.sh                   启动应用并输出应用日志
 └─ tools/syscall_shim.c               系统调用垫片（见下文）
-tests/                                在电脑上运行的测试：启动顺序、看护逻辑（运行方法见 tests/load-ets.mjs 的开头）
+tests/                                在电脑上运行的测试：启动顺序、看护逻辑、设备管理服务（运行方法见 tests/load-ets.mjs 的开头）
 ```
 
 ## 构建
@@ -105,7 +107,12 @@ tests/                                在电脑上运行的测试：启动顺序
    只重新构建中枢服务并打包。外部输入的版本固定在 `hub-build/runtime.lock.json`，说明见该脚本的开头。
    生成的 `agent-runtime.zip` 和 `agent-runtime.version` 放到 `entry/src/main/resources/rawfile/`。
    hub-core 更新之后要重新执行这一步，再重新构建应用。
-2. 执行 `tools/build.sh`（在 Git Bash 中）。它用到 DevEco Studio、OpenHarmony SDK 和 hdc，默认按 Windows 上的
+2. 生成 OneConnect 协议核心的库。OneConnect 是与 `smart_hub` 同级的组件，位于 `../../oneconnect`（构建时按这个
+   相对位置查找它）。第一次先在 `oneconnect` 中运行 `bash tools/fetch-third-party.sh` 取来第三方源码，再运行
+   `bash tools/build-core-arm64.sh ../smart_hub/hub-app/entry/libs/arm64-v8a`，它把 `liboneconnect_core.so` 放到指定的
+   目录，这里是本应用的 `entry/libs/arm64-v8a/`。应用构建时要用到这个库，也会编译取来的第三方源码（cJSON）；
+   协议核心的源码有改动之后，重新运行后一个命令。说明见 `../../oneconnect/README.md`。
+3. 执行 `tools/build.sh`（在 Git Bash 中）。它用到 DevEco Studio、OpenHarmony SDK 和 hdc，默认按 Windows 上的
    标准安装位置查找：`C:\Program Files\Huawei\DevEco Studio`、`%LOCALAPPDATA%\OpenHarmony\Sdk` 下的 `23`、
    PATH 里或 SDK 的 `toolchains` 目录下的 hdc。安装位置不同时，用环境变量指定，写法见脚本开头的说明；
    为了不必每次输入，可以写进 `~/.bashrc`：
@@ -148,7 +155,7 @@ Get-NetUDPEndpoint -LocalPort 67       # 应有 1 个监听
 
 ## 已知限制
 
-- **应用不会开机自启，需要启动一次。** 这一点与 TVAgent 相同（电视上也是点击图标启动，不是开机启动）。启动后它会持续运行：在 RK3566 开发板上实测连续运行 73 分钟以上，退到后台 2 分钟后仍能正常对话。开发板上用下面的命令启动：
+- **应用不会开机自启，需要启动一次。** 这一点与 TVAgent 相同（在控制中枢上也是点击图标启动，不是开机启动）。启动后它会持续运行：在 RK3566 开发板上实测连续运行 73 分钟以上，退到后台 2 分钟后仍能正常对话。开发板上用下面的命令启动：
   `hdc shell aa start -b com.aihome.hub -a EntryAbility`
 - **系统调用名单。** 应用进程只能使用系统允许的系统调用。Node 启动时会探测一个不在名单内的调用（io_uring），因此需要 `tools/syscall_shim.c` 编译出的垫片，让这次探测返回“不支持”。名单因系统版本而异，更换目标设备后需要重新确认。
 - **主线程不能长时间阻塞。** 系统会结束主线程连续阻塞超过 6 秒的应用。

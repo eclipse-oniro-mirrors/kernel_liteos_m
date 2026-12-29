@@ -13,6 +13,8 @@ entry/src/main/resources/rawfile/agent-runtime.zip
 entry/src/main/resources/rawfile/agent-runtime.version
 # 系统调用垫片由构建脚本编译生成
 entry/src/main/resources/rawfile/libsyscall_shim.so
+# OneConnect 协议核心的 arm64 版本由同级的 oneconnect/tools/build-core-arm64.sh 生成
+entry/libs/
 
 # 签名生成物
 signing/generated/

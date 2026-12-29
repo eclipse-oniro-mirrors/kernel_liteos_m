@@ -119,6 +119,17 @@ bash tools/build-core-arm64.sh <输出目录>       # 构建后另外把库复�
   node --import ./tests/load-ets.mjs --test tests/oneconnect-device-service.test.mjs
   ```
 
+## 接入应用的改动
+
+以 smart_hub 的应用为例，接入时要改应用里的这几处：
+
+- `hub-app/entry/src/main/cpp/CMakeLists.txt` 指出协议核心库所在的目录，并用 `add_subdirectory` 引入
+  `controller/ohos_standard/CMakeLists.txt`，构建应用时编译出 `liboneconnect_napi.so`。构建时要求 `oneconnect/` 与
+  `smart_hub/` 在同一级。
+- `hub-app/entry/oh-package.json5` 登记桥的类型声明所在的包。
+- `hub-app/entry/src/main/resources/base/profile/main_pages.json` 登记设备管理页。
+- 首页（`hub-app/entry/src/main/ets/pages/Index.ets`）在状态和对话部分的下面放入 `PairedDeviceCards` 组件。
+
 ## 验证界面
 
 原生桥、首页的设备卡片、设备管理页，以及它们对设备管理服务的使用，没有电脑上的测试，按下面的清单在设备上验证。

@@ -2,6 +2,7 @@ import { http } from '@kit.NetworkKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AgentHub } from '../agent/AgentHub';
 import { GATEWAY_PORT } from '../agent/AgentGateway';
+import { PairedDeviceCards } from '../oneconnect/PairedDeviceCards';
 
 const TAG = 'HubPage';
 const DOMAIN = 0x1201;
@@ -97,6 +98,8 @@ struct Index {
       if (this.answer.length > 0) {
         Text(this.answer).copyOption(CopyOptions.LocalDevice)
       }
+      /* 已接入的 OneConnect 设备，每台一张卡片；进入设备管理页的按钮也在这个组件里 */
+      PairedDeviceCards()
     }
     .width('100%')
     .height('100%')

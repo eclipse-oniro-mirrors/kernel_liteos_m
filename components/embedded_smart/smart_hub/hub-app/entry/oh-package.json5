@@ -4,7 +4,8 @@
   "description": "家庭智能中枢主模块",
   "main": "",
   "dependencies": {
-    "libhub_process.so": "file:./src/main/cpp/types/libhub_process"
+    "libhub_process.so": "file:./src/main/cpp/types/libhub_process",
+    "liboneconnect_napi.so": "file:./src/main/cpp/types/liboneconnect_napi"
   },
   "devDependencies": {}
 }

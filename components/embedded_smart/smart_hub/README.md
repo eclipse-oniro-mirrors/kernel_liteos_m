@@ -14,6 +14,8 @@
 | `hub-build/` | 生成 Agent 的运行时 | `hub-build/README.md` |
 | `simulator/` | 网页版测试模拟器：模拟设备状态、事件和信号，查看房间效果 | `simulator/README.md` |
 
+设备接入（发现、配对、连接 OneConnect 设备）由与这个目录同级的 `oneconnect/` 组件提供，说明见 `../oneconnect/README.md`。
+
 ## 各部分怎样配合
 
 - **hub-core（中枢服务）**：包含端侧设备管理、DSL 执行引擎、统一仲裁、主动服务引擎、Agent 接入、持续进化六个模块。它保存设备的状态，执行场景，并决定每一次操作是否可以执行。
@@ -21,6 +23,7 @@
 - **hub-app（应用）**：在设备上运行 hub-core 和 Agent，启动时看护这两个进程，并在两者之间以及对外提供本地接口。Agent 的运行时（Node.js、glibc、OpenDesk 及其依赖）放在应用的安装包里。
 - **hub-build**：生成 Agent 的运行时，并把 hub-core 的构建产物一起打进 hub-app 的安装包。
 - **simulator（测试模拟器）**：在电脑上用浏览器打开，通过 hub-core 的 `/sim` 接口模拟设备状态变化、设备事件和信号，并实时查看各房间的设备状态。
+- **OneConnect（设备接入）**：与这个目录同级的组件。应用通过它发现、配对并连接 OneConnect 设备（目前是摄像头），状态页显示这些设备的状态。它目前只供应用使用，还没有接到 hub-core，所以 Agent 和场景还不能操作这些设备。
 
 用户说的一句话连同身份信息提交到 hub-core 的本地接口，由它转给 Agent。Agent 调用工具时，一次设备操作先经过统一仲裁的检查，再由 DSL 执行引擎完成。主动服务不经过 Agent 和模型：主动服务引擎根据设备和环境的状态判断是否执行某个场景。
 
@@ -29,15 +32,18 @@
 需要 Node.js 22.19 或更高、Python 3.8 或更高，以及带 OpenHarmony SDK 的 DevEco Studio。
 
 1. 生成运行时，其中会构建 hub-core。在 `hub-build` 目录下运行 `python tools/build_runtime.py`。
-2. 构建应用并安装到设备。在 `hub-app` 目录下运行 `tools/build.sh`。
-3. 启动应用并与 Agent 对话：
+2. 生成 OneConnect 协议核心的库，构建应用时要用到它。第一次先在 `../oneconnect` 目录下运行 `bash tools/fetch-third-party.sh`
+   取来第三方源码，再运行 `bash tools/build-core-arm64.sh ../smart_hub/hub-app/entry/libs/arm64-v8a`；协议核心的源码有
+   改动后，重新运行后一个命令。
+3. 构建应用并安装到设备。在 `hub-app` 目录下运行 `tools/build.sh`。
+4. 启动应用并与 Agent 对话：
    ```
    hdc shell aa start -b com.aihome.hub -a EntryAbility
    hdc fport tcp:8766 tcp:8766
    python tools/chat.py --health
    ```
 
-每一步的细节和可选的参数见 `hub-build/README.md` 和 `hub-app/README.md`。
+每一步的细节和可选的参数见 `hub-build/README.md`、`hub-app/README.md` 和 `../oneconnect/README.md`。
 
 ## hub-core
 

@@ -266,8 +266,6 @@ VOID OsSchedTick(VOID);
 
 LosTaskCB *OsSchedStart(VOID);
 
-BOOL OsSchedTaskSwitch(VOID);
-
 LosTaskCB *OsGetTopTask(VOID);
 
 VOID OsSchedTimeConvertFreq(UINT32 oldFreq);

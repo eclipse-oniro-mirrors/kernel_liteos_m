@@ -17,6 +17,7 @@
 #define _SOC_H
 
 #include "soc_common.h"
+#include "asm/interrupt_config.h"
 
 /* WS63 system clock */
 #define OS_SYS_CLOCK             80000000UL
@@ -39,13 +40,6 @@
 
 /* WS63 Watchdog (WDT V151) */
 #define WDT_BASE                0x40006000
-
-/* Interrupt numbers */
-#define NUM_HAL_INTERRUPT_TIMER 26
-#define NUM_HAL_INTERRUPT_UART  53
-#define NUM_HAL_INTERRUPT_NMI   12
-
-#define OS_TICK_INT_NUM         NUM_HAL_INTERRUPT_TIMER
 
 /* RISC-V system interrupt IDs (standard, for liteos_m) */
 #define RISCV_SYS_MAX_IRQ       11

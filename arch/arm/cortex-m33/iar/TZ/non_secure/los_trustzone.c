@@ -60,8 +60,9 @@ VOID HalSecureSVCHandler(UINT32 svcID, UINTPTR arg)
     }
 }
 
-VOID HalStartToRun(VOID)
+VOID ArchStartToRun(LosTaskCB *newTask)
 {
+    g_oldTask = newTask;
     HalSVCStartSchedule();
 }
 

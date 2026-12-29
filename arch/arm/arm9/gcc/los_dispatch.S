@@ -42,7 +42,7 @@
     .equ    OS_PSR_MODE_UND,    0x1B
     .equ    OS_PSR_MODE_SYS,    0x1F
 
-    .global HalStartToRun
+    .global ArchStartToRun
     .global OsTaskEntryArm
     .global OsTaskEntryThumb
     .global HalExceptSwiHdl
@@ -50,9 +50,9 @@
     .global HalExceptIrqHdl
 
     .extern OsTaskEntry
-    .extern OsSchedTaskSwitch
     .extern HalInterrupt
-    .extern g_losTask
+    .extern g_runTask
+    .extern g_oldTask
 
     .code 32
     .text
@@ -78,7 +78,7 @@
     MRS     R0, SPSR
     STMFD   LR!, {R0}
 
-    LDR     R1, =g_losTask
+    LDR     R1, =g_oldTask
     LDR     R1, [R1]
     STR     LR, [R1]
     B       2f
@@ -98,7 +98,7 @@
     CMP     R0, #OS_PSR_MODE_SYS
     BNE     3f
 
-    LDR     R1, =g_losTask
+    LDR     R1, =g_oldTask
     LDR     R1, [R1]
     LDR     LR, [R1]
 
@@ -115,23 +115,22 @@
 .endm
 
 .macro TASK_SWITCH
-    MRS     R0, CPSR
-    ORR     R0, R0, #OS_PSR_INT_DIS
-    MSR     CPSR, R0
-    BLX     OsSchedTaskSwitch
-    CMP     R0, #0
+    LDR     R0, =g_runTask
+    LDR     R1, [R0]
+    LDR     R0, =g_oldTask
+    LDR     R2, [R0]
+    CMP     R1, R2
     BEQ     4f
 
-    LDR     R0, =g_losTask
-    LDR     R1, [R0, #4]
     STR     R1, [R0]
 
 4:
 .endm
 
-HalStartToRun:
-    LDR     R1, =g_losTask
-    LDR     R0, [R1, #4]
+ArchStartToRun:
+    /* R0 = newTask */
+    LDR     R1, =g_oldTask
+    STR     R0, [R1]
     LDR     LR, [R0]
 
     LDMFD   LR!, {R0}

@@ -52,7 +52,7 @@ static UINT32 Testcase(void)
     }
     t1 = TestTickCountGet();
     ICUNIT_ASSERT_EQUAL(g_wakeCnt, 1, g_wakeCnt);
-    ICUNIT_ASSERT_EQUAL((t1 - t0 >= 9) && (t1 - t0 <= 200), 1, t1 - t0);   /* 到期才醒（SMP 跨核 tick 边界 ±1，问题 20261119 在册） */
+    ICUNIT_ASSERT_EQUAL((t1 - t0 >= 9) && (t1 - t0 <= 200), 1, t1 - t0);   /* 到期才醒（SMP 跨核 tick 边界 ±1，问题 2026-11-19 在册） */
     return LOS_OK;
 }
 

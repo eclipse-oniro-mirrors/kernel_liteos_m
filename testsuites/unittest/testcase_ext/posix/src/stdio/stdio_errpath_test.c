@@ -28,7 +28,7 @@
  * OF SUCH DAMAGE.
  */
 
-/* stdio 错误路径批量组（musl porting src/stdio 行覆盖，覆盖缺口按 20260924
+/* stdio 错误路径批量组（musl porting src/stdio 行覆盖，覆盖缺口按 2026-09-24
  * 低垂果实覆盖率报告仿真板.info 未盖行清单）：
  * __towrite.c:7-8——F_NOWR（只读流）写入拒绝：置 F_ERR 返回 EOF
  * ungetc.c:11-12——write-only 流（F_NORD）__toread 失败后 rpos 为空 → EOF

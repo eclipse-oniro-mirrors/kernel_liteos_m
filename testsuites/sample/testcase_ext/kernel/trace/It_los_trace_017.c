@@ -118,7 +118,7 @@ static UINT32 Testcase(VOID)
                           -1, 0, EXIT);
 
     /* 5-3 T1 链: CREATE+START+EXPIRED 恰 1 且 DELETE 0 条(自动清理无埋点——审计白名单, 与任务自删产帧对照)。
-     * "恰 1"为去重合并吸收项: 原 ItLosTrace178（旧编号）窗一(与 T1 链同场景, 20261126 检视去重批次裁撤,
+     * "恰 1"为去重合并吸收项: 原 ItLosTrace178（旧编号）窗一(与 T1 链同场景, 2026-11-26 检视去重批次裁撤,
      * 其独有强断言 EXPIRED==1 并入此处; 旧编号 178 其余断言——旧 id Delete 返回 NOT_CREATED 且 0 帧——
      * 由本例步骤 4 断言 + 5-4 总数==2 传递覆盖) */
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_CREATE, t1Tid, 0), -1, 0, EXIT);

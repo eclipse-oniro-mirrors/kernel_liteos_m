@@ -38,7 +38,7 @@
  *  · Cortex-M: IPSR 异常槽号 15(= OS_SYS_VECTOR_CNT - 1, 板级 interrupt_config.h 同值);
  *  · 非 Cortex-M: 板级 asm/interrupt_config.h 的 OS_TICK_INT_NUM(PR1372 后 los_trace.c
  *    亦经该头取真实 tick 号过滤; 四板均在位: 仿真板 15/riscv_virt 7/物理单板 26/可穿戴平台各板头值)。
- *  [20261130 PR1372 修复激活暴露] 原非 Cortex-M 哨兵 0xFFFFFFFF 与 TRACE_SCN_ID_ANY 撞值——
+ *  [2026-11-30 PR1372 修复激活暴露] 原非 Cortex-M 哨兵 0xFFFFFFFF 与 TRACE_SCN_ID_ANY 撞值——
  *  039/040/042/066 的 tick 零帧断言经助手匹配退化为"数全部响应帧", 修复激活后必假失败;
  *  无板头板回退哨兵时该哨兵与 ID_ANY 语义冲突, tick 断言不可用(须板级头重核, 见 scn05 §5-2)。
  * [位置约束] 本块含 #include "asm/interrupt_config.h", 须位于 extern "C" 之前——
@@ -91,11 +91,11 @@ extern "C" {
 #define TRACE_SCN_HWI_VEC_BASE 0
 #endif
 
-/* [20261130 PR1372 同步] SWTMR_DELETE 帧身份已修复为入参 swtmrId(轮换前, 与 CREATE/START/
+/* [2026-11-30 PR1372 同步] SWTMR_DELETE 帧身份已修复为入参 swtmrId(轮换前, 与 CREATE/START/
  * STOP/EXPIRED 同轴, los_swtmr.c:925 埋点改函数入参)——原 id 轮换口径宏(20261126_0002)退役,
  * 用例对账回归裸 id; 轮换仍发生在 CB 侧, 仅帧身份口径变更 */
 
-/* [20261130 PR1372 同步] 对象表跟踪启用板(如仿真板 TRACE_OBJ_MAX_NUM=32)上 TASK 族帧
+/* [2026-11-30 PR1372 同步] 对象表跟踪启用板(如仿真板 TRACE_OBJ_MAX_NUM=32)上 TASK 族帧
  * identity 与 curTask 携带代次掩码(trace_offline.c g_tidMask[tid]<<16, OsTraceGetMaskTid);
  * 对象表关闭板(默认 0)恒为裸 tid。掩码对裸值恒等(低 16 位), 以下宏四板通用:
  *  - TRACE_SCN_TID_OF: 取帧字段的裸 tid 侧(与用例持有的裸 tid 对账);
@@ -227,7 +227,7 @@ STATIC INLINE INT32 TraceScnAfter(const TraceEventFrame *frames, UINT32 frameCou
 }
 
 /* 在 start 帧之前(时序)查找最近一个 eventType==type 且 identity==id 的帧, 返回物理下标; 未命中返回 -1
- * [20261130 分配器口径] bestfit 的 realloc 委托帧序为 ALLOC→REALLOC(TLSF 为 REALLOC→ALLOC),
+ * [2026-11-30 分配器口径] bestfit 的 realloc 委托帧序为 ALLOC→REALLOC(TLSF 为 REALLOC→ALLOC),
  * 查"委托 ALLOC 帧"在 bestfit 上需反向找(见 It_los_trace_025) */
 STATIC INLINE INT32 TraceScnPrior(const TraceEventFrame *frames, UINT32 frameCount,
                                   const TraceEventFrame *start, UINT32 type, UINTPTR id)
@@ -339,7 +339,7 @@ STATIC INLINE UINT32 TraceScnSortedIdx(const TraceEventFrame *frames, UINT32 fra
     return n;
 }
 
-/* ===== 场景用例共享全局 + 会话样板助手（20261214 冗余收敛轮） =====
+/* ===== 场景用例共享全局 + 会话样板助手（2026-12-14 冗余收敛轮） =====
  * 原各用例私有 static 全局(90 个)收敛为套件级共享, 定义于 It_los_trace.c:
  * iCunit 顺序单任务执行 + 用例入口自清零/自建自删, 跨用例无状态残留;
  * 槽位语义(第几个槽表达 Go/Wake/哪个角色 Done)见各用例首次赋值处注释。

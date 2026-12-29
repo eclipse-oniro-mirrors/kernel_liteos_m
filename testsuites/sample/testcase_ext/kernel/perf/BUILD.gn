@@ -29,7 +29,7 @@
 import("//kernel/liteos_m/liteos.gni")
 
 # kernel/extended/perf: LOS_PerfInit/Config/Start/Stop/DataRead/Deinit, flush and notify
-# hooks, software PMU sampling, hardware PMU (the wearable board) and the perf* shell commands.
+# hooks, software PMU sampling, hardware PMU (the wearable SoC) and the perf* shell commands.
 # Every file compiles whatever PMU is enabled; ItSuiteLosPerf registers only the cases
 # the configuration supports (LOSCFG_PERF_SW_PMU / LOSCFG_PERF_HW_PMU / LOSCFG_SHELL_LK).
 static_library("test_perf") {

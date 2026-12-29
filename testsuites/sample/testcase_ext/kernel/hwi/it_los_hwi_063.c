@@ -119,7 +119,7 @@ EXIT:
  * Function test
  * @brief Interrupt stack usage under three-level interrupt nesting
  * @par TestCase_Pretreatment_Condition
- * the wearable board (linker symbols __int_stack_start / __irq_stack_top), task context.
+ * the wearable SoC (linker symbols __int_stack_start / __irq_stack_top), task context.
  * @par TestCase_Test_Steps
  * step1: fill the interrupt stack with a pattern while interrupts are locked.
  * step2: run a three-level nested interrupt (priority 6 / 3 / 0).

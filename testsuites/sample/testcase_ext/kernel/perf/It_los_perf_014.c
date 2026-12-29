@@ -59,7 +59,7 @@ static PerfConfigAttr PerfTestHwProductAttr(BOOL needSample)
 
 /*
  * @tc.name      ItLosPerf014
- * @tc.desc      verify hardware PMU registration and LOS_PerfConfig validation on the wearable board:
+ * @tc.desc      verify hardware PMU registration and LOS_PerfConfig validation on the wearable SoC:
  *               PMU registered at init and shared with raw events, product configuration and
  *               instructions accepted, out-of-range periods rejected, out-of-range event id
  *               leaving nothing to start with, invalid raw code rejected

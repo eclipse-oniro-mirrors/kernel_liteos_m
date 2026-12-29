@@ -2,7 +2,7 @@
 
 **开启宏：`LOSCFG_TEST_KERNEL_COVERAGE=y`**
 （写在产品的 `kernel_configs/debug.config` 里。两板均已配置：
-qemu=`vendor/ohemu/qemu_mini_system_demo`，ws63=`vendor/hihope/ws63_m_testsuits`；
+仿真板=`vendor/ohemu/qemu_mini_system_demo`，物理单板=`vendor/hihope/ws63_m_testsuits`；
 改过宏后需重新编译。）
 
 前置条件：`lcov` 已安装（`sudo apt-get install -y lcov`）。

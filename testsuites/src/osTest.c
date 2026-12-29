@@ -616,7 +616,7 @@ UINT32 TestHwiDelete(UINT32 hwiNum)
 
 #elif LOSCFG_RISCV_LCMP_CLIC
 /*
- * CLIC-based platforms (the wearable board) have working software-trigger (INTIP
+ * CLIC-based platforms (the wearable SoC) have working software-trigger (INTIP
  * pending bit) and proper create/delete/unmask via the HwiControllerOps
  * framework.  Use the real LOS_Hwi* APIs so HWI tests function correctly.
  */

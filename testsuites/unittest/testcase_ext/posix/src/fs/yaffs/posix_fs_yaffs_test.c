@@ -704,7 +704,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
     int total = 0;
 
     /* [loop-fix diag] r2+ 每轮固定 +36B 泄漏的分步定位: 水位快照,
-     * 跳变点即泄漏步(探针, 定位后移除)。printf 仅可穿戴平台编译此文件(yaffs 门控),
+     * 跳变点即泄漏步(探针, 定位后移除)。printf 仅可穿戴SoC编译此文件(yaffs 门控),
      * 无物理单板链接问题。 */
 #define YRC_SNAP(tag) printf("[YRCLk] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))
     YRC_SNAP("entry");

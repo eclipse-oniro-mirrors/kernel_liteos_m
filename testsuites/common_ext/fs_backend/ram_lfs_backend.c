@@ -1,6 +1,6 @@
 /*
  * 板级产品专用 RAM littlefs 测试后端（测试代码, 位于 testsuites/common_ext/fs_backend;
- * 复制可穿戴平台 ram_lfs_backend.c 模式：按套件挂/卸 TEST_ROOT 卷）。
+ * 复制可穿戴SoC ram_lfs_backend.c 模式：按套件挂/卸 TEST_ROOT 卷）。
  *
  * 背景：板级产品原本无任何文件系统挂载（LOSCFG_FS_LITTLEFS 未开），
  * FS/stdio 域用例经 TEST_ROOT="/littlefs" 访问文件系统（posix_fs_test.h 由
@@ -18,15 +18,15 @@
  *   - 每次挂载前整盘清 0xFF，空盘使 LfsMount 自动走 format 兜底
  *     （lfs_adapter.c: mount 失败 → format → 重挂），套件之间天然干净盘；
  *   - 盘体从内核堆懒分配（物理单板测试产品堆约 296KB，board.ld g_intheap_size），
- *     96KB 单块分配余量充足（可穿戴平台先例：470KB 堆用 128KB）。
+ *     96KB 单块分配余量充足（可穿戴SoC先例：470KB 堆用 128KB）。
  *
  * 约束：lfs_adapter.c 的 g_partitionCfg 是全局单套块回调（LfsMount 覆盖式
  * 赋值），同一镜像只能存在一套 littlefs 块后端。测试产品（LOSCFG_TEST）
- * 不挂 NOR/NAND 卷，无共存冲突（同可穿戴平台结论）。
+ * 不挂 NOR/NAND 卷，无共存冲突（同可穿戴SoC结论）。
  */
 
 /* 测试代码承载(仅 testsuites): 板级产品的 RAM littlefs 后端。
- * 仅物理单板编入——仿真板由 board fs_init.c 启动挂载 /littlefs、可穿戴平台由其
+ * 仅物理单板编入——仿真板由 board fs_init.c 启动挂载 /littlefs、可穿戴SoC由其
  * board/ram_lfs_backend.c 提供同符号后端(曾因 ARCH_RISCV 宽门控在板级产品
  * 上重复定义, 已收窄到平台宏), 其它板本文件编译为空,
  * TestFsVolumeEnsure/Release 走 posix_test.c 弱默认。 */
@@ -149,7 +149,7 @@ int TestFsVolumeEnsure(void)
     cfg.readFunc = RamLfsRead;
     cfg.writeFunc = RamLfsWrite;
     cfg.eraseFunc = RamLfsErase;
-    /* 256/16/1000：仿真板 fs_init.c 与可穿戴平台同款（小 cache 控制挂载内存，
+    /* 256/16/1000：仿真板 fs_init.c 与可穿戴SoC同款（小 cache 控制挂载内存，
      * 大 cache 反而擦除次数上升，见板级文件头注释） */
     cfg.readSize = 256;
     cfg.writeSize = 256;
@@ -174,7 +174,7 @@ int TestFsVolumeEnsure(void)
 }
 
 /*
- * 惰性挂载语义（同可穿戴平台）：套件首尾 Ensure/Release 挂/卸并归还盘体。
+ * 惰性挂载语义（同可穿戴SoC）：套件首尾 Ensure/Release 挂/卸并归还盘体。
  * 消费方: It_los_shell.c(shell vfs 用例, 先于 FS 域) 与 posix_test.c(stdio/fs 域)。
  * pthread 域(两消费方之间)运行期盘已归还, 堆余量与无盘基线一致
  * (物理单板实测: 盘常驻时 XTS pthread 用例 0x2024 栈分配失败挂死, 见文件头注)。

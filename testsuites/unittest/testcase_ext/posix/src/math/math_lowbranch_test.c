@@ -59,7 +59,7 @@
 #endif
 
 #ifdef LOSCFG_SUPPORT_LITTLEFS
-/* littlefs ram disk 板（可穿戴平台等）的挂载窗口由 fs 域用例 mount/umount 管理，
+/* littlefs ram disk 板（可穿戴SoC等）的挂载窗口由 fs 域用例 mount/umount 管理，
  * 非 fs 域用例执行时可能未挂载——用例入口运行时探测，未挂载显式跳过 */
 #define LTREE_ROOT "/littlefs"
 #endif
@@ -206,7 +206,7 @@ LITE_TEST_CASE(PosixMathLowBranchFuncTestSuite, testStdioFlushNull001, Function 
     fp = fopen(fileName, "w+");
         if (fp == NULL) {
         if (errno == ENOENT) {
-            /* littlefs ram disk 板（可穿戴平台等）的挂载窗口由 fs 域用例 mount/umount 管理，
+            /* littlefs ram disk 板（可穿戴SoC等）的挂载窗口由 fs 域用例 mount/umount 管理，
              * 根不存在=未挂载（时序窗外），显式跳过；常驻 FS 板（仿真板 FATFS/littlefs）正常执行 */
             dprintf("  [Skip]-%s: FS root %s not mounted, skipped\n", __func__, LTREE_ROOT);
             return 0;

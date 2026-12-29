@@ -140,7 +140,7 @@ kernel_module("test_init") {
     "unittest/posix/src",
     "unittest/xts",
     # ram_lfs_backend.c: los_fs.h (mount/umount/LOS_DiskPartition/PartitionCfg)
-    # 与 securec.h; 文件体仅 riscv 测试板非空(仿真板/可穿戴平台走各自板级挂载)
+    # 与 securec.h; 文件体仅 riscv 测试板非空(仿真板/可穿戴SoC走各自板级挂载)
     "//kernel/liteos_m/fs/vfs",
     "//third_party/bounds_checking_function/include",
   ]

@@ -62,7 +62,7 @@
  *   - ItPosixTime040          (BUG_28: timer_gettime/getoverrun 无句柄校验野指针读,
  *     问题 20261126_220609_3/#180)
  *   - TestFsLfsRamUmountRoot  (编号35: 板级 g_ramLfsMounted 标志说谎不回挂,
- *     循环 r2+ FS 大族全灭, 仅可穿戴平台隔离; 仿真板由 testsuites 强符号回挂补全,
+ *     循环 r2+ FS 大族全灭, 仅可穿戴SoC隔离; 仿真板由 testsuites 强符号回挂补全,
  *     问题 20261130_113900/#190)
  *   - ItLosTrace047           (BUG_36: 上游 los_trace.c/shcmd.c trace 命令同键
  *     双注册; 本仓已消解置 1 常跑看护, 纯上游基座因宏缺失隔离; 问题 20261207_170318)
@@ -225,7 +225,7 @@
                                                 * 真实挂载态: 本用例直接 umount("/littlefs")
                                                 * 后标志仍为 1"说谎", Ensure 返 0 却不
                                                 * 回挂 → 循环 r2+ 起依赖该卷的 stdio/fs/
-                                                * shell/dynload 大族全灭。仅可穿戴平台暴露
+                                                * shell/dynload 大族全灭。仅可穿戴SoC暴露
                                                 * (板级强符号所致, 测试侧无法覆盖);
                                                 * 仿真板同路径由 testsuites/src/
                                                 * test_common.c(仿真板分支)强符号(stat 探测
@@ -235,10 +235,10 @@
                                                 * 商用修复方向: Ensure/Release 以 stat
                                                 * 真实挂载态为准(2026-11-25 工作树修复
                                                 * 已按纪律还原, 未合入上游)。修复后把
-                                                * 本宏置 1 恢复用例(仅可穿戴平台分支)
+                                                * 本宏置 1 恢复用例(仅可穿戴SoC分支)
                                                 * (BUG_35, 问题 20261130_113900/#190)。
                                                 * 隔离点 posix_fs_lfsram_test.c 套件
-                                                * 注册行, 按 CHIP_HI3322 条件化 */
+                                                * 注册行, 按可穿戴SoC条件化 */
 #endif /* _BUG_ISOLATE_H */
 
 /* [2026-11-30 合并冲突消解] 上游 !1298(smp_3516_fixes_20261113) 已合入：本分支原
@@ -271,7 +271,7 @@
  * 【现象】LOSCFG_KERNEL_TRACE=y 时对"合法索引但从未创建"的互斥锁句柄
  *   （LOSCFG_BASE_IPC_MUX_LIMIT-1）调 LOS_MuxDelete/Pend/Post，野指针
  *   崩溃：物理单板 Load access fault（mepc=LOS_MuxDelete, faultAddr=0x8b879a15
- *   =owner+0x38）、可穿戴平台 Load address misaligned（faultAddr=0x5b3eab19
+ *   =owner+0x38）、可穿戴SoC Load address misaligned（faultAddr=0x5b3eab19
  *   =owner+0x38），双板均在 ItLosMux001 通过后于 ItLosMux002 首次
  *   Delete(LIMIT-1) 即崩（板级 capture 日志 /
  *   另一次板级 capture，崩溃前 307/310 过 0 失败）。
@@ -293,7 +293,7 @@
 /* ------------------------------------------------------------------------- *
  * KERNEL_BUG_38: idle 不休眠——wfi 立即返回, IDLE 帧对 µs 级连发洪泛 trace 窗口
  * 【现象】合并上游 67ba7a86 后两块物理单板 OsIdleTask 的
- *   ArchEnterSleep()(wfi) 立即返回(可穿戴平台实测 SLEEP→WAKE 71-82 cycles≈2.5µs,
+ *   ArchEnterSleep()(wfi) 立即返回(可穿戴SoC实测 SLEEP→WAKE 71-82 cycles≈2.5µs,
  *   物理单板同时间戳 0 间隔; 12-01 合并前同用例 IDLE 帧间隔≈800ms), idle 全速
  *   空转, TASK_IDLE_SLEEP(0x4a)/WAKE(0x4b) 对持续灌入 2048B trace 离线窗
  *   (~21 帧), 挤出/漂移叙事帧: 008 延时切出链找不到(-1)、049 注入帧全被
@@ -305,7 +305,7 @@
  *   物理单板读 PLIC pending 定位; wfi 实现未变(合并仅把 arch/risc-v los_timer.c
  *   的 ArchEnterSleep 移到 los_sleep.c, 指令相同)。
  * 【修复方向】消除合并引入的持续 pending 中断源, 使 wfi 恢复正常休眠; 修复
- *   后 6 例既有断言即为契约直接通过(可穿戴平台 12-01 同内容实证)。
+ *   后 6 例既有断言即为契约直接通过(可穿戴SoC 12-01 同内容实证)。
  * 【关联】问题记录 20261207_181241。
  * ------------------------------------------------------------------------- */
 #define KERNEL_BUG_38_TRACE_IDLE_FLOOD 0

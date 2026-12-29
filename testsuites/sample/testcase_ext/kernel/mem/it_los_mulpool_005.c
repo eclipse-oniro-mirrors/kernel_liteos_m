@@ -42,7 +42,7 @@ extern "C" {
 
 /* [loop-fix r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
  * DeInit 无条件安全, 但其 LOS_MuxDelete(g_mulPoolMux) 不查注册态: 未注册时
- * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——可穿戴平台首轮曾
+ * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——可穿戴SoC首轮曾
  * 因此 LOS_FsLock 全线失败(1430
  * 次)。g_poolFlag!=0 时句柄必为 Register 创建的有效自有锁, 清理安全。 */
 static VOID MulPoolUnRegisterIfRegistered(VOID)

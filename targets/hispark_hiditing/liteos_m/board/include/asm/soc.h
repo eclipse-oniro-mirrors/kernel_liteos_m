@@ -86,8 +86,7 @@
 /* HI3322 CLIC (Core-Local Interrupt Controller, LinxCore).
  * Hardcoded base instead of read_custom_csr(0xFBF) — re-reading the CSR
  * each call returned inconsistent values on this chip (writes went to one
- * address, reads from another). Register layout: see
- * kernel/liteos_m/drivers/interrupt/include/clic.h */
+ * address, reads from another). */
 #define CLIC_BASE_ADDR         0xb0000000u
 
 #endif /* __ASSEMBLER__ */

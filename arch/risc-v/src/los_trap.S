@@ -40,7 +40,7 @@
 
 .section .interrupt.HalTrapVector.text, "ax"
 .extern HalTrapEntry
-.extern HalHwiInterruptDone
+.extern OsIntEntry
 .extern OsSchedProcSchedFlag
 .extern OsExcHwiLose
 #ifdef LOSCFG_KERNEL_PERF
@@ -96,7 +96,7 @@ InterruptPost:
 #else
     csrw  MSCRATCH, sp
     la    sp, __irq_stack_top
-    jal   HalHwiInterruptDone
+    jal   OsIntEntry
     csrr  sp, MSCRATCH
 #endif
 

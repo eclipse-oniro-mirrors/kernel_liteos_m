@@ -19,11 +19,6 @@ extern CHAR *__except_stack_top;
 extern CHAR *__start_and_irq_stack_top;
 extern CHAR *__bss_end;
 
-extern VOID HalIrqDisable(UINT32 vector);
-extern VOID HalIrqEnable(UINT32 vector);
-
-extern VOID HalPlicInit(VOID);
-
 #ifdef __cplusplus
 #if __cplusplus
 }

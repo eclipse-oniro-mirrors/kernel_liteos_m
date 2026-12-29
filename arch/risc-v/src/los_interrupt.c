@@ -73,11 +73,6 @@ UINT32 ArchSetNMIHook(NMI_PROC_FUNC nmiHook)
     return LOS_OK;
 }
 
-NMI_PROC_FUNC ArchGetNMIHook(VOID)
-{
-    return g_osNmiHook;
-}
-
 VOID OsNMIHandlerEntry(const LosExcContext *excBufAddr)
 {
     if (g_osNmiHook != NULL) {
@@ -116,56 +111,6 @@ const CHAR *const g_excInformation[RISCV_EXC_TYPE_NUM] = {
     "Store/AMO page fault",
 };
 #endif
-
-LITE_OS_SEC_BSS UINT32 g_hwiFormCnt[OS_HWI_MAX_NUM];
-
-/* Controller ops, resolved once at init (the driver initializes its table statically). */
-STATIC HwiControllerOps *g_hwiOps = NULL;
-
-#if defined(LOSCFG_ARCH_LINX_M) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
-STATIC VOID HalIrqEntry(VOID)
-{
-    HalHwiInterruptDone((HWI_HANDLE_T)(READ_CSR(mcause) & MCAUSE_MASK_INT_NUM));
-}
-#endif
-
-LITE_OS_SEC_TEXT_INIT VOID HalHwiInit(VOID)
-{
-    /* Point mtvec at the arch trap entry (HalTrapVector, los_trap.S).
-     * mtvec is CPU-level trap configuration — an arch concern. */
-    WRITE_CSR(mtvec, (UINT32)(UINTPTR)HalTrapVector);
-    g_hwiOps = HwiControllerOpsGet();
-#if defined(LOSCFG_ARCH_LINX_M) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
-    /* Every vector-table slot points at the same entry handler. */
-    /* Reached through the controller ops so the arch layer stays driver-agnostic. */
-    HwiControllerOps *ops = HwiControllerOpsGet();
-    if ((ops != NULL) && (ops->setIrqHandler != NULL)) {
-        UINT32 index;
-        for (index = 0; index < OS_HWI_MAX_NUM; index++) {
-            (VOID)ops->setIrqHandler(index, (HWI_PROC_FUNC)HalIrqEntry);
-        }
-    }
-#endif
-}
-
-typedef VOID (*HwiProcFunc)(VOID *arg);
-__attribute__((section(".interrupt.text"))) VOID HalHwiInterruptDone(HWI_HANDLE_T hwiNum)
-{
-    HwiControllerOps *ops = g_hwiOps;
-    if ((ops != NULL) && (ops->clearIrq != NULL)) {
-        ops->clearIrq(hwiNum);
-    }
-    OsIntHandle(hwiNum, &g_hwiHandleForm[hwiNum]);
-}
-
-LITE_OS_SEC_TEXT UINT32 HalGetHwiFormCnt(HWI_HANDLE_T hwiNum)
-{
-    if (hwiNum < OS_HWI_MAX_NUM) {
-        return g_hwiFormCnt[hwiNum];
-    }
-
-    return LOS_NOK;
-}
 
 #ifdef LOSCFG_KERNEL_BACKTRACE
 STATIC VOID ExcBackTrace(UINTPTR fp)

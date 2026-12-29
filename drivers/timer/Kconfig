@@ -23,8 +23,7 @@ config DW_APB_TIMER
       required; DW_APB_TIMER_IRQ, DW_APB_TIMER_CLOCK, DW_APB_TIMER_IRQ_PRIO,
       DW_APB_TIMER_LOCK_BASE, DW_APB_TIMER_UNLOCK_VAL are optional, with
       DW_APB_TIMER_NEED_UNLOCK / DW_APB_TIMER_CURRENT_BROKEN / DW_APB_TIMER_EOI_FENCE
-      quirks as the SoC requires. The board must provide
-      HalIrqEnable/HalIrqDisable. ArchSysTickTimerGet/ArchEnterSleep are
+      quirks as the SoC requires. ArchSysTickTimerGet/ArchEnterSleep are
       exported weak, so a future board can still override.
 
       Depends on !KERNEL_TICKLESS_GLOBAL: the reload callback is a no-op in

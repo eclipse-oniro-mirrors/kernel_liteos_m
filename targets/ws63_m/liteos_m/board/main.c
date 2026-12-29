@@ -108,8 +108,6 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
     }
 #endif
 
-    HalPlicInit();
-
 #ifdef LOSCFG_SHELL
 #ifdef LOSCFG_SHELL_LK
     OsLkLoggerInit("shell");

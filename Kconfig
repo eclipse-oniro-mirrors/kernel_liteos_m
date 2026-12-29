@@ -122,8 +122,11 @@ config PLATFORM_QEMU_ARM_VIRT_CM55
 config PLATFORM_QEMU_RISCV32_VIRT
     bool "qemu_riscv32_virt"
     select ARCH_QEMU_RISCV32_VIRT
+    select RISCV_PLIC if ARCH_INTERRUPT_VENDOR
     help
-        QEMU RISCV Virtual Platform using riscv32 CPU.
+        QEMU RISCV Virtual Platform using riscv32 CPU. Its board HAL uses the
+        in-tree PLIC driver, so the driver must also be compiled in
+        ARCH_INTERRUPT_VENDOR mode.
 
 config PLATFORM_QEMU_RISCV32_NUCLEI
     bool "qemu_riscv32_nuclei"
@@ -151,9 +154,6 @@ config PLATFORM_WS63_M
     select RISCV_HIMIDEERV200_PLIC if ARCH_INTERRUPT_VENDOR
     help
         HiSilicon WS63 NearLink DK 3863 board (RISC-V LinxCore131).
-        Board riscv_hal.c wraps the in-tree himideerv200 PLIC driver,
-        so the driver must be compiled even in ARCH_INTERRUPT_VENDOR
-        mode (the core auto-select is skipped there).
 
 config PLATFORM_NRF52832
     bool "nrf52832"

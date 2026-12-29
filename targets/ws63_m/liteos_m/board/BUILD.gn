@@ -21,7 +21,6 @@ kernel_module(module_name) {
     "main.c",
     "pmp_init.c",
     "reset_vector.S",
-    "riscv_hal.c",
     "uart_porting.c",
     "watchdog_porting.c",
   ]

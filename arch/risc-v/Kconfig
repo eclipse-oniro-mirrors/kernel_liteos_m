@@ -91,6 +91,7 @@ config ARCH_QEMU_RISCV32_VIRT
     select ARCH_RISCV_RV32IMC
     select ARCH_RISCV_ISA_A
     select ARCH_RISCV32
+    select RISCV_PLIC if !ARCH_INTERRUPT_VENDOR
     help
       QEMU virt platform RISC-V 32-bit (rv32imac). Uses the standard
       RISC-V CLINT timer and memory-mapped PLIC. No custom instructions.

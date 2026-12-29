@@ -231,9 +231,6 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
 
     PRINTK("HI3322 ENTER MAIN\n");
 
-    HalPlicInit();
-    PRINTK("HalPlicInit done\n");
-
     ret = osKernelInitialize();
     PRINTK("LOS_KernelInit ret=0x%x\n", ret);
     if (ret != LOS_OK) {

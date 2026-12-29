@@ -37,7 +37,7 @@
  * @tc.desc      verify the kernel event path of the software PMU: the TASK_SWITCH trace
  *               point of the scheduler reaches the PMU through LOS_TRACE / LOS_PERF, a task
  *               switch away and back is recorded as well-formed records
- * @tc.coverage branch: los_sched.c OsSchedTaskSwitch LOS_TRACE(TASK_SWITCH) -> OsPerfHook
+ * @tc.coverage branch: los_sched.c OsSchedResched LOS_TRACE(TASK_SWITCH) -> OsPerfHook
  */
 static UINT32 Testcase(VOID)
 {

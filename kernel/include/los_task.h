@@ -553,14 +553,15 @@ typedef VOID *(*TSK_ENTRY_FUNC)(UINT32 arg);
  * task being switched in (newTaskId).
  *
  * @attention
- * On the community version the hook runs in PendSV interrupt context
- * (handler mode), NOT in thread mode like the trunk version. Implications:
+ * The hook is called from OsSchedResched in task context or interrupt context.
+ * Implications:
  * <ul>
  * <li>Interrupts are disabled (PRIMASK=1) when the hook is called.</li>
  * <li>The hook must not call any potentially blocking API (LOS_SemPend,
  *     LOS_MuxPend, LOS_TaskDelay, LOS_QueueRead, LOS_Schedule, etc.).</li>
- * <li>The hook runs on the MSP (main stack), which is typically smaller than
- *     task stacks; avoid deep recursion or large stack allocations.</li>
+ * <li>When called from an interrupt, the hook runs on the MSP (main stack),
+ *     which is typically smaller than task stacks; avoid deep recursion or
+ *     large stack allocations.</li>
  * <li>Keep the hook execution short to avoid lengthening the switch latency.</li>
  * </ul>
  *
@@ -590,9 +591,9 @@ typedef VOID (*TSKSWITCHHOOK)(UINT32 oldTaskId, UINT32 newTaskId);
  * <ul>
  * <li>Only one hook can be registered at a time; a later registration
  *     overrides the previous one.</li>
- * <li>See #TSKSWITCHHOOK for execution context constraints (PendSV handler
- *     mode, interrupts disabled, MSP stack).</li>
- * <li>The hook is called from OsSchedTaskSwitch; it must be interrupt-safe.</li>
+ * <li>See #TSKSWITCHHOOK for execution context constraints (interrupts
+ * disabled, task or interrupt context).</li>
+ * <li>The hook is called from OsSchedResched; it must be interrupt-safe.</li>
  * </ul>
  *
  * @param  hook [IN] Type #TSKSWITCHHOOK. The user defined hook for task
@@ -1578,7 +1579,7 @@ extern TaskSwitchInfo g_taskSwitchInfo;
 /**
  * @ingroup los_task
  * User task switching hook pointer (NULL if not registered). Called from
- * OsSchedTaskSwitch on every task context switch. See #TSKSWITCHHOOK for
+ * OsSchedResched on every task context switch. See #TSKSWITCHHOOK for
  * execution context constraints.
  *
  */

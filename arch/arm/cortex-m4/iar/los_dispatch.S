@@ -34,12 +34,12 @@
     EXPORT  ArchIntLock
     EXPORT  ArchIntUnLock
     EXPORT  ArchIntRestore
-    EXPORT  HalStartToRun
+    EXPORT  ArchStartToRun
     EXPORT  ArchTaskSchedule
     EXPORT  HalPendSV
-    IMPORT  OsSchedTaskSwitch
     IMPORT  OsSignalTaskContextRestore
-    IMPORT  g_losTask
+    IMPORT  g_runTask
+    IMPORT  g_oldTask
 
 OS_FPU_CPACR                EQU     0xE000ED88
 OS_FPU_CPACR_ENABLE         EQU     0x00F00000
@@ -48,6 +48,7 @@ OS_NVIC_SYSPRI2             EQU     0xE000ED20
 OS_NVIC_PENDSV_PRI          EQU     0xF0F00000
 OS_NVIC_PENDSVSET           EQU     0x10000000
 OS_TASK_STATUS_RUNNING      EQU     0x0010
+OS_CONTROL_KERNEL_MODE      EQU     0x2
 
     SECTION    .text:CODE(2)
     THUMB
@@ -62,16 +63,17 @@ OS_TASK_STATUS_RUNNING      EQU     0x0010
     BNE     SignalContextRestore
     ENDM
 
-HalStartToRun
+ArchStartToRun
     LDR     R4, =OS_NVIC_SYSPRI2
     LDR     R5, =OS_NVIC_PENDSV_PRI
     STR     R5, [R4]
 
-    MOV     R0, #2
-    MSR     CONTROL, R0
+    MOV     R2, #OS_CONTROL_KERNEL_MODE
+    MSR     CONTROL, R2
 
-    LDR     R1, =g_losTask
-    LDR     R0, [R1, #4]
+    LDR     R1, =g_oldTask
+    STR     R0, [R1]
+
     LDR     R12, [R0]
 
     LDR.W   R1, =OS_FPU_CPACR
@@ -118,8 +120,14 @@ ArchTaskSchedule
     LDR     R0, =OS_NVIC_INT_CTRL
     LDR     R1, =OS_NVIC_PENDSVSET
     STR     R1, [R0]
-    DSB
+    MRS     R2, IPSR
+    CMP     R2, #0
+    BNE     ArchTaskScheduleExit
+    MRS     R0, PRIMASK
+    CPSIE   I
     ISB
+    MSR     PRIMASK, R0
+ArchTaskScheduleExit
     BX      LR
 
 HalPendSV
@@ -129,17 +137,13 @@ HalPendSV
 HalTaskSwitch
     SIGNAL_CONTEXT_RESTORE
 
-    PUSH    {R12, LR}
-    BLX     OsSchedTaskSwitch
-    POP     {R12, LR}
-    CMP     R0, #0
-    MOV     R0, LR
-    BNE     TaskContextSwitch
-    MSR     PRIMASK, R12
-    BX      LR
-
-TaskContextSwitch
-    MOV     LR, R0
+HalPendSVSwitch
+    LDR     R0, =g_runTask
+    LDR     R1, [R0]
+    LDR     R2, =g_oldTask
+    LDR     R3, [R2]
+    CMP     R1, R3
+    BEQ     HalPendSVNoSwitch
 
     MRS     R0, PSP
     STMFD   R0!, {R4-R12}
@@ -151,11 +155,12 @@ TaskContextSwitch
     VSTMDB  R0!, {D8-D15}
 
 __DisabledFPU1
-    LDR     R5, =g_losTask
+    LDR     R5, =g_oldTask
     LDR     R6, [R5]
     STR     R0, [R6]
 
-    LDR     R0, [R5, #4]
+    LDR     R0, =g_runTask
+    LDR     R0, [R0]
     STR     R0, [R5]
     LDR     R1, [R0]
 
@@ -171,6 +176,10 @@ __DisabledFPU2
     LDMFD   R1!, {R4-R12}
     MSR     PSP,  R1
 
+    MSR     PRIMASK, R12
+    BX      LR
+
+HalPendSVNoSwitch
     MSR     PRIMASK, R12
     BX      LR
 

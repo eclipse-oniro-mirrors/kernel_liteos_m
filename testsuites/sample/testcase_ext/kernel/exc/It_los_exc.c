@@ -49,7 +49,7 @@ VOID ItSuiteLosExc(VOID)
     ItLosExc008();
     ItLosExc009();
 #if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_LCMP_CLIC) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
-    // Exception inside a nested interrupt (the wearable board)
+    // Exception inside a nested interrupt (the wearable SoC)
     ItLosExc016();
 #endif
 #endif

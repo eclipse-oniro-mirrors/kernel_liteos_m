@@ -36,7 +36,7 @@
 
 /*
  * @tc.name      ItLosPerf016
- * @tc.desc      verify hardware sampling on the wearable board: with a small cpu cycle period the
+ * @tc.desc      verify hardware sampling on the wearable SoC: with a small cpu cycle period the
  *               tick-side counter check (RISC-V has no PMU overflow interrupt) records
  *               samples behind the section header, each with cpuid and pc of the
  *               interrupted context

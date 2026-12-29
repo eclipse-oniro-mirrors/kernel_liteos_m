@@ -10,9 +10,9 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  */
 
-/* 用例简要描述: 【BUG_24 缺陷暴露用例(红灯)】OsSlabStatisticsGet 孤儿零调用——slab 内部泄漏不可观测
+/* 用例简要描述: 【BUG_24 暴露用例(红灯)】OsSlabStatisticsGet 孤儿零调用——slab 内部泄漏不可观测
  *
- * 【现象】    LOSCFG_KERNEL_MEM_SLAB_EXTENTION 启用板(真机)上, <=128B
+ * 【现象】    LOSCFG_KERNEL_MEM_SLAB_EXTENTION 启用板(物理单板)上, <=128B
  *            小对象经 slab 大块内部切分; 分配 4 个 36B 且不释放(制造真实泄漏)
  *            后, 公共统计 API LOS_MemTotalUsedGet 读数不变(delta=0)——slab 内部
  *            泄漏不可观测。OsSlabStatisticsGet 能正确报 usedSize +272(函数工作),
@@ -27,8 +27,8 @@
  *            用量变化(delta > 0)。
  *            聚合注册点(it_los_mem.c)恢复调用, 用例恢复执行作为回归看护常跑。
  * 【关联】    BUG_24 / resleak 批次问题记录 20261023_213008。
- *            板级: 仅 LOSCFG_KERNEL_MEM_SLAB_EXTENTION 启用板(如真机)注册;
- *            模拟器未启用 slab, 用例不注册。 */
+ *            板级: 仅 LOSCFG_KERNEL_MEM_SLAB_EXTENTION 启用板(如物理单板)注册;
+ *            仿真板未启用 slab, 用例不注册。 */
 #include "It_los_mem.h"
 #if defined(LOSCFG_KERNEL_MEM_SLAB_EXTENTION)
 #include "los_slab_pri.h"

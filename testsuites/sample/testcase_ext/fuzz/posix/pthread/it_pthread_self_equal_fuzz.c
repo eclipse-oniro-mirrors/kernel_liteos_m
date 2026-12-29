@@ -79,7 +79,7 @@ static UINT32 TestCase(VOID)
             (VOID)pthread_key_delete(k);
         }
         /* pthread_cleanup_push/pop moved into the child thread only: calling them
-         * from a non-pthread task dereferences TCB->arg (defect, question 39) */
+         * from a non-pthread task dereferences TCB->arg (question 39) */
         {
             static pthread_key_t g_k;
             pthread_t tc;

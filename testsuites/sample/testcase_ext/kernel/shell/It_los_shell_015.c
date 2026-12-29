@@ -378,7 +378,7 @@ EXIT:
  *              与递归树/rmdir 空与非空目录/通配符 RM_FILE、RM_DIR、RM_RECURSIVER/
  *              通配符匹配矩阵('?' 单字符、'*' 中缀直接与重试、尾星、无匹配)/
  *              根通配符目录段为空/多级通配符字面尾递归叶/目录句柄耗尽 opendir 失败/
- *              255 字符极限路径通配符 strcat 失败中止。依赖模拟器 /littlefs 挂载
+ *              255 字符极限路径通配符 strcat 失败中止。依赖仿真板 /littlefs 挂载
  */
 VOID ItLosShell015(VOID)
 {

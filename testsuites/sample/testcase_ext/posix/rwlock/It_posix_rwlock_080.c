@@ -36,7 +36,7 @@
  * 覆盖目标:
  *   lib/posix/src/pthread_rwlock.c:
  *     pthread_rwlock_unlock :446-448  多读者时 unlock 单读者(readers>0)直接返回
- *       (真机未命中分支, 双读者场景补强; 模拟器已覆盖同路径)
+ *       (物理单板未命中分支, 双读者场景补强; 仿真板已覆盖同路径)
  *     pthread_rwlock_trywrlock        readers>0 → EBUSY
  *
  * 断言口径:

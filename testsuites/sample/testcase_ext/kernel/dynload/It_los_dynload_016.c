@@ -45,7 +45,7 @@
 extern const UINT8 _binary_relocc_o_start[];
 extern const UINT8 _binary_relocc_o_end[];
 
-/* 用例简要描述: 含 SHN_COMMON 符号对象加载与 COMMON 变量分配（缺陷看护） */
+/* 用例简要描述: 含 SHN_COMMON 符号对象加载与 COMMON 变量分配（看护） */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

@@ -44,7 +44,7 @@
 extern const UINT8 _binary_reloc_o_start[];
 extern const UINT8 _binary_reloc_o_end[];
 
-/* 用例简要描述: ET_REL 同名二次加载引用计数与句柄存续（缺陷看护） */
+/* 用例简要描述: ET_REL 同名二次加载引用计数与句柄存续（看护） */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

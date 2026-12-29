@@ -70,7 +70,7 @@ static uint32_t g_hookRegistered;
 static uint32_t g_totalExecs;
 static uint32_t g_totalNewInputs;
 
-/* 异常钩子仅在 LOSCFG_PLATFORM_EXC 板上注册（模拟器等未开 EXC 的板无 exchook
+/* 异常钩子仅在 LOSCFG_PLATFORM_EXC 板上注册（仿真板等未开 EXC 的板无 exchook
  * 模块，守卫防链接缺符号；无钩子时崩溃输入由串口日志最后心跳兜底定位）。 */
 #ifdef LOSCFG_PLATFORM_EXC
 static void DtfuzzExcHook(EXC_TYPE excType)
@@ -167,8 +167,8 @@ int DtfuzzRunTarget(const DtfuzzTarget *t)
     uint64_t startTick = LOS_TickCountGet();
     uint64_t budgetTicks = (uint64_t)maxSecs * LOSCFG_BASE_CORE_TICK_PER_SECOND;
 #ifdef LOSCFG_PLATFORM_WS63_M
-    /* 真机板级 tick 物理周期 2 倍慢（上游声明 80M/实际 mtime 40MHz，板级代码禁改）：
-     * tick 预算折半，使声明秒数 = 物理墙钟。tick 准确板（可穿戴平台/模拟器）不受影响。 */
+    /* 物理单板 tick 物理周期 2 倍慢（上游声明 80M/实际 mtime 40MHz，板级代码禁改）：
+     * tick 预算折半，使声明秒数 = 物理墙钟。tick 准确板（可穿戴平台/仿真板）不受影响。 */
     budgetTicks /= 2;
 #endif
 

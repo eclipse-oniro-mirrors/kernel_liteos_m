@@ -10,7 +10,7 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  */
 
-/* 用例简要描述: 【BUG_17 缺陷暴露用例】poll() 监听多个无事件 fd 时 PollWaitNode 堆节点泄漏
+/* 用例简要描述: 【BUG_17 暴露用例】poll() 监听多个无事件 fd 时 PollWaitNode 堆节点泄漏
  *
  * 【现象】    poll() 同时监听 >=2 个无就绪事件的管道读端(timeout != 0)时, 每次调用
  *            永久泄漏 (nfds-1) 个 struct PollWaitNode 堆节点; 泄漏节点仍挂在各管道

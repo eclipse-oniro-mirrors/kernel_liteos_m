@@ -179,9 +179,9 @@ VOID ItSuiteLosSwtmr(void)
 #endif
 #endif
     /* BUG_23(resleak 批次): 同 tick 到期溢出 expiryList 致 ONCE 定时器槽位泄漏。
-     * 外层板级条件: 模拟器配置 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1, 回调在 tick ISR
-     * 内联执行, expiryList 环形队列分支编译出局, 缺陷在该形态结构性不可达;
-     * 仅 swtmr 任务形态板(如真机)可触发。 */
+     * 外层板级条件: 仿真板配置 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1, 回调在 tick ISR
+     * 内联执行, expiryList 环形队列分支编译出局, 该形态下结构性不可达;
+     * 仅 swtmr 任务形态板(如物理单板)可触发。 */
 #if defined(LOSCFG_KERNEL_CPUP) && !defined(LOSCFG_OBSOLETE_API)
     OsCpupStart();
 #endif

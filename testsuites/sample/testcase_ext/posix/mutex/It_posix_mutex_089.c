@@ -47,9 +47,9 @@
  *     OsGetTickTimeFromNow 的绝对值比较, 过期判断精确到纳秒)
  *
  * 历史说明(已闭环): 初版步骤 3 曾断言"过期 timedlock == 0(锁被获取)"作为
- *   修复前缺陷行为的 tripwire——旧实现把有符号 deadline-now 差存入 UINT64,
+ *   修复前行为的 tripwire——旧实现把有符号 deadline-now 差存入 UINT64,
  *   负差回绕成巨大正数致 `<= 0` 恒假(死分支), 过期+空锁直接获取成功、
- *   过期+持锁按回绕值长期阻塞。该缺陷已随 timedlock 改用
+ *   过期+持锁按回绕值长期阻塞。已随 timedlock 改用
  *   OsGetTickTimeFromNow(对齐 pthread_cond_timedwait/sem_timedwait)修复,
  *   本断言恢复 POSIX 口径 ETIMEDOUT。
  */

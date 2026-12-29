@@ -82,8 +82,8 @@ ICUNIT_MOD(TEST_FN_LIB_TIME)  /* musl时间 */
 ICUNIT_MOD(TEST_FN_LIB_MISC)  /* musl标准库 */
 ICUNIT_MOD(TEST_FN_LIB_SAFEC)  /* 安全C函数库 */
 /* ---- BSP ---- */
-ICUNIT_MOD(TEST_FN_BSP_QEMU)  /* 模拟器板级支持 */
-ICUNIT_MOD(TEST_FN_BSP_WS63)  /* 真机板级支持 */
+ICUNIT_MOD(TEST_FN_BSP_QEMU)  /* 仿真板支持 */
+ICUNIT_MOD(TEST_FN_BSP_WS63)  /* 物理单板支持 */
 /* ---- Lib ---- */
 ICUNIT_MOD(TEST_FN_LIB_ARMOPT)  /* ARM优化例程 */
 /* ---- BuildTool ---- */

@@ -10,14 +10,14 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  */
 
-/* 用例简要描述: 【BUG_21 缺陷暴露用例】PM 唤醒锁全局计数打满后新锁节点插入链表不回滚泄漏
+/* 用例简要描述: 【BUG_21 暴露用例】PM 唤醒锁全局计数打满后新锁节点插入链表不回滚泄漏
  *
  * 【现象】    LOS_PmLockRequest 同名循环持有至全局计数 pm->lock 达上限(0xFFFF)后,
  *            以新名字再请求: OsPmLockRequest 先分配 OsPmLockCB 节点并插入
  *            pm->lockList, 之后才发现 pm->lock 已满, 返回 LOS_ERRNO_PM_NOT_LOCK
  *            但节点不摘除不释放 -> 调用方收到失败不会再去 Release, 节点永久
  *            滞留链表(每次重复触发泄漏一个节点)。
- *            附带缺陷: 若按该失败名字调 LOS_PmLockRelease, 会在未持锁的情况下
+ *            附带现象: 若按该失败名字调 LOS_PmLockRelease, 会在未持锁的情况下
  *            pm->lock--, 偷减其他持有者的全局计数。
  * 【根因】    kernel/extended/power/los_pm.c:594-617 OsPmLockRequest 资源获取
  *            顺序颠倒: 节点分配+插入链表(:603)先于全局容量检查

@@ -242,7 +242,7 @@ VOID __gcov_init(struct gcov_info *info)
     intSave = LOS_IntLock();
     /* 幂等：同一 gcov_info 已注册则直接忽略。头插法无脑再插一次会把链表
      * 接成环（.init_array 被多条走链者重复执行时必然发生），环会让 dump 的
-     * while (info != NULL) 无限循环（模拟器/真机全量实证：
+     * while (info != NULL) 无限循环（仿真板/物理单板全量实证：
      * 361MB 日志 ≈ 245 文件 ×1235 圈，无 GCOV_DUMP_DONE）。 */
     for (it = g_gcovHead; it != NULL; it = GCOV_INFO_NEXT(it)) {
         if (it == info) {

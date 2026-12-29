@@ -119,7 +119,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(readCnt, 4, readCnt, EXIT);  /* 空读1+清空读2+超时读1 */
     ICUNIT_GOTO_EQUAL(writeCnt, 4, writeCnt, EXIT); /* 成功写2+满写1+超时写1 */
 
-    /* 4-3 单次记录: 帧数==尝试次数已断言(无成对重复——串讲缺陷1 的队列侧回归) */
+    /* 4-3 单次记录: 帧数==尝试次数已断言(无成对重复——串讲案例1 的队列侧回归) */
 
 EXIT:
     (VOID)LOS_QueueDelete(queueId);

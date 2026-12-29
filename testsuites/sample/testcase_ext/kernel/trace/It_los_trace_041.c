@@ -39,8 +39,8 @@
  * @tc.coverage scenario: 嵌套中断帧序 IN(A)→IN(B)→OUT(B)→OUT(A) LIFO 形态
  */
 
-/* [20261130 真机编译门控] 本用例需两个可软件触发测试中断号(HWI_NUM_TEST1/2)实现
- * 嵌套; 真机(LOSCFG_PLATFORM_WS63_M)仅提供单一 HWI_NUM_TEST(TIMER_1_IRQN)且
+/* [20261130 物理单板编译门控] 本用例需两个可软件触发测试中断号(HWI_NUM_TEST1/2)实现
+ * 嵌套; 物理单板(LOSCFG_PLATFORM_WS63_M)仅提供单一 HWI_NUM_TEST(TIMER_1_IRQN)且
  * LOS_KERNEL_MULTI_HWI_TEST=0——按 queue/mux 等套件多 HWI 用例同型门控编译与注册。 */
 #if (LOS_KERNEL_MULTI_HWI_TEST == 1)
 
@@ -120,7 +120,7 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxInA], &frames[idxInB]), TRUE, 0, EXIT);
         ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxInB], 1), TRUE, 0, EXIT);
     } else {
-        /* 模拟器(mps2_an386) 不模拟软 pending 的 NVIC 优先级抢占: B 在 A 的 ISR 退出后才派发,
+        /* 仿真板(mps2_an386) 不模拟软 pending 的 NVIC 优先级抢占: B 在 A 的 ISR 退出后才派发,
          * 帧序退化为顺序对 IN(A)→TRIG(B)→OUT(A)→IN(B)→OUT(B)(设计 §5-3 预判的退化形态,
          * 用例按 FAIL 揭示改为按板能力自适应断言——嵌套形态需在支持抢占的真板验证) */
         ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxOutA], &frames[idxInB]), TRUE, 0, EXIT);

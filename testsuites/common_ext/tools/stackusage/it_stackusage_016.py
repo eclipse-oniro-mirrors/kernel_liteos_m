@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage016: 真机真实镜像测试 (W12, RISC-V, 数值以当前基线为准)."""
+"""ItStackusage016: 物理单板真实镜像测试 (W12, RISC-V, 数值以当前基线为准)."""
 from os_test import (TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, WASM,
                      have_real_images, load_json, mk, record, run, skip, test_add_case)
 

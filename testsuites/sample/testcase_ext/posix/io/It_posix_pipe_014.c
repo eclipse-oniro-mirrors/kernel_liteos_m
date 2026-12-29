@@ -40,8 +40,8 @@
  *     pipe :665-666                 PipeDevRegister<0 → errno=-ret(ENOSPC), return -1
  *
  * 断言口径(资源配比实测, 两板耗尽源不同但错误码一致):
- *   - 模拟器(ARM, MUX_LIMIT=24): mux 先于 sem(48) 耗尽, 约第 20~23 个 pipe() 失败
- *   - 真机(riscv, SEM_LIMIT=32): sem(每设备 2 个)先于 mux(60) 耗尽, 约第 16~17 个失败
+ *   - 仿真板(ARM, MUX_LIMIT=24): mux 先于 sem(48) 耗尽, 约第 20~23 个 pipe() 失败
+ *   - 物理单板(riscv, SEM_LIMIT=32): sem(每设备 2 个)先于 mux(60) 耗尽, 约第 16~17 个失败
  *   - 循环 pipe() 至 -1 且 errno==ENOSPC(两种耗尽路径均映射 ENOSPC)
  *   - 逐对 close 全部回收后, 再建 pipe() 成功(资源恢复)
  */

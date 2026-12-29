@@ -47,7 +47,7 @@
  *   清理路径)且 errno == EBUSY;
  *   全部 close 后槽位完全回收, pipe() 可再建且数据通路可用。
  *
- * 修复说明(原"偏离说明"对应缺陷已修复):
+ * 修复说明(原"偏离说明"对应项已修复):
  *   原实现 PIPE_DEV_FD_BITMAP_LEN=((64>>5)+1)=3 字=96 位与 g_devFd[64]
  *   不配平, 第 65 次分配写 g_devFd[64] 越界(依次覆盖 g_devFdBitmap/
  *   g_devNumBitmap/g_devStartFd/g_bhEvent 等相邻 .bss), "EBUSY 分支/

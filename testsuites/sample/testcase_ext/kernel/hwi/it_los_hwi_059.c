@@ -28,7 +28,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-/* 仅在 LOSCFG_HWI_ENABLE_ON_CREATE 打开时编入; 模拟器(cortex-m NVIC): create 后不做显式使能直接软触发即派发 */
+/* 仅在 LOSCFG_HWI_ENABLE_ON_CREATE 打开时编入; 仿真板(cortex-m NVIC): create 后不做显式使能直接软触发即派发 */
 #if defined(LOSCFG_HWI_ENABLE_ON_CREATE) && defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
 
 static VOID HwiF059(VOID)

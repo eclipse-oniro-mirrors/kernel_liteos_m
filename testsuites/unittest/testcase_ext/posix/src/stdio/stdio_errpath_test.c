@@ -29,7 +29,7 @@
  */
 
 /* stdio 错误路径批量组（musl porting src/stdio 行覆盖，覆盖缺口按 20260924
- * 低垂果实覆盖率报告模拟器.info 未盖行清单）：
+ * 低垂果实覆盖率报告仿真板.info 未盖行清单）：
  * __towrite.c:7-8——F_NOWR（只读流）写入拒绝：置 F_ERR 返回 EOF
  * ungetc.c:11-12——write-only 流（F_NORD）__toread 失败后 rpos 为空 → EOF
  * fclose.c:41,43——ofl 链表非头节点摘除（f->prev->next）与头节点替换（*head）
@@ -111,7 +111,7 @@ LITE_TEST_CASE(PosixStdioErrpathFuncTestSuite, testStdioErrpathFwriteRdonly001, 
         if (fp == NULL) {
         if (errno == ENOENT) {
             /* littlefs ram disk 板（可穿戴平台等）的挂载窗口由 fs 域用例 mount/umount 管理，
-             * 根不存在=未挂载（时序窗外），显式跳过；常驻 FS 板（模拟器 FATFS/littlefs）正常执行 */
+             * 根不存在=未挂载（时序窗外），显式跳过；常驻 FS 板（仿真板 FATFS/littlefs）正常执行 */
             dprintf("  [Skip]-%s: FS root %s not mounted, skipped\n", __func__, LTREE_ROOT);
             return 0;
         }

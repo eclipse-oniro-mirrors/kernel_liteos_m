@@ -111,7 +111,7 @@ LITE_TEST_CASE(PosixStreamCtrlFuncTestSuite, testStreamFerror001, Function | Med
         if (fp == NULL) {
         if (errno == ENOENT) {
             /* littlefs ram disk 板（可穿戴平台等）的挂载窗口由 fs 域用例 mount/umount 管理，
-             * 根不存在=未挂载（时序窗外），显式跳过；常驻 FS 板（模拟器 FATFS/littlefs）正常执行 */
+             * 根不存在=未挂载（时序窗外），显式跳过；常驻 FS 板（仿真板 FATFS/littlefs）正常执行 */
             dprintf("  [Skip]-%s: FS root %s not mounted, skipped\n", __func__, STREAM_CTRL_ROOT);
             return 0;
         }

@@ -35,7 +35,7 @@
 
 /*
  * @tc.name      ItLosTrace079
- * @tc.desc      单核退化不变量：cpuId 恒 0、全局序连续、双分支编译自检（模拟器立即可执行）。
+ * @tc.desc      单核退化不变量：cpuId 恒 0、全局序连续、双分支编译自检（仿真板立即可执行）。
  * @tc.coverage branch: CORE_MSG 单核退化值(cpuId==0) + EVENT_COUNT 单调 + 双分支编译对称自检
  */
 
@@ -47,7 +47,7 @@ static UINT32 Testcase(VOID)
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
-    UINT32 order[128]; /* 128: 帧环容量上限拷贝(PR1372 模拟器 4096 缓冲后帧环 69>64 旧界) */
+    UINT32 order[128]; /* 128: 帧环容量上限拷贝(PR1372 仿真板 4096 缓冲后帧环 69>64 旧界) */
     UINT32 ordCnt;
     UINT32 k;
 

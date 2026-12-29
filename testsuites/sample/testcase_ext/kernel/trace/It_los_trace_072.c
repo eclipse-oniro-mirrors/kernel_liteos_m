@@ -83,7 +83,7 @@ static UINT32 Testcase(VOID)
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
-    UINT32 order[128]; /* 128: 帧环容量上限拷贝(PR1372 模拟器 4096 缓冲后帧环 69>64 旧界) */
+    UINT32 order[128]; /* 128: 帧环容量上限拷贝(PR1372 仿真板 4096 缓冲后帧环 69>64 旧界) */
     UINT32 ordCnt;
     UINT32 total;
     UINT32 k;

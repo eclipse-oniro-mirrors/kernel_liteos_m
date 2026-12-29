@@ -225,7 +225,7 @@ static UINT32 TestCase(VOID)
 
     /* 契约(修复后): 停表链至少执行一次且编程周期在 [1 tick, 100 tick] 内
      * —— 修复前 sleepCycle 恒 0(timerStart 计数 0)或垃圾短周期(< 1 tick),
-     * 以下断言红灯即为缺陷暴露 */
+     * 以下断言红灯即为暴露信号 */
     ICUNIT_GOTO_NOT_EQUAL(g_timerStartCnt006, 0, g_timerStartCnt006, EXIT);
     ICUNIT_GOTO_EQUAL(g_period006 >= PM006_MIN_CYCLES, TRUE, g_period006, EXIT);
     ICUNIT_GOTO_EQUAL(g_period006 <= PM006_MAX_CYCLES, TRUE, g_period006, EXIT);

@@ -47,7 +47,7 @@
 extern const UINT8 _binary_reloc_o_start[];
 extern const UINT8 _binary_reloc_o_end[];
 
-/* 用例简要描述: PCREL_HI20+PCREL_LO12 重定位对地址计算（缺陷看护） */
+/* 用例简要描述: PCREL_HI20+PCREL_LO12 重定位对地址计算（看护） */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

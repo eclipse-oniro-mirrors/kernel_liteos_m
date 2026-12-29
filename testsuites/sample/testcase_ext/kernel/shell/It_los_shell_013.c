@@ -119,7 +119,7 @@ EXIT:
  * @tc.name     ItLosShell013
  * @tc.desc     验证 touch/cat/mkdir 对外接口: mkdir 创建与已存在(perror 路径),
  *              touch 创建/重复创建/父目录缺失, cat 空文件单轮读、600 字节文件
- *              多轮读循环、不存在文件失败。依赖模拟器 /littlefs 挂载
+ *              多轮读循环、不存在文件失败。依赖仿真板 /littlefs 挂载
  */
 VOID ItLosShell013(VOID)
 {

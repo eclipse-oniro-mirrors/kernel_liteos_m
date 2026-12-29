@@ -37,9 +37,9 @@
  * vsnprintf_s.c 错误路径) -> dprintf.c:61 "printf error!" 分支(覆盖目标,
  * 经 dputs 串口原语输出) -> printf 透传返回负值; 断言返回值 <= 0 且用例
  * 正常返回(系统存活, 负路径唯一副作用为一行串口错误输出, 无资源申请无需
- * GOTO 清理)。板级 gate: 模拟器 mini-system demo 产品配置宏(printf 经 map
- * 实测链接到 device/ 下 arm_mps2_an386 模拟板的 liteos_m/board/libc/dprintf.c);
- * 真机上 printf 链接到 musl, 为避免板外意外行为编译期排除。 */
+ * GOTO 清理)。板级 gate: 仿真板 mini-system demo 产品配置宏(printf 经 map
+ * 实测链接到 device/ 下 arm_mps2_an386 仿真板的 liteos_m/board/libc/dprintf.c);
+ * 物理单板上 printf 链接到 musl, 为避免板外意外行为编译期排除。 */
 static UINT32 TestCase(VOID)
 {
     INT32 ret;

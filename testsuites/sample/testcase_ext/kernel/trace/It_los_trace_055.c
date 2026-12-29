@@ -45,7 +45,7 @@ static UINT32 Testcase(VOID)
     UINT32 i;
     UINT32 cap;
     UINT32 total;
-    UINT32 order[128]; /* 128: 帧环容量上限拷贝(PR1372 模拟器 4096 缓冲后帧环 69>64 旧界) */
+    UINT32 order[128]; /* 128: 帧环容量上限拷贝(PR1372 仿真板 4096 缓冲后帧环 69>64 旧界) */
     UINT32 ordCnt = 0;
     UINT32 a, b;
     OfflineHead *head = NULL;

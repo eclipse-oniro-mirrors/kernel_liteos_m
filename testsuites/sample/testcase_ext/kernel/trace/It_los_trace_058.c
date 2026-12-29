@@ -137,7 +137,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(g_traceRec[0], testTid, g_traceRec[0], EXIT); /* ISR 打断的是本任务 */
     ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxIsr], 1), TRUE, 0, EXIT);
     /* 5-3 回调上下文: curTask==回调采样 tid(发射时刻自洽); hwiActive 按板配置自适应——
-     * 模拟器板 target_config.h 硬定义 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(Kconfig 未设,
+     * 仿真板 target_config.h 硬定义 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1(Kconfig 未设,
      * 批次问题记录 20261126_0003), 回调在 tick ISR 内联执行(hwiActive==1,
      * curTask==被打断任务); 任务模式板回调跑在 Swt_Task(hwiActive==0) */
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxTmr].curTask),

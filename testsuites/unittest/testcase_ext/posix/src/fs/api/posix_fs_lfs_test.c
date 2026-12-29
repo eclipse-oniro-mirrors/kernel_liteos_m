@@ -219,8 +219,8 @@ EXIT:
  * @tc.desc     引用 littlefs 上游 test_files.toml(test_files_large): 大文件分块写读与校验
  */
 #if !defined(LOSCFG_PLATFORM_WS63_M) && !defined(LOSCFG_PLATFORM_HI3322)
-/* 真机 gate: 本用例写 98KB 大文件(上游 test_files_large SIZE=98305), 需 ≥96KB 数据
- * 块的盘; 真机测试堆(157KB)仅能提供 16KB RAM 盘, 板级 2048B×24=48KB
+/* 物理单板 gate: 本用例写 98KB 大文件(上游 test_files_large SIZE=98305), 需 ≥96KB 数据
+ * 块的盘; 物理单板测试堆(157KB)仅能提供 16KB RAM 盘, 板级 2048B×24=48KB
  * 默认几何同样不足(场景不可构造, 板级资源上限) */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsFileLarge, Function | MediumTest | Level1)
 {
@@ -1178,9 +1178,9 @@ void PosixFsLfsTest(void)
     RUN_ONE_TESTCASE_M(TestFsLfsAccessRemove, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsOpendirLimit, TEST_FN_FS_VFS);
 #if !defined(LOSCFG_PLATFORM_WS63_M)
-    /* 真机 gate: 253 个并发 open 需 ~50KB 堆(VFS 文件结构), 真机 fs 域挂 48KB
+    /* 物理单板 gate: 253 个并发 open 需 ~50KB 堆(VFS 文件结构), 物理单板 fs 域挂 48KB
      * 盘后空闲 ~42KB, 堆先于 fd 表耗尽返 ENOMEM 而非 ENFILE(板级资源上限);
-     * fd 表上限语义由模拟器覆盖 */
+     * fd 表上限语义由仿真板覆盖 */
     RUN_ONE_TESTCASE_M(TestFsLfsOpenFileLimit, TEST_FN_FS_VFS);
 #endif
     RUN_ONE_TESTCASE_M(TestFsLfsFtruncate, TEST_FN_FS_VFS);

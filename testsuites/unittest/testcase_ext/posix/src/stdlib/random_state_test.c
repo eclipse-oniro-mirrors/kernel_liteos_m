@@ -299,7 +299,7 @@ LITE_TEST_CASE(PosixStdlibRandomStateTest, testStdlibSrand001, Function | Medium
     int i;
 
     /* srand 转发 srandom（rand.c:4-6），rand 转发 random：
-     * 双次重播种序列逐个一致（补真机 srand/srandom 未覆盖） */
+     * 双次重播种序列逐个一致（补物理单板 srand/srandom 未覆盖） */
     srand(42);
     for (i = 0; i < loopCount; i++) {
         seqA[i] = rand();

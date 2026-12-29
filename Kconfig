@@ -122,8 +122,11 @@ config PLATFORM_QEMU_ARM_VIRT_CM55
 config PLATFORM_QEMU_RISCV32_VIRT
     bool "qemu_riscv32_virt"
     select ARCH_QEMU_RISCV32_VIRT
+    select RISCV_PLIC if ARCH_INTERRUPT_VENDOR
     help
-        QEMU RISCV Virtual Platform using riscv32 CPU.
+        QEMU RISCV Virtual Platform using riscv32 CPU. Its board HAL uses the
+        in-tree PLIC driver, so the driver must also be compiled in
+        ARCH_INTERRUPT_VENDOR mode.
 
 config PLATFORM_QEMU_RISCV32_NUCLEI
     bool "qemu_riscv32_nuclei"
@@ -150,10 +153,7 @@ config PLATFORM_WS63_M
     select ARCH_LINXCORE_131
     select RISCV_HIMIDEERV200_PLIC if ARCH_INTERRUPT_VENDOR
     help
-        NearLink DK board (RISC-V LinxCore131).
-        Board riscv_hal.c wraps the in-tree himideerv200 PLIC driver,
-        so the driver must be compiled even in ARCH_INTERRUPT_VENDOR
-        mode (the core auto-select is skipped there).
+        HiSilicon WS63 NearLink DK 3863 board (RISC-V LinxCore131).
 
 config PLATFORM_NRF52832
     bool "nrf52832"
@@ -166,9 +166,9 @@ config PLATFORM_HI3322
     select ARCH_LINXCORE_170_CONFIG60
     select LCMP_CUSTOM_INST16_SUB_EXTENSIONS
     help
-        Wearable SoC (RISC-V LinxCore170, CONFIG60 variant:
+        HiSilicon HI3322 wearable SoC (RISC-V LinxCore170, CONFIG60 variant:
         EPMP + vector-capable core, no TES). Board-level INST16_SUB mirrors
-        the vendor app selection; the LCMP trap protocol the custom
+        the vendor 3322 app selection; the LCMP trap protocol the custom
         segments require is implemented (los_trap.S / los_dispatch.S).
 
 config PLATFORM_RK3568_M
@@ -190,7 +190,7 @@ config PLATFORM_HI3516DV300
     bool "hi3516dv300"
     select ARCH_CORTEX_A7
     help
-        Taurus dev board (ARM Cortex-A7, GICv2).
+        HiSilicon Hi3516DV300 (HiSpark Taurus) dev board (ARM Cortex-A7, GICv2).
 
 endchoice
 

@@ -87,6 +87,7 @@ extern "C" {
 #define OS_HWI_PRIO_INVALID        0xFFFFFFFF
 
 extern VOID HalHwiDefaultHandler(VOID *arg);
+extern VOID HalHwiInit(VOID);
 
 typedef struct {
     UINT32      mcause;

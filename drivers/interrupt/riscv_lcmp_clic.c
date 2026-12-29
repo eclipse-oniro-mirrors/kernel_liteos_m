@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
  * Copyright (c) 2020-2026 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2026-2026 HiSilicon (Shanghai) Technologies Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -9,7 +10,7 @@
  *    conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    of the following disclaimer in the documentation and/or other materials
  *    provided with the distribution.
  *
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
@@ -29,27 +30,44 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * Description: CLIC interrupt controller driver for LinxCore.
- *              CLIC uses memory-mapped registers (base CLIC_BASE_ADDR from
- *              the board's soc.h, struct layout in clic.h), non-vector mode,
- *              all traps dispatch via mtvec.
- */
-
 #include "los_interrupt.h"
 #include "los_hwi_pri.h"
 #include "los_arch_interrupt.h"
 #include "soc.h"
-#include "clic.h"
 
-/* clicintattr: non-vectored (bit0=0), M-mode ([7:6]=3). Trigger mode is a board
- * property, so it stays overridable:
- *   - default: edge (bit1=1) — required so a software write to clicintip latches
- *     (LOS_HwiTrigger / the hwi testsuites depend on it, see clic.h), and it is
- *     the upstream behaviour;
- *   - a board needing level-triggered delivery defines
- *     CLIC_DEFAULT_TRIG_MODE = 0 in its target_config.h instead of patching this
- *     driver, and re-selects edge per-vector where a software trigger is needed. */
+/*
+ * CLIC register layout: cliccfg at 0x000, clicinfo at 0x004, and a 4-byte
+ * group (clicintip, clicintie, clicintattr, clicintctl) per interrupt from
+ * 0x1000. CLIC_BASE_ADDR comes from the board's soc.h.
+ */
+struct ClicIntCtrl {
+    volatile UINT8 ip;      /* +0 clicintip: pending */
+    volatile UINT8 ie;      /* +1 clicintie: enable */
+    volatile UINT8 attr;    /* +2 clicintattr: mode[7:6], trig[1], vectored[0] */
+    volatile UINT8 ctl;     /* +3 clicintctl: priority/level bits */
+};
+
+struct ClicRegs {
+    volatile UINT8 cfg;                 /* 0x000 cliccfg */
+    UINT8 reserved0[3];                 /* 0x001-0x003 */
+    volatile UINT32 info;               /* 0x004 clicinfo (RO) */
+    UINT8 reserved1[0x1000 - 0x008];    /* 0x008-0x0FFF */
+    struct ClicIntCtrl intCtrl[];       /* 0x1000+ */
+};
+
+#define CLIC_REG   ((volatile struct ClicRegs *)(UINTPTR)CLIC_BASE_ADDR)
+
+/* clicinfo.CLICINTCTLBITS: priority bits implemented in clicintctl (LCMP: 3). */
+#define REG_CLIC_INFO_CLICINTCTLBITS 3
+
+#define CLIC_ATTR_EDGE_TRIG      (1U << 1)   /* edge-triggered; required so SW can set clicintip */
+#define CLIC_ATTR_MODE_SHIFT     6
+#define CLIC_ATTR_MODE_M         (3U << CLIC_ATTR_MODE_SHIFT)  /* machine mode */
+
+/*
+ * clicintattr: non-vectored, M-mode. Edge trigger is the default so that a
+ * software write to clicintip latches, which LOS_HwiTrigger depends on.
+ */
 #ifndef CLIC_DEFAULT_TRIG_MODE
 #define CLIC_DEFAULT_TRIG_MODE  CLIC_ATTR_EDGE_TRIG
 #endif
@@ -59,6 +77,12 @@
 #define CLIC_CFG_VALUE       (4u << 1)
 
 #define CLIC_INTCTL_DEF      0xFFu
+
+/*
+ * mcause on CLIC parts: bit31 marks an interrupt, bits 11:0 hold the
+ * interrupt or exception code. The upper bits carry previous-state fields
+ * (mpp, fpp), so only the code field may be masked.
+ */
 #define MCAUSE_INT_BIT       0x80000000u
 #define MCAUSE_INT_ID_MASK   0xFFFu
 
@@ -91,7 +115,7 @@ static inline uint8_t clic_r8(volatile UINT8 *reg)
 STATIC UINT32 HalIrqClear(UINT32 hwiNum)
 {
     if (hwiNum >= OS_HWI_MAX_NUM) {
-        return LOS_ERRNO_HWI_NUM_INVALID; /* 对齐 HalIrqSetPrio 的 errno 语义 */
+        return LOS_ERRNO_HWI_NUM_INVALID;
     }
     clic_w8(&CLIC_REG->intCtrl[hwiNum].ip, 0);
     return LOS_OK;
@@ -124,6 +148,7 @@ STATIC UINT32 HalIrqMask(UINT32 hwiNum)
     return LOS_OK;
 }
 
+/* Exported for the kernel's exception dump (los_exc.c). */
 UINT32 HalIrqMaskGet(UINT32 hwiNum, UINT8 *isMask)
 {
     if ((hwiNum >= OS_HWI_MAX_NUM) || (isMask == NULL)) {
@@ -169,35 +194,22 @@ STATIC UINT32 HalCurIrqGet(VOID)
     return mcause & MCAUSE_INT_ID_MASK;
 }
 
-/* 
- * Raw write of clicintattr[i]: vectored[0], trig[1], polarity[2], mode[7:6].
- * Compose from the CLIC_ATTR_* macros; board-facing API, declared in clic.h.
- */
-UINT32 HalIrqSetClicIntAttr(UINT32 hwiNum, UINT8 clicintattr)
+__attribute__((section(".interrupt.text"))) STATIC VOID HalIrqHandler(VOID)
 {
+    UINT32 mcause;
+    UINT32 hwiNum;
+
+    __asm__ volatile("csrr %0, mcause" : "=r"(mcause));
+    hwiNum = mcause & MCAUSE_INT_ID_MASK;
     if (hwiNum >= OS_HWI_MAX_NUM) {
-        return LOS_ERRNO_HWI_NUM_INVALID;
+        return;
     }
-    clic_w8(&CLIC_REG->intCtrl[hwiNum].attr, clicintattr);
-    return LOS_OK;
+    (VOID)HalIrqClear(hwiNum);
+    OsIntHandle(hwiNum, &g_hwiHandleForm[hwiNum]);
 }
 
-UINT32 HalIrqSetHandler(UINT32 hwiNum, HWI_PROC_FUNC handler)
-{
-    UINT32 intSave;
-    if (hwiNum >= OS_HWI_MAX_NUM) {
-        return LOS_ERRNO_HWI_NUM_INVALID;
-    }
-    intSave = LOS_IntLock();
-    g_vectorIntTable[hwiNum] = handler;
-    LOS_IntRestore(intSave);
-    return LOS_OK;
-}
+STATIC VOID HalIrqInit(VOID);
 
-/* Driver-owned ops table (arm_nvic.c pattern): the selected driver owns
- * g_hwiControllerOps + HwiControllerOpsGet; the arch layer only consumes them via
- * HwiControllerOpsGet() (e.g. HalHwiInterruptDone). Statically initialized —
- * complete from the first instruction, no init-order window. */
 STATIC HwiControllerOps g_hwiControllerOps = {
     .triggerIrq     = HalIrqTrigger,
     .clearIrq       = HalIrqClear,
@@ -206,7 +218,8 @@ STATIC HwiControllerOps g_hwiControllerOps = {
     .setIrqPriority = HalIrqSetPrio,
     .getCurIrqNum   = HalCurIrqGet,
     .getHandleForm  = HalGetHandleForm,
-    .setIrqHandler  = HalIrqSetHandler,
+    .initIrq        = HalIrqInit,
+    .handleIrq      = HalIrqHandler,
 };
 
 HwiControllerOps *HwiControllerOpsGet(VOID)
@@ -214,7 +227,7 @@ HwiControllerOps *HwiControllerOpsGet(VOID)
     return &g_hwiControllerOps;
 }
 
-LITE_OS_SEC_TEXT_INIT VOID HalIrqInit(VOID)
+STATIC LITE_OS_SEC_TEXT_INIT VOID HalIrqInit(VOID)
 {
     clic_w8(&CLIC_REG->cfg, CLIC_CFG_VALUE);
 
@@ -230,7 +243,8 @@ LITE_OS_SEC_TEXT_INIT VOID HalIrqInit(VOID)
         clic_w8(&CLIC_REG->intCtrl[i].ip, 0);       /* clear pending */
         clic_w8(&CLIC_REG->intCtrl[i].attr, CLIC_ATTR_MMODE);
         clic_w8(&CLIC_REG->intCtrl[i].ctl, CLIC_INTCTL_DEF);
+        g_vectorIntTable[i] = (HWI_PROC_FUNC)HalIrqHandler;
     }
-    /* mtvec is CPU-level trap configuration — set by the arch HalHwiInit
-     * (see arch/risc-v/src/los_interrupt.c), not by this driver. */
+    /* The CLIC raises interrupts through the machine external interrupt. */
+    SET_CSR(mie, 1U << RISCV_MACH_EXT_IRQ);
 }

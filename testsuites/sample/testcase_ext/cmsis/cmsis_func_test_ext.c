@@ -148,8 +148,7 @@ static VOID CmsisSupplementPrioThread(VOID)
     osDelay(20);
 }
 
-/* ==== ISR 综合用例: 对应设计 §5.5.1 行006/§5.7.1 行005/§5.8.1 行006/§5.9.1 行005/§5.10.1 行004
-   的 F-ISR 场景(EventFlagsSet/SemaphoreRelease/MessageQueuePut/MemoryPoolFree/ThreadFlagsSet
+/* ==== ISR 综合用例: F-ISR 场景(EventFlagsSet/SemaphoreRelease/MessageQueuePut/MemoryPoolFree/ThreadFlagsSet
    在 ISR 内调用),工程 ISR 构造先例: It_los_queue_isr_001(HwiCreate+TestHwiTrigger) ==== */
 static osEventFlagsId_t g_isrEfId;
 
@@ -1308,30 +1307,30 @@ static UINT32 TestCmsisIsr001(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    /* 断言 1(设计§5.5.1 行006): ISR 内 Set 成功,等待方唤醒 */
+    /* 断言 1: ISR 内 Set 成功,等待方唤醒 */
     ICUNIT_GOTO_EQUAL(g_isrEfSetRet, 0x1, g_isrEfSetRet, EXIT);
     ret = osEventFlagsWait(g_isrEfId, 0x1, osFlagsWaitAny, 10U); /* 10: timeout ticks */
     ICUNIT_GOTO_EQUAL(ret, 0x1, ret, EXIT);
 
-    /* 断言 2(设计§5.7.1 行005): ISR 内 Release 唤醒 Acquire */
+    /* 断言 2: ISR 内 Release 唤醒 Acquire */
     ICUNIT_GOTO_EQUAL(g_isrSemRelRet, osOK, g_isrSemRelRet, EXIT);
     ret = osSemaphoreAcquire(g_isrSemId, 10U);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
 
-    /* 断言 3(设计§5.8.1 行006): ISR 内 Put(timeout=0) 成功,Get 收到内容 */
+    /* 断言 3: ISR 内 Put(timeout=0) 成功,Get 收到内容 */
     ICUNIT_GOTO_EQUAL(g_isrQPutRet, osOK, g_isrQPutRet, EXIT);
     ret = osMessageQueueGet(g_isrQId, rbuf, NULL, 10U);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(rbuf[0], 'I', rbuf[0], EXIT);
 
-    /* 断言 4(设计§5.9.1 行005): ISR 内 Free 返回 osOK */
+    /* 断言 4: ISR 内 Free 返回 osOK */
 #ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
 #ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
     ICUNIT_GOTO_EQUAL(g_isrMpFreeRet, osOK, g_isrMpFreeRet, EXIT);
 #endif
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
 
-    /* 断言 5(设计§5.10.1 行004): ISR 内 ThreadFlagsSet 唤醒本任务 Wait */
+    /* 断言 5: ISR 内 ThreadFlagsSet 唤醒本任务 Wait */
     ICUNIT_GOTO_EQUAL(g_isrTfSetRet, 0x1, g_isrTfSetRet, EXIT);
     ret = osThreadFlagsWait(0x1, osFlagsWaitAny, 10U);
     ICUNIT_GOTO_EQUAL(ret, 0x1, ret, EXIT);
@@ -1353,9 +1352,8 @@ EXIT:
 /* 用例简要描述: osKernelGetTickCount 单调契约(tc1>0+delay 后 tc2>tc1) */
 static UINT32 TestCmsisKernel009(VOID)
 {
-    /* 设计 §5.1.2 行 008: osKernelGetTickCount F-Pos/BVA 单调性契约
-       (实现编号 008 已被 osKernelInitialize 负面占用,本用例按语义对应设计 008 行;
-       此前两套体系均仅工具性调用,无专属断言) */
+    /* osKernelGetTickCount F-Pos/BVA 单调性契约
+       (此前两套体系均仅工具性调用,无专属断言) */
     uint32_t tc1;
     uint32_t tc2;
 

@@ -40,7 +40,7 @@
  *    亦经该头取真实 tick 号过滤; 四板均在位: 仿真板 15/riscv_virt 7/物理单板 26/可穿戴平台各板头值)。
  *  [2026-11-30 PR1372 修复激活暴露] 原非 Cortex-M 哨兵 0xFFFFFFFF 与 TRACE_SCN_ID_ANY 撞值——
  *  039/040/042/066 的 tick 零帧断言经助手匹配退化为"数全部响应帧", 修复激活后必假失败;
- *  无板头板回退哨兵时该哨兵与 ID_ANY 语义冲突, tick 断言不可用(须板级头重核, 见 scn05 §5-2)。
+ *  无板头板回退哨兵时该哨兵与 ID_ANY 语义冲突, tick 断言不可用(须板级头重核)。
  * [位置约束] 本块含 #include "asm/interrupt_config.h", 须位于 extern "C" 之前——
  *  extern "C" 内包含头文件会错误固定该头声明的链接规格; 且须在 TRACE_SCN_HWI_VEC_BASE
  *  之前无依赖(宏为惰性展开, 使用点在各用例 .c, 届时全头已处理完毕)。 */
@@ -64,7 +64,7 @@ extern "C" {
 #endif /* __cplusplus */
 
 /* PR1290 场景驱动批次(ItLosTrace007~063, 原编号 140~203)公共观察口径助手:
- * 帧遍历/分族计数/有序子列判定, 口径统一来自各场景设计.md §1.3/§1.4(帧区自描述):
+ * 帧遍历/分族计数/有序子列判定, 口径统一(帧区自描述):
  *   head = LOS_TraceRecordGet(); 帧数组 = (UINT8*)head + head->frameOffset;
  *   容量 = (head->totalLen - head->frameOffset) / head->frameSize;
  *   有效帧判定 eventType != 0(帧区由 memset 清零, 合法事件类型最小 0x10);
@@ -82,7 +82,7 @@ extern "C" {
 #endif
 
 /* Cortex-M 响应层 HWI_RESPONSE_IN/OUT 帧 identity = 外部中断号 + OS_SYS_VECTOR_CNT(16)
- * (arm_nvic.c OsIntHandle 收 IPSR vector 槽号; RISC-V PLIC 两级同号, 移植按板重核, scn05 设计 §5-2) */
+ * (arm_nvic.c OsIntHandle 收 IPSR vector 槽号; RISC-V PLIC 两级同号, 移植按板重核) */
 #if defined(LOSCFG_CORTEX_M_NVIC) && defined(OS_SYS_VECTOR_CNT)
 #define TRACE_SCN_HWI_VEC_BASE OS_SYS_VECTOR_CNT
 #elif defined(LOSCFG_CORTEX_M_NVIC)
@@ -261,7 +261,7 @@ STATIC INLINE INT32 TraceScnPrior(const TraceEventFrame *frames, UINT32 frameCou
 /* 亲和掩码: 与内核 CPUID_TO_AFFI_MASK(cpuid)(los_percpu_pri.h:57) 同义, 测试侧自立避免引内部头 */
 #define TRACE_SCN_AFFI(cpu) (0x1u << (cpu))
 
-/* 双核 SMP 生效判定: SMP 开且核数>=2; 单核 SMP 配置与单核板一律走退化分支(设计 §4.4 双分支自适应) */
+/* 双核 SMP 生效判定: SMP 开且核数>=2; 单核 SMP 配置与单核板一律走退化分支(双分支自适应) */
 #if (LOSCFG_KERNEL_SMP == 1) && (LOSCFG_KERNEL_SMP_CORE_NUM > 1)
 #define TRACE_SCN_SMP_DUALCORE 1
 #else

@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/* 用例简要描述: ItSmpLosHwiIsrNeg01 ISR 内调用 LOS_TaskCpuAffiSet 允许成功（开发定论：功能书 §7.1 该项标 ❌ 属文档错误） */
+/* 用例简要描述: ItSmpLosHwiIsrNeg01 ISR 内调用 LOS_TaskCpuAffiSet 允许成功（以实测为准） */
 #include "It_smp_hwi.h"
 #ifdef LOSCFG_KERNEL_SMP
 

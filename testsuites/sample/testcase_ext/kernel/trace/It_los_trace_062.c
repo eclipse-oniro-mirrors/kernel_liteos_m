@@ -37,7 +37,7 @@
  * @tc.name      ItLosTrace062
  * @tc.desc      高频灌入与缓冲环绕：最新保留/满丢弃不崩。
  * @tc.coverage branch: 帧环环绕保留最新 cap 条(identity 集合无空洞)
- * [去重修订 2026-11-26] 阶段B(中间环满丢 mega burst)与 ItLosTrace055 同场景弱化重复, 已裁撤归 195 承载
+ * [去重修订] 阶段B(中间环满丢 mega burst)与 ItLosTrace055 同场景弱化重复, 已裁撤归 195 承载
  */
 
 static UINT32 Testcase(VOID)
@@ -89,7 +89,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(maxId - minId + 1, cap, maxId - minId, EXIT); /* identity 连续无空洞 */
 
     /* 步骤3(已裁撤): 阶段B"中间环 256 满丢 mega burst"与 ItLosTrace055(406 条两层耗尽,
-     * 断言更强: 结构完整+eventCount 严格+1+identity 单调)同场景弱化重复——2026-11-26 检视
+     * 断言更强: 结构完整+eventCount 严格+1+identity 单调)同场景弱化重复——检视
      * 去重批次裁撤, 该语义由 055 常态承载; 本用例保留阶段A(帧环环绕保留最新+identity 无空洞)。*/
 
 EXIT:

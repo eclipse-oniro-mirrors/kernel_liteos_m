@@ -26,7 +26,7 @@
  *            LOS_MemInfoGet 附加 slab 字段; 修复后公共途径能反映 slab 内部
  *            用量变化(delta > 0)。
  *            聚合注册点(it_los_mem.c)恢复调用, 用例恢复执行作为回归看护常跑。
- * 【关联】    BUG_24 / resleak 批次问题记录 20261023_213008。
+ * 【关联】    BUG_24 / resleak 批次问题记录。
  *            板级: 仅 LOSCFG_KERNEL_MEM_SLAB_EXTENTION 启用板(如物理单板)注册;
  *            仿真板未启用 slab, 用例不注册。 */
 #include "It_los_mem.h"

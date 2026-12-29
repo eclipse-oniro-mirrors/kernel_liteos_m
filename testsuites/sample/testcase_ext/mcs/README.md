@@ -174,7 +174,7 @@ count 收缩后序号顺延）。
 从核 rpc/tty 端点以 `dest=RPMSG_ADDR_ANY` 创建；`is_rpmsg_ept_ready` 要求
 **先收到主核一帧**学习 dest_addr 才置 ready。host_passive 对 rpc（PING 探测）/
 umt（addr-probe）/tty（换行探测）bind 后各发一帧激活——否则从核服务永不就绪
-（2026-11-14 实测坑：tty 无探测导致 ItMcsTty 用例与 Combo401 失败）。
+（实测坑：tty 无探测导致 ItMcsTty 用例与 Combo401 失败）。
 
 ## 附录 B：host_server 架构（三线程模型）
 
@@ -194,7 +194,7 @@ umt（addr-probe）/tty（换行探测）bind 后各发一帧激活——否则�
 每条 `run` 命令一个轮次：mica_create → mica_start（拉核+NS 绑定）→ 被动端点
 attach → 发命令帧 → 等 ACK/DONE → 端点 detach → mica_stop → mica_remove。
 **轮间状态清零**（umt mmap 等）——上一轮的映射/端点随固件重载失效，复用即崩
-（2026-11-14 实测：umt copy-mem 脏映射写 SIGBUS）。
+（实测：umt copy-mem 脏映射写 SIGBUS）。
 
 ### B.3 tx 串行化
 

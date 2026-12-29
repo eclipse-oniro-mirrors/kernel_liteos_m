@@ -77,7 +77,7 @@ UINT32 TestHplRecordHook(const UINT8 *buf, UINT32 size);
 /* TestHplPrepare: install the statistics record hook + open all log levels.
  *
  * NOTE: calling it first is a TEST-SIDE MITIGATION for a registered product
- * issue (hpl_test_design/问题记录/20261102_165607), NOT a product contract --
+ * issue (hpl_test_design 问题记录), NOT a product contract --
  * the functional design and los_hpl.h nowhere require a record hook to be
  * registered before using HPL. Root cause: with recordHook NULL,
  * OsHplDoCompressLog bails out at the checkpoint write (goto ERR,

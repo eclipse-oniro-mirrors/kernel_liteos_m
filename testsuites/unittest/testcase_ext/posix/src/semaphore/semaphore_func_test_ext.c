@@ -165,7 +165,7 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam001, Function | Mediu
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 注: "destroy 后失效句柄"段已移除(2026-09-12 第 1 轮实测): sem_destroy 不清 s_magic
+    /* 注: "destroy 后失效句柄"段已移除(第 1 轮实测): sem_destroy 不清 s_magic
      * 且 LOS_SemPend 对已删除句柄实测返回 LOS_OK(句柄失效防线缺失, 属误用/异常路径+内核
      * 行为待产品侧裁决——建议 destroy 清零 s_magic 并使 LOS 层对 UNUSED 句柄报 INVALID);
      * 该路径与 MapError 表长尾一并归入异常分支, 本轮不覆盖。 */

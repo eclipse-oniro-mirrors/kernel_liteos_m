@@ -12,7 +12,7 @@ static UINT32 Testcase(VOID)
     ret = mica_send_data(buf, 0, 0);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* offset 越界: 产品侧 20261023_164500 隔离段——mica_send_data 对 offset
+    /* offset 越界: 产品侧隔离段——mica_send_data 对 offset
      * 无校验，越界直接 memcpy 导致从核 data abort 崩溃（FaultAddr=0x75200001
      * 实证）。修复（umt_service.c 补 offset guard）后恢复此段。 */
 #if 0

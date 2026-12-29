@@ -35,7 +35,7 @@
  * 【修复方向】入队失败分支对 ONCE 定时器直接同步执行 OsSwtmrDelete(或至少
  *            保持 CREATED 状态允许用户补删), 不应置 DELETING 后丢弃。
  *            聚合注册点(It_los_swtmr.c)恢复调用, 用例恢复执行作为回归看护常跑。
- * 【关联】    BUG_23 / resleak 批次问题记录 20261023_213007。
+ * 【关联】    BUG_23 / resleak 批次问题记录。
  * 修正记录:  ①未计系统占用槽位; ②慢回调 LOS_TaskDelay 在系统任务被拒(:1677);
  *            ③LOS_SwtmrCreate 禁止 handler==NULL(:531), A/探测传 NULL 必然
  *            创建失败(三轮假绿根因); ④计数断言被系统定时器自然消亡的基线

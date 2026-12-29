@@ -26,7 +26,7 @@
  *            不应假成功; destroy: 无论 mutex_destroy 结果如何都要释放 cond->mutex
  *            (半初始化对象更应回收), 或 init 失败时置 cond->mutex=NULL 使 destroy 走空路径。
  *            聚合注册点(It_posix_pthread.c)恢复调用, 用例恢复执行作为回归看护常跑。
- * 【关联】    BUG_18 / resleak 批次问题记录 20261023_213002。 */
+ * 【关联】    BUG_18 / resleak 批次问题记录。 */
 #include "It_posix_pthread.h"
 #include "los_mux.h"
 #include "los_memory.h"

@@ -18,7 +18,7 @@ static UINT32 Testcase(VOID)
     fd = np_socket(2, 1, 0);
     ICUNIT_GOTO_NOT_EQUAL(fd, -1, fd, EXIT);
 
-    /* [20261024_110000 隔离] buf=NULL → 从核 memcpy 读 NULL 崩溃风险
+    /* [隔离] buf=NULL → 从核 memcpy 读 NULL 崩溃风险
      * （np_send/np_sendto buf 侧同族无守卫）。修复后恢复。 */
 #if 0
     ret = np_send(fd, NULL, 4, 0);

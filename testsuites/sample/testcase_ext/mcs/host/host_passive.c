@@ -188,7 +188,7 @@ static int umt_copy_mem_init(void)
     }
     g_umt.instance_id = 0;
     if (ioctl(fd, _IOWR('A', 4, struct core_msg_mem_info), &g_umt) != 0) {
-        /* 已知配套错配（问题记录 20261023_15xxxx）: dts patch 的 region[0]
+        /* 已知配套错配（问题记录）: dts patch 的 region[0]
          * 仅 1MB(vring)，mcs_km 按 baremetal_mem[0]+13M 算 copy_mem 越界
          * EINVAL。fallback: 从核保留区 region[1] 内安全段 0x75000000。 */
         fprintf(stderr, "[np] umt: IOC_GET_COPY_MSG_MEM failed(errno=%d), "

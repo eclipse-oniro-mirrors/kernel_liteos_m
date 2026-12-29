@@ -41,7 +41,7 @@
  * 【修复方向】PCREL_LO12 处理器按规范实现：定位 sym（AUIPC 标签）处的 PCREL_HI20
  *        重定位条目，取其 (目标符号+addend−AUIPC地址) 的低 12 位写入指令立即数。
  *        注册常跑；上游修复后以本用例为回归验收。
- * 【关联】MAINTEST_1194/问题记录/20261020_002100；看护 !1194。
+ * 【关联】MAINTEST_1194 问题记录；看护 !1194。
  */
 
 extern const UINT8 _binary_reloc_o_start[];

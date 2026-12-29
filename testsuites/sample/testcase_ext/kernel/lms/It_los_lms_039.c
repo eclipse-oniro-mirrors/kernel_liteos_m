@@ -44,7 +44,7 @@
  * 【修复方向】OsLmsGetErrorInfo 增加 node==NULL 判空提前返回(保持 info 零值,
  *            错误信息按"无错误"打印, 内存打印以地址 0 命中"不在检查池"提示)。
  * 【关联】    BUG_09 / question_record 问题 #50(完整取证日志与根因分析见
- *            question_artifacts/20260922_171449/)。
+ *            question_artifacts 归档)。
  */
 
 #include "osTest.h"

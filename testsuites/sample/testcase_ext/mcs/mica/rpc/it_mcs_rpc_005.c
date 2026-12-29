@@ -75,7 +75,7 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(g_apiHdlrCntB, 1, g_apiHdlrCntB, EXIT);
     }
 
-    /* [20261024_101100 FAIL 在案] NULL handler → 实测 ret=0（无守卫，
+    /* [FAIL 在案] NULL handler → 实测 ret=0（无守卫，
      * 后续请求分发 NULL 崩溃风险），修复后应 -EINVAL。置末尾。 */
     ret = mica_rpc_register_handler(NULL);
     dprintf("[ApiRpcHdlr01] NULL handler ret=%d (bug 20261024_101100)\n", ret);

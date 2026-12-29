@@ -39,7 +39,7 @@
  * 【修复方向】保留索引统一处理：SHN_COMMON→按 BSS 类符号分配（配合 elflib.c 的
  *        LD_SHN_COMMON 分配分支）或返回 LD_SYM_UNDF 拒绝；SHN_UNDEF 等同理。
  *        注册常跑；上游修复后以本用例为回归验收。
- * 【关联】MAINTEST_1194/问题记录/20261020_002000；看护 !1194。
+ * 【关联】MAINTEST_1194 问题记录；看护 !1194。
  */
 
 extern const UINT8 _binary_relocc_o_start[];

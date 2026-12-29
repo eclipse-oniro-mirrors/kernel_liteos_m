@@ -50,7 +50,7 @@ VOID ItSuiteLosTrace(VOID)
  * 链(los_trace.c), INITCALL 关闭的板 boot 不初始化 trace(001/002 红灯即此因; 物理单板曾
  * 被 !1339 误关、target_config.h 置 1 恢复)。宏不同开的板整体不注册本套件, 不再
  * 依赖"用例失败路径副作用承担 LOS_TraceInit"的侥幸初始化(RISC-V 仿真板曾如此)。
- * [注册组织] 相同调用条件的用例集中一组(2026-12-14 冗余收敛轮, 不按编号序):
+ * [注册组织] 相同调用条件的用例集中一组(冗余收敛轮, 不按编号序):
  * 无条件组 → BUG_36 组 → 软触发组(!NO_SOFTTRIG 系) → 软触发×板级窗组 → 板级窗组。 */
 #if defined(LOSCFG_KERNEL_TRACE) && defined(LOSCFG_KERNEL_INITCALL) && (LOSCFG_KERNEL_INITCALL == 1)
 
@@ -109,7 +109,7 @@ VOID ItSuiteLosTrace(VOID)
     ItLosTrace062();
     ItLosTrace063();
     /* 多核批次(trace_multicore, ItLosTrace064~079): 双分支自适应——单核板退化执行, SMP 板真值断言
-     * 2026-11-30 场景包含归并: 旧编号 205/208 并入 212(现 070, 分族计数断言形式并入), 详见各用例头注 */
+     * 场景包含归并: 旧编号 205/208 并入 212(现 070, 分族计数断言形式并入), 详见各用例头注 */
     ItLosTrace064();
     ItLosTrace067();
     ItLosTrace068();

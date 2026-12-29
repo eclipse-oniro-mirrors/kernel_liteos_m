@@ -17,7 +17,7 @@ kernel/liteos_m 仓根手动应用**（`patch -p1 < testsuites/sample/mcs/patche
 
 > 形态 B（关 kernel 批）**无需任何 Kconfig patch**：标准
 > `# LOSCFG_TEST_ICUNIT_KERNEL is not set` 行在 debug.config 中正常生效
-> （2026-11-16 判定实验：行 grep 确认写入 + 删除 out/rk3568_m 与
+> （判定实验：行 grep 确认写入 + 删除 out/rk3568_m 与
 > out/preloader 全量重建后 config.h 无该定义、固件 354KB 形态 B）。
 > 注意两点：① 改 config 后必须删 out/<平台> 与 out/preloader 再编
 > （解析缓存会让修改不生效）；② debug.config 里该产品原本无此行

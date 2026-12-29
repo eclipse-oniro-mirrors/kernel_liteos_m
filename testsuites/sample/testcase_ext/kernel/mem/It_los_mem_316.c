@@ -22,7 +22,7 @@ extern "C" {
 #endif /* __cplusplus */
 
 /* 用例简要描述: LOS_MemInit/LOS_MemPoolInit 参数校验分支 + 内存池 Show/Debug 对外接口一揽子。
- * TLSF(qemu):
+ * TLSF(模拟器):
  * 1) F-Inv: LOS_MemInit 池地址未对齐 → LOS_NOK; size 未对齐 → LOS_NOK; size<=MIN → LOS_NOK;
  * 2) F-Pos: 合法静态池 LOS_MemInit OK 后, 小块(0x10)+大块(0x400)各分配再释放制造
  *    小/大桶空闲节点, LOS_MemFreeNodeShow 覆盖小/大桶两条打印分支;

@@ -155,7 +155,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, (UINT32)SHELL036_DATE_ERR, ret, EXIT);
 
 EXIT:
-    /* 清理: 恢复工作目录(qemu 上根目录无法打开, cd / 不生效, 直接写回保存值), 删除临时文件与目录;
+    /* 清理: 恢复工作目录(模拟器上根目录无法打开, cd / 不生效, 直接写回保存值), 删除临时文件与目录;
      * 无论断言是否失败都执行, 失败提前跳转时也不把临时文件和工作目录留给后续用例 */
     (VOID)strcpy_s(shellCB->shellWorkingDirectory, PATH_MAX, savedDir);
     (VOID)unlink(SHELL036_DIR "/" SHELL036_FILE_A);

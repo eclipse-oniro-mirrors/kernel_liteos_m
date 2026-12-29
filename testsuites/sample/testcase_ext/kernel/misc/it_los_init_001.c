@@ -33,8 +33,8 @@
 #include "it_los_misc.h"
 #include "los_init.h"
 
-/* 板级差异: 仅 qemu(arm) 的 initcall 注册表非空且链接脚本导出 __sysinitcall* 边界符号;
-   实板(riscv) 有 .sysinitcall_levelN section 但无符号定义 -> 编译旁路;
+/* 板级差异: 仅模拟器(arm) 的 initcall 注册表非空且链接脚本导出 __sysinitcall* 边界符号;
+   真机(riscv) 有 .sysinitcall_levelN section 但无符号定义 -> 编译旁路;
    Taurus(arm) 虽导出符号但各表同址(注册表为空) -> 编译旁路 */
 #if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
 
@@ -71,4 +71,4 @@ VOID ItLosInit001(VOID)
 {
     TEST_ADD_CASE("ItLosInit001", TestCase, TEST_LOS, TEST_FN_KERNEL_INIT, TEST_LEVEL1, TEST_FUNCTION);
 }
-#endif /* LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4 */
+#endif

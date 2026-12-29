@@ -28,7 +28,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-/* 仅在 LOSCFG_HWI_ENABLE_ON_CREATE 打开时编入; qemu(cortex-m NVIC): create 后不做显式使能直接软触发即派发 */
+/* 仅在 LOSCFG_HWI_ENABLE_ON_CREATE 打开时编入; 模拟器(cortex-m NVIC): create 后不做显式使能直接软触发即派发 */
 #if defined(LOSCFG_HWI_ENABLE_ON_CREATE) && defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
 
 static VOID HwiF059(VOID)
@@ -95,7 +95,7 @@ EXIT:
  * Function test
  * @brief Test interface LOS_HwiCreate/LOS_HwiTrigger/LOS_HwiEnable with HWI_ENABLE_ON_CREATE enabled
  * @par TestCase_Pretreatment_Condition
- * ARM Cortex-M NVIC board (qemu), LOSCFG_HWI_ENABLE_ON_CREATE on. The case is compiled and
+ * ARM Cortex-M NVIC board (the emulator), LOSCFG_HWI_ENABLE_ON_CREATE on. The case is compiled and
  * registered only when the switch is on.
  * @par TestCase_Test_Steps
  * step1: clear pending and delete leftovers of HWI_NUM_TEST, then create it without LOS_HwiEnable.

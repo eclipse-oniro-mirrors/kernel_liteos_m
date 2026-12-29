@@ -54,7 +54,7 @@ extern void ItSuitePosixMqueue(void);
 #if (LOS_XTS_TEST == 1)
 #include "xts_test.h"
 #endif
-#include "los_trace.h" /* 实板 TestHwiTrigger 补发 HWI_TRIGGER API 等价帧所需 */
+#include "los_trace.h" /* 真机 TestHwiTrigger 补发 HWI_TRIGGER API 等价帧所需 */
 
 UINT32 volatile g_testCount;
 UINT32 g_testTskHandle;
@@ -247,7 +247,7 @@ void TestCmsis2(void)
 
 #ifdef LOSCFG_TEST_LOOP_ENABLE
 /* LOS_TickCountGet 为 cycle 换算计数(g_cyclesPerTick 由板级 g_sysTickTimer->freq 推出),
- * 板级 freq 与真实计数频率失配时(实板实测:OS 时间域=0.5×墙钟,ItLosTask120 用例
+ * 板级 freq 与真实计数频率失配时(真机实测:OS 时间域=0.5×墙钟,ItLosTask120 用例
  * OS 计时 15.000s vs 主机串口时间戳 29.997s)tick 计数不代表墙钟。时限/时长换算
  * 优先用实测率 LOSCFG_TEST_LOOP_TICKS_PER_SEC(板级 fragment 标定),
  * 0 则退回标称 LOSCFG_BASE_CORE_TICK_PER_SECOND。 */
@@ -457,7 +457,7 @@ extern VOID XtsTestSuiteExt(VOID);
      * CPU_OFF). Runs AFTER the summary print so the counted suite result
      * survives; pass evidence is the classifier message + dump on the
      * serial console, never an iCUnit count (see it_los_hwi_057.c).
-     * 双门控对非 AMP 板(qemu/实板)编译惰性。 */
+     * 双门控对非 AMP 板(模拟器/真机)编译惰性。 */
     extern VOID ItLosHwi057(VOID);
     dprintf("\n--- ItLosHwi057: terminal GICD fault injection ---\n");
 #ifdef LOSCFG_TEST_SUITE_EXTENSION
@@ -584,7 +584,7 @@ VOID TestHwiTrigger(UINT32 hwiNum)
     if (hwiNum == TIMER_1_IRQN) {
         /* TIMER1 通道绕过 LOS_HwiTrigger API(寄存器直写不产生 HWI_TRIGGER 帧)，
          * 在任务态补发 API 等价帧，使 trace HWI 族用例的 TRIGGER 帧断言
-         * 在实板上与软触发板(qemu/CLIC)同口径(hwiActive=0, 先于 IN/OUT) */
+         * 在真机上与软触发板(模拟器/CLIC)同口径(hwiActive=0, 先于 IN/OUT) */
         LOS_TRACE(HWI_TRIGGER, hwiNum);
     }
     HalTimerStart(hwiNum);

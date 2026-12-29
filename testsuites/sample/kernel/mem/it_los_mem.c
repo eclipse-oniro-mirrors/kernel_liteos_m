@@ -43,7 +43,7 @@ UINT8 g_memTcPoolB[TEST_POOL_SIZE] __attribute__((aligned(64)));
  * 根因背景: 案例级 MemStart/MemEnd 配对(ItLosMem045/048/049/050/051/315/320)
  * 会把套件级 MemStart 分配的两池指针覆盖后置 NULL, 套件尾部 MemEnd 实际
  * free(NULL) —— 套件级两池(0x2000+8192, 含头各 8224B)每轮泄漏 16448B,
- * 实板循环实测线性发散至轮 15 内存池耗尽停摆(调用链: TestKernel→
+ * 真机循环实测线性发散至轮 15 内存池耗尽停摆(调用链: TestKernel→
  * ItSuiteLosMem→MemStart→LOS_MemAlloc×2, [GapJump] 探针定位)。 */
 static void MemPoolReclaim(void)
 {
@@ -183,7 +183,7 @@ VOID TEST_MulPoolUnRegister(VOID)
  * (124KB, TestYaffsVolumeEnsure 时 LOS_MemInit、Release 刻意保持挂载),
  * r2 起链序=主池→yaffs池, mulpool 用例的全部分配被 yaffs 池承接:
  *   - 钩子永不触发 → g_poolMem[]/g_poolNum 账本全空
- *   - 用例断言"分配落在本套件扩展池内"必然失真(001/002/005, 可穿戴板 r2+ 每轮 3 挂)
+ *   - 用例断言"分配落在本套件扩展池内"必然失真(001/002/005, 可穿戴平台 r2+ 每轮 3 挂)
  *   - 断言挂在中途 return 不释放 → 分配滞留 yaffs 池, 每轮再净泄(有耗尽风险)
  *   - 用例内 LOS_MulPoolShrink 还可能误回收链上无占用外源池
  *
@@ -196,7 +196,7 @@ VOID TEST_MulPoolUnRegister(VOID)
  *
  * 链序说明: OsMemMulPoolInit 尾插, 挂回后外源池位于链尾; 链序仅
  * LOS_MulPoolAlloc/Shrink 遍历可见, 对系统其它路径(直指定池)无影响。
- * qemu 无 yaffs/nand, 稳态链上无外源池, 本 helper 为无害 no-op。 */
+ * 模拟器无 yaffs/nand, 稳态链上无外源池, 本 helper 为无害 no-op。 */
 
 /* 判定是否外源池: g_poolMem 槽位记录的池是本套件(或上轮残留)的扩展池,
  * 留给用例入口 MulPoolUnRegisterIfRegistered 的常规清理路径(在链上才能
@@ -314,7 +314,7 @@ VOID ItSuiteLosMem(void)
     ItLosTick001(); /* Delay(30) tick 契约: 测前 tick 同步 + 容忍 n-1 合法量化误差(全板) */
 #endif
     /* BUG_24(resleak 批次): OsSlabStatisticsGet 孤儿零调用——slab 内部泄漏
-     * 不可观测(红灯暴露用例); 仅 slab 板(如实板)注册 */
+     * 不可观测(红灯暴露用例); 仅 slab 板(如真机)注册 */
     MemEnd();
 }
 #endif

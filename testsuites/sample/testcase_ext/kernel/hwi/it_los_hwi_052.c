@@ -28,7 +28,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-/* 仅 qemu(cortex-m NVIC): it_los_hwi_040 换桩后真驱动 HwiClear 从未执行 */
+/* 仅模拟器(cortex-m NVIC): it_los_hwi_040 换桩后真驱动 HwiClear 从未执行 */
 #if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
 
 static VOID HwiF052(VOID)
@@ -104,7 +104,7 @@ EXIT:
  * Function test
  * @brief Test interface LOS_HwiCreate/LOS_HwiTrigger/LOS_HwiClear/LOS_HwiDelete with real ops
  * @par TestCase_Pretreatment_Condition
- * ARM Cortex-M NVIC board (qemu).
+ * ARM Cortex-M NVIC board (the emulator).
  * @par TestCase_Test_Steps
  * step1: create HWI_NUM_TEST with real controller ops (no stub swap).
  * step2: enable + trigger -> handler runs once (real HwiPending path).

@@ -128,7 +128,7 @@ static UINT32 TestCase(VOID)
 
     /* F-Pos: 真实变频应用（加倍）→ LOS_OK。
      * 前置防御：加倍频率须不溢出 UINT32（freq 字段），且加倍后每 tick 周期数
-     * 须不超出 24 位定时器（qemu SysTick）的 reload 上限 0xFFFFFF——
+     * 须不超出 24 位定时器（模拟器 SysTick）的 reload 上限 0xFFFFFF——
      * 任一不满足则本板配置不支持加倍构造，跳过变频应用段（负路径已覆盖）。 */
     if ((curClock <= (UINT32_MAX / 4)) && /* 2, ensure curClock * 2 fits in UINT32. */
         ((curClock * 2 / LOSCFG_BASE_CORE_TICK_PER_SECOND) <= 0xFFFFFF)) { /* 24-bit SysTick. */

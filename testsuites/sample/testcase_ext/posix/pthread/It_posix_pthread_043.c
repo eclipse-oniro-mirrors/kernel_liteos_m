@@ -54,7 +54,7 @@ static UINT32 Testcase(VOID)
 
     memUsedBefore = LOS_MemTotalUsedGet(m_aucSysMem0);
 
-    /* 池探针(实板取证): malloc 归属池与 m_aucSysMem0 区间比对 */
+    /* 池探针(真机取证): malloc 归属池与 m_aucSysMem0 区间比对 */
     {
         VOID *probeP = malloc(64); /* 64: 探针块 */
         dprintf("[Pthread043] poolProbe m0=%p malloc64=%p insideM0=%d\n",

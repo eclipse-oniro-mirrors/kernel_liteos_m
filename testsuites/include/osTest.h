@@ -613,7 +613,7 @@ extern VOID TestHwiClear(UINT32 hwiNum);
  * RISC-V 且非 TIMER1 硬件通道板、非 CLIC 软触发板时, TestHwiTrigger 落到
  * no-op 兜底桩(仅 HalIrqEnable, 无真中断注入; LOS_HwiTrigger 对应 triggerIrq op
  * 亦为空), 依赖中断注入的用例(如 trace 039~066 注入链族)在该类板上不可执行,
- * 注册点按本宏隔离——qemu_riscv(riscv_virt PLIC 无软触发)即此类板。 */
+ * 注册点按本宏隔离——RISC-V 模拟器(riscv_virt PLIC 无软触发)即此类板。 */
 #if defined(__RISC_V__) && !defined(LOSCFG_PLATFORM_WS63_M) && !defined(LOSCFG_RISCV_LCMP_CLIC)
 #define TEST_HWI_TRIG_NO_SOFTTRIG 1
 #endif

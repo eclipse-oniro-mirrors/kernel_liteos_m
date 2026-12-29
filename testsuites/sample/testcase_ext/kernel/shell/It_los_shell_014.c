@@ -309,7 +309,7 @@ EXIT:
  *              源不存在 stat 失败/目标父目录缺失 open 失败/目标文件带尾斜杠拒绝/
  *              目标目录基名拼接/通配符多匹配拒绝/单匹配/零匹配/嵌套通配符/
  *              深路径基名拼接规范化失败(ENAMETOOLONG)/fd 耗尽 open 源失败/
- *              目标同名子目录 open 失败(EISDIR)。依赖 qemu /littlefs 挂载
+ *              目标同名子目录 open 失败(EISDIR)。依赖模拟器 /littlefs 挂载
  */
 VOID ItLosShell014(VOID)
 {

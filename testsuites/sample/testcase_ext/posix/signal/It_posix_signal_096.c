@@ -39,7 +39,7 @@
  *     sigaction   :95-96   非法信号号 → -1/EINVAL
  *     sigaction   :102-103 act==NULL 查询模式: 回读原 handler 再回填
  *     sigprocmask :84-85   LOS_SignalMask 失败 → -1/EINVAL
- *   (仅 qemu/ARM: signal 套件注册被 posix_test.c 的 LOSCFG_ARCH_ARM 守卫)
+ *   (仅模拟器/ARM: signal 套件注册被 posix_test.c 的 LOSCFG_ARCH_ARM 守卫)
  *
  * 断言口径:
  *   - signal(999, handler) == SIG_ERR 且 errno==EINVAL

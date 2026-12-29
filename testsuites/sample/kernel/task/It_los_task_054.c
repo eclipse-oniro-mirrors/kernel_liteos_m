@@ -86,7 +86,7 @@ static VOID TaskF01(VOID)
     /* Fix: OsHwiCreate derefs irqParam->pDevId - the old
      * "(HwiIrqParam *)(UINTPTR)1" wild pointer faulted on read at 0x5
      * (IMPRECISERR, FaultAddr=OS_EXC_IMPRECISE_ACCESS_ADDR) on
-     * cortex-m/qemu-mps2 and locked the box up. irqParam NULL is sufficient
+     * the cortex-m emulated mps2 board and locked the box up. irqParam NULL is sufficient
      * (same as the riscv/armv7a branches). Cast kept in upstream
      * fb5e1ab8 unified no-arg registration form. */
     ret = LOS_HwiCreate(HWI_NUM_TEST, 1, 0, (HWI_PROC_FUNC)HwiF01, NULL);

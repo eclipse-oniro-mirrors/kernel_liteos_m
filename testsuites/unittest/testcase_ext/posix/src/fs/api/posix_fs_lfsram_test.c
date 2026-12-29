@@ -50,9 +50,9 @@
  * 下轮起 /littlefs 块 IO 全部打到 RAM 测试盘(数据错位 LFS_ERR_CORRUPT),
  * 早于本套件执行的文件用例连坐(r2/r3 恒 160 fail 实证)。轮 1 自身全绿,
  * 隔离原因系副作用; 修复后对应隔离宏
- * 置 1 恢复注册执行。UmountRoot(仅 umount TEST_ROOT)在可穿戴板
+ * 置 1 恢复注册执行。UmountRoot(仅 umount TEST_ROOT)在可穿戴平台
  * 另受 POSIX_BUG_35 条件化隔离(板级 g_ramLfsMounted 标志说谎不回挂,
- * 问题 #190; qemu 由 testsuites/src/test_common.c(qemu 分支) 强符号回挂补全,
+ * 问题 #190; 模拟器由 testsuites/src/test_common.c(模拟器分支) 强符号回挂补全,
  * 照常执行); MkconsistentGc(裸调 lfs_* API 不走 vfs)不隔离; FullDiskOps
  * 亦属本污染族但已由 BUG_29 守卫(修复后置 1 时仍受 BUG_33 约束)。
  */
@@ -134,7 +134,7 @@ static int LfsRamWrite(int partition, UINT32 *offset, const void *buf, UINT32 si
     return 0;
 }
 
-/* RAM 盘擦回调: 与 qemu virt flash 一致擦 0 */
+/* RAM 盘擦回调: 与模拟器 virt flash 一致擦 0 */
 static int LfsRamErase(int partition, UINT32 offset, UINT32 size)
 {
     (void)partition;
@@ -420,9 +420,9 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTe
     /* 循环重入: 本用例是 /littlefs 的唯一卸载者; 单轮语义
      * "卸载状态保留至套件结束", 循环下轮使所有依赖该卷的用例(stdio/fs/
      * shell/dynload 大族)全灭。尾部立即经 TestFsVolumeEnsure 回挂恢复轮 1 拓扑:
-     * qemu 强符号由 testsuites/src/test_common.c(qemu 分支) 提供(stat 探测真实
+     * 模拟器强符号由 testsuites/src/test_common.c(模拟器分支) 提供(stat 探测真实
      * 回挂, 测试侧补全); 板级强符号标志说谎(商用缺陷),
-     * 本用例在可穿戴板默认隔离, 修复后恢复。 */
+     * 本用例在可穿戴平台默认隔离, 修复后恢复。 */
     {
         extern int TestFsVolumeEnsure(void);
         ret = TestFsVolumeEnsure();
@@ -2122,8 +2122,8 @@ void PosixFsLfsRamTest(void)
     }
 
 #if !defined(CHIP_HI3322)
-    /* 非可穿戴板: 轮末 TestFsVolumeEnsure 能真实回挂(qemu 强符号由
-     * testsuites/src/test_common.c(qemu 分支) 提供, stat 探测重挂; 实板无
+    /* 非可穿戴平台: 轮末 TestFsVolumeEnsure 能真实回挂(模拟器强符号由
+     * testsuites/src/test_common.c(模拟器分支) 提供, stat 探测重挂; 真机无
      * littlefs 不编本套件), 照常执行; 用例前自行回挂, 不依赖外层挂载时序 */
     (void)TestFsVolumeEnsure();
     RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);

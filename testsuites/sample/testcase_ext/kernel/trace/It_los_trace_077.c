@@ -98,7 +98,7 @@ EXIT:
     TraceScnSessionEnd();
     return LOS_OK;
 #else
-    /* 步骤2: 离线模式(qemu 现行)注册面回归 */
+    /* 步骤2: 离线模式(模拟器现行)注册面回归 */
     ICUNIT_ASSERT_EQUAL(LOS_TraceStart(), LOS_OK, LOS_OK);
     ICUNIT_ASSERT_EQUAL(OsTraceIsEnable(), TRUE, 0);
 

@@ -158,7 +158,7 @@ LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioPrintfInt001, Function | Medium
     int ret;
     int cnt = 0;
 
-    /* %x/%X/%o 及 '#' 前缀（vfprintf fmt_x/fmt_o 循环体，实板整函数未覆盖） */
+    /* %x/%X/%o 及 '#' 前缀（vfprintf fmt_x/fmt_o 循环体，真机整函数未覆盖） */
     ret = snprintf(buf, sizeof(buf), "%x", 255);
     ICUNIT_ASSERT_EQUAL(ret, 2, ret);
     ICUNIT_ASSERT_STRING_EQUAL(buf, "ff", 0);
@@ -440,7 +440,7 @@ LITE_TEST_CASE(PosixStdioFuncTestSuite, testStdioPrintfStdout001, Function | Med
 
     /* 无格式参数字面量直出：首次输出触发 __stdout_write→__stdio_write
      * 全缓冲切换（vfprintf.c:455-458，双板 VFS 均开）。
-     * 注：porting 无 printf/fprintf/vprintf 定义（qemu 的 printf 是板级
+     * 注：porting 无 printf/fprintf/vprintf 定义（模拟器的 printf 是板级
      * dprintf.c 实现且走 vsnprintf_s，不经 vfprintf），故用公开 API
      * vfprintf(stdout,...) 直接触达该分支。 */
     ret = TestStdioVfprintfStdoutSub("PosixStdioPrintfStdout001\n");
@@ -1074,7 +1074,7 @@ void PosixStdioFuncTest(void)
     LOG("begin PosixStdioFuncTest....");
     /*
      * 文件流用例（STDIO_TEST_ROOT 门控段）需要 TEST_ROOT 可写挂载；板级按需
-     * 挂卷（弱默认=启动时已挂载，如 qemu），失败则跳过本套件
+     * 挂卷（弱默认=启动时已挂载，如模拟器），失败则跳过本套件
      * （板级产品由 ram_lfs_backend.c
      * 提供 RAM 盘强符号）。
      */

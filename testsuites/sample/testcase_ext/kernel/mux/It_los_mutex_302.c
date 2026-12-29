@@ -107,7 +107,7 @@ EXIT:
  * @par TestCase_Automated
  * true
  * @par TestCase_Remark
- * The idle task is a system task on every board (swtmr callbacks run in ISR on qemu).
+ * The idle task is a system task on every board (swtmr callbacks run in ISR on the emulator).
  */
 
 VOID ItLosMux302(VOID) // IT_Layer_ModuleORFeature_No

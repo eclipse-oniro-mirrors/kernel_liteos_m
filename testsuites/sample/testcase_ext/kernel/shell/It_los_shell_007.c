@@ -31,7 +31,7 @@
 #include <stdio.h>
 
 /* 用例简要描述: 【BUG_26 缺陷回归看护用例(默认隔离)】ExecCmdline 解析分发链
- * 【现象】    带前导空格命令输入经 ExecCmdline->OsCmdKeyShift 每轮 +36B ResLeak(qemu 实测)
+ * 【现象】    带前导空格命令输入经 ExecCmdline->OsCmdKeyShift 每轮 +36B ResLeak(模拟器实测)
  * 【根因】    shell/src/base/shcmd.c OsCmdKeyShift(175-191): 压缩 output++ 跳过前导空格后
  *             两处 LOS_MemFree 释放块内偏移+1 野指针, TLSF/bestfit 对齐门静默拒绝, 块永不归还
  * 【修复方向】两处 free 改用分配器返回的原指针 outputBak
@@ -106,11 +106,11 @@ static UINT32 Testcase(VOID)
 {
     UINT32 ret;
 
-    /* [loop-fix diag] r2+ 每轮固定 +36B(qemu +156B)泄漏的分步定位:
+    /* [loop-fix diag] r2+ 每轮固定 +36B(模拟器 +156B)泄漏的分步定位:
      * 五点水位快照, 跳变点即泄漏步(探针, 定位后移除)。
      * [r4→r6 修正] shell 用例语境无 osTest.h 的 dprintf 映射, newlib 原生
      * dprintf(int fd,...) 把格式串当 fd → 静默无输出(上轮探针全部没打印的
-     * 原因); r4 改 printf 在实板(riscv musl 静态链接)无符号致链接失败;
+     * 原因); r4 改 printf 在真机(riscv musl 静态链接)无符号致链接失败;
      * r6 改 PRINTK(osTest.h 链路内可见, It_los_lms_010/014 先例, 三板通用,
      * 经串口输出)。 */
 #define S7_SNAP(tag) PRINTK("[S7Leak] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))

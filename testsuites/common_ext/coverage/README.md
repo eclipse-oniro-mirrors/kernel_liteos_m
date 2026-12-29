@@ -7,7 +7,7 @@ qemu=`vendor/ohemu/qemu_mini_system_demo`，ws63=`vendor/hihope/ws63_m_testsuits
 
 前置条件：`lcov` 已安装（`sudo apt-get install -y lcov`）。
 
-qemu 与 ws63 流程完全相同，仅脚本与产物路径不同，按下表替换即可。
+模拟器与真机流程完全相同，仅脚本与产物路径不同，按下表替换即可。
 
 ---
 
@@ -16,18 +16,18 @@ qemu 与 ws63 流程完全相同，仅脚本与产物路径不同，按下表替
 ### 步骤 1：编译
 
 ```bash
-# qemu
+# 模拟器
 bash ~/.config/opencode/skills/board-test-runner/scripts/qemu-system-arm/compile.sh
-# ws63
+# 真机
 bash ~/.config/opencode/skills/board-test-runner/scripts/ws63/compile.sh
 ```
 
 ### 步骤 2：运行测试（自动捕获串口日志）
 
 ```bash
-# qemu（日志 logs/qemu_test_<时间戳>.log）
+# 模拟器（日志 logs/qemu_test_<时间戳>.log）
 bash ~/.config/opencode/skills/board-test-runner/scripts/qemu-system-arm/run.sh
-# ws63（日志 logs/ws63_capture_<时间戳>.txt）
+# 真机（日志 logs/ws63_capture_<时间戳>.txt）
 bash ~/.config/opencode/skills/board-test-runner/scripts/ws63/run.sh
 ```
 

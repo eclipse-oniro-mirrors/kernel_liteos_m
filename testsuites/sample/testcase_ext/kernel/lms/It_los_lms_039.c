@@ -35,9 +35,9 @@
  * storeN 首字节检查对池外地址放行、末字节检查命中, 触发 STORE 错误报告。
  *
  * 【现象】    LMS 错误报告路径对"报告地址不在任何检查池"的场景空指针解引用:
- *            qemu/MPS2 低地址为可读 flash, 以垃圾值继续输出错误信息(错误
+ *            模拟器/MPS2 低地址为可读 flash, 以垃圾值继续输出错误信息(错误
  *            地址/影子地址/影子值/错误分类均为垃圾, 取证日志见问题 #50);
- *            低地址不可映射单板(如实板/RISC-V)预期数据访问异常崩溃/挂死。
+ *            低地址不可映射单板(如真机/RISC-V)预期数据访问异常崩溃/挂死。
  * 【根因】    los_lms.c OsLmsGetErrorInfo(:579): OsLmsGetPoolNodeFromAddr 对
  *            池外地址返回 NULL, 未判空即传入 OsLmsGetShadowInfo, 其内部
  *            OsLmsMem2Shadow(:233) 解引用 node->poolAddr(读取近零地址)。

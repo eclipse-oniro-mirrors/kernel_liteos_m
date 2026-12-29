@@ -27,7 +27,7 @@
 /*
  * ItFuzzOsSemDeleteTwice: osSemaphoreDelete 二次删除同一 id
  *
- * 【现象】二次 osSemaphoreDelete 同一 id 触发 use-after-destroy（实板），未按
+ * 【现象】二次 osSemaphoreDelete 同一 id 触发 use-after-destroy（真机），未按
  * CMSIS-RTOS2 语义返回 osErrorResource。
  * 【根因】首次删除后 LosSemCB 已归还未用链表；适配层二次删除时直接
  * ((LosSemCB *)id)->semId 解引用已回收 CB（野读，字段可能已被复用），

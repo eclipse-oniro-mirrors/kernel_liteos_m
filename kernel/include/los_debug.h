@@ -181,7 +181,7 @@ extern VOID HalConsoleOutput(LogModuleType type, INT32 level, const CHAR *fmt, .
 
 #define LOS_ASSERT_COND(expression)  LOS_ASSERT(expression)
 
-#if PRINT_LEVEL < LOG_ERR_LEVEL
+#if !defined(LOSCFG_DEBUG_VERSION) || (PRINT_LEVEL < LOG_ERR_LEVEL)
 #define LOS_ASSERT(judge)
 #else
 #define LOS_ASSERT(judge)                                                          \

@@ -35,10 +35,7 @@
 #ifndef _LOS_TRAP_S
 #define _LOS_TRAP_S
 #include "arch/stack_ops.h"
-/* Interrupt numbers from board/include/asm/soc.h — defined here as .equ
- * because soc.h has C declarations the assembler cannot parse. */
-.equ NUM_HAL_INTERRUPT_NMI,   12
-.equ NUM_HAL_INTERRUPT_TIMER, 26
+#include "asm/interrupt_config.h"
 
 /* Restore mepc(1)+mstatus(0) from CPU_SPECIAL slots (the nesting mret may
  * modify mepc), then POP_CALLER_REG which skips those slots. */

@@ -42,8 +42,12 @@ export class AppEvent {
   udid: string = '';
   /** personPassed：事件标识与设备侧时间（epoch 毫秒） */
   eventId: string = '';
-  /** personPassed：设备侧时间，epoch 毫秒 */
+  /** personPassed / wakeReported：设备侧时间，epoch 毫秒 */
   timestamp: number = 0;
+  /** wakeReported：唤醒的标识、得分和响度 */
+  wakeId: string = '';
+  score: number = 0;
+  loudness: number = 0;
   /** removed：设备是否确认收到解除配对命令 */
   deviceConfirmed: boolean = false;
 }
@@ -60,6 +64,9 @@ function parseEvent(raw: string): AppEvent {
   event.udid = (parsed['udid'] as string) ?? '';
   event.eventId = (parsed['eventId'] as string) ?? '';
   event.timestamp = (parsed['timestamp'] as number) ?? 0;
+  event.wakeId = (parsed['wakeId'] as string) ?? '';
+  event.score = (parsed['score'] as number) ?? 0;
+  event.loudness = (parsed['loudness'] as number) ?? 0;
   event.deviceConfirmed = (parsed['deviceConfirmed'] as boolean) ?? false;
   return event;
 }

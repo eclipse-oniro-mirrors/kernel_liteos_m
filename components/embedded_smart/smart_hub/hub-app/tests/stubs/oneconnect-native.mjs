@@ -46,8 +46,24 @@ export class AppEvent {
   udid = '';
   eventId = '';
   timestamp = 0;
+  wakeId = '';
+  score = 0;
+  loudness = 0;
   deviceConfirmed = false;
 }
+
+/* 原生桥本身（liboneconnect_napi.so）的替身。测试加载器遇到导入原生桥的源文件时加载这一部分：
+   只是不让加载失败，不记下调用。需要设备管理的测试通过别名加载下面的 OneConnect 类。 */
+export default {
+  setEventCallback: () => 0,
+  init: () => 0,
+  setProtocolLogLevel: () => {},
+  startScan: () => {},
+  pairDevice: () => {},
+  removeDevice: () => {},
+  getSnapshot: () => '',
+  release: () => {}
+};
 
 export class OneConnectNative {
   static setEventCallback(onEvent) {

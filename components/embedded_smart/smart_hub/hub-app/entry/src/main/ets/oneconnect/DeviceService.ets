@@ -9,6 +9,9 @@
  * 启动成功时送出一条 changed 事件，页面据此取快照；启动失败时送出一条 scanFailed 事件，
  * 错误码是协议核心的错误码，拿不到事件回调时是 -1。
  *
+ * 设备上报（有人经过、唤醒上报）除了送给页面，还按收到的先后记下最近的一些条，供中枢服务来取
+ * （OneConnectRoutes）。界面用的事件（状态变化、扫描结束、配对失败、移除完成）不记。
+ *
  * 除了日志，这个文件不使用 OpenHarmony 的接口，可以在电脑上测试（tests/oneconnect-device-service.test.mjs）。
  */
 
@@ -19,6 +22,27 @@ import { AppEvent, OneConnectNative } from './OneConnectNative';
 
 const DOMAIN: number = 0x0C06;
 const TAG: string = 'OneConnectApp';
+
+/** 设备上报的事件类型：设备主动报告的情况，与界面上的操作无关 */
+const REPORT_TYPES: string[] = ['personPassed', 'wakeReported'];
+
+/** 记下的设备上报最多保留这么多条，更早的丢掉 */
+export const REPORT_LIMIT: number = 200;
+
+/** 一条设备上报。seq 按设备管理收到的先后递增；编号的批次见 DeviceService 的 reportEpoch。 */
+export class DeviceReport {
+  seq: number = 0;
+  type: string = '';
+  udid: string = '';
+  /** 有人经过：事件的标识 */
+  eventId: string = '';
+  /** 唤醒上报：唤醒的标识、得分和响度 */
+  wakeId: string = '';
+  score: number = 0;
+  loudness: number = 0;
+  /** 设备侧的时间，epoch 毫秒 */
+  timestamp: number = 0;
+}
 
 /** 收到设备管理的事件时的回调，在 ArkTS 线程上被调用 */
 export type DeviceEventListener = (event: AppEvent) => void;
@@ -43,6 +67,11 @@ export class DeviceService {
   private kvRootDir: string = '';
   /* 最近一次启动的结果：0 成功，其余是协议核心的错误码，拿不到事件回调时是 -1 */
   private lastStartResult: number = 0;
+  /* 最近收到的设备上报，按收到的先后排列；reportSeq 是最近一条的序号 */
+  private reports: DeviceReport[] = [];
+  private reportSeq: number = 0;
+  /* 设备上报编号的批次：这个服务创建时取当时的时刻。应用重启后编号从 1 重新开始，批次也随之改变 */
+  private epoch: number = Date.now();
 
   static getInstance(): DeviceService {
     if (DeviceService.instance === undefined) {
@@ -107,6 +136,21 @@ export class DeviceService {
     }
   }
 
+  /* 序号大于 since 的设备上报，按序号从小到大。 */
+  recentReports(since: number): DeviceReport[] {
+    return this.reports.filter((report: DeviceReport) => report.seq > since);
+  }
+
+  /* 已经收到的设备上报的最大序号；一条也没有收到过时是 0。 */
+  lastReportSeq(): number {
+    return this.reportSeq;
+  }
+
+  /* 设备上报编号的批次。应用重启后编号从 1 重新开始，批次也随之改变；调用方据此知道编号重新开始了。 */
+  reportEpoch(): number {
+    return this.epoch;
+  }
+
   /* 让运行状态与「首页是否需要」保持一致。 */
   private apply(): void {
     if (this.wanted && !this.running) {
@@ -155,10 +199,33 @@ export class DeviceService {
   }
 
   private emit(event: AppEvent): void {
+    if (REPORT_TYPES.indexOf(event.type) >= 0) {
+      this.remember(event);
+    }
     /* 监听者可能在处理事件时注销自己，所以按一份副本遍历。 */
     const listeners: DeviceEventListener[] = this.listeners.slice();
     for (const listener of listeners) {
       listener(event);
+    }
+  }
+
+  /* 记下一条设备上报。超过保留的条数时，丢掉最早的那些。 */
+  private remember(event: AppEvent): void {
+    const report: DeviceReport = new DeviceReport();
+    this.reportSeq += 1;
+    report.seq = this.reportSeq;
+    report.type = event.type;
+    report.udid = event.udid;
+    /* 与这一类上报无关的字段取默认值，记下的每一条都有完整的字段 */
+    report.eventId = event.eventId ?? '';
+    report.wakeId = event.wakeId ?? '';
+    report.score = event.score ?? 0;
+    report.loudness = event.loudness ?? 0;
+    report.timestamp = event.timestamp ?? 0;
+    this.reports.push(report);
+    const dropped: number = this.reports.length - REPORT_LIMIT;
+    if (dropped > 0) {
+      this.reports.splice(0, dropped);
     }
   }
 }

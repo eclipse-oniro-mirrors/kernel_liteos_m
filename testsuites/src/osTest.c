@@ -549,8 +549,6 @@ UINT32 LosAppInit(VOID)
 #define HIW_SYS_COUNT (26 + 6)
 #endif
 
-extern VOID HalIrqEnable(UINT32 vector);
-
 #ifdef LOSCFG_PLATFORM_WS63_M
 
 /* the board TIMER1: base 0x44002200, load_count0@+0x00, load_count1@+0x04,
@@ -582,7 +580,7 @@ static VOID HalTimerStart(UINT32 hwiNum)
         volatile UINT32 *load1 = (volatile UINT32 *)WS63_TIMER1_LOAD_COUNT1;
         volatile UINT32 *ctrl  = (volatile UINT32 *)WS63_TIMER1_CONTROL;
 
-        HalIrqEnable(hwiNum);             /* enable TIMER_1_IRQN at PLIC */
+        (VOID)LOS_HwiEnable(hwiNum);      /* enable TIMER_1_IRQN at PLIC */
         *load0 = 80;                 /* ~1µs @ 80MHz (the board TIMER_CLOCK) */
         *load1 = 0;                      /* clear high 32-bit (match tick setup) */
         *ctrl  = TIMER1_CTRL_DISABLE;   /* disable timer */
@@ -665,17 +663,11 @@ VOID TestHwiClear(UINT32 hwiNum)
     LOS_HwiClear(hwiNum);
 }
 #else
-/*
- * the board PLIC (himideerv200) has no software-trigger mechanism (LOCIPD is
- * read-only, HalIrqTrigger is a stub). Calling HalIrqEnable on a real PLIC
- * source would enable a hardware interrupt whose handler dispatch is broken
- * (OsIntHandle is a stub), causing an interrupt storm and crash. Make
- * TestHwiTrigger a no-op so HWI tests fail gracefully without crashing.
- */
+/* No software trigger on this controller: only unmask the source. */
 VOID TestHwiTrigger(UINT32 hwiNum)
 {
     (VOID)hwiNum;
-    HalIrqEnable(hwiNum);
+    (VOID)LOS_HwiEnable(hwiNum);
 }
 
 UINT32 TestHwiDelete(UINT32 hwiNum)

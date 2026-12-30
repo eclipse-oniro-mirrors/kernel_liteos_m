@@ -383,6 +383,8 @@ typedef struct {
     UINT32 (*setIrqPriority)(HWI_HANDLE_T hwiNum, HWI_PRIOR_T priority);
     UINT32 (*getCurIrqNum)(VOID);
     VOID *(*getHandleForm)(HWI_HANDLE_T hwiNum);
+    VOID (*initIrq)(VOID);
+    VOID (*handleIrq)(VOID);
     /* SMP interrupt-controller extensions; NULL on UP/single-core ports */
     UINT32 (*sendIpi)(HWI_HANDLE_T hwiNum, UINT32 cpuMask);
     UINT32 (*setIrqCpuAffinity)(HWI_HANDLE_T hwiNum, UINT32 cpuMask);
@@ -390,10 +392,6 @@ typedef struct {
     /* Optional: program the per-IRQ trigger mode (edge/level). NULL when the
      * controller has no per-IRQ trigger configuration (e.g. NVIC/CLIC). */
     UINT32 (*setIrqMode)(HWI_HANDLE_T hwiNum, HWI_MODE_T mode);
-    /* Optional: point the controller's vector-table slot at handler (mnxti
-     * dispatch). NULL when the controller has no software-managed vector
-     * table (e.g. NVIC). */
-    UINT32 (*setIrqHandler)(HWI_HANDLE_T hwiNum, HWI_PROC_FUNC handler);
 } HwiControllerOps;
 
 /* Arch interrupt hooks: implemented in arch/arm/common + interrupt controller driver. */

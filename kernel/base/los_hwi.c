@@ -36,6 +36,7 @@
 #include "los_hwi_pri.h"
 #include "los_percpu_pri.h"
 #include "los_hook.h"
+#include "los_exc.h"
 #ifdef LOSCFG_BASE_CORE_CPUP
 #include "los_cpup_pri.h"
 #endif
@@ -71,6 +72,17 @@ size_t IntActive(VOID)
 size_t OsIrqNestingCntGet(VOID)
 {
     return g_intCount[ArchCurrCpuid()];
+}
+
+STATIC HwiControllerOps *g_hwiOps = NULL;
+
+VOID OsIntEntry(VOID)
+{
+    if ((g_hwiOps == NULL) || (g_hwiOps->handleIrq == NULL)) {
+        /* Nothing can dispatch or complete the interrupt: returning would trap again. */
+        LOS_Panic("HwiControllerOps.handleIrq is NULL, interrupt cannot be dispatched\n");
+    }
+    g_hwiOps->handleIrq();
 }
 
 /* Handler forms by delivered argument count (0/1/2), for the dispatch below. */
@@ -170,16 +182,15 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiCreate(HWI_HANDLE_T hwiNum, HWI_PRIOR_T hwiPrio,
 {
     UINT32 ret;
     HwiHandleInfo *hwiForm = NULL;
-    HwiControllerOps *hwiOps = HwiControllerOpsGet();
 
     if (hwiHandler == NULL) {
         return LOS_ERRNO_HWI_PROC_FUNC_NULL;
     }
-    if ((hwiOps == NULL) || (hwiOps->getHandleForm == NULL)) {
+    if ((g_hwiOps == NULL) || (g_hwiOps->getHandleForm == NULL)) {
         return OS_ERRNO_HWI_PROC_FUNC_NULL;
     }
 
-    hwiForm = (HwiHandleInfo *)hwiOps->getHandleForm(hwiNum);
+    hwiForm = (HwiHandleInfo *)g_hwiOps->getHandleForm(hwiNum);
     if (hwiForm == NULL) {
         return OS_ERRNO_HWI_NUM_INVALID;
     }
@@ -192,8 +203,8 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiCreate(HWI_HANDLE_T hwiNum, HWI_PRIOR_T hwiPrio,
         return ret;
     }
 
-    if (hwiOps->setIrqPriority != NULL) {
-        ret = hwiOps->setIrqPriority(hwiNum, hwiPrio);
+    if (g_hwiOps->setIrqPriority != NULL) {
+        ret = g_hwiOps->setIrqPriority(hwiNum, hwiPrio);
         if (ret != LOS_OK) {
             (VOID)OsHwiDel(hwiForm, hwiNum);
             return ret;
@@ -201,9 +212,9 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiCreate(HWI_HANDLE_T hwiNum, HWI_PRIOR_T hwiPrio,
     }
 
 #ifdef LOSCFG_HWI_ENABLE_ON_CREATE
-    if (hwiOps->enableIrq != NULL) {
+    if (g_hwiOps->enableIrq != NULL) {
         LOS_TRACE(HWI_ENABLE, hwiNum);
-        ret = hwiOps->enableIrq(hwiNum);
+        ret = g_hwiOps->enableIrq(hwiNum);
         if (ret != LOS_OK) {
             (VOID)OsHwiDel(hwiForm, hwiNum);
             return ret;
@@ -218,14 +229,13 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiDelete(HWI_HANDLE_T hwiNum, HWI_IRQ_PARAM_S *irqP
 {
     UINT32 ret;
     HwiHandleInfo *hwiForm = NULL;
-    HwiControllerOps *hwiOps = HwiControllerOpsGet();
 
     (VOID)irqParam;
-    if ((hwiOps == NULL) || (hwiOps->getHandleForm == NULL)) {
+    if ((g_hwiOps == NULL) || (g_hwiOps->getHandleForm == NULL)) {
         return OS_ERRNO_HWI_PROC_FUNC_NULL;
     }
 
-    hwiForm = (HwiHandleInfo *)hwiOps->getHandleForm(hwiNum);
+    hwiForm = (HwiHandleInfo *)g_hwiOps->getHandleForm(hwiNum);
     if (hwiForm == NULL) {
         return OS_ERRNO_HWI_NUM_INVALID;
     }
@@ -239,57 +249,52 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiDelete(HWI_HANDLE_T hwiNum, HWI_IRQ_PARAM_S *irqP
 
 LITE_OS_SEC_TEXT UINT32 LOS_HwiTrigger(HWI_HANDLE_T hwiNum)
 {
-    HwiControllerOps *hwiOps = HwiControllerOpsGet();
-    if ((hwiOps == NULL) || (hwiOps->triggerIrq == NULL)) {
+    if ((g_hwiOps == NULL) || (g_hwiOps->triggerIrq == NULL)) {
         return OS_ERRNO_HWI_PROC_FUNC_NULL;
     }
     LOS_TRACE(HWI_TRIGGER, hwiNum);
-    return hwiOps->triggerIrq(hwiNum);
+    return g_hwiOps->triggerIrq(hwiNum);
 }
 
 LITE_OS_SEC_TEXT UINT32 LOS_HwiEnable(HWI_HANDLE_T hwiNum)
 {
-    HwiControllerOps *hwiOps = HwiControllerOpsGet();
-    if ((hwiOps == NULL) || (hwiOps->enableIrq == NULL)) {
+    if ((g_hwiOps == NULL) || (g_hwiOps->enableIrq == NULL)) {
         return OS_ERRNO_HWI_PROC_FUNC_NULL;
     }
     LOS_TRACE(HWI_ENABLE, hwiNum);
-    return hwiOps->enableIrq(hwiNum);
+    return g_hwiOps->enableIrq(hwiNum);
 }
 
 LITE_OS_SEC_TEXT UINT32 LOS_HwiDisable(HWI_HANDLE_T hwiNum)
 {
-    HwiControllerOps *hwiOps = HwiControllerOpsGet();
-    if ((hwiOps == NULL) || (hwiOps->disableIrq == NULL)) {
+    if ((g_hwiOps == NULL) || (g_hwiOps->disableIrq == NULL)) {
         return OS_ERRNO_HWI_PROC_FUNC_NULL;
     }
     LOS_TRACE(HWI_DISABLE, hwiNum);
-    return hwiOps->disableIrq(hwiNum);
+    return g_hwiOps->disableIrq(hwiNum);
 }
 
 LITE_OS_SEC_TEXT UINT32 LOS_HwiClear(HWI_HANDLE_T hwiNum)
 {
-    HwiControllerOps *hwiOps = HwiControllerOpsGet();
-    if ((hwiOps == NULL) || (hwiOps->clearIrq == NULL)) {
+    if ((g_hwiOps == NULL) || (g_hwiOps->clearIrq == NULL)) {
         return OS_ERRNO_HWI_PROC_FUNC_NULL;
     }
     LOS_TRACE(HWI_CLEAR, hwiNum);
-    return hwiOps->clearIrq(hwiNum);
+    return g_hwiOps->clearIrq(hwiNum);
 }
 
 LITE_OS_SEC_TEXT UINT32 LOS_HwiSetPriority(HWI_HANDLE_T hwiNum, HWI_PRIOR_T priority)
 {
-    HwiControllerOps *hwiOps = HwiControllerOpsGet();
-    if ((hwiOps == NULL) || (hwiOps->setIrqPriority == NULL)) {
+    if ((g_hwiOps == NULL) || (g_hwiOps->setIrqPriority == NULL)) {
         return OS_ERRNO_HWI_PROC_FUNC_NULL;
     }
     LOS_TRACE(HWI_SETPRI, hwiNum, priority);
-    return hwiOps->setIrqPriority(hwiNum, priority);
+    return g_hwiOps->setIrqPriority(hwiNum, priority);
 }
 
 LITE_OS_SEC_TEXT UINT32 LOS_HwiCurIrqNum(VOID)
 {
-    return HwiControllerOpsGet()->getCurIrqNum();
+    return g_hwiOps->getCurIrqNum();
 }
 
 #ifdef LOSCFG_HWI_PRE_POST_PROCESS
@@ -423,14 +428,13 @@ VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm)
 #ifdef LOSCFG_IRQ_RESP_COUNT
 LITE_OS_SEC_TEXT UINT32 LOS_HwiRespCntGet(HWI_HANDLE_T hwiNum, UINT32 *respCount)
 {
-    HwiControllerOps *hwiOps = HwiControllerOpsGet();
     if (respCount == NULL) {
         return LOS_ERRNO_HWI_PTR_NULL;
     }
-    if ((hwiOps == NULL) || (hwiOps->getHandleForm == NULL)) {
+    if ((g_hwiOps == NULL) || (g_hwiOps->getHandleForm == NULL)) {
         return LOS_ERRNO_HWI_NUM_INVALID;
     }
-    HwiHandleInfo *hwiForm = (HwiHandleInfo *)hwiOps->getHandleForm(hwiNum);
+    HwiHandleInfo *hwiForm = (HwiHandleInfo *)g_hwiOps->getHandleForm(hwiNum);
     if (hwiForm == NULL) {
         return LOS_ERRNO_HWI_NUM_INVALID;
     }
@@ -442,22 +446,18 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiRespCntGet(HWI_HANDLE_T hwiNum, UINT32 *respCount
 #ifdef LOSCFG_KERNEL_SMP
 LITE_OS_SEC_TEXT UINT32 LOS_HwiSendIpi(HWI_HANDLE_T hwiNum, UINT32 cpuMask)
 {
-    HwiControllerOps *hwiOps = HwiControllerOpsGet();
-
-    if ((hwiOps == NULL) || (hwiOps->sendIpi == NULL)) {
+    if ((g_hwiOps == NULL) || (g_hwiOps->sendIpi == NULL)) {
         return LOS_ERRNO_HWI_ARG_NOT_ENABLED;
     }
-    return hwiOps->sendIpi(hwiNum, cpuMask);
+    return g_hwiOps->sendIpi(hwiNum, cpuMask);
 }
 
 LITE_OS_SEC_TEXT UINT32 LOS_HwiSetAffinity(HWI_HANDLE_T hwiNum, UINT32 cpuMask)
 {
-    HwiControllerOps *hwiOps = HwiControllerOpsGet();
-
-    if ((hwiOps == NULL) || (hwiOps->setIrqCpuAffinity == NULL)) {
+    if ((g_hwiOps == NULL) || (g_hwiOps->setIrqCpuAffinity == NULL)) {
         return LOS_ERRNO_HWI_AFFI_INVALID;
     }
-    return hwiOps->setIrqCpuAffinity(hwiNum, cpuMask);
+    return g_hwiOps->setIrqCpuAffinity(hwiNum, cpuMask);
 }
 #endif
 
@@ -546,3 +546,12 @@ LITE_OS_SEC_TEXT UINT32 LOS_HwiBhworkAdd(HWI_BOTTOM_HALF_FUNC bhHandler, VOID *d
 
 LOS_SYS_INIT(OsHwiBottomHalfInit, SYS_INIT_LEVEL_KERNEL, SYS_INIT_SYNC_3);
 #endif
+
+LITE_OS_SEC_TEXT_INIT UINT32 OsHwiInit(VOID)
+{
+    g_hwiOps = HwiControllerOpsGet();
+    if ((g_hwiOps != NULL) && (g_hwiOps->initIrq != NULL)) {
+        g_hwiOps->initIrq();
+    }
+    return LOS_OK;
+}

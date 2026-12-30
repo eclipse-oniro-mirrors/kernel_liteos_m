@@ -35,6 +35,9 @@ kernel_module(module_name) {
   if (defined(LOSCFG_RISCV_HIMIDEERV200_PLIC)) {
     sources += [ "riscv_himideerv200_plic.c" ]
   }
+  if (defined(LOSCFG_RISCV_PLIC)) {
+    sources += [ "riscv_plic.c" ]
+  }
   if (defined(LOSCFG_ARM_GIC_V2)) {
     sources += [ "arm_gic_v2.c" ]
   }

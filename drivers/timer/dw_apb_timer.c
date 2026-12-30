@@ -96,19 +96,18 @@
 #define DW_REG_READ(off)           (*(volatile UINT32 *)(UINTPTR)(DW_APB_TIMER_BASE + (off)))
 #define DW_REG_WRITE(off, val)     (*(volatile UINT32 *)(UINTPTR)(DW_APB_TIMER_BASE + (off)) = (val))
 
-/* Board interrupt gate (handles local mie bits vs external controller). */
-extern VOID HalIrqEnable(UINT32 vector);
-extern VOID HalIrqDisable(UINT32 vector);
-
 STATIC HWI_PROC_FUNC g_sysTickHandler = (HWI_PROC_FUNC)NULL;
 STATIC volatile BOOL g_dwApbReloadPending = FALSE;
 
 STATIC VOID DwApbTickIrqHandler(VOID)
 {
-    /* EOI re-arms the raw-interrupt (edge source) first; the pending bit is
-     * already cleared by HalHwiInterruptDone. Do NOT clear it again here:
-     * an expiry landing between the two would stick raw_intr high and the
-     * tick line would never edge again (field forensics). */
+    /*
+     * EOI re-arms the raw interrupt (edge source) first. The pending bit is
+     * already cleared by the interrupt entry (the controller driver's
+     * HwiControllerOps.handleIrq) and must not be cleared again here: an
+     * expiry landing between the two would keep raw_intr high, and the tick
+     * line would never edge again.
+     */
     DW_REG_WRITE(DW_APB_TIMER_EOI, 1);
 #ifdef DW_APB_TIMER_EOI_FENCE
     __asm__ __volatile__("fence" ::: "memory");
@@ -155,7 +154,7 @@ STATIC UINT32 DwApbTickStart(HWI_PROC_FUNC handler)
     __asm__ __volatile__("fence" ::: "memory");
 #endif
 
-    HalIrqEnable(DW_APB_TIMER_IRQ);
+    (VOID)LOS_HwiEnable(DW_APB_TIMER_IRQ);
     DW_REG_WRITE(DW_APB_TIMER_CONTROL, DW_APB_TIMER_CTRL_PERIODIC);
 
     /*
@@ -246,11 +245,12 @@ STATIC UINT64 DwApbReload(UINT64 nextResponseTime)
      * (see CURRENT_BROKEN) together. */
     (VOID)nextResponseTime;
 #ifdef DW_APB_TIMER_REARM_ON_FIRST_RELOAD
-    /* First-reload CLIC fix (the only reload the periodic kernel issues —
-     * OsSchedSetNextExpire is a stub under LOSCFG_KERNEL_TICK_PERIODIC):
-     * (a) dead-latched ip — flush via clearIrq so the next edge is clean;
-     * (b) HalIrqInit's blanket disable-all ran AFTER DwApbTickStart and zeroed
-     *     ie[43]+ctl[43] — re-arm priority+enable here (safe: post-mret, MIE=1). */
+    /*
+     * First-reload CLIC fix (the only reload the periodic kernel issues):
+     * flush the dead-latched ip through clearIrq so that the next edge is
+     * clean. The interrupt keeps its priority and stays enabled, because the
+     * controller is initialized (OsHwiInit) before DwApbTickStart.
+     */
     if (!g_dwApbTickArmed) {
         HwiControllerOps *ops = HwiControllerOpsGet();
         g_dwApbTickArmed = TRUE;
@@ -259,18 +259,8 @@ STATIC UINT64 DwApbReload(UINT64 nextResponseTime)
 #ifdef DW_APB_TIMER_EOI_FENCE
         __asm__ __volatile__("fence" ::: "memory");
 #endif
-        if (ops != NULL) {
-            if (ops->clearIrq != NULL) {
-                (VOID)ops->clearIrq(DW_APB_TIMER_IRQ);  /* (a) drop the dead-latched ip */
-            }
-            /* (b) restore ie[43]+ctl[43] zeroed by HalIrqInit; set priority
-             * before enable (matches DwApbTickStart's HwiCreate+Enable order). */
-            if (ops->setIrqPriority != NULL) {
-                (VOID)ops->setIrqPriority(DW_APB_TIMER_IRQ, DW_APB_TIMER_IRQ_PRIO);
-            }
-            if (ops->enableIrq != NULL) {
-                (VOID)ops->enableIrq(DW_APB_TIMER_IRQ);  /* (b) re-arm ie cleared by HalIrqInit */
-            }
+        if ((ops != NULL) && (ops->clearIrq != NULL)) {
+            (VOID)ops->clearIrq(DW_APB_TIMER_IRQ);  /* drop the dead-latched ip */
         }
         DW_REG_WRITE(DW_APB_TIMER_CONTROL, DW_APB_TIMER_CTRL_PERIODIC);
     }
@@ -280,12 +270,12 @@ STATIC UINT64 DwApbReload(UINT64 nextResponseTime)
 
 STATIC VOID DwApbLock(VOID)
 {
-    HalIrqDisable(DW_APB_TIMER_IRQ);
+    (VOID)LOS_HwiDisable(DW_APB_TIMER_IRQ);
 }
 
 STATIC VOID DwApbUnlock(VOID)
 {
-    HalIrqEnable(DW_APB_TIMER_IRQ);
+    (VOID)LOS_HwiEnable(DW_APB_TIMER_IRQ);
 }
 
 STATIC ArchTickTimer g_dwApbTickTimer = {

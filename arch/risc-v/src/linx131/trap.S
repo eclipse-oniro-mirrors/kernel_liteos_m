@@ -57,18 +57,19 @@ g_mcause:
     .dword 0
 #endif
 
-/* CSR numbers for LinxCore131 himideerv200 PLIC nesting.
+/*
+ * CSR numbers for LinxCore131 himideerv200 PLIC nesting.
  * prithd (0xBFE): priority threshold — only interrupts with priority
  *   higher than this value can preempt.
  * cipri  (0x7ED): current interrupt priority — read to get the active
  *   interrupt's priority, then write to prithd to set the nesting floor.
- * (Also defined in riscv_himideerv200_plic.h for C code.) */
+ */
 .equ PRITHD_CSR, 0xBFE
 .equ CIPRI_CSR,  0x7ED
 
 .section .interrupt.HalTrapVector.text, "ax"
 .extern HalTrapEntry
-.extern HalHwiInterruptDone
+.extern OsIntEntry
 .extern OsSchedProcSchedFlag
 .global HalTrapVector
 .global TrapVector
@@ -133,7 +134,7 @@ HalTrapVector:
     csrw  mepc, a1
     mret                           /* MPIE←1, MIE←0, PC←mepc(=3f)       */
 3:
-    jal   HalHwiInterruptDone      /* a0 = hwiNum (preserved)           */
+    jal   OsIntEntry
 
     /* Restore g_mcause */
     la    a0, g_mcause
@@ -153,7 +154,7 @@ HalTrapVector:
     /* ---- Non-preemption path (simple, like default trap) ---- */
     csrw  mscratch, sp
     la    sp, __start_and_irq_stack_top
-    jal   HalHwiInterruptDone      /* a0 = hwiNum                       */
+    jal   OsIntEntry
     csrr  sp, mscratch
 #endif
 

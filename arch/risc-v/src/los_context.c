@@ -43,7 +43,6 @@ LITE_OS_SEC_BSS LosTaskCB *g_newTask = NULL;
 
 LITE_OS_SEC_TEXT_INIT VOID ArchInit(VOID)
 {
-    HalHwiInit();
 }
 
 LITE_OS_SEC_TEXT_MINOR VOID ArchTaskExit(VOID)

@@ -31,11 +31,7 @@ extern CHAR *__text_start;
 extern CHAR *__text_end;
 extern CHAR *__bss_end;
 
-extern VOID HalIrqDisable(UINT32 vector);
-extern VOID HalIrqEnable(UINT32 vector);
-
 extern VOID HalGetSysCpuCycle(UINT32 *cntHi, UINT32 *cntLo);
-extern VOID HalPlicInit(VOID);
 
 #ifdef __cplusplus
 #if __cplusplus

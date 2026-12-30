@@ -157,7 +157,12 @@
 #define SO_REUSE                        1
 #define TCPIP_MBOX_SIZE                 512
 #define TCPIP_THREAD_PRIO               5
+/* Board-tunable via NET_LWIP_TCPIP_THREAD_STACKSIZE (Kconfig). */
+#ifdef LOSCFG_NET_LWIP_TCPIP_THREAD_STACKSIZE
+#define TCPIP_THREAD_STACKSIZE          LOSCFG_NET_LWIP_TCPIP_THREAD_STACKSIZE
+#else
 #define TCPIP_THREAD_STACKSIZE          0x6000
+#endif
 #define TCP_MAXRTX                      64
 #define TCP_MSS                         1400
 #define TCP_SND_BUF                     65535

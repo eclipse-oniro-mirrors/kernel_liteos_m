@@ -31,12 +31,6 @@
 #include "posix_fs_test.h"
 #include "los_fs.h"
 
-/*
- * 挂载点外路径: 用于"未挂载路径"负路径。
- * 注意不能改用挂载点内子路径(如 TEST_ROOT"/fs_mount_test_mp"): 修复问题 #51 前
- * 该路径会被 VfsMpFind 前缀命中而卸载整个挂载点, 导致后续 fs 用例连锁失败;
- * 修复后的子路径拒绝语义由 posix_fs_vfs_test.c 的 TestFsVfsUmountSubPath 看护。
- */
 #define FS_MOUNT_OUT_MP        "/fs_mount_out_mp"
 
 /* *
@@ -48,12 +42,10 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountEINVAL, Function | MediumTest | 
 {
     int32_t ret;
 
-    /* target 为 NULL */
     ret = mount(NULL, NULL, "littlefs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
-    /* target 不以 '/' 开头 */
     ret = mount(NULL, "fs_mount_no_slash", "littlefs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -66,15 +58,10 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountEINVAL, Function | MediumTest | 
  * @tc.name     mount
  * @tc.desc     [C- SOFTWARE -0200]
  */
-/* 用例简要描述: 重复挂载应答 EBUSY
- */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountAlreadyMounted, Function | MediumTest | Level1)
 {
     int32_t ret;
 
-    /* 对已挂载的 TEST_ROOT 重复挂载: 精确命中挂载根, vfs_mount.c 的
-     * VfsMountPointInit 报 EBUSY(资源占用; EINVAL 留给"目标嵌套在其它
-     * 挂载点内部"的语义, 修正) */
     ret = mount(NULL, TEST_ROOT, "littlefs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(errno, EBUSY, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -96,7 +83,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountENODEV, Function | MediumTest | 
 {
     int32_t ret;
 
-    /* 不支持的文件系统类型 */
     ret = mount(NULL, FS_MOUNT_OUT_MP, "no_such_fs_type", 0, NULL);
     ICUNIT_ASSERT_EQUAL(errno, ENODEV, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -112,12 +98,11 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountENODEV, Function | MediumTest | 
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountENAMETOOLONG, Function | MediumTest | Level1)
 {
     int32_t ret;
-    /* 静态长缓冲, 避免占用任务栈 */
     static char longPath[PATH_MAX + 2] = { 0 };
 
     (void)memset_s(longPath, sizeof(longPath), 'a', sizeof(longPath) - 1);
     longPath[0] = '/';
-    longPath[PATH_MAX + 1] = '\0'; /* 总长度 PATH_MAX + 1, 超过 PATH_MAX 限制 */
+    longPath[PATH_MAX + 1] = '\0';
 
     ret = mount(NULL, longPath, "littlefs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(errno, ENAMETOOLONG, POSIX_FS_IS_ERROR);
@@ -135,7 +120,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountRemountEINVAL, Function | Medium
 {
     int32_t ret;
 
-    /* MS_REMOUNT 到未挂载路径, VfsRemount 找不到挂载点 */
     ret = mount(NULL, FS_MOUNT_OUT_MP, "littlefs", MS_REMOUNT, NULL);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -153,7 +137,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountEFAULT, Function | MediumTest | 
 {
     int32_t ret;
 
-    /* littlefs 挂载必须携带分区配置(data), data 为 NULL 时 LfsMount 返回 EFAULT */
     ret = mount(NULL, FS_MOUNT_OUT_MP, "littlefs", 0, NULL);
     ICUNIT_ASSERT_EQUAL(errno, EFAULT, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -170,7 +153,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsMountRemountEFAULT, Function | Medium
 {
     int32_t ret;
 
-    /* littlefs 对 MS_REMOUNT 且 data 为 NULL: LfsMount 先校验 data, 返回 EFAULT */
     ret = mount(NULL, TEST_ROOT, "littlefs", MS_REMOUNT, NULL);
     ICUNIT_ASSERT_EQUAL(errno, EFAULT, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -188,12 +170,10 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsUmountEINVAL, Function | MediumTest |
 {
     int32_t ret;
 
-    /* target 为 NULL */
     ret = umount(NULL);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
-    /* target 不以 '/' 开头 */
     ret = umount("fs_mount_no_slash");
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -210,7 +190,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsUmountENOENT, Function | MediumTest |
 {
     int32_t ret;
 
-    /* 未挂载路径: 返回失败且 errno=ENOENT(问题 #51 修复时补齐) */
     errno = 0;
     ret = umount(FS_MOUNT_OUT_MP);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -228,12 +207,10 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsUmount2EINVAL, Function | MediumTest 
 {
     int32_t ret;
 
-    /* target 为 NULL */
     ret = umount2(NULL, 0);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
-    /* target 不以 '/' 开头 */
     ret = umount2("fs_mount_no_slash", 0);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -250,7 +227,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsUmount2ENOENT, Function | MediumTest 
 {
     int32_t ret;
 
-    /* 未挂载路径: 返回失败且 errno=ENOENT(问题 #51 修复时补齐) */
     errno = 0;
     ret = umount2(FS_MOUNT_OUT_MP, 0);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -270,14 +246,12 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsUmount2NotSupport, Function | MediumT
     int32_t ret;
     struct stat buf = { 0 };
 
-    /* littlefs 适配层未实现 umount2 操作, 对已挂载点调用返回失败 */
     ret = umount2(TEST_ROOT, 0);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
     ret = umount2(TEST_ROOT, MNT_FORCE);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
-    /* 确认挂载点未被卸载, 仍可正常访问 */
     ret = stat(TEST_ROOT, &buf);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_NO_ERROR, ret);
 

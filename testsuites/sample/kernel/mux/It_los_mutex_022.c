@@ -33,6 +33,7 @@
 #include "It_los_mux.h"
 
 
+/* Summary: MuxCreate/MuxDelete(&muxHandle[index]); expects LOS_OK, MUX_ALL_BUSY. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, index, indexi;

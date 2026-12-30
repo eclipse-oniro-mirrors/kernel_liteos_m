@@ -63,6 +63,7 @@ static void TaskF02(void)
     }
 }
 
+/* Summary: TaskCreate/TaskYield/TaskDelete(&g_testTaskID01); expects OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

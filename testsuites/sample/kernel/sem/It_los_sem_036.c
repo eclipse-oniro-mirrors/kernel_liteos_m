@@ -89,6 +89,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: Three tasks pend and post in turn; expects LOS_SemPost to wake each one and LOS_OK throughout. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

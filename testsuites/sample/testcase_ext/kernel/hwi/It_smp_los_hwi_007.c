@@ -80,6 +80,7 @@ static VOID TaskF02(void)
     return;
 }
 
+/* Summary: HwiCreate (from a helper task); expects OK, g_testCount 1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

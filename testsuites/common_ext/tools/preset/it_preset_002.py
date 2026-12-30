@@ -26,9 +26,9 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItPreset002: savemenuconfig 三挡位端到端测试 (preset_全量用例.md 1002/FT-01).
+"""ItPreset002: savemenuconfig end-to-end across the three tiers (1002/FT-01).
 
-产物 itp002/<板>_<挡位>.config 供板级阶段安装为 vendor debug.config.
+The outputs itp002/<board>_<tier>.config are installed as vendor debug.config in the board stage.
 """
 import os
 import shutil
@@ -54,8 +54,8 @@ def test_case():
             txt = open(wf).read()
             no_managed_lines = ("BASE_CORE_TSK_LIMIT=" not in txt) and ("BASE_CORE_SWTMR_LIMIT=" not in txt)
             ok = rc == 0 and pv == 2 and mv == 2 and no_managed_lines
-            checks.append((f"{board}_{tier} savemenuconfig", "rc=0,PRESET=2,成员=2,managed行不写回",
-                           f"rc={rc},PRESET={pv},{member}={mv},managed行{'无' if no_managed_lines else '存在'}", ok))
+            checks.append((f"{board}_{tier} savemenuconfig", 'rc=0, PRESET=2, members=2, managed lines not written back',
+                           f"rc={rc},PRESET={pv},{member}={mv}, managed lines{'none' if no_managed_lines else 'present'}", ok))
     record("ItPreset002", checks)
 
 

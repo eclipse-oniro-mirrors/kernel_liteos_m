@@ -33,13 +33,12 @@
 #include "los_slab_pri.h"
 
 #ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
-/* 用例简要描述: SLAB_MSK 专属池验证(LOS_SlabSizeCfg 配置后建池生效, 小对象 alloc/free 命中 slab 类经行为断言验证, 超 SLAB_MEM_MAX_SIZE 回落堆, 出口恢复默认配置) */
-/* 说明: A2 建议的"配置小桶"不可行——cfg 值 < SLAB_MEM_ALLOCATOR_SIZE 会被钳制到 512(los_slabmem.c:600-604), 只可调大; 故改为配大桶 + 专属池行为断言, 钳制路径已由 ItLosMem301 覆盖 */
-#define MEMBOX_TC312_POOL_SIZE  0x2000  /* 8192, >= SLAB_BASIC_NEED_SIZE(0x1000), 满足 slab 建桶最小池要求 */
-#define MEMBOX_TC312_SMALL_SIZE 0x20    /* 32, 命中 slab 类(blkSz 16/32/64/128) */
-#define MEMBOX_TC312_LARGE_SIZE 0x100   /* 256, > SLAB_MEM_MAX_SIZE(128), 必走堆路径(los_slabmem.c:333) */
+#define MEMBOX_TC312_POOL_SIZE  0x2000
+#define MEMBOX_TC312_SMALL_SIZE 0x20
+#define MEMBOX_TC312_LARGE_SIZE 0x100
 
 
+/* Summary: LOS_MemPoolInit/Alloc/Free with the SLAB mask attribute on a dedicated pool; expects OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -49,24 +48,18 @@ static UINT32 TestCase(VOID)
     VOID *largeBlk = NULL;
     UINT32 usedBefore = 0;
     UINT32 usedAfter = 0;
-    /* idx0 配 2 倍默认值, 验证 LOS_SlabSizeCfg 配置生效路径(非钳制, 钳制路径由 ItLosMem301 覆盖) */
     UINT32 cfgLarge[SLAB_MEM_COUNT] = {2 * SLAB_MEM_ALLOCATOR_SIZE, SLAB_MEM_ALLOCATOR_SIZE,
                                        SLAB_MEM_ALLOCATOR_SIZE, SLAB_MEM_ALLOCATOR_SIZE};
     UINT32 cfgDefault[SLAB_MEM_COUNT];
 
-    /* F-Pos: 配置接口合法入参(仅影响下一次建池, 建池后配置自动恢复默认) */
     LOS_SlabSizeCfg(cfgLarge, SLAB_MEM_COUNT);
 
-    /* F-Pos: bestfit_little 下 LOS_MemPoolInit(attr=SLAB_MSK) 建专属 slab 池 */
     ret = LOS_MemPoolInit(g_memTcPoolA, MEMBOX_TC312_POOL_SIZE, LOS_MEM_INIT_ATTR_SLAB_MSK);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     poolInit = TRUE;
 
-    /* 注: slab 专属池内部分配对 LOS_MemTotalUsedGet 水位透明(建池时整个 slab 区已是
-     * 一个已用堆节点, slab 类内部分配/释放不改堆节点标记), 故不使用水位对比断言。 */
     usedBefore = LOS_MemTotalUsedGet(g_memTcPoolA);
 
-    /* F-Pos: 小对象(0x20 <= SLAB_MEM_MAX_SIZE=128)命中 slab 类, 分配+写+释放行为验证 */
     smallBlk = LOS_MemAlloc(g_memTcPoolA, MEMBOX_TC312_SMALL_SIZE);
     ICUNIT_GOTO_NOT_EQUAL(smallBlk, NULL, 0, EXIT);
     (VOID)memset_s(smallBlk, MEMBOX_TC312_SMALL_SIZE, 0x5A, MEMBOX_TC312_SMALL_SIZE);
@@ -74,7 +67,6 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     smallBlk = NULL;
 
-    /* F-BVA: 重复小对象分配释放循环(slabs 生命周期稳定性, 5: 循环次数) */
     for (i = 0; i < 5; i++) {
         smallBlk = LOS_MemAlloc(g_memTcPoolA, MEMBOX_TC312_SMALL_SIZE);
         ICUNIT_GOTO_NOT_EQUAL(smallBlk, NULL, i, EXIT);
@@ -83,7 +75,6 @@ static UINT32 TestCase(VOID)
         smallBlk = NULL;
     }
 
-    /* F-BVA: 超过 slab 类上限(SLAB_MEM_MAX_SIZE=128)的请求走堆路径, 分配+释放行为验证 */
     largeBlk = LOS_MemAlloc(g_memTcPoolA, MEMBOX_TC312_LARGE_SIZE);
     ICUNIT_GOTO_NOT_EQUAL(largeBlk, NULL, 0, EXIT);
     (VOID)memset_s(largeBlk, MEMBOX_TC312_LARGE_SIZE, 0xA5, MEMBOX_TC312_LARGE_SIZE);
@@ -107,7 +98,6 @@ EXIT:
         (VOID)LOS_MemDeInit(g_memTcPoolA);
 #endif
     }
-    /* D1: 出口恢复编译默认配置 */
     for (i = 0; i < SLAB_MEM_COUNT; i++) {
         cfgDefault[i] = SLAB_MEM_ALLOCATOR_SIZE;
     }

@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace057
- * @tc.desc      混合时间线：业务事务（用户A→SEM_POST→用户B）因果序。
- * @tc.coverage scenario: 用户+内核事件同窗混排, eventCount 严格单调, SEM identity 对账(TP8 组合)
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -50,30 +46,25 @@ static UINT32 Testcase(VOID)
 
     txTid = LOS_CurTaskIDGet();
 
-    ret = LOS_SemCreate(1, &sem); /* 1: 空锁无等待者(Post 不唤醒只计数) */
+    ret = LOS_SemCreate(1, &sem);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 步骤1: mask=SEM+清窗(CREATE 帧被 Reset 清除) */
     ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 业务事务三连 */
-    LOS_TRACE_EASY(0x1, txTid, 0xAA); /* 用户 A */
+    LOS_TRACE_EASY(0x1, txTid, 0xAA);
     ret = LOS_SemPost(sem);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_TRACE_EASY(0x2, txTid, 0xBB); /* 用户 B */
+    LOS_TRACE_EASY(0x2, txTid, 0xBB);
 
-    /* 步骤3: Stop 后遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 3-1 窗内帧总数恰 3(无噪声混入) */
     ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), 3, 3, EXIT);
 
-    /* 3-2 三帧定位与顺序 */
     idxA = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x1, txTid, 0);
     idxSem = TraceScnIndex(frames, frameCnt, SEM_POST, sem, 0);
     idxB = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x2, txTid, 0);
@@ -83,12 +74,11 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxA], &frames[idxSem]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxSem], &frames[idxB]), TRUE, 0, EXIT);
 
-    /* 3-3 字段对账 */
     ICUNIT_GOTO_EQUAL(frames[idxSem].identity, sem, frames[idxSem].identity, EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxSem].curTask),
                       txTid,
                       TRACE_SCN_TID_OF(frames[idxSem].curTask),
-                      EXIT  /* 内核事件归发射任务 */);
+                      EXIT );
     ICUNIT_GOTO_EQUAL(frames[idxA].params[0], 0xAA, frames[idxA].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxB].params[0], 0xBB, frames[idxB].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxA].curTask), txTid, TRACE_SCN_TID_OF(frames[idxA].curTask), EXIT);

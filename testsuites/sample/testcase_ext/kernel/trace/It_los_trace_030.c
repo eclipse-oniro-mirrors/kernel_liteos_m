@@ -32,20 +32,15 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace030
- * @tc.desc      多会话 reset 重审：第二遍审计仍配对。
- * @tc.coverage scenario: reset 清窗后第二遍完整审计成立+帧新鲜度(eventCount 全部大于第一遍最大值)
- */
 
 static UINT32 Scn030BalancedLoad(VOID)
 {
-    VOID *p[3]; /* 3: 与设计负载量一致 */
+    VOID *p[3];
     UINT32 i;
     UINT32 ret = LOS_OK;
 
     for (i = 0; i < 3; i++) {
-        p[i] = LOS_MemAlloc(g_tracePool, 32); /* 32: 小块负载 */
+        p[i] = LOS_MemAlloc(g_tracePool, 32);
         if (p[i] == NULL) {
             return LOS_NOK;
         }
@@ -58,6 +53,7 @@ static UINT32 Scn030BalancedLoad(VOID)
     return ret;
 }
 
+/* Summary: TraceStop/TraceRecordGet/TraceReset/TraceStart; expects OK/frameCnt, head!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -68,11 +64,9 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
 
-    /* 步骤1: 开窗 */
     ret = TraceScnSessionBegin(TRACE_MEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 第一遍审计 */
     ret = LOS_MemInit(g_tracePool, sizeof(g_tracePool));
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = Scn030BalancedLoad();
@@ -82,7 +76,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
-    /* V1 配对成立 */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_ALLOC, (UINTPTR)g_tracePool), 3, 3, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_FREE, (UINTPTR)g_tracePool), 3, 3, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_INFO, (UINTPTR)g_tracePool), 1, 1, EXIT);
@@ -94,10 +87,8 @@ static UINT32 Testcase(VOID)
     }
 #endif
 
-    /* 步骤3: Reset 清窗 */
     LOS_TraceReset();
 
-    /* 步骤4: 第二遍审计(新基线+同负载) */
     ret = LOS_TraceStart();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = Scn030BalancedLoad();
@@ -108,21 +99,18 @@ static UINT32 Testcase(VOID)
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 5-1 V2 与 V1 同构: ALLOC==FREE==3, 新系统基线恰 1(P 不再 init 故 P 基线不再现) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_ALLOC, (UINTPTR)g_tracePool), 3, 3, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_FREE, (UINTPTR)g_tracePool), 3, 3, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_INFO, (UINTPTR)m_aucSysMem0), 1, 1, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_INFO, (UINTPTR)g_tracePool), 0, 0, EXIT);
 
 #if (LOSCFG_TRACE_FRAME_EVENT_COUNT == 1)
-    /* 5-2 帧新鲜度: V2 非空帧 eventCount 全部 > 第一遍最大值(无旧帧混入) */
     for (i = 0; i < frameCnt; i++) {
         if (frames[i].eventType != 0) {
             ICUNIT_GOTO_EQUAL(frames[i].eventCount > maxEventCount, TRUE, frames[i].eventCount, EXIT);
         }
     }
 #endif
-    /* 5-3 清零核实: 第二遍帧数(7) < 容量, 存在 eventType==0 空槽 */
     for (i = 0; i < frameCnt; i++) {
         if (frames[i].eventType == 0) {
             emptySlot++;

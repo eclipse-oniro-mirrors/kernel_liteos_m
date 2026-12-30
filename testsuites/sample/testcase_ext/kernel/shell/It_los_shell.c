@@ -31,8 +31,6 @@
 
 #include "It_los_shell.h"
 
-/* RAM 盘挂载钩子(强符号由板级 ram_lfs_backend.c / 弱默认 posix_test.c 提供)。
- * 物理单板: 每个 vfs 用例间新鲜重挂(清 tc12-15 残留孤儿块), 盘几何沿用后端默认值。 */
 extern int TestFsVolumeEnsure(void);
 extern int TestFsVolumeRelease(void);
 #if defined(LOSCFG_FS_LITTLEFS)
@@ -44,13 +42,8 @@ extern int TestFsVolumeRelease(void);
 VOID ItSuiteLosShell(VOID)
 {
 #if defined(LOSCFG_FS_LITTLEFS)
-    (VOID)TestFsVolumeEnsure(); /* 48KB/22 数据块(后端默认几何), 每用例间新鲜重挂 */
+    (VOID)TestFsVolumeEnsure();
 #if defined(LOSCFG_FS_LITTLEFS)
-    /* 预热 shell cp 的静态互斥锁 g_mutexCp: OsShellCmdDoCp 首次 lock 走 pthread
-     * 静态锁懒初始化(LOS_MuxCreate), 一次性创建若落入首个 cp 用例(Shell014)
-     * 的 ResLeak 窗口会被计为 mux 泄漏(误报, 与 los_resleak_test.c 预热段同一
-     * 处置模式)。注意 DoCp 的 stat(src) 在加锁之前, 源文件必须真实存在才能
-     * 走到 lock——临时建/拷/删一个最小文件完成预热。 */
     {
         INT32 pwFd = open("/littlefs/.prewarm_src", O_CREAT | O_RDWR, 0666);
         if (pwFd >= 0) {
@@ -65,94 +58,94 @@ VOID ItSuiteLosShell(VOID)
 #endif
 #ifdef LOSCFG_SHELL_DMESG
     ItLosShell001();
-    ItLosShell008(); /* dmesg 边界深化: 环绕读回一致性/LvSet-LvGet 往返/重装清零 */
+    ItLosShell008();
 #endif
 #ifdef LOSCFG_SHELL_LK
     ItLosShell002();
     ItLosShell004();
     ItLosShell005();
-    ItLosShell006(); /* osCmdReg 运行时注册+OsCmdExec 触发回调+help 直调 */
-    ItLosShell007(); /* ExecCmdline 解析分发链: 带参/空行容错/command not found */
+    ItLosShell006();
+    ItLosShell007();
     ItLosShell009();
 #endif
 #if defined(LOSCFG_SHELL_LK) && defined(LOSCFG_SHELL_DMESG)
     ItLosShell003();
 #endif
 #ifdef LOSCFG_SHELL
-    ItLosShell010(); /* VfsNormalizePath 直调全分支(纯字符串运算,双板) */
-    ItLosShell016(); /* free/memusage 全参数分支 */
+    ItLosShell010();
+    ItLosShell016();
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_FS_VFS)
     ItLosShell011();
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_FS_LITTLEFS)
     ItLosShell012();
-    (VOID)TestFsVolumeRelease(); /* 新鲜重挂: 清上一用例孤儿块(物理单板小盘几何) */
-    (VOID)TestFsVolumeEnsure();
-    ItLosShell013(); /* touch/cat/mkdir 成功与失败路径 */
     (VOID)TestFsVolumeRelease();
     (VOID)TestFsVolumeEnsure();
-    ItLosShell014(); /* cp 全分支(含通配符/深路径/fd 耗尽) */
-    (VOID)TestFsVolumeRelease(); /* 新鲜重挂: 清上一用例孤儿块(物理单板小盘几何) */
+    ItLosShell013();
+    (VOID)TestFsVolumeRelease();
     (VOID)TestFsVolumeEnsure();
-    ItLosShell015(); /* rm/rmdir 全分支(含通配符矩阵/句柄耗尽/极限路径) */
+    ItLosShell014();
+    (VOID)TestFsVolumeRelease();
+    (VOID)TestFsVolumeEnsure();
+    ItLosShell015();
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_SHELL_LK)
-    ItLosShell017(); /* log 命令分支(不含 path 打开成功)+根挂载 ls+LK/dmesg 联动(自包含) */
-    ItLosShell018(); /* ExecCmdline 引号路径(命令名/含空格参数/单引号过滤) */
+    ItLosShell017();
+    ItLosShell018();
 #endif
 #if defined(LOSCFG_SHELL) && defined(LOSCFG_SHELL_DMESG)
-    ItLosShell019(); /* dmesg 命令全选项 + 环形缓冲块写路径 */
+    ItLosShell019();
 #endif
 #ifdef LOSCFG_SHELL
-    ItLosShell020(); /* 框架辅助接口(OsCmdKeyShift/OsCmdParse/OsShellKey*) */
-    ItLosShell021(); /* task 命令单参任务号分支(合法回溯/非数字/越界/掩码/双参) */
-    ItLosShell022(); /* systeminfo 命令(无参打印资源用量/带参返回-1) */
-    ItLosShell023(); /* md/mw 命令(内存读写往返一致性/无参防御) */
-    ItLosShell024(); /* memcheck 命令(LOS_MemIntegrityCheck返回LOS_OK/带参防御) */
-    ItLosShell025(); /* date 增强(+FORMAT格式化/-s设时/--help/无效时间防御) */
-    ItLosShell026(); /* SHELLCMD_ENTRY 链接段表注册验证(命令在注册表中可找到) */
+    ItLosShell020();
+    ItLosShell021();
+    ItLosShell022();
+    ItLosShell023();
+    ItLosShell024();
+    ItLosShell025();
+    ItLosShell026();
 #ifdef LOSCFG_USE_SHELL
-    ItLosShell027(); /* watch 命令(无参防御/--over无任务防御) */
+    ItLosShell027();
 #endif
-    ItLosShell028(); /* Tab 命令补全(tas->task/fre->free/hel->help/zzz无匹配/NULL防御) */
-    ItLosShell029(); /* 命令历史链表(OsShellCmdPush写入/ShellGetInputBuf FIFO读取/空链表返回NULL) */
-    ItLosShell030(); /* shell 任务栈水位线测量(压载命令经真实管道执行,峰值余量断言) */
+    ItLosShell028();
+    ItLosShell029();
+    ItLosShell030();
 #ifdef LOSCFG_CMD_UNLOAD
-    ItLosShell031(); /* 命令卸载(osCmdReg 注册/OsShellCmdDelete 删除/重注册净零) */
+    ItLosShell031();
 #endif
 #ifdef LOSCFG_ENABLE_MAGICKEY
-    ItLosShell032(); /* magic key(ctrl+r 开关/ctrl+z 帮助/ctrl+t 任务/ctrl+e 内存校验) */
+    ItLosShell032();
 #endif
-    ItLosShell033(); /* SHELLCMD_ENTRY 使用者视角(外部源文件静态注册: 可查到/两条通道可执行/Tab 可补全) */
+    ItLosShell033();
 #if (LOSCFG_USE_SHELL == 1)
-    ItLosShell034(); /* 行编辑(ShellCmdLineParse: 字符/退格/Tab 路由/方向键/超长边界/回车派发) */
-    ItLosShell035(); /* 历史翻页(UP/DOWN 游标/去重/边界/环长淘汰) */
+    ItLosShell034();
+    ItLosShell035();
 #if (LOSCFG_FS_VFS == 1) && defined(LOSCFG_FS_LITTLEFS)
-    ItLosShell036(); /* Tab 文件名补全(唯一/多匹配/无匹配/目录/首 token) + date -r */
+    ItLosShell036();
 #endif
-    ItLosShell037(); /* watch 生命周期(-c/-n 真实执行/--over 停止/非法选项/可再启动) */
-    ItLosShell038(); /* 卸载/重初始化往返(OsShellDeinit→OsShellInit, 重建后可执行) */
+    ItLosShell037();
+    ItLosShell038();
 #endif
-    ItLosShell039(); /* date 的 -s 时间格式(hh:mm:ss/hh:mm/mm/dd/yyyy/mm)与参数边界 */
+    ItLosShell039();
 #if (LOSCFG_USE_SHELL == 1)
-    ItLosShell040(); /* watch 标题时间戳/超长参数/-c 缺命令 */
+    ItLosShell040();
 #endif
 #ifdef LOSCFG_SHELL_DMESG
-    ItLosShell041(); /* dmesg 环形缓冲区回绕写入与尺寸限制 */
-    ItLosShell048(); /* 未读日志全部读出后 dmesg 继续工作(读指针到达缓冲区末尾的回归用例) */
+    ItLosShell041();
+    ItLosShell048();
 #endif
-    ItLosShell042(); /* Tab 补全的命令名边界(行首空格/多个候选/重绘提示符) */
+    ItLosShell042();
 #ifdef LOSCFG_FS_LITTLEFS
-    ItLosShell043(); /* Tab 补全的文件名边界(行尾空格/多个候选/行将满) */
+    ItLosShell043();
 #endif
-    ItLosShell044(); /* 命令解析的边界输入(带引号的命令名/NULL/只含引号/只含空格) */
+    ItLosShell044();
 #ifdef LOSCFG_SHELL_LK
-    ItLosShell045(); /* log 命令设置输出级别和模块级别 */
+    ItLosShell045();
 #endif
-    ItLosShell046(); /* 命令的可选参数(md/mw 个数/有信号量时的 systeminfo/无参 task) */
+    ItLosShell046();
 #ifdef LOSCFG_FS_LITTLEFS
-    ItLosShell047(); /* 文件系统相关的参数边界(超长路径/通配符拷贝多个源文件) */
+    ItLosShell047();
 #endif
 #endif
 #if defined(LOSCFG_FS_LITTLEFS)

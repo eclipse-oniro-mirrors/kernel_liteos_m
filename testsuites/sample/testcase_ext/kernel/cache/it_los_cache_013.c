@@ -37,11 +37,10 @@
 
 #include "it_los_cache.h"
 
+/* Summary: Cache; expects OK, buf[0]=0x1234U. */
 static UINT32 TestCase(VOID)
 {
     /* Flush after each size change to clear stale lines beyond the new size. */
-    /* 规范调用: 下方逐尺寸切换前先退使能并双清(同 ItLosCache001 序列),
-     * ICS 切换会重解释 tag 表项暴露跨启动残留的 data RAM 陈旧行 */
     ArchICacheDisable();
     ArchICacheFlush();
     ArchDCacheFlush();

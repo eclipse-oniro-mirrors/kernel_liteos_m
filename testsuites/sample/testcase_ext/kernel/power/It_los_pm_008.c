@@ -38,8 +38,6 @@ static VOID HwiF008(VOID)
 {
     TestHwiClear(HWI_NUM_TEST);
 
-    /* 中断上下文读事件被前置校验拒绝(LOS_ERRNO_EVENT_READ_IN_INTERRUPT),
-     * LOS_PmReadLock 打印错误后仍返回 LOS_OK (los_pm.c:840-844) */
     g_pmReadLockIsrRet008 = LOS_PmReadLock();
     g_pmReadLockIsrDone008 = 1;
 }
@@ -61,7 +59,7 @@ static LosPmDevice g_pmDevice008 = {
     .resume = DeviceResume008,
 };
 
-/* 用例简要描述: LOS_PmModeSet 对 DEEPSLEEP_RETENTION/RUNSTOP 因默认 sysctrl 挂起钩子为空被拒绝; 中断上下文 LOS_PmReadLock 读事件失败仍返回 LOS_OK */
+/* Summary: PmModeSet/PmRegister/PmModeGet; expects OK/PM_HANDLER_NULL, curMode=LOS_SYS_NORMAL_SLEEP. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -70,26 +68,22 @@ static UINT32 Testcase(VOID)
     HWI_PRIOR_T hwiPrio = 3;
     HWI_MODE_T mode = 0;
 
-    /* 环境归一: NORMAL 模式无前置条件 */
     ret = LOS_PmModeSet(LOS_SYS_NORMAL_SLEEP);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     ret = LOS_PmRegister(LOS_PM_TYPE_DEVICE, &g_pmDevice008);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 默认 sysctrl 的 suspendConfig == NULL(los_pm.c:88) -> 掉电保持模式被拒绝, 模式不变 */
     ret = LOS_PmModeSet(LOS_SYS_DEEPSLEEP_RETENTION);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_PM_HANDLER_NULL, ret, EXIT);
     curMode = LOS_PmModeGet();
     ICUNIT_GOTO_EQUAL(curMode, LOS_SYS_NORMAL_SLEEP, curMode, EXIT);
 
-    /* F-Inv: 默认 sysctrl 的 runstopSuspend == NULL(los_pm.c:92) -> RunStop 模式被拒绝, 模式不变 */
     ret = LOS_PmModeSet(LOS_SYS_RUNSTOP);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_PM_HANDLER_NULL, ret, EXIT);
     curMode = LOS_PmModeGet();
     ICUNIT_GOTO_EQUAL(curMode, LOS_SYS_NORMAL_SLEEP, curMode, EXIT);
 
-    /* F-Inv: 中断上下文 LOS_PmReadLock: 读事件被拒绝, 契约上仍返回 LOS_OK */
     g_pmReadLockIsrRet008 = 0xFF;
     g_pmReadLockIsrDone008 = 0;
     ret = LOS_HwiCreate(HWI_NUM_TEST, hwiPrio, mode, (HWI_PROC_FUNC)HwiF008, NULL);
@@ -100,7 +94,7 @@ static UINT32 Testcase(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
     loop = 0;
-    while ((g_pmReadLockIsrDone008 == 0) && (loop < 100)) { /* 中断已触发, 有界等待其执行完 */
+    while ((g_pmReadLockIsrDone008 == 0) && (loop < 100)) {
         loop++;
         (VOID)LOS_TaskDelay(1);
     }

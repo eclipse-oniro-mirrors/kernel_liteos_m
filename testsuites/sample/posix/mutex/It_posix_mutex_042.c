@@ -73,6 +73,7 @@ static VOID *TaskF02(void *arg)
     return LOS_OK;
 }
 
+/* Summary: pthread_mutex_init/pthread_create/pthread_mutex_destroy(&g_mutex072); expects OK, g_testCount 5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

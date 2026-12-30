@@ -49,6 +49,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: TaskLock/TaskCreate/TaskUnlock/TaskResRecycle; expects LOS_OK, g_testCount 0..2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 freeMem;

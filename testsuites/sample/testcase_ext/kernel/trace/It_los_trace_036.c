@@ -32,59 +32,48 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace036
- * @tc.desc      信号量资源计数帧数与计数序列对账。
- * @tc.coverage scenario: POST 帧 post 前计数序列 [0..N-1]/PEND 帧 pend 前计数序列 [N..1] 逐帧对账
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 sem = (UINT32)-1;
     UINT32 i;
-    static const UINT32 prePostCount[4] = {0, 1, 2, 3}; /* 4: N=4 轮 post 前 count 序列 */
-    static const UINT32 prePendCount[4] = {4, 3, 2, 1};  /* 4: N=4 轮 pend 前 count 序列 */
+    static const UINT32 prePostCount[4] = {0, 1, 2, 3};
+    static const UINT32 prePendCount[4] = {4, 3, 2, 1};
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
     INT32 idx;
 
-    /* 步骤1: 归一 */
     ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_SemCreate(0, &sem); /* 初值 0 */
+    ret = LOS_SemCreate(0, &sem);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 生产阶段 Post×4 */
-    for (i = 0; i < 4; i++) { /* 4: N 轮 */
+    for (i = 0; i < 4; i++) {
         ret = LOS_SemPost(sem);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     }
 
-    /* 步骤3: 消费阶段 Pend×4 */
     for (i = 0; i < 4; i++) {
         ret = LOS_SemPend(sem, LOS_NO_WAIT);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     }
 
-    /* 步骤4: 超限负向——第 5 次 Pend(count==0 且 timeout==0 分支) */
     ret = LOS_SemPend(sem, LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SEM_UNAVAILABLE, ret, EXIT);
 
-    /* 步骤5: Stop 后遍历对账 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 5-1 CREATE 1 条 params=[type,0](初值 0 审计) */
     idx = TraceScnIndex(frames, frameCnt, SEM_CREATE, sem, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], 0, frames[idx].params[1], EXIT);
 
-    /* 5-2 POST 帧恰 4 条: params[1]==post 前 count 序列 [0,1,2,3] 逐帧递增 */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_POST, sem), 4, 4, EXIT);
     for (i = 0; i < 4; i++) {
         idx = TraceScnIndex(frames, frameCnt, SEM_POST, sem, i);
@@ -92,7 +81,6 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(frames[idx].params[1], prePostCount[i], frames[idx].params[1], EXIT);
     }
 
-    /* 5-3 PEND 帧恰 5 条: 前 4 条 params[0]==pend 前 count 序列 [4,3,2,1] 递减; 第 5 条失败尝试 params[0]==0 */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_PEND, sem), 5, 5, EXIT);
     for (i = 0; i < 4; i++) {
         idx = TraceScnIndex(frames, frameCnt, SEM_PEND, sem, i);
@@ -104,7 +92,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], 0, frames[idx].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], LOS_NO_WAIT, frames[idx].params[1], EXIT);
 
-    /* 5-4 有效帧总数==10(CREATE 1+POST 4+PEND 5)且帧序子序列单调 */
     ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), 10, 10, EXIT);
 
 EXIT:

@@ -50,6 +50,7 @@ static VOID Exc016HwiLow(VOID)
     return;
 }
 
+/* Summary: ExcRegHook(Exc016ExcHook); expects OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

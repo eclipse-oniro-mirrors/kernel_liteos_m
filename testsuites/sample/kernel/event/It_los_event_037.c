@@ -53,6 +53,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventRead with the CLR flag on 0x11 in a self-suspended task; expects LOS_TaskResume to finish it. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

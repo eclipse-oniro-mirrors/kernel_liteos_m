@@ -29,14 +29,12 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: LOS_MemFree 对非法节点地址
- * (块内偏移 ±16)应返回错误码而不崩核
- */
 
 #include "osTest.h"
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemFree with addresses offset by +-16 bytes inside a node; expects LOS_NOK, node intact. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint021: 覆盖率补充复测测试 (coverage 全矩阵重放, 依赖 001~015 的产物目录)."""
+'ItFootprint021: coverage re-run (full coverage matrix replay; needs the output directories of 001-015).'
 import os
 import re
 import subprocess
@@ -82,7 +82,7 @@ def test_case():
     open(f"{d}/cov_report.txt", "w").write(r2.stdout + r2.stderr)
     m = re.search(r"TOTAL\s+(\d+)\s+(\d+)\s+(\d+)%", r2.stdout)
     pct, stmts, miss = (m.group(3), m.group(1), m.group(2)) if m else ("?", "?", "?")
-    checks = [("语句覆盖率(全矩阵重放)", "89%(1840 语句/缺 197)", f"{pct}%({stmts} 语句/缺 {miss})", pct not in ("?", "0"))]
+    checks = [('statement coverage (full matrix replay)', '89% (1840 statements, 197 missing)', f"{pct}%({stmts} statements, missing {miss})", pct not in ("?", "0"))]
     record("ItFootprint021", checks)
 
 

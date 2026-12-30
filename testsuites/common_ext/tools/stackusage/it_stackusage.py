@@ -26,15 +26,14 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""stackusage 模块套件入口 (ICUNIT It_los_task.c 套件注册的 python 镜像).
+"""Entry point of the stackusage module suite (a Python mirror of the ICUNIT It_los_task.c suite registration).
 
-结构对齐 it_los_atomic_001.c + It_los_task.c:
-  - it_stackusage_nnn.py 内 it_stackusage_nnn() 仅做 test_add_case 自注册
-  - 本入口依序调用注册函数, 再由 icunit_run 统一执行并输出板端同款日志
-前置(真实镜像类用例):  artifacts/ 下仿真板基线归档 + 物理单板基线归档
-       (板级阶段归档); 合成样本随仓 fx/。缺失时用例记 [Skipped], 不计 FAIL。
-用法:  python3 it_stackusage.py [用例名...]   (默认全部)
-"""
+Structure mirrors it_los_atomic_001.c and It_los_task.c:
+  - it_stackusage_nnn() in it_stackusage_nnn.py only self-registers with test_add_case
+  - this entry calls the registration functions in order, then icunit_run executes them and prints the board-style log
+Prerequisites (real-image cases): the emulator and physical-board baseline archives under artifacts/ (board stage);
+synthetic samples ship in fx/. When they are missing the case is reported as [Skipped] and not counted as FAIL.
+Usage:  python3 it_stackusage.py [case ...]   (all by default)"""
 import sys
 
 from os_test import icunit_run
@@ -63,7 +62,7 @@ from it_stackusage_022 import it_stackusage_022
 from it_stackusage_023 import it_stackusage_023
 from it_stackusage_031 import it_stackusage_031
 
-it_stackusage_001()   # test_add_case 自注册 (镜像 It_los_task.c 中 ItLosXxx() 注册调用)
+it_stackusage_001()
 it_stackusage_002()
 it_stackusage_003()
 it_stackusage_004()

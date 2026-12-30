@@ -35,6 +35,7 @@
 
 #ifdef LOSCFG_KERNEL_MEM_TLSF
 
+/* Summary: MemUnlockEnable/MemAlloc/MemFree/MemRealloc(g_memPool); expects OK/1, p!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

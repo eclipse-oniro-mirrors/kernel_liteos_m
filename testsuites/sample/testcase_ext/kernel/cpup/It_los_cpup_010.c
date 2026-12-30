@@ -37,32 +37,22 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: LOS_TaskInfoMonitor(los_task.h 对外接口)经 OsGetAllTskInfo →
- * GetAllTskCpupInfo 触达任务级 CPUP 统计聚合路径:
- * 1) F-Pos: cpup 运行态(内核启动即 STARTED)下 LOS_TaskInfoMonitor → LOS_OK,
- *    覆盖 GetAllTskCpupInfo 三档 CPUP 数组分配/填充主路径 + 任务信息表打印;
- * 2) F-Pos: 系统级/历史档查询抽样, 确认统计窗口数据有效性;
- * 3) F-Inv: LOS_CpupStop 后 LOS_TaskInfoMonitor → OS_ERROR(GetAllTskCpupInfo
- *    对 STOPPED 态的拒绝分支), 随后 LOS_CpupStart 恢复现场。
- * 收尾恢复 cpup 启动态(与内核默认一致)。 */
 
+/* Summary: CpupStop/CpupStart; expects OK, usage=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
     UINT32 usage;
 
-    /* F-Pos: 运行态监控聚合成功(打印任务表 + 三档 CPUP 数组填充) */
     ret = LOS_TaskInfoMonitor();
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: 统计窗口数据有效性抽样 */
     usage = LOS_SysCpuUsage();
     ICUNIT_ASSERT_WITHIN_EQUAL(usage, 0, LOS_CPUP_PRECISION, usage);
 
     ret = LOS_HistorySysCpuUsage(CPUP_IN_1S);
     ICUNIT_ASSERT_WITHIN_EQUAL(ret, 0, LOS_CPUP_PRECISION, ret);
 
-    /* F-Pos: Stop/Start 闭环(恢复现场, 与内核默认启动态一致)后监控仍成功 */
 #if defined(LOSCFG_CPUP_START_STOP) && !defined(LOSCFG_OBSOLETE_API)
     LOS_CpupStop();
     LOS_CpupStart();

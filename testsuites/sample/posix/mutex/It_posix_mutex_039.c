@@ -46,6 +46,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_mutexattr_init/pthread_mutex_init/pthread_create(&mta); expects OK, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     int ret;

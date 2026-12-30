@@ -31,10 +31,6 @@
 #include "osTest.h"
 #include "It_los_queue.h"
 
-/* 用例简要描述: LOS_QueueInfoGet 记录阻塞任务位图。同一队列上"写阻塞(满)"与
- * "读阻塞(空)"互斥，故用双队列：QA 阻塞写者、QB 阻塞读者，分别 InfoGet 并断言
- * waitWriteTask/waitReadTask 位图中对应 taskId 位被置位（覆盖 los_queue.c
- * L806-812）。只调对外接口。 */
 
 static UINT32 g_qFullId;
 static UINT32 g_qEmptyId;
@@ -62,6 +58,7 @@ static VOID ReaderTask115(VOID)
     g_rDone = 1;
 }
 
+/* Summary: QueueCreate/QueueWrite/QueueInfoGet/QueueRead("q115full"); expects OK, queueInfo.waitWriteTask[g_wr. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -103,30 +100,25 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_readerTsk, &task);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* QA：填满(len=1)→放行写任务→阻塞于满队列。 */
     ret = LOS_QueueWrite(g_qFullId, &msg, sizeof(UINT32), LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     (VOID)LOS_SemPost(g_gateW);
     (VOID)LOS_TaskDelay(1); // 1, let the writer run and block.
 
-    /* QB：空队列→放行读任务→阻塞于空队列。 */
     (VOID)LOS_SemPost(g_gateR);
     (VOID)LOS_TaskDelay(1); // 1, let the reader run and block.
 
-    /* InfoGet(QA)：遍历写等待链表 → waitWriteTask 位图置位。 */
     ret = LOS_QueueInfoGet(g_qFullId, &queueInfo);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(queueInfo.waitWriteTask[g_writerTsk / 32] & (1U << (g_writerTsk % 32)),
                           0, queueInfo.waitWriteTask[g_writerTsk / 32], EXIT);
 
-    /* InfoGet(QB)：遍历读等待链表 → waitReadTask 位图置位。 */
     (void)memset_s(&queueInfo, sizeof(QUEUE_INFO_S), 0, sizeof(QUEUE_INFO_S));
     ret = LOS_QueueInfoGet(g_qEmptyId, &queueInfo);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(queueInfo.waitReadTask[g_readerTsk / 32] & (1U << (g_readerTsk % 32)),
                           0, queueInfo.waitReadTask[g_readerTsk / 32], EXIT);
 
-    /* 收尾：QA 读取腾出空间→写任务完成写入；QB 写入→读任务完成读取。 */
     ret = LOS_QueueRead(g_qFullId, &buf, size, LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueWrite(g_qEmptyId, &msg, sizeof(UINT32), LOS_NO_WAIT);
@@ -140,10 +132,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(g_rDone, 1, g_rDone, EXIT);
     ICUNIT_GOTO_EQUAL(g_wDone, 1, g_wDone, EXIT);
 EXIT:
-    /* 断言失败路径上两个 DETACHED 任务可能仍阻塞在 SemPend/QueueRead，
-     * 直接删资源会泄漏 TCB 并连锁拖垮后续用例。改为无条件"放行门闸 →
-     * 腾挪队列唤醒阻塞者 → 有界等待任务自行返回"，全部回收后再删
-     * 信号量与队列；各步幂等，正常路径重复执行无副作用。 */
     (VOID)LOS_SemPost(g_gateW);
     (VOID)LOS_SemPost(g_gateR);
     (VOID)LOS_QueueRead(g_qFullId, &buf, size, LOS_NO_WAIT);

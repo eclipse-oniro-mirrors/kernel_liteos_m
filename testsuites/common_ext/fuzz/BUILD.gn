@@ -31,7 +31,6 @@ import("//kernel/liteos_m/liteos.gni")
 config("fuzz_common_cfg") {
   include_dirs = [
     "src",
-    # 内核公开/私有头（资源池结构体，快照守卫用，与 testsuites:include 惯例一致）
     "//kernel/liteos_m/kernel/include",
     "//kernel/liteos_m/kernel/base/include",
   ]

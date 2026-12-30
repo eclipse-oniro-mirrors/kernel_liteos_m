@@ -43,6 +43,7 @@ static VOID Case1(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(4t, period, aligned) + delete; expects SWTMR_MAXSIZE or SWTMR_NOT_CREATED. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -54,7 +55,6 @@ static UINT32 Testcase(VOID)
 
     for (j = 0; j < SWTMR_LOOP_NUM; j++) {
         for (i = 0; i < LOSCFG_BASE_CORE_SWTMR_LIMIT; i++) {
-            // 4, Timeout interval of a periodic software timer.
             ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, Case1, &swTmrID[i], 0xabcdbcda);
             if (ret != LOS_OK) {
                 ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SWTMR_MAXSIZE, ret, EXIT);

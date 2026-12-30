@@ -55,6 +55,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventRead with short timeouts on an unset event; expects LOS_ERRNO_EVENT_READ_TIMEOUT, then wake-up. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -30,6 +30,7 @@
 
 #include "It_posix_pthread.h"
 
+/* Summary: sched_yield; expects OK. */
 static UINT32 Testcase(VOID)
 {
     int ret;

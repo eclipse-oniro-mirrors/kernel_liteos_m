@@ -32,7 +32,7 @@
 
 #include "It_posix_signal.h"
 
-/* 用例简要描述: sigtimedwait 无 pending 短超时返回-1 */
+/* Summary: sigemptyset(&set); expects -1. */
 static UINT32 Testcase(VOID)
 {
     sigset_t set;
@@ -44,7 +44,6 @@ static UINT32 Testcase(VOID)
     (VOID)sigemptyset(&set);
     (VOID)sigaddset(&set, SIGUSR2);
 
-    /* F-Inv: 无 pending 信号时短超时返回 -1 */
     ret = sigtimedwait(&set, &info, &ts);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
 

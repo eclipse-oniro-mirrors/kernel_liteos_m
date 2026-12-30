@@ -73,6 +73,7 @@ EXIT:
     return;
 }
 
+/* Summary: Interrupt handler that suspends and resumes a task; expects g_testCount 2 then 6. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

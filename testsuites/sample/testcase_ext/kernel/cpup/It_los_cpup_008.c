@@ -33,25 +33,20 @@
 #include "It_los_cpup.h"
 
 #if defined(LOSCFG_CPUP_START_STOP) && !defined(LOSCFG_OBSOLETE_API)
-/* 用例简要描述: LOS_CpupStart/Stop 闭环+UsageMonitor 成功+恢复现场 */
+/* Summary: CpupStart/CpupUsageMonitor/CpupStop; expects OK. */
 static UINT32 TestCase008(VOID)
 {
     UINT32 ret;
 
-    /* F-Pos: 启动统计(幂等,已启动早返) */
     LOS_CpupStart();
 
-    /* 让统计跑几个 tick */
     (VOID)LOS_TaskDelay(3); /* 3, delay ticks */
 
-    /* 统计有效: 系统级 1s 档查询成功 */
     ret = LOS_CpupUsageMonitor(SYS_CPU_USAGE, CPUP_IN_1S, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: 停止统计 */
     LOS_CpupStop();
 
-    /* F-Pos: 再次启动(恢复现场,幂等) */
     LOS_CpupStart();
 
     return LOS_OK;

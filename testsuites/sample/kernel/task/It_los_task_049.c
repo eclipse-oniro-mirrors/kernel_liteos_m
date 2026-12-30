@@ -48,7 +48,7 @@ static VOID TaskF01(VOID)
 
     /* Valid-range uncreated ID: scan for a free slot. The free-task list order
      * is nondeterministic under async recycle, so any fixed slot (including the
-     * last) may legitimately be occupied — even by this test's own task. */
+     * last) may legitimately be occupied - even by this test's own task. */
     for (freeId = 0; freeId < LOSCFG_BASE_CORE_TSK_LIMIT; freeId++) {
         if (LOS_TaskInfoGet(freeId, &g_taskInfo) == LOS_ERRNO_TSK_NOT_CREATED) {
             break;
@@ -79,6 +79,7 @@ EXIT1:
     return;
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01, &task1); expects LOS_OK, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

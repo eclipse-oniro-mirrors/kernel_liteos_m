@@ -40,12 +40,11 @@ static VOID IdleHook302(VOID)
     if (g_idleMuxDone302 != 0) {
         return;
     }
-    /* 空闲任务带 OS_TASK_FLAG_SYSTEM(los_task.c:607): 被系统任务校验拒绝, 不阻塞 */
     g_idleMuxRet302 = LOS_MuxPend(g_idleMuxId302, 1);
     g_idleMuxDone302 = 1;
 }
 
-/* 用例简要描述: 系统任务(空闲任务)上下文 LOS_MuxPend 被 LOS_ERRNO_MUX_PEND_IN_SYSTEM_TASK 拒绝且不占有互斥锁 */
+/* Summary: MuxCreate/MuxPend/MuxPost/MuxDelete(&g_idleMuxId302); expects OK, g_idleMuxDone302=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -58,7 +57,6 @@ static UINT32 Testcase(VOID)
     g_idleMuxDone302 = 0;
     LOS_IdleHandlerHookReg(IdleHook302);
 
-    /* 让出 CPU 使空闲任务获得调度, 有界等待钩子执行一次 */
     loop = 0;
     while ((g_idleMuxDone302 == 0) && (loop < 100)) {
         loop++;
@@ -69,7 +67,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(g_idleMuxDone302, 1, g_idleMuxDone302, EXIT);
     ICUNIT_GOTO_EQUAL(g_idleMuxRet302, LOS_ERRNO_MUX_PEND_IN_SYSTEM_TASK, g_idleMuxRet302, EXIT);
 
-    /* 互斥锁仍空闲: 普通任务 Pend 立即成功, 证明其未被系统任务占有 */
     ret = LOS_MuxPend(g_idleMuxId302, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_MuxPost(g_idleMuxId302);

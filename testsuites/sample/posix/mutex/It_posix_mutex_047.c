@@ -59,6 +59,7 @@ static VOID *TaskF01(void *argv)
     return NULL;
 }
 
+/* Summary: pthread_mutex_init/pthread_create/pthread_mutex_unlock(&g_mutex069); expects OK/EINVAL, g_testCount 0..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

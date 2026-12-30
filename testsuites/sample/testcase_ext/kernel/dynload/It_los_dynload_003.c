@@ -34,7 +34,7 @@
 extern const UINT8 _binary_basic_so_start[];
 extern const UINT8 _binary_basic_so_end[];
 
-/* Test loading a shared object from a memory buffer */
+/* Summary: MemLoad("basic_mem"); expects OK/142, handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

@@ -48,6 +48,7 @@ static VOID TaskF01(VOID)
 EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
+/* Summary: LOS_EventRead with a 2-tick timeout in a task joined by LOS_TaskJoin; expects LOS_OK and g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

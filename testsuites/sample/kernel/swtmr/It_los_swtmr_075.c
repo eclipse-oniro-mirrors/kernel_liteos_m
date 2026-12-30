@@ -43,6 +43,7 @@ static VOID SwtmrF01(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(TIMER_LOS_EXt, no-self-delete, aligned) + start/delete; expects LOS_OK, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -71,6 +71,7 @@ static void TaskF01(void)
     return;
 }
 
+/* Summary: SWTMR_CREATE/SwtmrStart/SwtmrDelete; expects OK, g_ret=0xff + LOS_OK + LOS_ER, g_testCount 0. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

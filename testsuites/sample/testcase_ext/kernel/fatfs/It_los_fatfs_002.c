@@ -37,6 +37,7 @@
 
 static CHAR g_tc002Buf[4096];
 
+/* Summary: statfs(FAT_TEST_MOUNT_POI); expects OK/sizeof(g_tc002Buf), fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

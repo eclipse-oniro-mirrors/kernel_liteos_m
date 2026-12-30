@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage021: D4 大 SCC 有界性测试 (补充 U5, ring40 边界/压力)."""
+'ItStackusage021: D4 boundedness of large SCCs (U5, ring40 boundary and stress).'
 from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
                      load_json, mk, record, run, test_add_case)
 
@@ -37,10 +37,10 @@ def test_case():
     j = load_json(d) if r.returncode == 0 else {}
     allrec = all(v.get("IsRec") for v in j.values()) if j else False
     all320 = all(v.get("MaxCost") == 320 for v in j.values()) if j else False
-    checks = [("rc=0(预算内不崩溃)", "0", str(r.returncode), r.returncode == 0),
-              ("40 成员", "40", str(len(j)), len(j) == 40),
-              ("全员 IsRec", "True", str(allrec), allrec),
-              ("全员 Max=320(8×40 精确满环和)", "320", str(all320), all320)]
+    checks = [('rc=0 (no crash within the budget)', "0", str(r.returncode), r.returncode == 0),
+              ('40 members', "40", str(len(j)), len(j) == 40),
+              ('all members IsRec', "True", str(allrec), allrec),
+              ('all Max=320 (8 x 40, the exact full-ring sum)', "320", str(all320), all320)]
     record("ItStackusage021", checks)
 
 

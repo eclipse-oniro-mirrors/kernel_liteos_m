@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage014: -L/-l 调用树过滤测试 (W10+补充 U7, 合成树+真实镜像)."""
+'ItStackusage014: -L/-l call-tree filtering (W10 plus U7, synthetic tree and real image).'
 from os_test import (FX, QASM, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
                      have_real_images, mk, record, run, test_add_case)
 
@@ -39,17 +39,17 @@ def test_case():
         return len([ln for ln in r.stdout.splitlines() if "symbol+--<" in ln])
     base, l60, l100, f13, f100 = nodes([]), nodes(["-L", "60"]), nodes(["-L", "100"]), \
         nodes(["-l", "13"]), nodes(["-l", "100"])
-    checks = [("基线树 3 节点", "3", str(base), base == 3),
-              ("-L 60 仅 max>=60 子节点", "2", str(l60), l60 == 2),
-              ("-L 100 根保留", "1", str(l100), l100 == 1),
-              ("-l 13 仅 local>=13 子节点", "2", str(f13), f13 == 2),
-              ("-l 100 根保留", "1", str(f100), f100 == 1)]
+    checks = [('baseline tree with 3 nodes', "3", str(base), base == 3),
+              ('-L 60 keeps only children with max>=60', "2", str(l60), l60 == 2),
+              ('-L 100 keeps the root', "1", str(l100), l100 == 1),
+              ('-l 13 keeps only children with local>=13', "2", str(f13), f13 == 2),
+              ('-l 100 keeps the root', "1", str(f100), f100 == 1)]
     if have_real_images():
         r = run(["--asm", QASM, "-sp", "-t", "OsIdleTask", "-out"])
         b = len([ln for ln in r.stdout.splitlines() if "symbol+--<" in ln])
         r2 = run(["--asm", QASM, "-sp", "-t", "OsIdleTask", "-out", "-L", "512"])
         a = len([ln for ln in r2.stdout.splitlines() if "symbol+--<" in ln])
-        checks.append(("真实镜像 -L 512 节点收敛", f"<{b}", f"{a} (基线 {b})", 0 < a < b))
+        checks.append(('real image converges at -L 512 nodes', f"<{b}", f"{a} (baseline {b})", 0 < a < b))
     record("ItStackusage014", checks)
 
 

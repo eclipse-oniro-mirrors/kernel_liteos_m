@@ -33,7 +33,6 @@
 #include "los_task_pri.h"
 #include "los_hpl_logger_pri.h"
 
-/* 用例简要描述: HPL接口非法入参极值与错误码矩阵测试——SizeSet 超大与负数语义 bufSize（0xFFFFFFFF/0x80000000/0x7FFFFFFF）拒绝且无残留、最小尺寸 1 隐式对齐可创建、taskId 极值与首越界边界拒绝、校验顺序探针（ID 先于尺寸/出参先于 ID）、RecordCustomString 超大 bufSize 分配失败返回 LOS_NOK */
 
 STATIC volatile UINT32 g_gate44;
 STATIC CHAR g_str44[] = "extreme044";
@@ -48,6 +47,7 @@ static VOID TaskF44(VOID)
     }
 }
 
+/* Summary: TaskHplSizeSet(g_testTaskID01); expects OK/HPL_NO_MEMORY/HPL_HAS_CREATED/..., peak=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

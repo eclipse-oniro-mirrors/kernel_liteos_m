@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: TaskLock/TaskUnlock; expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     LOS_TaskLock();

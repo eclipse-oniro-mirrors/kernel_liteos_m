@@ -30,6 +30,7 @@
 
 #include "it_los_misc.h"
 
+/* Summary: Misc; expects (UINT8)value/(UINT16)value/..., tmp.data8=(UINT8)value. */
 static UINT32 TestCase(VOID)
 {
     TestWidth tw;
@@ -40,7 +41,7 @@ static UINT32 TestCase(VOID)
     for (count = 0; count < TEST_COUNT; count++) {
         value = (UINT64)count;
 
-        /* 8-bit: WRITE_UINT8 + READ_UINT8 + GET_UINT8 — Layer 3 → Layer 2(_MB) → Layer 1 */
+        /* 8-bit: WRITE_UINT8 + READ_UINT8 + GET_UINT8 - Layer 3 -> Layer 2(_MB) -> Layer 1 */
         WRITE_UINT8((UINT8)value, &tw);
         READ_UINT8(tmp.data8, &tw);
         ICUNIT_ASSERT_EQUAL(tmp.data8, (UINT8)value, tmp.data8);
@@ -85,7 +86,7 @@ static UINT32 TestCase(VOID)
  * step2: Read back via READ_UINT8/16/32/64 and compare.
  * step3: Re-verify via GET_UINT8/16/32/64 (expression context) and compare. 16/32/64-bit values are shifted to span beyond the previous width boundary.
  * @par TestCase_Expected_Result
- * 1.READ_UINT8/16/32/64 return the values written by WRITE_UINT8/16/32/64 via the full Layer3→Layer2(_MB)→Layer1 path.
+ * 1.READ_UINT8/16/32/64 return the values written by WRITE_UINT8/16/32/64 via the full Layer3->Layer2(_MB)->Layer1 path.
  * 2.GET_UINT8/16/32/64 return the same values and are usable as expressions.
  * @par TestCase_Level
  * Level 0

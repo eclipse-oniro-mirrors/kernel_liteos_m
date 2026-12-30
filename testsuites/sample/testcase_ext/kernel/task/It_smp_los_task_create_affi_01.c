@@ -27,23 +27,19 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosTaskCreateAffi01 创建时亲和性掩码严格校验（!1298 65d37e3c） */
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 static UINT32 g_affiSem = 0xFFFF;
 
-/* 高优先级任务，创建后会在 LOS_TaskCreate 返回前抢占运行。
- * 先等信号量，保证用例读完掩码时任务仍然存在。 */
 static void AffiF01(void)
 {
-    /* 高优先级任务，创建后会在 LOS_TaskCreate 返回前抢占运行。
-     * 一直阻塞在这里不退出，由用例显式删除，保证读掩码时任务仍在。 */
     while (1) {
         (VOID)LOS_SemPend(g_affiSem, LOS_WAIT_FOREVER);
     }
 }
 
+/* Summary: TaskCreate/TaskDelete/TaskCpuAffiGet(&taskId); expects OK/(UINT16)LOSCFG_KERNEL_CPU_MA. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;
@@ -58,17 +54,16 @@ static UINT32 Testcase(void)
     ret = LOS_SemCreate(0, &g_affiSem);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    testTask.usCpuAffiMask = 0;                       /* 0=未指定：允许 */
+    testTask.usCpuAffiMask = 0;
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_TaskDelete(taskId);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    testTask.usCpuAffiMask = 0x4;                    /* 无有效核位：拒绝 */
+    testTask.usCpuAffiMask = 0x4;
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
 
-    /* 含有效核位即可；越界位不拒绝，保存时过滤掉 */
     testTask.usCpuAffiMask = (UINT16)0xFFFF;
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
@@ -76,7 +71,7 @@ static UINT32 Testcase(void)
     ret = LOS_TaskDelete(taskId);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    testTask.usCpuAffiMask = 0x1;                    /* 有效：允许 */
+    testTask.usCpuAffiMask = 0x1;
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_TaskDelete(taskId);

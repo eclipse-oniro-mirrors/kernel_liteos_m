@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosHwiPersist01 SPI 路由持久态：绑核 N 后中断只在核 N 响应（ITARGETSR 持久） */
 #include "It_smp_hwi.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -46,11 +45,11 @@ static VOID HwiF06(UINT32 arg)
 
 static void PersF06(void)
 {
-    /* 绑核 B 的帮手：等待中断到达（若路由正确，仅其所在核响应） */
     UINT64 tEnd = TestTickCountGet() + 100;
     while (TestTickCountGet() < tEnd) { }
 }
 
+/* Summary: HwiCreate/HwiSetAffinity(HWI_NUM_TEST); expects OK, *cntOther=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;
@@ -64,7 +63,7 @@ static UINT32 Testcase(void)
     TestHwiClear(HWI_NUM_TEST);
     ret = LOS_HwiCreate(HWI_NUM_TEST, 1, 0, (HWI_PROC_FUNC)HwiF06, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-    ret = LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(other));   /* 显式绑另一核 */
+    ret = LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(other));
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     (void)memset_s(&testTask, sizeof(TSK_INIT_PARAM_S), 0, sizeof(TSK_INIT_PARAM_S));
@@ -76,7 +75,6 @@ static UINT32 Testcase(void)
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 本核触发（软 pend）：持久路由应让 ISR 只在 other 核执行 */
     TestHwiTrigger(HWI_NUM_TEST);
     {
         UINT64 tEnd = TestTickCountGet() + 150;
@@ -84,8 +82,8 @@ static UINT32 Testcase(void)
     }
     cntOther = (other == 0) ? &g_cntCoreA : &g_cntCoreB;
     cntSelf  = (other == 0) ? &g_cntCoreB : &g_cntCoreA;
-    ICUNIT_ASSERT_EQUAL(*cntOther, 1, *cntOther);   /* 路由核响应恰一次 */
-    ICUNIT_ASSERT_EQUAL(*cntSelf, 0, *cntSelf);     /* 触发核不响应 */
+    ICUNIT_ASSERT_EQUAL(*cntOther, 1, *cntOther);
+    ICUNIT_ASSERT_EQUAL(*cntSelf, 0, *cntSelf);
 
     TestHwiDelete(HWI_NUM_TEST);
     return LOS_OK;

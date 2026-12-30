@@ -31,19 +31,15 @@
 
 #include "It_los_mem.h"
 
-/* ItLosTick010: LOS_TickTimerRegister 只测错误路径(成功路径会 memcpy 覆盖运行中 g_sysTickTimer 崩溃) */
-/* 用例简要描述: LOS_TickTimerRegister 双 NULL/零 freq 早返错误码 */
+/* Summary: TickTimerRegister(NULL); expects SYS_PTR_NULL/SYS_CLOCK_INVALID. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
-    ArchTickTimer timer = {0}; /* freq=0,TickTimerCheck 在 freq 校验早返,不触发 memcpy */
+    ArchTickTimer timer = {0};
 
-    /* F-Inv: 双 NULL 入参 → LOS_ERRNO_SYS_PTR_NULL(los_tick.c:214) */
     ret = LOS_TickTimerRegister(NULL, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_PTR_NULL, ret);
 
-    /* F-Inv: timer 非空但 freq=0 → TickTimerCheck 早返 LOS_ERRNO_SYS_CLOCK_INVALID
-       (los_tick.c:138-141),不进入 memcpy 分支,不破坏运行系统 */
     ret = LOS_TickTimerRegister(&timer, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_CLOCK_INVALID, ret);
 

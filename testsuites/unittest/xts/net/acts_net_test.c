@@ -367,7 +367,7 @@ LITE_TEST_CASE(ActsNetTestSuite, testInetNtopIpv4Abnormal, Function | MediumTest
     char rstBuff[INET_ADDRSTRLEN];
     char expStr[2][16] = {"255.255.255.255", "0.0.0.0"}; /* 2, 16, common data for test, no special meaning */
     for (int i = 0; i < 2; i++) { /* 2, common data for test, no special meaning */
-        inputAddr.s_addr = (i == 0 ? -1 : 4294967296); /* -1, 4294967296, common data for test, no special meaning */
+        inputAddr.s_addr = (i == 0 ? -1 : 4294967296);
         ret = inet_ntop(AF_INET, &inputAddr, rstBuff, sizeof(rstBuff));
         ICUNIT_ASSERT_NOT_EQUAL(ret, NULL, ret);
         ICUNIT_ASSERT_STRING_EQUAL(ret, expStr[i], ret);

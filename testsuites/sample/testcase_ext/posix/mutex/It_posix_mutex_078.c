@@ -30,6 +30,7 @@
 
 #include "It_posix_mutex.h"
 
+/* Summary: pthread_mutexattr_init/pthread_mutexattr_setprotocol; expects OK, oldCeiling=MUTEX_TEST_HIGH_P. */
 static UINT32 Testcase(void)
 {
     pthread_mutex_t mux;

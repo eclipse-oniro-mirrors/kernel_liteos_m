@@ -28,7 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 /*
- * Extension test cases split from It_los_swtmr.c: ItSuiteLosSwtmr() calls only cases that are not part of the
  * LINUX baseline. osTest.c reaches it through the extension entry points when LOSCFG_TEST_SUITE_EXTENSION is set.
  */
 #include "It_los_swtmr.h"
@@ -51,7 +50,7 @@ VOID ItSuiteLosSwtmrExt(void)
 #if (LOS_KERNEL_HWI_TEST == 1)
     ItLosSwtmr121();
     ItLosSwtmr122();
-    ItLosSwtmr123(); /* 超长周期 rollnum 钳位分支 */
+    ItLosSwtmr123();
 #endif
 #endif
 #if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR)

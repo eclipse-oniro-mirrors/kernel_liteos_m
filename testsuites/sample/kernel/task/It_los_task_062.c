@@ -58,6 +58,7 @@ static VOID TaskF01(VOID)
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 }
 
+/* Summary: TaskLock/TaskCreate/TaskUnlock; expects LOS_OK, g_testCount 0..4. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

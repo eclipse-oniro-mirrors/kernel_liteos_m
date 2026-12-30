@@ -39,6 +39,7 @@ static VOID SwtmrApi003Func(UINTPTR arg)
     g_testCount++;
 }
 
+/* Summary: SWTMR_CREATE/SwtmrStart/SwtmrDelete(4); expects OK, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

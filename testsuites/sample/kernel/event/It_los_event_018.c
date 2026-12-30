@@ -67,6 +67,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead (AND 0x10, 100-tick timeout) in one task, released by LOS_EventWrite(0x10) from another. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

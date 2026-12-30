@@ -32,6 +32,7 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
+/* Summary: LMS check of LOS_MemAlloc with a size beyond the pool; expects LMS to report the overflow. */
 static UINT32 TestCase(VOID)
 {
     UINT32 i;
@@ -46,7 +47,6 @@ static UINT32 TestCase(VOID)
     return LOS_OK;
 }
 
-/* LmsTestOsmallocOverflow */
 VOID ItLosLms001(void)
 {
     TEST_ADD_CASE("ItLosLms001", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

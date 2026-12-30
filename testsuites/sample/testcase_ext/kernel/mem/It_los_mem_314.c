@@ -31,7 +31,7 @@
 #include "It_los_mem.h"
 
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT_LITTLE
-/* 用例简要描述: bestfit_little LOS_MemRealloc 边界(ptr=NULL 等价 malloc / size=0 等价 free / 缩容必换址且数据保留 / 扩容失败原块完好) */
+/* Summary: MemRealloc/MemFree/MemAlloc(pool); expects OK/LOS_NOK, p1!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -40,7 +40,6 @@ static UINT32 TestCase(VOID)
     UINT8 *p2 = NULL;
     VOID *pool = LOSCFG_SYS_HEAP_ADDR;
 
-    /* F-BVA: ptr=NULL 等价 malloc(bestfit_little/los_memory.c:200-201) */
     p1 = (UINT8 *)LOS_MemRealloc(pool, NULL, 0x40);
     ICUNIT_GOTO_NOT_EQUAL(p1, NULL, 0, EXIT);
     (VOID)memset_s(p1, 0x40, 0x5A, 0x40);
@@ -48,7 +47,6 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     p1 = NULL;
 
-    /* F-BVA: size=0 等价 free(bestfit_little/los_memory.c:195-199): 返回 NULL 且原块确已释放(重复释放被拒) */
     p1 = (UINT8 *)LOS_MemAlloc(pool, 0x40);
     ICUNIT_GOTO_NOT_EQUAL(p1, NULL, 0, EXIT);
     p2 = (UINT8 *)LOS_MemRealloc(pool, p1, 0);
@@ -57,7 +55,6 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
     p1 = NULL;
 
-    /* F-Pos: 缩容走 alloc+copy+free(bestfit_little 无原地缩容, 与 it_los_mem.c 跳过 018-020 的原因对应): 必换址(申请时原块仍 used, 不可能复用), 前 min(old,new)=0x40 字节数据保留(los_memory.c:217,224) */
     p1 = (UINT8 *)LOS_MemAlloc(pool, 0x100);
     ICUNIT_GOTO_NOT_EQUAL(p1, NULL, 0, EXIT);
     (VOID)memset_s(p1, 0x100, 0xB7, 0x100);
@@ -70,13 +67,12 @@ static UINT32 TestCase(VOID)
     ret = LOS_MemFree(pool, p2);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     p2 = NULL;
-    p1 = NULL; /* realloc 成功路径中原块已由内核释放(los_memory.c:232), 不可再 free */
+    p1 = NULL;
 
-    /* F-Inv: 扩容失败返回 NULL 且原块未被释放、数据完好(los_memory.c:223 retPtr==NULL 时不触发 free) */
     p1 = (UINT8 *)LOS_MemAlloc(pool, 0x40);
     ICUNIT_GOTO_NOT_EQUAL(p1, NULL, 0, EXIT);
     (VOID)memset_s(p1, 0x40, 0xC3, 0x40);
-    p2 = (UINT8 *)LOS_MemRealloc(pool, p1, 0x7FFFFFF0); /* 0x7FFFFFF0, 远超系统池容量, alloc 失败 */
+    p2 = (UINT8 *)LOS_MemRealloc(pool, p1, 0x7FFFFFF0);
     ICUNIT_GOTO_EQUAL(p2, NULL, 0, EXIT);
     for (i = 0; i < 0x40; i++) {
         ICUNIT_GOTO_EQUAL(p1[i], 0xC3, i, EXIT);

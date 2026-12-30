@@ -68,6 +68,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: Two tasks pend with a 2-tick timeout on semaphores created in a loop; expects TIMEOUT, then OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

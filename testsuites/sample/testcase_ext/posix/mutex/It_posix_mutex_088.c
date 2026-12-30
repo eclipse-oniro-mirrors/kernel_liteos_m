@@ -28,24 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixMutex088
- * 用例描述: PTHREAD_MUTEX_INITIALIZER 静态锁三种首次加锁懒创建
- *
- * 覆盖目标:
- *   lib/posix/src/pthread_mutex.c:
- *     pthread_mutex_lock     :533-534 后的懒创建(handle==INVALID 时 LOS_MuxCreate, 已覆盖)
- *     pthread_mutex_timedlock :487-489 懒创建分支(未覆盖)
- *     pthread_mutex_trylock   :569-571 懒创建分支(未覆盖)
- *
- * 断言口径:
- *   三个独立的 PTHREAD_MUTEX_INITIALIZER 静态锁分别以
- *   lock / trylock / timedlock 首次加锁:
- *   - 三种首次加锁均返回 0(懒创建成功)
- *   - 对应 unlock 均返回 0, destroy 均返回 0
- */
 
-/* 用例简要描述: 静态初始化互斥锁懒创建路径 */
 #include "It_posix_mutex.h"
 #include <time.h>
 
@@ -53,25 +36,23 @@ static pthread_mutex_t g_mux088Lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t g_mux088Try = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t g_mux088Timed = PTHREAD_MUTEX_INITIALIZER;
 
+/* Summary: pthread_mutex_lock/pthread_mutex_unlock/pthread_mutex_trylock(&g_mux088Lock); expects OK. */
 static UINT32 Testcase(VOID)
 {
     struct timespec ts = {0};
     struct timespec now = {0};
     INT32 ret;
 
-    /* 1. lock 懒创建 */
     ret = pthread_mutex_lock(&g_mux088Lock);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = pthread_mutex_unlock(&g_mux088Lock);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 2. trylock 懒创建(:569-571) */
     ret = pthread_mutex_trylock(&g_mux088Try);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = pthread_mutex_unlock(&g_mux088Try);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 3. timedlock 懒创建(:487-489), 有效未来超时(+2s) */
     (VOID)clock_gettime(CLOCK_REALTIME, &now);
     ts.tv_sec = now.tv_sec + 2; /* 2: seconds ahead */
     ts.tv_nsec = now.tv_nsec;
@@ -80,7 +61,6 @@ static UINT32 Testcase(VOID)
     ret = pthread_mutex_unlock(&g_mux088Timed);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 三个懒创建锁全部回收 */
     ret = pthread_mutex_destroy(&g_mux088Lock);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = pthread_mutex_destroy(&g_mux088Try);

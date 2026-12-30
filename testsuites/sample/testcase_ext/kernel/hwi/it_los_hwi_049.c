@@ -31,28 +31,20 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-/* 用例简要描述: LOS_HwiTrigger（对外接口）软触发中断正/负路径——
- * 非法中断号（>OS_HWI_MAX_NUM）负路径；合法中断号正路径：
- * 物理单板 himideerv200 PLIC 无软触发 CSR，恒返回 LOS_NOK；
- * 仿真板 NVIC 走 pending 位（先掩蔽+清 pending，确保不派发真实中断） */
+/* Summary: HwiTrigger/HwiDisable(OS_HWI_MAX_NUM + 1); expects OK/LOS_NOK/HWI_NUM_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
 
-    /* F-Inv: 中断号超出 OS_HWI_MAX_NUM */
     ret = LOS_HwiTrigger(OS_HWI_MAX_NUM + 1);
 #ifdef LOSCFG_PLATFORM_WS63_M
-    /* F-Inv: 物理单板软触发不支持，任意参数返回 LOS_NOK */
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
-    /* F-Pos: 合法中断号，返回 LOS_NOK 且无副作用 */
     ret = LOS_HwiTrigger(HWI_NUM_TEST);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 #else
-    /* F-Inv: 仿真板 NVIC HwiPending 边界检查拦截 */
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_HWI_NUM_INVALID, ret);
 
-    /* F-Pos: 先掩蔽中断线并清残留 pending，软触发只置 pending 位不派发 */
     ret = LOS_HwiDisable(HWI_NUM_TEST);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     TestHwiClear(HWI_NUM_TEST);

@@ -28,19 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* stdio 错误路径批量组（musl porting src/stdio 行覆盖，覆盖缺口按
- * 低垂果实覆盖率报告仿真板.info 未盖行清单）：
- * __towrite.c:7-8——F_NOWR（只读流）写入拒绝：置 F_ERR 返回 EOF
- * ungetc.c:11-12——write-only 流（F_NORD）__toread 失败后 rpos 为空 → EOF
- * fclose.c:41,43——ofl 链表非头节点摘除（f->prev->next）与头节点替换（*head）
- * __fdopen.c:17-18——mode 首字符非 r/w/a → EINVAL（经 fopen 非法 mode 间接触发，
- *   __fmodeflags("xyz") 生成 O_WRONLY|O_CREAT|O_EXCL 需目标文件不存在）
- * vsnprintf.c:52-53——n > INT_MAX → EOVERFLOW 返回 -1（不写缓冲）
- * __stdio_write.c:14——大块 fwrite（> 缓冲剩余）走 f->write 两段 iovec
- *   （iov[1] 即新数据段非零 → 第二次 write）
- * __stdio_seek.c:49-52——fseek 经 f->seek=__stdio_seek → lseek（此前无 fseek
- *   用例从未触达）
- */
+/* stdio error-path cases that raise line coverage of the musl stdio port. */
 
 #include <stdio.h>
 #include <string.h>
@@ -58,8 +46,6 @@
 #endif
 
 #ifdef LOSCFG_SUPPORT_LITTLEFS
-/* littlefs ram disk 板（可穿戴SoC等）的挂载窗口由 fs 域用例 mount/umount 管理，
- * 非 fs 域用例执行时可能未挂载——用例入口运行时探测，未挂载显式跳过 */
 #define LTREE_ROOT "/littlefs"
 #endif
 
@@ -92,13 +78,7 @@ static BOOL PosixStdioErrpathFuncTestSuiteTearDown(void)
 
 #ifdef LTREE_ROOT
 
-/* *
- * @tc.number    : TEST_STDIO_ERRPATH_FWRITE_RDONLY_001
- * @tc.name      : fwrite rejected on read-only stream
- * @tc.desc      : [C- SOFTWARE -0200]
- * __towrite.c:7-8——只读流（"r" 打开，F_NOWR）fwrite 触发 __towrite 置 F_ERR
- * 并返回 EOF，fwrite 透传 0。
- */
+/* @brief Tests testStdioErrpathFwriteRdonly001. */
 LITE_TEST_CASE(PosixStdioErrpathFuncTestSuite, testStdioErrpathFwriteRdonly001, Function | MediumTest | Level1)
 {
     const char fileName[] = LTREE_ROOT"/FWR_R0";
@@ -109,8 +89,6 @@ LITE_TEST_CASE(PosixStdioErrpathFuncTestSuite, testStdioErrpathFwriteRdonly001, 
     fp = fopen(fileName, "w");
         if (fp == NULL) {
         if (errno == ENOENT) {
-            /* littlefs ram disk 板（可穿戴SoC等）的挂载窗口由 fs 域用例 mount/umount 管理，
-             * 根不存在=未挂载（时序窗外），显式跳过；常驻 FS 板（仿真板 FATFS/littlefs）正常执行 */
             dprintf("  [Skip]-%s: FS root %s not mounted, skipped\n", __func__, LTREE_ROOT);
             return 0;
         }
@@ -120,10 +98,10 @@ LITE_TEST_CASE(PosixStdioErrpathFuncTestSuite, testStdioErrpathFwriteRdonly001, 
     fp = NULL;
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    fp = fopen(fileName, "r"); /* 只读流：F_NOWR */
+    fp = fopen(fileName, "r");
     ICUNIT_GOTO_NOT_EQUAL(fp, NULL, 0, EXIT);
 
-    ret = fwrite("xx", 1, 2, fp); /* __towrite:7-8 拒绝 */
+    ret = fwrite("xx", 1, 2, fp);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
     ret = fclose(fp);

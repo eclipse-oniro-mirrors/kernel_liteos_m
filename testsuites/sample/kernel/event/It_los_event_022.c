@@ -66,6 +66,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventRead (AND 0x11) in a task suspended by another task and resumed by main; expects g_testCount 6. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

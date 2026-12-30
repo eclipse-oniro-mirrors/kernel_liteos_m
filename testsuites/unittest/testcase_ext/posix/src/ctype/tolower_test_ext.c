@@ -30,10 +30,9 @@
  */
 
 /*
- * Extension test cases split from tolower_test.c (baseline cases stay in the original file).
  */
 
-/* tolower_l 等 locale 变体声明需要（ctype.h:40-62 段） */
+/* Needed for the tolower_l and other locale variant declarations (ctype.h:40-62). */
 #define _POSIX_SOURCE
 #include <ctype.h>
 #include "ohos_types.h"
@@ -51,12 +50,12 @@
  */
 LITE_TEST_SUIT(Posix, Posixtimer, PosixCTypeTolowerTest);
 
-/* 用例简要描述: tolower_l 大写转小写及非字母不变 */
+/* Summary: tolower_l converts upper case to lower case and leaves non-letters unchanged. */
+/* @brief Tests testCtypeTolowerL001. */
 LITE_TEST_CASE(PosixCTypeTolowerTest, testCtypeTolowerL001, Function | MediumTest | Level1)
 {
     int ret;
 
-    /* __tolower_l 忽略 locale 参数直接转发 tolower（tolower.c:9-11），NULL 安全 */
     ret = tolower_l('A', NULL);
     ICUNIT_ASSERT_EQUAL(ret, 'a', ret);
 

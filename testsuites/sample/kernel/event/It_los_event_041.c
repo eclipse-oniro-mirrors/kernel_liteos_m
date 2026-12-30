@@ -50,6 +50,7 @@ EXIT:
     return;
 }
 
+/* Summary: LOS_EventRead (AND 0x11, 3-tick timeout) in a task, released by LOS_EventWrite(0x11); expects count 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

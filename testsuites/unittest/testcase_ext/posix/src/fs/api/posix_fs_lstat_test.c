@@ -30,7 +30,6 @@
 
 #include "posix_fs_test.h"
 
-/* lstat 声明不在适配头文件中, 参考 posix_fs_func_test.c 中 lseek 的 extern 声明方式 */
 extern int lstat(const char *path, struct stat *buffer);
 
 /* *
@@ -57,7 +56,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLstatOK, Function | MediumTest | Leve
     ICUNIT_GOTO_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(size, POSIX_FS_IS_ERROR, size, EXIT);
 
-    /* lstat 对普通文件等价于 stat 语义, 两者结果应一致 */
     ret = lstat(tmpFileName, &lstatBuf);
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_NO_ERROR, ret, EXIT);
 
@@ -88,7 +86,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLstatENOENT, Function | MediumTest | 
     int32_t ret;
     struct stat buf = { 0 };
 
-    /* 挂载点内不存在的文件 */
     ret = lstat(TEST_ROOT"/no_such_lstat_file", &buf);
     ICUNIT_ASSERT_EQUAL(errno, ENOENT, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
@@ -107,17 +104,14 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLstatEINVAL, Function | MediumTest | 
     struct stat buf = { 0 };
     const char tmpFileName[TEST_BUF_SIZE] = { FILE1 };
 
-    /* path 为 NULL */
     ret = lstat(NULL, &buf);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
-    /* path 为空字符串 */
     ret = lstat("", &buf);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);
 
-    /* buffer 为 NULL */
     ret = lstat(tmpFileName, NULL);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL(ret, POSIX_FS_IS_ERROR, ret);

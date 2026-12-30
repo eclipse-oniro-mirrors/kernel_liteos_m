@@ -52,6 +52,7 @@ static void TaskF01(void)
     }
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01); expects OK, ret=OS_TASK_STATUS_RUNNING |, g_testCount 1. */
 static UINT32 Testcase(void)
 {
     UINT32 ret, currCpuid;

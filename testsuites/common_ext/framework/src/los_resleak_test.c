@@ -64,9 +64,6 @@ STATIC volatile UINT32 g_resLeakTotalCnt = 0;
 
 STATIC UINT32 OsResLeakMemUsedGet(VOID)
 {
-    /* 注意: info.curUsedSize 是 TLSF/bestfit_little 的 OsMemPoolInfo 布局; bestfit 的
-     * LosMemPoolInfo 无此字段, 同偏移落在 stat.taskMemstats 指针上(读出指针值当用量,
-     * 令泄漏检测恒假)。bestfit 一律走公共 API 实时走池统计。 */
 #if defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_WATERLINE)
     return ((struct OsMemPoolHead *)m_aucSysMem0)->info.curUsedSize;
 #else
@@ -74,15 +71,6 @@ STATIC UINT32 OsResLeakMemUsedGet(VOID)
 #endif
 }
 
-/* ---- 瞬时峰值探针 ----
- * ResLeak 的 before/after 只能识别"用例结束仍未归还"的泄漏, 识别不出"用例内申请
- * 大块、结束前又释放"的瞬态峰值。两种探针按分配器适配:
- *   TLSF(仿真板): 内核每笔分配 waterLine = MAX(waterLine, used), 借用例边界重置
- *               waterLine 即得本用例独立峰值(次高用例也全量可见, 非单调阶梯)。
- *   bestfit(物理单板): stat.memTotalPeak 仅在池初始化时写一次, 分配路径不更新,
- *               水位重置法失效 -> 改用公共导出的 g_MALLOC_HOOK: 每笔分配入口触发
- *               钩子走池快照 used 记录 max(armed 门控, 仅用例窗口内工作)。
- * 探针与 [ResLeak] 泄漏计数互不影响。 */
 #if defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_WATERLINE)
 #define RESLEAK_PEAK_PROBE 1
 #elif defined(LOSCFG_KERNEL_MEM_BESTFIT) || defined(LOSCFG_KERNEL_MEM_BESTFIT_LITTLE)
@@ -160,7 +148,7 @@ STATIC VOID OsResLeakForceReclaim(VOID)
 {
     /* Intentionally empty: calling LOS_TaskResRecycle() here (as main did)
      * forcibly reclaims task resources mid-test, corrupting TCB/stack state
-     * for tests that create and exit tasks — causes TSK_TCB_UNAVAILABLE and
+     * for tests that create and exit tasks - causes TSK_TCB_UNAVAILABLE and
      * TSK_DELAY_IN_LOCK regressions on the emulated-arm mini-system demo. Resource
      * reclamation is left to the idle task and LOS_TaskCreate as designed. */
 }
@@ -185,14 +173,6 @@ STATIC VOID OsResLeakMqueuePreInit(VOID)
 }
 #endif
 
-/* 预热 libc/shell 的"首次使用才创建"的单例锁（内核 mux），避免首次使用恰好落在
- * 某条用例的 ResLeak 检查窗口内而被误报为 mux/memory 泄漏：
- *  - localtime()/tzset() : lib/posix tzdst.c 的 g_tzdstLock 与 musl porting
- *                          __tz.c 的 locallock（strftime %Z/localtime 首用触发）
- *  - fflush(NULL)        : stdout/stderr 的 FILE 锁 + musl 打开文件链表锁(ofl)
- *                          （perror 首用 stderr、fopen 首用 ofl 时触发）
- *  - OsShellInit()       : shell 命令表锁 cmdInfo.muxLock + 内置命令注册
- * 这些对象是系统生命周期单例，按设计不释放，不是真实泄漏。 */
 STATIC VOID OsResLeakLazyLockPreInit(VOID)
 {
     time_t now = 0;
@@ -211,9 +191,6 @@ STATIC VOID OsResLeakLazyLockPreInit(VOID)
 #endif
 
 #ifdef LOSCFG_KERNEL_SIGNAL
-    /* 触发当前任务(测试主任务) OsSigCB 的懒分配(los_signal.c SignalCBInit),
-     * 避免首个信号用例(如 ItLosSignal001)被误报 +304B 内存泄漏。
-     * SIGHUP 无用例使用,设为 SIG_DFL 不改变任何用例可见行为 */
     (VOID)LOS_SignalSet(SIGHUP, SIG_DFL);
 #endif
 
@@ -268,10 +245,6 @@ UINT32 OsResLeakSemCountGet(VOID)
     return count;
 }
 
-/* 任务退出后其 TCB/栈由 idle 任务异步回收（g_taskRecycleList），检查点若紧跟
- * 用例内任务退出执行，会看到"栈未释放"的瞬时假阳性（内存 ±栈大小振荡、task 计数
- * 抖动）。检查窗口前先让出 1 个 tick，给 idle 任务机会完成回收，消除该竞态。
- * 仅在回收列表非空时才让出，避免对无关用例引入额外调度时机。 */
 STATIC VOID OsResLeakDrainPendingRecycle(VOID)
 {
     extern LOS_DL_LIST g_taskRecycleList;
@@ -306,10 +279,6 @@ VOID OsResLeakCheckEnd(const CHAR *caseName)
     OsResLeakForceReclaim();
     after.taskCnt = TaskUsedCountGet();
     after.memUsed = OsResLeakMemUsedGet();
-    /* 条件化兜底: 自删任务的回收节点可能在上行 drain 的空表检查之后才入链,
-     * 表现为 End 快照仍有内存/任务数增量。仅此时才让出一拍复查重采样(在退出
-     * 路上的栈会被回收, 消除误记为泄漏); 干净用例零让拍——全量省 ~18s, 且不给
-     * tickless 板引入逐用例相位扰动(ItLosTick015 的 SleepTicksGet 采样对此敏感)。 */
     if ((after.memUsed != g_resLeakBeforeStat.memUsed) ||
         (after.taskCnt != g_resLeakBeforeStat.taskCnt)) {
         (VOID)LOS_TaskDelay(1);
@@ -354,16 +323,14 @@ VOID OsResLeakCheckEnd(const CHAR *caseName)
         dprintf("[ResLeak] %s: task leak! before=%u after=%u\n",
                 caseName, g_resLeakBeforeStat.taskCnt, after.taskCnt);
         if (after.taskCnt > g_resLeakBeforeStat.taskCnt) {
-            leakCnt++; /* 仅增量计泄漏: 减量=异步回收/对冲归还(7x24 耐久实测
-                          Pm005 漏 task 与 Base001 归还逐轮互平, 双向计数虚增) */
+            leakCnt++;
         }
     }
     if (after.memUsed != g_resLeakBeforeStat.memUsed) {
         dprintf("[ResLeak] %s: memory leak! before=%u after=%u\n",
                 caseName, g_resLeakBeforeStat.memUsed, after.memUsed);
         if (after.memUsed > g_resLeakBeforeStat.memUsed) {
-            leakCnt++; /* 仅正向增长计泄漏: 套件级池在案例级 MemStart 窗口被回收
-                          表现为负向 delta, 双向误计令 res-leak 每轮虚增 */
+            leakCnt++;
         }
     }
 

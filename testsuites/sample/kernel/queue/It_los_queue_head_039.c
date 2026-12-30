@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 
+/* Summary: QueueCreate/QueueRead/QueueWriteHead("Q1", 1, &g_testQueueID0); expects LOS_OK, QUEUE_TIMEOUT. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

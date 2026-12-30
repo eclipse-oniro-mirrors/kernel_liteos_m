@@ -45,6 +45,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_SemPost under LOS_TaskLock for a waiting task; expects the task to run only after unlock. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -33,19 +33,16 @@
 #include "It_posix_signal.h"
 #include <errno.h>
 
-/* 用例简要描述: sigwaitinfo 空 set 委托链早返 EINVAL */
-/* 用例简要描述: sigwaitinfo 空 set 早返 */
+/* Summary: sigwaitinfo(NULL); expects -1, errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     sigset_t set;
     int ret;
 
-    /* F-Inv: set=NULL -> LOS_SignalWait 入参早返 -> -1/EINVAL */
     ret = sigwaitinfo(NULL, NULL);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* F-Inv: 空集 *set==0 -> 同早返路径 */
     (VOID)sigemptyset(&set);
     ret = sigwaitinfo(&set, NULL);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);

@@ -28,34 +28,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixQueue055
- * 用例描述: mq_setattr 旧属性回读接口
- *
- * 覆盖目标:
- *   lib/posix/src/mqueue.c:
- *     OsMqSetAttr :417  mqOldAttr != NULL 时先回读旧属性再写入新属性
- *     (现有 4 个 setattr 用例 044/048/049/050 均传 old=NULL, 回读分支未覆盖)
- *
- * 断言口径:
- *   初始(阻塞模式): mq_setattr(设 O_NONBLOCK, &old) → 0 且 old.mq_flags
- *     不含 O_NONBLOCK 位
- *   非阻塞态:       mq_setattr(清 O_NONBLOCK, &old2) → 0 且 old2.mq_flags
- *     含 O_NONBLOCK 位
- *   再用 mq_getattr 交叉验证最终回到阻塞模式(不含 O_NONBLOCK 位)
- *
- * 实现语义偏离说明(对比初版):
- *   本实现 mq_personal->mq_flags 存储完整 openFlag(mqueue.c:221/253), 回读
- *   old.mq_flags == O_CREAT|O_RDWR(实测 0x42), 而 POSIX 规定 mq_flags 仅
- *   定义 O_NONBLOCK 位(记录为实现偏差)。故断言改为只校验 O_NONBLOCK 位,
- *   覆盖目标(回读旧属性分支 :416-418)不变。
- *   另: 初版失败路径只 close 不 unlink, 造成队列/内存泄漏(实测 ResLeak),
- *   已补齐清理。
- */
 
-/* 用例简要描述: mq_setattr 旧属性回读接口 */
 #include "It_posix_queue.h"
 
+/* Summary: mq_open/mq_setattr/mq_getattr/mq_close(mqname); expects OK/(long, mqdes!=(mqd_t)-1. */
 static UINT32 Testcase(VOID)
 {
     CHAR mqname[MQUEUE_STANDARD_NAME_LENGTH] = "";
@@ -72,7 +48,6 @@ static UINT32 Testcase(VOID)
     mqdes = mq_open(mqname, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR, NULL);
     ICUNIT_GOTO_NOT_EQUAL(mqdes, (mqd_t)-1, (UINTPTR)mqdes, EXIT1);
 
-    /* 设非阻塞: 回读旧属性应不含 O_NONBLOCK(初始阻塞模式) */
     (VOID)memset_s(&newAttr, sizeof(newAttr), 0, sizeof(newAttr));
     (VOID)memset_s(&oldAttr, sizeof(oldAttr), 0, sizeof(oldAttr));
     newAttr.mq_flags = (long)O_NONBLOCK;
@@ -81,7 +56,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL((long)(oldAttr.mq_flags & (long)O_NONBLOCK), 0,
                       (long)oldAttr.mq_flags, EXIT);
 
-    /* 清非阻塞: 回读旧属性应含 O_NONBLOCK */
     (VOID)memset_s(&newAttr, sizeof(newAttr), 0, sizeof(newAttr));
     (VOID)memset_s(&oldAttr, sizeof(oldAttr), 0, sizeof(oldAttr));
     newAttr.mq_flags = 0;
@@ -90,7 +64,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL((long)(oldAttr.mq_flags & (long)O_NONBLOCK), (long)O_NONBLOCK,
                       (long)oldAttr.mq_flags, EXIT);
 
-    /* 交叉验证: 最终回到阻塞模式(不含 O_NONBLOCK) */
     (VOID)memset_s(&chkAttr, sizeof(chkAttr), 0, sizeof(chkAttr));
     ret = mq_getattr(mqdes, &chkAttr);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
@@ -104,7 +77,7 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 EXIT:
     (VOID)mq_close(mqdes);
-    (VOID)mq_unlink(mqname); /* 失败路径同样要 unlink, 否则队列泄漏 */
+    (VOID)mq_unlink(mqname);
     goto EXIT1;
 EXIT2:
     (VOID)mq_unlink(mqname);

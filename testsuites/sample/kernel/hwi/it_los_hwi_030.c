@@ -42,6 +42,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate with a counting handler; the handler runs only after LOS_IntRestore. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

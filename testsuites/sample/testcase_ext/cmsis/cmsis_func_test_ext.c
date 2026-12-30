@@ -29,7 +29,6 @@
  */
 
 /*
- * Extension test cases split from cmsis_func_test.c (baseline cases stay in the original file).
  */
 
 #include <securec.h>
@@ -149,21 +148,19 @@ static VOID CmsisSupplementPrioThread(VOID)
     osDelay(20);
 }
 
-/* ==== ISR 综合用例: F-ISR 场景(EventFlagsSet/SemaphoreRelease/MessageQueuePut/MemoryPoolFree/ThreadFlagsSet
-   在 ISR 内调用),工程 ISR 构造先例: It_los_queue_isr_001(HwiCreate+TestHwiTrigger) ==== */
 static osEventFlagsId_t g_isrEfId;
 
 static osSemaphoreId_t g_isrSemId;
 
 static osMessageQueueId_t g_isrQId;
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
 static osMemoryPoolId_t g_isrMpId;
 #endif
 
 static osThreadId_t g_isrThrId;
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
 static VOID *g_isrMpBlk = NULL;
 #endif
 
@@ -173,7 +170,7 @@ static volatile uint32_t g_isrSemRelRet = 0xDEAD;
 
 static volatile uint32_t g_isrQPutRet = 0xDEAD;
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
 static volatile uint32_t g_isrMpFreeRet = 0xDEAD;
 #endif
 
@@ -184,9 +181,9 @@ static VOID HwiFIsr001(VOID)
     TestHwiClear(HWI_NUM_TEST);
     g_isrEfSetRet = osEventFlagsSet(g_isrEfId, 0x1);
     g_isrSemRelRet = osSemaphoreRelease(g_isrSemId);
-    g_isrQPutRet = osMessageQueuePut(g_isrQId, "ISROUT", 0U, 0U); /* timeout=0 ISR 合法 */
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+    g_isrQPutRet = osMessageQueuePut(g_isrQId, "ISROUT", 0U, 0U);
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
     g_isrMpFreeRet = osMemoryPoolFree(g_isrMpId, (void *)g_isrMpBlk);
 #endif
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
@@ -249,7 +246,6 @@ static VOID CmsisMqConsumer(void *arg)
     }
 }
 
-/* ==== ISR 负路径综合: 适配层各接口 OS_INT_ACTIVE 保护分支 ==== */
 static osEventFlagsId_t g_isr2EfId;
 
 static osMutexId_t g_isr2MuxId;
@@ -335,7 +331,6 @@ static volatile uint32_t g_isr2MuxNewRet = 0xDEAD;
 static VOID HwiFIsr002(VOID)
 {
     TestHwiClear(HWI_NUM_TEST);
-    /* EventFlags: ISR 内 Wait(timeout=0 通过入参检查, LOS_EventRead 返回 READ_IN_INTERRUPT) */
     g_isr2EfWaitRet = osEventFlagsWait(g_isr2EfId, 0x1, osFlagsWaitAny, 0);
     g_isr2EfGetRet = osEventFlagsGet(g_isr2EfId);
     g_isr2EfDelRet = osEventFlagsDelete(g_isr2EfId);
@@ -399,6 +394,7 @@ static VOID CmsisMqGetHelper(VOID)
     g_testCount++;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects threadId!=NULL, g_testCount 1. */
 static UINT32 TestCmsisSaturation001(VOID)
 {
     osThreadId_t threadId;
@@ -414,6 +410,7 @@ static UINT32 TestCmsisSaturation001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects threadId=NULL. */
 static UINT32 TestCmsisSaturation002(VOID)
 {
     osThreadId_t threadId;
@@ -426,6 +423,7 @@ static UINT32 TestCmsisSaturation002(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects threadId=NULL. */
 static UINT32 TestCmsisSaturation003(VOID)
 {
     osThreadId_t threadId;
@@ -438,6 +436,7 @@ static UINT32 TestCmsisSaturation003(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects threadId=NULL. */
 static UINT32 TestCmsisSaturation004(VOID)
 {
     osThreadId_t threadId;
@@ -450,6 +449,7 @@ static UINT32 TestCmsisSaturation004(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects osOK, threadId!=NULL. */
 static UINT32 TestCmsisSaturation005(VOID)
 {
     osThreadId_t threadId;
@@ -467,6 +467,7 @@ static UINT32 TestCmsisSaturation005(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects osErrorParameter, threadId!=NULL. */
 static UINT32 TestCmsisSaturation006(VOID)
 {
     osThreadId_t threadId;
@@ -483,6 +484,7 @@ static UINT32 TestCmsisSaturation006(VOID)
     return LOS_OK;
 }
 
+/* Summary: osKernelGetTick2ms; expects ms!=0. */
 static UINT32 TestCmsisExt001(VOID)
 {
     uint64_t ms = osKernelGetTick2ms();
@@ -490,6 +492,7 @@ static UINT32 TestCmsisExt001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osMs2Tick(1000); expects ticks=LOSCFG_BASE_CORE_TICK_. */
 static UINT32 TestCmsisExt002(VOID)
 {
     uint64_t ticks = osMs2Tick(1000);
@@ -499,6 +502,7 @@ static UINT32 TestCmsisExt002(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects threadId!=NULL, g_testCount 1. */
 static UINT32 TestCmsisExt003(VOID)
 {
     osThreadId_t threadId;
@@ -515,6 +519,7 @@ static UINT32 TestCmsisExt003(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNewExt((osThreadFunc_t); expects threadId!=NULL, g_testCount 1. */
 static UINT32 TestCmsisExt004(VOID)
 {
     osThreadId_t threadId;
@@ -530,6 +535,7 @@ static UINT32 TestCmsisExt004(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects osOK, threadId!=NULL. */
 static UINT32 TestCmsisExt005(VOID)
 {
     osThreadId_t threadId;
@@ -546,6 +552,7 @@ static UINT32 TestCmsisExt005(VOID)
     return LOS_OK;
 }
 
+/* Summary: osMessageQueueNew(0x10000); expects msgQueueId=NULL. */
 static UINT32 TestCmsisQueueLimit001(VOID)
 {
     osMessageQueueId_t msgQueueId;
@@ -554,6 +561,7 @@ static UINT32 TestCmsisQueueLimit001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osMessageQueueNew(1); expects msgQueueId=NULL. */
 static UINT32 TestCmsisQueueLimit002(VOID)
 {
     osMessageQueueId_t msgQueueId;
@@ -562,6 +570,7 @@ static UINT32 TestCmsisQueueLimit002(VOID)
     return LOS_OK;
 }
 
+/* Summary: osMutexGetName(mutexId); expects mutexId!=NULL. */
 static UINT32 TestCmsisMutexGetName001(VOID)
 {
     osMutexId_t mutexId;
@@ -580,6 +589,7 @@ static UINT32 TestCmsisMutexGetName001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osDelay(2); expects tid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisThreadFlags001(VOID)
 {
     osThreadId_t tid;
@@ -600,6 +610,7 @@ static UINT32 TestCmsisThreadFlags001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osDelay(2); expects tid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisThreadFlags002(VOID)
 {
     osThreadId_t tid;
@@ -619,6 +630,7 @@ static UINT32 TestCmsisThreadFlags002(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadFlagsGet; expects flags & 0x5=0x5. */
 static UINT32 TestCmsisThreadFlags003(VOID)
 {
     uint32_t flags;
@@ -635,6 +647,7 @@ static UINT32 TestCmsisThreadFlags003(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadFlagsSet(NULL); expects (uint32_t)osFlagsErrorParame. */
 static UINT32 TestCmsisThreadFlags004(VOID)
 {
     uint32_t ret = osThreadFlagsSet(NULL, 0x1);
@@ -642,7 +655,8 @@ static UINT32 TestCmsisThreadFlags004(VOID)
     return LOS_OK;
 }
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+/* Summary: osMemoryPoolNew(4); expects mp!=NULL. */
 static UINT32 TestCmsisMemPool001(VOID)
 {
     osMemoryPoolId_t mp;
@@ -657,7 +671,8 @@ static UINT32 TestCmsisMemPool001(VOID)
 }
 #endif
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+/* Summary: osMemoryPoolGetCount(mp); expects OK/4/32/..., mp!=NULL. */
 static UINT32 TestCmsisMemPool002(VOID)
 {
     osMemoryPoolId_t mp;
@@ -676,7 +691,8 @@ static UINT32 TestCmsisMemPool002(VOID)
 }
 #endif
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+/* Summary: osMemoryPoolAlloc(mp); expects OK, mp!=NULL. */
 static UINT32 TestCmsisMemPool003(VOID)
 {
     osMemoryPoolId_t mp;
@@ -699,7 +715,8 @@ static UINT32 TestCmsisMemPool003(VOID)
 }
 #endif
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+/* Summary: osMemoryPoolFree(mp); expects mp!=NULL. */
 static UINT32 TestCmsisMemPool004(VOID)
 {
     osMemoryPoolId_t mp;
@@ -712,7 +729,8 @@ static UINT32 TestCmsisMemPool004(VOID)
 }
 #endif
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+/* Summary: osMemoryPoolNew(0); expects OK/NULL. */
 static UINT32 TestCmsisMemPool005(VOID)
 {
     ICUNIT_ASSERT_EQUAL(osMemoryPoolNew(0, 32, NULL), NULL, 0);
@@ -725,7 +743,8 @@ static UINT32 TestCmsisMemPool005(VOID)
 }
 #endif
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+/* Summary: osMemoryPoolGetName(mp); expects mp!=NULL. */
 static UINT32 TestCmsisMemPool006(VOID)
 {
     osMemoryPoolId_t mp;
@@ -752,7 +771,7 @@ EXIT:
 }
 #endif
 
-/* ==== Event Flags ==== */
+/* Summary: osEventFlagsGet(ef); expects ef!=NULL. */
 static UINT32 TestCmsisEventFlags001(VOID)
 {
     osEventFlagsId_t ef;
@@ -770,6 +789,7 @@ static UINT32 TestCmsisEventFlags001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osEventFlagsNew(NULL); expects ef!=NULL. */
 static UINT32 TestCmsisEventFlags002(VOID)
 {
     osEventFlagsId_t ef;
@@ -783,6 +803,7 @@ static UINT32 TestCmsisEventFlags002(VOID)
     return LOS_OK;
 }
 
+/* Summary: osEventFlagsNew(NULL); expects ef!=NULL. */
 static UINT32 TestCmsisEventFlags003(VOID)
 {
     osEventFlagsId_t ef;
@@ -798,7 +819,7 @@ static UINT32 TestCmsisEventFlags003(VOID)
     return LOS_OK;
 }
 
-/* ==== Mutex ==== */
+/* Summary: osMutexNew(NULL); expects osOK, mid!=NULL. */
 static UINT32 TestCmsisMutex001(VOID)
 {
     osMutexId_t mid;
@@ -814,6 +835,7 @@ static UINT32 TestCmsisMutex001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osMutexNew(NULL); expects mid!=NULL. */
 static UINT32 TestCmsisMutex002(VOID)
 {
     osMutexId_t mid;
@@ -828,6 +850,7 @@ static UINT32 TestCmsisMutex002(VOID)
     return LOS_OK;
 }
 
+/* Summary: osMutexAcquire(NULL); expects osErrorParameter. */
 static UINT32 TestCmsisMutex003(VOID)
 {
     ICUNIT_ASSERT_EQUAL(osMutexAcquire(NULL, 0), osErrorParameter, 0);
@@ -836,7 +859,7 @@ static UINT32 TestCmsisMutex003(VOID)
     return LOS_OK;
 }
 
-/* ==== Semaphore ==== */
+/* Summary: osSemaphoreNew(1); expects osOK, sid!=NULL. */
 static UINT32 TestCmsisSem001(VOID)
 {
     osSemaphoreId_t sid;
@@ -852,6 +875,7 @@ static UINT32 TestCmsisSem001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osSemaphoreGetCount(sid); expects OK/1, sid!=NULL. */
 static UINT32 TestCmsisSem002(VOID)
 {
     osSemaphoreId_t sid;
@@ -866,6 +890,7 @@ static UINT32 TestCmsisSem002(VOID)
     return LOS_OK;
 }
 
+/* Summary: osSemaphoreNew(0); expects NULL/osErrorParameter. */
 static UINT32 TestCmsisSem003(VOID)
 {
     ICUNIT_ASSERT_EQUAL(osSemaphoreNew(0, 0, NULL), NULL, 0);
@@ -876,7 +901,7 @@ static UINT32 TestCmsisSem003(VOID)
     return LOS_OK;
 }
 
-/* ==== Kernel ==== */
+/* Summary: osKernelGetState; expects state=osKernelRunning. */
 static UINT32 TestCmsisKernel001(VOID)
 {
     osKernelState_t state = osKernelGetState();
@@ -884,6 +909,7 @@ static UINT32 TestCmsisKernel001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osKernelLock; expects lock1=0. */
 static UINT32 TestCmsisKernel002(VOID)
 {
     int32_t lock1 = osKernelLock();
@@ -894,6 +920,7 @@ static UINT32 TestCmsisKernel002(VOID)
     return LOS_OK;
 }
 
+/* Summary: osKernelGetTickFreq; expects freq!=0. */
 static UINT32 TestCmsisKernel003(VOID)
 {
     uint32_t freq = osKernelGetTickFreq();
@@ -905,7 +932,7 @@ static UINT32 TestCmsisKernel003(VOID)
     return LOS_OK;
 }
 
-/* ==== Thread (supplement) ==== */
+/* Summary: osThreadNew((osThreadFunc_t); expects tid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisThread001(VOID)
 {
     osThreadId_t tid;
@@ -921,6 +948,7 @@ static UINT32 TestCmsisThread001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadGetId; expects tid!=NULL. */
 static UINT32 TestCmsisThread002(VOID)
 {
     osThreadId_t tid = osThreadGetId();
@@ -930,6 +958,7 @@ static UINT32 TestCmsisThread002(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadGetCount; expects count!=0. */
 static UINT32 TestCmsisThread003(VOID)
 {
     uint32_t count = osThreadGetCount();
@@ -937,6 +966,7 @@ static UINT32 TestCmsisThread003(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadYield; expects osOK. */
 static UINT32 TestCmsisThread004(VOID)
 {
     osStatus_t ret = osThreadYield();
@@ -944,6 +974,7 @@ static UINT32 TestCmsisThread004(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects osOK, tid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisThread005(VOID)
 {
     osThreadId_t tid;
@@ -961,6 +992,7 @@ static UINT32 TestCmsisThread005(VOID)
     return LOS_OK;
 }
 
+/* Summary: osTimerNew(CmsisTimerCallback); expects osOK, tid!=NULL. */
 static UINT32 TestCmsisTimer002(VOID)
 {
     osTimerId_t tid;
@@ -979,6 +1011,7 @@ static UINT32 TestCmsisTimer002(VOID)
     return LOS_OK;
 }
 
+/* Summary: osTimerIsRunning(tid); expects tid!=NULL. */
 static UINT32 TestCmsisTimer003(VOID)
 {
     osTimerId_t tid;
@@ -997,6 +1030,7 @@ static UINT32 TestCmsisTimer003(VOID)
     return LOS_OK;
 }
 
+/* Summary: osKernelGetInfo(&ver); expects osOK/osError, ver.api!=0. */
 static UINT32 TestCmsisKernel004(VOID)
 {
     osVersion_t ver = {0};
@@ -1025,6 +1059,7 @@ static UINT32 TestCmsisKernel004(VOID)
     return LOS_OK;
 }
 
+/* Summary: osKernelGetTickCount; expects osOK, end=target. */
 static UINT32 TestCmsisKernel005(VOID)
 {
     UINT32 start = osKernelGetTickCount();
@@ -1042,6 +1077,7 @@ static UINT32 TestCmsisKernel005(VOID)
     return LOS_OK;
 }
 
+/* Summary: osMessageQueueGetCount(mq); expects OK/2/4/..., mq!=NULL. */
 static UINT32 TestCmsisQueueAttr001(VOID)
 {
     osMessageQueueId_t mq;
@@ -1079,6 +1115,7 @@ static UINT32 TestCmsisQueueAttr001(VOID)
     return LOS_OK;
 }
 
+/* Summary: osDelay(20) from a thread; expects osOK, a valid thread id and g_testCount 1..2. */
 static UINT32 TestCmsisThread006(VOID)
 {
     osThreadId_t tid;
@@ -1121,6 +1158,7 @@ static UINT32 TestCmsisThread006(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects osOK, tid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisThread007(VOID)
 {
     osThreadId_t tid;
@@ -1155,6 +1193,7 @@ static UINT32 TestCmsisThread007(VOID)
     return LOS_OK;
 }
 
+/* Summary: osThreadNew((osThreadFunc_t); expects tid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisThread008(VOID)
 {
     osThreadId_t tid;
@@ -1179,7 +1218,7 @@ static UINT32 TestCmsisThread008(VOID)
     return LOS_OK;
 }
 
-/* 用例简要描述: Lock/Unlock/RestoreLock 状态机往返 */
+/* Summary: osKernelRestoreLock(1) re-enters locke); expects lockBefore=0. */
 static UINT32 TestCmsisKernel006(VOID)
 {
     int32_t lockBefore, lockNested, unlockRet, restoreLocked, restoreUnlocked;
@@ -1213,7 +1252,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: Lock 禁止调度:lock 下 osDelay 立即返回错误 */
+/* Summary: osKernelGetTickCount; expects lockBefore=0. */
 static UINT32 TestCmsisKernel007(VOID)
 {
     int32_t lockBefore;
@@ -1257,6 +1296,7 @@ EXIT:
 }
 
 static UINT32 TestCmsisKernel008(VOID) __attribute__((unused));
+/* Summary: osKernelGetState; expects osError, state=osKernelRunning. */
 static UINT32 TestCmsisKernel008(VOID)
 {
     osKernelState_t state;
@@ -1275,7 +1315,7 @@ static UINT32 TestCmsisKernel008(VOID)
     return LOS_OK;
 }
 
-/* 用例简要描述: ISR 综合用例:EventFlagsSet/SemRelease/QueuePut(timeout=0)/MemPoolFree/ThreadFlagsSet 在 ISR 内 */
+/* Summary: osEventFlagsNew(NULL); expects OK/1/0x1/..., g_isrEfSetRet=0x1. */
 static UINT32 TestCmsisIsr001(VOID)
 {
     uint32_t ret;
@@ -1285,53 +1325,46 @@ static UINT32 TestCmsisIsr001(VOID)
 
     dprintf("--- TestCmsisIsr001 begin ---\n");
 
-    /* 资源准备 */
     g_isrEfId = osEventFlagsNew(NULL);
     ICUNIT_ASSERT_EQUAL((g_isrEfId != NULL), 1, (uint32_t)(UINTPTR)g_isrEfId);
     g_isrSemId = osSemaphoreNew(1U, 0U, NULL);
     ICUNIT_ASSERT_EQUAL((g_isrSemId != NULL), 1, (uint32_t)(UINTPTR)g_isrSemId);
     g_isrQId = osMessageQueueNew(2U, 8U, NULL); /* 2: msg count, 8: msg size */
     ICUNIT_ASSERT_EQUAL((g_isrQId != NULL), 1, (uint32_t)(UINTPTR)g_isrQId);
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
     g_isrMpId = osMemoryPoolNew(2U, 16U, NULL); /* 2: block count, 16: block size */
     ICUNIT_ASSERT_EQUAL((g_isrMpId != NULL), 1, (uint32_t)(UINTPTR)g_isrMpId);
     g_isrMpBlk = osMemoryPoolAlloc(g_isrMpId, 0U);
     ICUNIT_ASSERT_EQUAL((g_isrMpBlk != NULL), 1, (uint32_t)(UINTPTR)g_isrMpBlk);
 #endif
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
-    g_isrThrId = osThreadGetId(); /* 本任务作为被 Set 标志对象 */
+    g_isrThrId = osThreadGetId();
 
-    /* 注册并触发 ISR,回调内依次执行 5 个 F-ISR 场景 */
     ret = LOS_HwiCreate(HWI_NUM_TEST, hwiPrio, mode, (HWI_PROC_FUNC)HwiFIsr001, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    /* 断言 1: ISR 内 Set 成功,等待方唤醒 */
     ICUNIT_GOTO_EQUAL(g_isrEfSetRet, 0x1, g_isrEfSetRet, EXIT);
     ret = osEventFlagsWait(g_isrEfId, 0x1, osFlagsWaitAny, 10U); /* 10: timeout ticks */
     ICUNIT_GOTO_EQUAL(ret, 0x1, ret, EXIT);
 
-    /* 断言 2: ISR 内 Release 唤醒 Acquire */
     ICUNIT_GOTO_EQUAL(g_isrSemRelRet, osOK, g_isrSemRelRet, EXIT);
     ret = osSemaphoreAcquire(g_isrSemId, 10U);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
 
-    /* 断言 3: ISR 内 Put(timeout=0) 成功,Get 收到内容 */
     ICUNIT_GOTO_EQUAL(g_isrQPutRet, osOK, g_isrQPutRet, EXIT);
     ret = osMessageQueueGet(g_isrQId, rbuf, NULL, 10U);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(rbuf[0], 'I', rbuf[0], EXIT);
 
-    /* 断言 4: ISR 内 Free 返回 osOK */
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
     ICUNIT_GOTO_EQUAL(g_isrMpFreeRet, osOK, g_isrMpFreeRet, EXIT);
 #endif
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
 
-    /* 断言 5: ISR 内 ThreadFlagsSet 唤醒本任务 Wait */
     ICUNIT_GOTO_EQUAL(g_isrTfSetRet, 0x1, g_isrTfSetRet, EXIT);
     ret = osThreadFlagsWait(0x1, osFlagsWaitAny, 10U);
     ICUNIT_GOTO_EQUAL(ret, 0x1, ret, EXIT);
@@ -1341,8 +1374,8 @@ EXIT:
     if (g_isrEfId != NULL) { (VOID)osEventFlagsDelete(g_isrEfId); g_isrEfId = NULL; }
     if (g_isrSemId != NULL) { (VOID)osSemaphoreDelete(g_isrSemId); g_isrSemId = NULL; }
     if (g_isrQId != NULL) { (VOID)osMessageQueueDelete(g_isrQId); g_isrQId = NULL; }
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
     if (g_isrMpId != NULL) { (VOID)osMemoryPoolDelete(g_isrMpId); g_isrMpId = NULL; }
 #endif
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
@@ -1350,11 +1383,9 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: osKernelGetTickCount 单调契约(tc1>0+delay 后 tc2>tc1) */
+/* Summary: osKernelGetTickCount; expects 1. */
 static UINT32 TestCmsisKernel009(VOID)
 {
-    /* osKernelGetTickCount F-Pos/BVA 单调性契约
-       (此前两套体系均仅工具性调用,无专属断言) */
     uint32_t tc1;
     uint32_t tc2;
 
@@ -1366,13 +1397,13 @@ static UINT32 TestCmsisKernel009(VOID)
     (VOID)osDelay(2); /* 2, delay ticks */
 
     tc2 = osKernelGetTickCount();
-    ICUNIT_ASSERT_EQUAL((tc2 > tc1), 1, (uint32_t)(tc2 - tc1)); /* 差值仅诊断打印 */
+    ICUNIT_ASSERT_EQUAL((tc2 > tc1), 1, (uint32_t)(tc2 - tc1));
 
     dprintf("--- TestCmsisKernel009 end ---\n");
     return LOS_OK;
 }
 
-/* 用例简要描述: osDelay BVA:0 立即/1 tick 经时 */
+/* Summary: osDelay(returns osErrorPar); expects sZero=osErrorParameter. */
 static UINT32 TestCmsisDelay001(VOID)
 {
     osStatus_t sZero, sFive;
@@ -1396,7 +1427,7 @@ static UINT32 TestCmsisDelay001(VOID)
     return LOS_OK;
 }
 
-/* 用例简要描述: Start 边界 */
+/* Summary: osTimerStart(tid); expects osErrorParameter/osOK, tid!=NULL. */
 static UINT32 TestCmsisTimer004(VOID)
 {
     osTimerId_t tid;
@@ -1429,7 +1460,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: Stop 后再 Start */
+/* Summary: osTimerStop(tid); expects osOK, tid!=NULL. */
 static UINT32 TestCmsisTimer005(VOID)
 {
     osTimerId_t tid;
@@ -1473,7 +1504,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: Delete 边界 */
+/* Summary: osTimerDelete(tid); expects osOK/osErrorResource, tid!=NULL. */
 static UINT32 TestCmsisTimer006(VOID)
 {
     osTimerId_t tid;
@@ -1505,7 +1536,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: SetPolicy */
+/* Summary: osThreadNew((osThreadFunc_t); expects osOK, tid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisThread009(VOID)
 {
     osThreadId_t tid;
@@ -1534,7 +1565,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: GetArgument */
+/* Summary: osThreadNew((osThreadFunc_t); expects tid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisThread010(VOID)
 {
     osThreadId_t tid;
@@ -1559,7 +1590,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: GetName */
+/* Summary: osThreadNew((osThreadFunc_t); expects tid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisThread011(VOID)
 {
     osThreadId_t tid;
@@ -1590,7 +1621,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: Join */
+/* Summary: osThreadNew((osThreadFunc_t); expects osOK, tid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisThread012(VOID)
 {
     osThreadId_t tid;
@@ -1619,7 +1650,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: SetPriority 往返 */
+/* Summary: osThreadGetPriority(tid); expects osOK, tid!=NULL. */
 static UINT32 TestCmsisThread013(VOID)
 {
     osThreadId_t tid;
@@ -1657,7 +1688,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: Wait OR+Clear */
+/* Summary: osEventFlagsGet(ef); expects OK/0x5, ef!=NULL. */
 static UINT32 TestCmsisEventFlags004(VOID)
 {
     osEventFlagsId_t ef = NULL;
@@ -1688,7 +1719,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: 跨线程阻塞唤醒 */
+/* Summary: osDelay(3); expects ef!=NULL, g_testCount 0..1. */
 static UINT32 TestCmsisEventFlags005(VOID)
 {
     osEventFlagsId_t ef = NULL;
@@ -1729,7 +1760,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: AND vs OR 决策表 */
+/* Summary: osEventFlagsWait(ef); expects OK/0x3/(uint32_t)osFlagsErrorTimeou/..., ef!=NULL. */
 static UINT32 TestCmsisEventFlags006(VOID)
 {
     osEventFlagsId_t ef = NULL;
@@ -1787,7 +1818,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: Acquire 超时 */
+/* Summary: osMutexNew(NULL); expects osOK, mid!=NULL, g_testCount 1. */
 static UINT32 TestCmsisMutex004(VOID)
 {
     osMutexId_t mid = NULL;
@@ -1830,7 +1861,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: GetOwner 持锁归属 */
+/* Summary: osMutexGetOwner(mid); expects 1/osOK, owner=self. */
 static UINT32 TestCmsisMutex005(VOID)
 {
     osMutexId_t mid;
@@ -1866,7 +1897,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: Acquire 超时 */
+/* Summary: osSemaphoreAcquire(sid); expects 1/osErrorTimeout/... */
 static UINT32 TestCmsisSem004(VOID)
 {
     osSemaphoreId_t sid;
@@ -1895,7 +1926,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: GetCount BVA */
+/* Summary: osSemaphoreGetCount(sid); expects 1/2/... */
 static UINT32 TestCmsisSem005(VOID)
 {
     osSemaphoreId_t sid;
@@ -1926,7 +1957,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: 满队超时 */
+/* Summary: osMessageQueuePut(mq); expects osOK/osErrorTimeout, mq!=NULL. */
 static UINT32 TestCmsisQueue002(VOID)
 {
     osMessageQueueId_t mq = NULL;
@@ -1961,7 +1992,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: 空队超时 */
+/* Summary: osMessageQueueGet(mq); expects osErrorTimeout/osOK, mq!=NULL. */
 static UINT32 TestCmsisQueue003(VOID)
 {
     osMessageQueueId_t mq = NULL;
@@ -1992,7 +2023,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: 内容一致 */
+/* Summary: osMessageQueueGetCount(mq); expects OK/osOK/4, mq!=NULL. */
 static UINT32 TestCmsisQueue004(VOID)
 {
     osMessageQueueId_t mq = NULL;
@@ -2028,7 +2059,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: 多生产者消费者 */
+/* Summary: osThreadJoin(prod[0]); prod[0] ); expects mq!=NULL. */
 static UINT32 TestCmsisQueue005(VOID)
 {
     osMessageQueueId_t mq = NULL;
@@ -2082,7 +2113,8 @@ EXIT:
     return LOS_OK;
 }
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+/* Summary: osMemoryPoolGetCount(mp); expects OK/4/1/..., mp!=NULL. */
 static UINT32 TestCmsisMemPool007(VOID)
 {
     osMemoryPoolId_t mp;
@@ -2118,7 +2150,8 @@ EXIT:
 }
 #endif
 
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
+/* Summary: osMemoryPoolFree(mp); expects OK/16, mp!=NULL. */
 static UINT32 TestCmsisMemPool008(VOID)
 {
     osMemoryPoolId_t mp = NULL;
@@ -2164,10 +2197,7 @@ EXIT:
 }
 #endif
 
-/* 用例简要描述: CMSIS 低频接口一揽子：osKernelInitialize（运行期 osError）、
- * osSemaphoreGetName / osEventFlagsGetName（恒 NULL 查询接口）、osTimerExtNew
- * （对齐扩展定时器创建：周期/单次成功 + NULL func/非法 type 负路径）。
- * 所有断言走 EXIT 统一回收定时器，异常路径不泄漏资源。 */
+/* Summary: osTimerExtNew(NULL); expects OK/(UINTPTR)NULL/osOK, g_cmsisLowFreqTimerRan > 0=T. */
 static UINT32 TestCmsisLowFreq001(VOID)
 {
     const char *name;
@@ -2177,7 +2207,6 @@ static UINT32 TestCmsisLowFreq001(VOID)
 
     g_cmsisLowFreqTimerRan = 0;
 
-    /* F-Pos: 信号量名称查询接口——本实现恒返回 NULL（含合法 id 与 NULL id 容错）。 */
     semId = osSemaphoreNew(1, 0, NULL);
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)semId, (UINTPTR)NULL, (UINTPTR)semId, EXIT);
     name = osSemaphoreGetName(semId);
@@ -2185,25 +2214,21 @@ static UINT32 TestCmsisLowFreq001(VOID)
     name = osSemaphoreGetName(NULL);
     ICUNIT_GOTO_EQUAL((UINTPTR)name, (UINTPTR)NULL, (UINTPTR)name, EXIT);
 
-    /* F-Pos: 事件标志名称查询接口——本实现恒返回 NULL（任务上下文路径）。 */
     name = osEventFlagsGetName(NULL);
     ICUNIT_GOTO_EQUAL((UINTPTR)name, (UINTPTR)NULL, (UINTPTR)name, EXIT);
 
 #ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
 #ifdef LOSCFG_BASE_CORE_SWTMR_ALIGN
     osTimerFunc_t fn = CmsisLowFreqTimerCb;
-    /* F-Inv: 定时器创建负路径——NULL 回调 / 非法 type。 */
     timerId = osTimerExtNew(NULL, osTimerPeriodic, NULL, NULL, osTimerRousesAllow, osTimerAlignAllow);
     ICUNIT_GOTO_EQUAL((UINTPTR)timerId, (UINTPTR)NULL, (UINTPTR)timerId, EXIT);
     timerId = osTimerExtNew(fn, (osTimerType_t)0xFF, NULL, NULL, osTimerRousesAllow, osTimerAlignAllow);
     ICUNIT_GOTO_EQUAL((UINTPTR)timerId, (UINTPTR)NULL, (UINTPTR)timerId, EXIT);
 
-    /* F-Pos: 周期定时器 EXT 创建（对齐参数路由到 LOS_SwtmrCreate）。 */
     timerId = osTimerExtNew(fn, osTimerPeriodic, NULL, NULL, osTimerRousesAllow, osTimerAlignAllow);
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)timerId, (UINTPTR)NULL, (UINTPTR)timerId, EXIT);
     ICUNIT_GOTO_EQUAL(osTimerStart(timerId, 2), osOK, osTimerStart(timerId, 2), EXIT); // 2, period ticks.
 
-    /* F-Pos: 单次定时器 EXT 创建。 */
     timerOnceId = osTimerExtNew(fn, osTimerOnce, NULL, NULL, osTimerRousesIgnore, osTimerAlignIgnore);
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)timerOnceId, (UINTPTR)NULL, (UINTPTR)timerOnceId, EXIT);
     ICUNIT_GOTO_EQUAL(osTimerStart(timerOnceId, 2), osOK, osTimerStart(timerOnceId, 2), EXIT); // 2, delay ticks.
@@ -2218,7 +2243,6 @@ static UINT32 TestCmsisLowFreq001(VOID)
     timerOnceId = NULL;
 #endif
 #endif
-    /* 正常路径同样回收信号量。 */
     if (semId != NULL) {
         (void)osSemaphoreDelete(semId);
         semId = NULL;
@@ -2239,14 +2263,13 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: osKernelGetInfo 负路径: id_size 过小触发 memcpy_s 失败 + NULL 参数 */
+/* Summary: osKernelGetInfo(&ver); expects osError. */
 static UINT32 TestCmsisKernel010(VOID)
 {
     osVersion_t ver = {0};
     CHAR idBuf[32] = {0};
     osStatus_t ret;
 
-    /* id_size=8 < sizeof(KERNEL_ID)=15: memcpy_s 返回非 EOK → osError (覆盖 127-128 行) */
     ret = osKernelGetInfo(&ver, idBuf, 8);
     ICUNIT_ASSERT_EQUAL(ret, osError, ret);
 
@@ -2262,53 +2285,46 @@ static UINT32 TestCmsisKernel010(VOID)
     return LOS_OK;
 }
 
-/* 用例简要描述: 嵌套任务锁下 osKernelUnlock/RestoreLock 错误分支(LOS_TaskLock/Unlock 为对外接口) */
+/* Summary: osKernelRestoreLock(0); expects OK/(int32_t)osError/1. */
 static UINT32 TestCmsisKernel011(VOID)
 {
     int32_t ret;
 
-    /* 嵌套锁: taskLockCnt=2, osKernelUnlock 解一层后仍非 0 → osError (覆盖 200 行) */
     LOS_TaskLock();
     LOS_TaskLock();
     ret = osKernelUnlock();
     ICUNIT_GOTO_EQUAL(ret, (int32_t)osError, ret, EXIT);
 
-    /* RestoreLock(0) 于 cnt=1: 解锁后 cnt==0 → 正常返回 0 */
     ret = osKernelRestoreLock(0);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* RestoreLock(0) 于 cnt=2: 解一层后仍非 0 → break → osError (覆盖 223-225/234 行) */
     LOS_TaskLock();
     LOS_TaskLock();
     ret = osKernelRestoreLock(0);
     ICUNIT_GOTO_EQUAL(ret, (int32_t)osError, ret, EXIT);
-    LOS_TaskUnlock(); /* 恢复 cnt=0 */
+    LOS_TaskUnlock();
 
-    /* RestoreLock 非法值 → default → osError (覆盖 230-234 行) */
     ret = osKernelRestoreLock(42);
     ICUNIT_GOTO_EQUAL(ret, (int32_t)osError, ret, EXIT);
 
-    /* 收尾校验锁状态已归零 */
     ret = osKernelLock();
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = osKernelUnlock();
     ICUNIT_GOTO_EQUAL(ret, 1, ret, EXIT);
 
 EXIT:
-    /* 兜底: 保证任务锁计数归零(本用例最多嵌套 2 层, 多余恢复在 cnt==0 时为无害空操作) */
     (void)osKernelRestoreLock(0);
     (void)osKernelRestoreLock(0);
     (void)osKernelRestoreLock(0);
     return LOS_OK;
 }
 
-/* 用例简要描述: 调度锁下 osDelayUntil → LOS_TaskDelay 返回 DELAY_IN_LOCK → osError (覆盖 730 行) */
+/* Summary: osKernelGetTickCount; expects osError. */
 static UINT32 TestCmsisKernel012(VOID)
 {
     osStatus_t ret;
     uint32_t now = osKernelGetTickCount();
 
-    /* osDelayUntil 无 HalDelay 分支: 锁下直接进 LOS_TaskDelay → IN_LOCK 错误 */
     (void)osKernelLock();
     ret = osDelayUntil(now + 10);
     ICUNIT_GOTO_EQUAL(ret, osError, ret, EXIT);
@@ -2318,8 +2334,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: 线程错误分支: detach 非 joinable/重复 suspend/resume 未挂起/重复 terminate/
- * join 自身/已删线程 SetPriority/GetPriority/GetStackSpace/FlagsSet */
+/* Summary: osThreadNew resource-exhaustion path; expects osErrorResource or osOK and a valid thread id. */
 static UINT32 TestCmsisThread014(VOID)
 {
     osThreadId_t tid;
@@ -2336,18 +2351,15 @@ static UINT32 TestCmsisThread014(VOID)
 
     tid = osThreadNew((osThreadFunc_t)CmsisThreadWaitFunc, NULL, &attr);
     ICUNIT_ASSERT_NOT_EQUAL(tid, NULL, tid);
-    osDelay(2); /* 等 helper 递增后阻塞在 osDelay */
+    osDelay(2);
     ICUNIT_ASSERT_EQUAL(g_testCount, 1, g_testCount);
 
-    /* detach 非 joinable 线程 → LOS_TaskDetach 返回 IS_DETACHED → osErrorResource (覆盖 603 行) */
     ret = osThreadDetach(tid);
     ICUNIT_ASSERT_EQUAL(ret, osErrorResource, ret);
 
-    /* resume 未挂起线程 → NOT_SUSPENDED → osErrorResource (覆盖 581-582 行) */
     ret = osThreadResume(tid);
     ICUNIT_ASSERT_EQUAL(ret, osErrorResource, ret);
 
-    /* 挂起成功后重复挂起 → ALREADY_SUSPENDED → osErrorResource (覆盖 551-554 行) */
     ret = osThreadSuspend(tid);
     ICUNIT_ASSERT_EQUAL(ret, osOK, ret);
     ret = osThreadSuspend(tid);
@@ -2355,39 +2367,32 @@ static UINT32 TestCmsisThread014(VOID)
     ret = osThreadResume(tid);
     ICUNIT_ASSERT_EQUAL(ret, osOK, ret);
 
-    /* join 自身 → NOT_JOIN_SELF → osErrorResource (覆盖 621-622 行) */
     ret = osThreadJoin(osThreadGetId());
     ICUNIT_ASSERT_EQUAL(ret, osErrorResource, ret);
 
-    /* 终止后重复终止 → NOT_CREATED → osErrorResource (覆盖 650-651 行) */
     ret = osThreadTerminate(tid);
     ICUNIT_ASSERT_EQUAL(ret, osOK, ret);
     ret = osThreadTerminate(tid);
     ICUNIT_ASSERT_EQUAL(ret, osErrorResource, ret);
 
-    /* 已删线程(TCB 静态数组、无复用窗口)查询 */
     ICUNIT_ASSERT_EQUAL(osThreadGetState(tid), osThreadInactive, osThreadGetState(tid));
 
-    /* SetPriority → NOT_CREATED → osErrorResource (覆盖 479-480 行) */
     ret = osThreadSetPriority(tid, osPriorityNormal);
     ICUNIT_ASSERT_EQUAL(ret, osErrorResource, ret);
 
-    /* GetPriority → OS_INVALID → osPriorityError (覆盖 499-501 行) */
     prio = osThreadGetPriority(tid);
     ICUNIT_ASSERT_EQUAL(prio, osPriorityError, prio);
 
-    /* GetStackSpace → watermark UNUSED 分支返回 0 (覆盖 415-417 行) */
     space = osThreadGetStackSpace(tid);
     ICUNIT_ASSERT_EQUAL(space, 0, space);
 
-    /* FlagsSet → LOS_EventWrite 返回 NOT_INITIALIZED → osFlagsErrorResource (覆盖 1783-1784 行) */
     flagsRet = osThreadFlagsSet(tid, 0x1);
     ICUNIT_ASSERT_EQUAL(flagsRet, (uint32_t)osFlagsErrorResource, flagsRet);
 
     return LOS_OK;
 }
 
-/* 用例简要描述: 调度锁下 osThreadYield → YIELD_IN_LOCK → osError (覆盖 527 行) */
+/* Summary: osKernelLock; expects osError. */
 static UINT32 TestCmsisThread015(VOID)
 {
     osStatus_t ret;
@@ -2401,22 +2406,19 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: ThreadFlags 错误分支: 含错误位 flags Set/等待超时/锁下等待 */
+/* Summary: osThreadFlagsWait(0x1); expects (uint32_t)osFlagsErrorParame/(uint32_t)osFlagsErrorTimeou/... */
 static UINT32 TestCmsisThreadFlags005(VOID)
 {
     osThreadId_t tid = osThreadGetId();
     uint32_t ret;
 
-    /* flags 含 LOS_ERRTYPE_ERROR 位(0x02<<24) → SETBIT_INVALID → osFlagsErrorParameter (覆盖 1781-1782 行) */
     ret = osThreadFlagsSet(tid, 0x02000000);
     ICUNIT_GOTO_EQUAL(ret, (uint32_t)osFlagsErrorParameter, ret, EXIT);
 
-    /* 无标志位等待 2 tick → READ_TIMEOUT → osFlagsErrorTimeout (覆盖 1867-1868 行) */
     (void)osThreadFlagsClear(0xFFFFFFFFU);
     ret = osThreadFlagsWait(0x1, osFlagsWaitAny, 2);
     ICUNIT_GOTO_EQUAL(ret, (uint32_t)osFlagsErrorTimeout, ret, EXIT);
 
-    /* 调度锁下等待(需阻塞) → READ_IN_LOCK → default → osFlagsErrorResource (覆盖 1869-1870 行) */
     (void)osKernelLock();
     ret = osThreadFlagsWait(0x1, osFlagsWaitAny, 2);
     ICUNIT_GOTO_EQUAL(ret, (uint32_t)osFlagsErrorResource, ret, EXIT);
@@ -2426,7 +2428,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: EventFlags 错误分支: 含错误位 flags Set/锁下等待 READ_IN_LOCK */
+/* Summary: osEventFlagsSet/Wait error paths on a new event flags object; expects osFlagsErrorResource. */
 static UINT32 TestCmsisEventFlags007(VOID)
 {
     osEventFlagsId_t ef = NULL;
@@ -2435,31 +2437,28 @@ static UINT32 TestCmsisEventFlags007(VOID)
     ef = osEventFlagsNew(NULL);
     ICUNIT_GOTO_NOT_EQUAL(ef, NULL, ef, EXIT);
 
-    /* flags 含 LOS_ERRTYPE_ERROR 位 → SETBIT_INVALID → osFlagsErrorResource (覆盖 928-929 行) */
     ret = osEventFlagsSet(ef, 0x02000000);
     ICUNIT_GOTO_EQUAL(ret, (uint32_t)osFlagsErrorResource, ret, EXIT);
 
-    /* 调度锁下等待(需阻塞) → READ_IN_LOCK → osFlagsErrorResource (覆盖 1008-1010 行) */
     (void)osKernelLock();
     ret = osEventFlagsWait(ef, 0x1, osFlagsWaitAny, 2);
     ICUNIT_GOTO_EQUAL(ret, (uint32_t)osFlagsErrorResource, ret, EXIT);
 
 EXIT:
-    (void)osKernelRestoreLock(0); /* cnt==0 时为无害空操作 */
+    (void)osKernelRestoreLock(0);
     if (ef != NULL) {
         (void)osEventFlagsDelete(ef);
     }
     return LOS_OK;
 }
 
-/* 用例简要描述: ISR 负路径: 适配层 OS_INT_ACTIVE 保护分支(只调保护分支, 不触内核危险路径) */
+/* Summary: osEventFlagsNew(NULL); expects OK/1, g_isr2EfWaitRet=(uint32_t)os. */
 static UINT32 TestCmsisIsr002(VOID)
 {
     uint32_t ret;
     HWI_PRIOR_T hwiPrio = 3;
     HWI_MODE_T mode = 0;
 
-    /* 资源准备(任务上下文) */
     g_isr2EfId = osEventFlagsNew(NULL);
     ICUNIT_ASSERT_EQUAL((g_isr2EfId != NULL), 1, (uint32_t)(UINTPTR)g_isr2EfId);
     g_isr2MuxId = osMutexNew(NULL);
@@ -2539,7 +2538,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: Mutex 错误分支: 未持锁 release/锁下 acquire/删除被持有锁 */
+/* Summary: osMutexDelete(mid); expects osErrorParameter/osErrorResource/..., mid!=NULL. */
 static UINT32 TestCmsisMutex006(VOID)
 {
     osMutexId_t mid = NULL;
@@ -2548,30 +2547,25 @@ static UINT32 TestCmsisMutex006(VOID)
     mid = osMutexNew(NULL);
     ICUNIT_GOTO_NOT_EQUAL(mid, NULL, mid, EXIT);
 
-    /* 未 acquire 直接 release → muxCount==0 → MUX_INVALID → osErrorParameter (覆盖 1109-1110 行) */
     ret = osMutexRelease(mid);
     ICUNIT_GOTO_EQUAL(ret, osErrorParameter, ret, EXIT);
 
-    /* 调度锁下 acquire → PEND_IN_LOCK → osErrorResource (覆盖 1089-1090 行) */
     (void)osKernelLock();
     ret = osMutexAcquire(mid, 5);
     ICUNIT_GOTO_EQUAL(ret, osErrorResource, ret, EXIT);
     (void)osKernelRestoreLock(0);
 
-    /* 删除被持有的 mutex → PENDED → osErrorResource (覆盖 1160-1161 行) */
     ret = osMutexAcquire(mid, 0);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
     ret = osMutexDelete(mid);
     ICUNIT_GOTO_EQUAL(ret, osErrorResource, ret, EXIT);
 
-    /* 释放后正常删除 */
     ret = osMutexRelease(mid);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
     ret = osMutexDelete(mid);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
     mid = NULL;
 
-    /* 重复删除已删 mutex → MUX_INVALID → osErrorParameter (覆盖 1157-1158 行) */
     mid = osMutexNew(NULL);
     ICUNIT_GOTO_NOT_EQUAL(mid, NULL, mid, EXIT);
     ret = osMutexDelete(mid);
@@ -2581,12 +2575,12 @@ static UINT32 TestCmsisMutex006(VOID)
     mid = NULL;
 
 EXIT:
-    (void)osKernelRestoreLock(0); /* cnt==0 时为无害空操作 */
+    (void)osKernelRestoreLock(0);
     if (mid != NULL) { (void)osMutexDelete(mid); }
     return LOS_OK;
 }
 
-/* 用例简要描述: Semaphore 错误分支: 删除有等待者的信号量/已删信号量 GetCount */
+/* Summary: osSemaphoreDelete(sid); expects osErrorResource/osOK/..., sid!=NULL, g_testCount 0. */
 static UINT32 TestCmsisSem006(VOID)
 {
     osSemaphoreId_t sid = NULL;
@@ -2606,14 +2600,12 @@ static UINT32 TestCmsisSem006(VOID)
 
     tid = osThreadNew((osThreadFunc_t)CmsisSemPendHelper, NULL, &attr);
     ICUNIT_GOTO_NOT_EQUAL(tid, NULL, tid, EXIT);
-    osDelay(3); /* 等 helper 阻塞在 Acquire */
+    osDelay(3);
     ICUNIT_GOTO_EQUAL(g_testCount, 0, g_testCount, EXIT);
 
-    /* 有等待者时删除 → SEM_PENDED → osErrorResource (覆盖 1275-1276 行) */
     ret = osSemaphoreDelete(sid);
     ICUNIT_GOTO_EQUAL(ret, osErrorResource, ret, EXIT);
 
-    /* 释放唤醒 helper 后正常删除 */
     ret = osSemaphoreRelease(sid);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
     (void)osThreadJoin(tid);
@@ -2623,20 +2615,15 @@ static UINT32 TestCmsisSem006(VOID)
     ret = osSemaphoreDelete(sid);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
 
-    /* 已删信号量 GetCount → semStat==0 → 返回 0 (覆盖 1247-1249 行) */
     cnt = osSemaphoreGetCount(sid);
     ICUNIT_GOTO_EQUAL(cnt, 0, cnt, EXIT);
 
-    /* 已删信号量 Release → SEM_INVALID → osErrorParameter (覆盖 1229-1230 行) */
     ret = osSemaphoreRelease(sid);
     ICUNIT_GOTO_EQUAL(ret, osErrorParameter, ret, EXIT);
 
-    /* 重复删除已删信号量 → SEM_INVALID → osErrorParameter (覆盖 1273-1274 行) */
     ret = osSemaphoreDelete(sid);
     ICUNIT_GOTO_EQUAL(ret, osErrorParameter, ret, EXIT);
 
-    /* 满计数二值信号量(计数已达 max=1) Release → SEM_OVERFLOW → osErrorResource (覆盖 1231-1232 行)
-     * 注: 计数信号量 max 为 OS_SEM_COUNTING_MAX_COUNT, 二值信号量 max=1 才可即时触发溢出 */
     {
         osSemaphoreId_t full = osSemaphoreNew(1, 1, NULL);
         ICUNIT_GOTO_NOT_EQUAL(full, NULL, full, EXIT);
@@ -2645,7 +2632,6 @@ static UINT32 TestCmsisSem006(VOID)
         (void)osSemaphoreDelete(full);
     }
 
-    /* 调度锁下 Acquire(需阻塞) → SEM_PEND_IN_LOCK → osErrorResource (覆盖 1213-1214 行) */
     {
         osSemaphoreId_t empty = osSemaphoreNew(1, 0, NULL);
         ICUNIT_GOTO_NOT_EQUAL(empty, NULL, empty, EXIT);
@@ -2658,13 +2644,13 @@ static UINT32 TestCmsisSem006(VOID)
     sid = NULL;
 
 EXIT:
-    (void)osKernelRestoreLock(0); /* cnt==0 时为无害空操作 */
+    (void)osKernelRestoreLock(0);
     if (tid != NULL) { (void)osThreadJoin(tid); }
     if (sid != NULL) { (void)osSemaphoreDelete(sid); }
     return LOS_OK;
 }
 
-/* 用例简要描述: MessageQueue 错误分支: 满队+锁下 Put/删除有阻塞读者的队列 */
+/* Summary: osMessageQueuePut(mq); expects osOK/osErrorResource, mq!=NULL, g_testCount 0. */
 static UINT32 TestCmsisQueue006(VOID)
 {
     osMessageQueueId_t mq = NULL;
@@ -2680,17 +2666,14 @@ static UINT32 TestCmsisQueue006(VOID)
     mq = osMessageQueueNew(1, sizeof(uint32_t), NULL);
     ICUNIT_GOTO_NOT_EQUAL(mq, NULL, mq, EXIT);
 
-    /* 填满队列(容量 1) */
     ret = osMessageQueuePut(mq, &msg, 0, 0);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
 
-    /* 满队 + 调度锁 + timeout → QUEUE_PEND_IN_LOCK → osErrorResource (覆盖 1361-1362 行) */
     (void)osKernelLock();
     ret = osMessageQueuePut(mq, &msg, 0, 5);
     ICUNIT_GOTO_EQUAL(ret, osErrorResource, ret, EXIT);
     (void)osKernelRestoreLock(0);
 
-    /* 取走消息, 让 helper 阻塞在 Get */
     ret = osMessageQueueGet(mq, &msg, NULL, 0);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
     g_cmsisMqPendId = mq;
@@ -2700,11 +2683,9 @@ static UINT32 TestCmsisQueue006(VOID)
     osDelay(3);
     ICUNIT_GOTO_EQUAL(g_testCount, 0, g_testCount, EXIT);
 
-    /* 有阻塞读者时删除 → IN_TSKUSE → osErrorResource (覆盖 1449-1450 行) */
     ret = osMessageQueueDelete(mq);
     ICUNIT_GOTO_EQUAL(ret, osErrorResource, ret, EXIT);
 
-    /* 唤醒 helper 后正常删除 */
     ret = osMessageQueuePut(mq, &msg, 0, 0);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
     (void)osThreadJoin(tid);
@@ -2716,42 +2697,37 @@ static UINT32 TestCmsisQueue006(VOID)
     mq = NULL;
 
 EXIT:
-    (void)osKernelRestoreLock(0); /* cnt==0 时为无害空操作 */
+    (void)osKernelRestoreLock(0);
     if (tid != NULL) { (void)osThreadJoin(tid); }
     if (mq != NULL) { (void)osMessageQueueDelete(mq); }
     return LOS_OK;
 }
 
-/* 用例简要描述: Timer 错误分支: 已删定时器 Start/伪造 id(timerId 越界) Start */
+/* Summary: osTimerNew(CmsisTimerCallback); expects (UINTPTR)NULL/osOK/..., tid!=NULL. */
 static UINT32 TestCmsisTimer007(VOID)
 {
     osTimerId_t tid = NULL;
     osStatus_t ret;
-    static UINT32 fakeSwtmr[16]; /* 全 0xFFFFFFFF: 使 pstSwtmr->timerId >= OS_SWTMR_MAX_TIMERID */
+    static UINT32 fakeSwtmr[16];
 
     tid = osTimerNew(CmsisTimerCallback, osTimerOnce, NULL, NULL);
     ICUNIT_GOTO_NOT_EQUAL(tid, NULL, tid, EXIT);
 
-    /* NULL 回调创建 → NULL (覆盖 742-743 行) */
     ICUNIT_GOTO_EQUAL((UINTPTR)osTimerNew(NULL, osTimerOnce, NULL, NULL), (UINTPTR)NULL, 0, EXIT);
 
     ret = osTimerDelete(tid);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
 
-    /* 已删定时器再 Start → NOT_CREATED → osErrorResource (覆盖 810-811 行) */
     ret = osTimerStart(tid, 10);
     ICUNIT_GOTO_EQUAL(ret, osErrorResource, ret, EXIT);
 
-    /* 已删定时器 Stop → NOT_CREATED → osErrorResource (覆盖 839-840 行) */
     ret = osTimerStop(tid);
     ICUNIT_GOTO_EQUAL(ret, osErrorResource, ret, EXIT);
 
-    /* 伪造 id: timerId=0xFFFFFFFF 越界 → ID_INVALID → osErrorParameter (覆盖 808-809 行) */
     (VOID)memset_s(fakeSwtmr, sizeof(fakeSwtmr), 0xFF, sizeof(fakeSwtmr));
     ret = osTimerStart((osTimerId_t)fakeSwtmr, 10);
     ICUNIT_GOTO_EQUAL(ret, osErrorParameter, ret, EXIT);
 
-    /* 伪造 id Stop → ID_INVALID → osErrorParameter (覆盖 837-838 行) */
     ret = osTimerStop((osTimerId_t)fakeSwtmr);
     ICUNIT_GOTO_EQUAL(ret, osErrorParameter, ret, EXIT);
     tid = NULL;
@@ -2761,12 +2737,12 @@ EXIT:
     return LOS_OK;
 }
 
-/* 用例简要描述: MemoryPool: 静态 cb/mem 创建/越界 free/删后 free/重复删/超大 size 分配失败回退 */
+/* Summary: osMemoryPoolFree(mp); expects 4/32/..., mp!=NULL. */
 static UINT32 TestCmsisMemPool009(VOID)
 {
-    static UINT32 cbMem[32];      /* 静态控制块(>= sizeof(MemPoolCB)) */
-    static UINT32 mpMem[32];      /* 静态池内存(4*32=128 字节, 4 字节对齐) */
-    static UINT32 outOfRange[2];  /* 池外地址(用于越界 free 负路径) */
+    static UINT32 cbMem[32];
+    static UINT32 mpMem[32];
+    static UINT32 outOfRange[2];
     osMemoryPoolId_t mp = NULL;
     osMemoryPoolAttr_t attr = {0};
     void *blk = NULL;
@@ -2782,7 +2758,6 @@ static UINT32 TestCmsisMemPool009(VOID)
     attr.mp_size = sizeof(mpMem);
     attr.name = "mp_static_009";
 
-    /* 静态 CB + 静态内存池创建 (覆盖 1502-1509/1520-1522/1534-1535 行) */
     mp = osMemoryPoolNew(4, 32, &attr);
     ICUNIT_GOTO_NOT_EQUAL(mp, NULL, mp, EXIT);
     ICUNIT_GOTO_EQUAL(osMemoryPoolGetCapacity(mp), 4, 0, EXIT);
@@ -2793,27 +2768,21 @@ static UINT32 TestCmsisMemPool009(VOID)
     blk = osMemoryPoolAlloc(mp, 0);
     ICUNIT_GOTO_NOT_EQUAL(blk, NULL, blk, EXIT);
 
-    /* 越界块 free → osErrorParameter (覆盖 1604-1607 行) */
     ret = osMemoryPoolFree(mp, outOfRange);
     ICUNIT_GOTO_EQUAL(ret, osErrorParameter, ret, EXIT);
 
-    /* 正常 free + 删除(静态 cb/mp 均不释放回堆) */
     ret = osMemoryPoolFree(mp, blk);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
     ret = osMemoryPoolDelete(mp);
     ICUNIT_GOTO_EQUAL(ret, osOK, ret, EXIT);
 
-    /* 删后 free → 状态失效 → osErrorResource (覆盖 1599-1601 行, CB 为静态内存仍可读) */
     ret = osMemoryPoolFree(mp, blk);
     ICUNIT_GOTO_EQUAL(ret, osErrorResource, ret, EXIT);
 
-    /* 重复删 → 状态失效 → osErrorResource (覆盖 1634-1636 行) */
     ret = osMemoryPoolDelete(mp);
     ICUNIT_GOTO_EQUAL(ret, osErrorResource, ret, EXIT);
     mp = NULL;
 
-    /* 超大 size(≈4GB, 通过 block_count>UINT32_MAX/block_size 边界检查): 动态 CB 成功、
-     * 池内存分配失败 → 释放 CB 返回 NULL (覆盖 1528-1531 行) */
     mp = osMemoryPoolNew(0xFFFFF, 0x1000, NULL);
     ICUNIT_GOTO_EQUAL((UINTPTR)mp, (UINTPTR)NULL, (UINTPTR)mp, EXIT);
     mp = NULL;
@@ -2843,7 +2812,7 @@ void CmsisFuncTestSuiteExt(void)
     TEST_ADD_CASE("ItLosTestCmsisThreadFlags002", TestCmsisThreadFlags002, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisThreadFlags003", TestCmsisThreadFlags003, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisThreadFlags004", TestCmsisThreadFlags004, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
     TEST_ADD_CASE("ItLosTestCmsisMemPool001", TestCmsisMemPool001, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisMemPool002", TestCmsisMemPool002, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisMemPool003", TestCmsisMemPool003, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
@@ -2873,8 +2842,6 @@ void CmsisFuncTestSuiteExt(void)
     /* supplement: cover uncalled kernel/queue/thread APIs */
     TEST_ADD_CASE("ItLosTestCmsisKernel004", TestCmsisKernel004, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
 #ifndef LOSCFG_TEST_TICK_PHASE_LAG
-    /* osDelay 唤醒与 tick 计数读数存在 1 tick 相位差，本用例按下界断言
-     * 必现失败，待调度侧修复后恢复注册。 */
     TEST_ADD_CASE("ItLosTestCmsisKernel005", TestCmsisKernel005, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
 #endif
     TEST_ADD_CASE("ItLosTestCmsisQueueAttr001", TestCmsisQueueAttr001, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
@@ -2884,13 +2851,12 @@ void CmsisFuncTestSuiteExt(void)
     /* Batch 1 supplement: Kernel lock/delay, Timer boundary, Thread misc */
     TEST_ADD_CASE("ItLosTestCmsisKernel006", TestCmsisKernel006, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisKernel007", TestCmsisKernel007, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
-#if !defined(LOSCFG_ARCH_ARM) /* 外层: 非 ARM 平台 */
+#if !defined(LOSCFG_ARCH_ARM)
     TEST_ADD_CASE("ItLosTestCmsisKernel008", TestCmsisKernel008, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
 #endif
     TEST_ADD_CASE("ItLosTestCmsisKernel009", TestCmsisKernel009, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisIsr001", TestCmsisIsr001, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
 #ifndef LOSCFG_TEST_TICK_PHASE_LAG
-    /* 同 ItLosTestCmsisKernel005：tick 边界差 1 的相位问题，rk3568_m 暂不注册。 */
     TEST_ADD_CASE("ItLosTestCmsisDelay001", TestCmsisDelay001, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
 #endif
     TEST_ADD_CASE("ItLosTestCmsisTimer004", TestCmsisTimer004, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
@@ -2913,12 +2879,11 @@ void CmsisFuncTestSuiteExt(void)
     TEST_ADD_CASE("ItLosTestCmsisQueue003", TestCmsisQueue003, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisQueue004", TestCmsisQueue004, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisQueue005", TestCmsisQueue005, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
-#ifdef LOSCFG_KERNEL_MEMBOX_STATIC /* membox dyn 下 CMSIS osMemoryPool* 无实现, 用例隔离(测试侧适配) */
+#ifdef LOSCFG_KERNEL_MEMBOX_STATIC
     TEST_ADD_CASE("ItLosTestCmsisMemPool007", TestCmsisMemPool007, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisMemPool008", TestCmsisMemPool008, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
 #endif
     TEST_ADD_CASE("ItLosTestCmsisLowFreq001", TestCmsisLowFreq001, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
-    /* Batch 3: 覆盖率补充——错误分支/边界 */
     TEST_ADD_CASE("ItLosTestCmsisKernel010", TestCmsisKernel010, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisKernel011", TestCmsisKernel011, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);
     TEST_ADD_CASE("ItLosTestCmsisKernel012", TestCmsisKernel012, TEST_COMPAT, TEST_FN_COMPAT_CMSIS, TEST_LEVEL0, TEST_FUNCTION);

@@ -38,6 +38,7 @@
 
 #include "it_los_cache.h"
 
+/* Summary: Cache; expects buf[i]=0xB0B00000U | i. */
 static UINT32 TestCase(VOID)
 {
     /* 8 lines = 256 bytes, comfortably larger than a single line. */

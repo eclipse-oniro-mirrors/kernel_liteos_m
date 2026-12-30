@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 #if defined(LOSCFG_QUEUE_STATIC_ALLOCATION)
+/* Summary: QueueCreateStatic/QueueWrite/QueueRead; expects LOS_OK, QUEUE_WRITE_SIZE_T, QUEUE_ISEMPTY. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -43,6 +43,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate/HwiSetAffinity; expects OK/HWI_PTR_NULL/HWI_NUM_INVALID, g_hwiRespCntBefore=0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

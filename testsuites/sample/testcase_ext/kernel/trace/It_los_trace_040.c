@@ -31,11 +31,6 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace040
- * @tc.desc      HWI_RESPONSE_IN/OUT 配对率与去重。
- * @tc.coverage branch: los_hwi.c OsIntHandle IN/OUT 单发(去重回归) + 响应层 identity 双语义并存
- */
 
 static VOID Scn040HwiHandler(VOID *parm)
 {
@@ -43,41 +38,37 @@ static VOID Scn040HwiHandler(VOID *parm)
     TestHwiClear(HWI_NUM_TEST); /* the board TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
 }
 
+/* Summary: TraceStop/TraceRecordGet; expects OK/1/trigTimes/..., head!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 k;
-    const UINT32 trigTimes = 8; /* 8: M 次 */
+    const UINT32 trigTimes = 8;
     UINT32 vecId = (UINT32)HWI_NUM_TEST + TRACE_SCN_HWI_VEC_BASE;
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
 
-    /* 步骤1: 归一(HWI) */
     ret = TraceScnSessionBegin(TRACE_HWI_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn040HwiHandler, NULL); /* 2: 中断优先级 */
+    ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn040HwiHandler, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 软触发 M=8 次 */
     for (k = 0; k < trigTimes; k++) {
         TestHwiTrigger(HWI_NUM_TEST);
-        LOS_TaskDelay(1); /* 1: 间隔(触发即入 ISR, 帧序确定) */
+        LOS_TaskDelay(1);
     }
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
-    /* 步骤3: Stop 后遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 3-1 API 层帧: CREATE(+SHARE)/ENABLE 至少各 1(外部号, ENABLE 帧数按注入通道 1~9:
-     * 用例自身 1 次恒有, 仿真板 NVIC 通道 TestHwiTrigger 每轮前置使能会叠加); TRIGGER 恰 8(hwiActive=0) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_CREATE, HWI_NUM_TEST), 1, 1, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnCount(frames, frameCnt, HWI_ENABLE, HWI_NUM_TEST), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_TRIGGER, HWI_NUM_TEST), trigTimes, trigTimes, EXIT);
@@ -87,11 +78,9 @@ static UINT32 Testcase(VOID)
         }
     }
 
-    /* 3-2 响应层帧: IN/OUT 各恰 8(vector 槽号)——配对率 100% 且单发(去重回归) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, vecId), trigTimes, trigTimes, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, vecId), trigTimes, trigTimes, EXIT);
 
-    /* 3-3 第 k 对 IN_k<OUT_k<IN_{k+1}(对间不交叉); 每条 IN/OUT curTask==本任务且 hwiActive==1 */
     for (k = 0; k < trigTimes; k++) {
         INT32 idxIn = TraceScnIndex(frames, frameCnt, HWI_RESPONSE_IN, vecId, k);
         INT32 idxOut = TraceScnIndex(frames, frameCnt, HWI_RESPONSE_OUT, vecId, k);

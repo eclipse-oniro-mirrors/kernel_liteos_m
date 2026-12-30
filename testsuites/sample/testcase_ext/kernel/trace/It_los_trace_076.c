@@ -32,21 +32,16 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace076
- * @tc.desc      对象表跨核并发配对审计（同锁安全性：无孤儿无互踩）。
- * @tc.coverage branch: OsTraceObjAdd/TASK_CREATE/TASK_DELETE 埋点 + 对象表同锁(los_trace_pri.h)
- */
 
-static UINT32 g_scn076ChildA[3]; /* 3: 每侧子任务数 */
+static UINT32 g_scn076ChildA[3];
 #if TRACE_SCN_SMP_DUALCORE
-static UINT32 g_scn076ChildB[3]; /* 3: 每侧子任务数 */
+static UINT32 g_scn076ChildB[3];
 #endif
 
 static UINT32 Scn076Child(UINT32 arg)
 {
     (VOID)arg;
-    LOS_TaskDelay(100); /* 100: 停车, 由父助手删除 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
@@ -56,22 +51,22 @@ static UINT32 Scn076ParentA(UINT32 arg)
     UINT32 i;
     TSK_INIT_PARAM_S taskParam = {0};
     (VOID)arg;
-    (VOID)LOS_SemPend(g_traceSem[0], 100); /* 100: 有界等待启动指令 */
+    (VOID)LOS_SemPend(g_traceSem[0], 100);
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn076Child;
-    taskParam.usTaskPrio = TASK_PRIO_TEST + 1; /* 26: 低于本任务不干扰 */
-    taskParam.pcName = "scn076CA"; /* 子任务名必设: pcName==NULL 时 LOS_TaskCreate 报 NAME_EMPTY(los_task.c:873) */
+    taskParam.usTaskPrio = TASK_PRIO_TEST + 1;
+    taskParam.pcName = "scn076CA";
     taskParam.uwStackSize = LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE;
-    for (i = 0; i < 3; i++) { /* 3: 子任务数 */
+    for (i = 0; i < 3; i++) {
         ret = LOS_TaskCreate(&g_scn076ChildA[i], &taskParam);
         if (ret != LOS_OK) {
             break;
         }
     }
-    for (i = 0; i < 3; i++) { /* 3: 子任务数 */
+    for (i = 0; i < 3; i++) {
         (VOID)LOS_TaskDelete(g_scn076ChildA[i]);
     }
     g_traceFlag[0]++;
-    LOS_TaskDelay(100); /* 100: 停车 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
@@ -82,26 +77,27 @@ static UINT32 Scn076ParentB(UINT32 arg)
     UINT32 i;
     TSK_INIT_PARAM_S taskParam = {0};
     (VOID)arg;
-    (VOID)LOS_SemPend(g_traceSem[0], 100); /* 100: 有界等待启动指令 */
+    (VOID)LOS_SemPend(g_traceSem[0], 100);
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn076Child;
     taskParam.usTaskPrio = TASK_PRIO_TEST + 1; /* 26 */
-    taskParam.pcName = "scn076CB"; /* 子任务名必设: pcName==NULL 时创建报 NAME_EMPTY */
+    taskParam.pcName = "scn076CB";
     taskParam.uwStackSize = LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE;
-    for (i = 0; i < 3; i++) { /* 3: 子任务数 */
+    for (i = 0; i < 3; i++) {
         ret = LOS_TaskCreate(&g_scn076ChildB[i], &taskParam);
         if (ret != LOS_OK) {
             break;
         }
     }
-    for (i = 0; i < 3; i++) { /* 3: 子任务数 */
+    for (i = 0; i < 3; i++) {
         (VOID)LOS_TaskDelete(g_scn076ChildB[i]);
     }
     g_traceFlag[0]++;
-    LOS_TaskDelay(100); /* 100: 停车 */
+    LOS_TaskDelay(100);
     return 0;
 }
 #endif
 
+/* Summary: Trace; expects OK/TRUE, frames!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -117,13 +113,11 @@ static UINT32 Testcase(VOID)
 
     g_traceFlag[0] = 0;
 
-    /* 步骤1: 归一化会话 + 信号量(计数 2: 双侧助手同时放行) */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SemCreate(((TRACE_SCN_SMP_DUALCORE != 0) ? 2 : 1), &g_traceSem[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 双侧父助手(双核绑核 0/1; 单核退化仅 A 侧) */
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn076ParentA;
     taskParam.usTaskPrio = TASK_PRIO_TEST - 1;
     taskParam.pcName = "scn076A";
@@ -145,14 +139,13 @@ static UINT32 Testcase(VOID)
 
     startTick = LOS_TickCountGet();
     while ((g_traceFlag[0] < ((TRACE_SCN_SMP_DUALCORE != 0) ? 2 : 1)) &&
-           ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
+           ((LOS_TickCountGet() - startTick) < 50)) {
     }
 
-    /* 步骤3: Stop 封窗→遍历(按 curTask 过滤各侧经手帧——父助手身份即经手者) */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    for (i = 0; i < 3; i++) { /* 3: A 侧子任务逐一配对审计(配对率 100%: 无孤儿无重复) */
+    for (i = 0; i < 3; i++) {
         UINT32 hitCreate = 0;
         UINT32 hitDelete = 0;
         for (k = 0; k < frameCnt; k++) {
@@ -163,7 +156,7 @@ static UINT32 Testcase(VOID)
             if (frames[k].eventType == TASK_CREATE) {
                 hitCreate++;
 #if TRACE_SCN_SMP_DUALCORE
-                ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[k], 0), TRUE, k, EXIT); /* 同锁无互踩: A 侧经手帧在核 0 */
+                ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[k], 0), TRUE, k, EXIT);
 #endif
             } else if (frames[k].eventType == TASK_DELETE) {
                 hitDelete++;
@@ -177,7 +170,7 @@ static UINT32 Testcase(VOID)
     }
 
 #if TRACE_SCN_SMP_DUALCORE
-    for (i = 0; i < 3; i++) { /* 3: B 侧子任务逐一配对审计 */
+    for (i = 0; i < 3; i++) {
         UINT32 hitCreate = 0;
         UINT32 hitDelete = 0;
         for (k = 0; k < frameCnt; k++) {
@@ -187,7 +180,7 @@ static UINT32 Testcase(VOID)
             }
             if (frames[k].eventType == TASK_CREATE) {
                 hitCreate++;
-                ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[k], 1), TRUE, k, EXIT); /* B 侧经手帧在核 1 */
+                ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[k], 1), TRUE, k, EXIT);
             } else if (frames[k].eventType == TASK_DELETE) {
                 hitDelete++;
                 ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[k], 1), TRUE, k, EXIT);

@@ -36,6 +36,7 @@
 #include "tcb_verify.h"
 #include "los_task_pri.h"
 
+/* Summary: TCB verify with priority TASK_PRIORITY_LOWEST (31); expects the priority error bit. */
 static UINT32 TestCase(VOID)
 {
     UINT32 intSave;

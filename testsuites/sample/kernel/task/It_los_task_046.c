@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: CurTaskPriSet(-1); expects TSK_PRIOR_ERROR. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

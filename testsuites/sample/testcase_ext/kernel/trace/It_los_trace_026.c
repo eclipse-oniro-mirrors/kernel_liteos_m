@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace026
- * @tc.desc      水位对账：基线-终态水位差与帧对账。
- * @tc.coverage scenario: MEM_INFO 帧 params 与 LOS_MemInfoGet 同刻实测逐字段一致
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -52,39 +48,33 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
     INT32 idxB1, idxS1, idxS2, idxS3;
 
-    /* 步骤1: 开窗 */
     ret = TraceScnSessionBegin(TRACE_MEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 基线帧 b1 与同刻实测对账 */
     ret = LOS_MemInit(g_tracePool, sizeof(g_tracePool));
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_MemInfoGet(g_tracePool, &st1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤3: Alloc(P,256)→采样 s1+实测 st2 */
-    q = LOS_MemAlloc(g_tracePool, 256); /* 256: [板级适配] >128 绕开 SLAB 类(物理单板水位口径), 泄漏定位基准块 */
+    q = LOS_MemAlloc(g_tracePool, 256);
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)q, (UINTPTR)NULL, 0, EXIT);
     LOS_TRACE(MEM_INFO_REQ, g_tracePool);
     ret = LOS_MemInfoGet(g_tracePool, &st2);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤4: Free(q)→采样 s2+实测 st3 */
     ret = LOS_MemFree(g_tracePool, q);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    q = NULL; /* 释放后置空: EXIT 兜底清理防成功路径重复 free(bestfit+MEM_DEBUG 板 PANIC) */
+    q = NULL;
     LOS_TRACE(MEM_INFO_REQ, g_tracePool);
     ret = LOS_MemInfoGet(g_tracePool, &st3);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤5: Alloc(P,256) 保留泄漏态→采样 s3+实测 st4 */
-    leak = LOS_MemAlloc(g_tracePool, 256); /* 256: [板级适配] >128 绕开 SLAB 类, 保留不释放 */
+    leak = LOS_MemAlloc(g_tracePool, 256);
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)leak, (UINTPTR)NULL, 0, EXIT);
     LOS_TRACE(MEM_INFO_REQ, g_tracePool);
     ret = LOS_MemInfoGet(g_tracePool, &st4);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤6: Stop 后遍历对账 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -100,7 +90,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(idxS2, -1, idxS2, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(idxS3, -1, idxS3, EXIT);
 
-    /* 6-1 帧值==同刻实测(逐字段) */
     ICUNIT_GOTO_EQUAL(frames[idxB1].params[0], st1.totalUsedSize, frames[idxB1].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxB1].params[1], st1.totalFreeSize, frames[idxB1].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxS1].params[0], st2.totalUsedSize, frames[idxS1].params[0], EXIT);
@@ -110,13 +99,9 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idxS3].params[0], st4.totalUsedSize, frames[idxS3].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxS3].params[1], st4.totalFreeSize, frames[idxS3].params[1], EXIT);
 
-    /* 6-2 水位差方向: s1.used−b1.used ≥ 256(节点开销方向) */
     ICUNIT_GOTO_EQUAL(frames[idxS1].params[0] - frames[idxB1].params[0] >= 256, TRUE, 0, EXIT);
-    /* 6-3 配平回落: s2.used == b1.used */
     ICUNIT_GOTO_EQUAL(frames[idxS2].params[0], frames[idxB1].params[0], frames[idxS2].params[0], EXIT);
-    /* 6-4 泄漏态可定位: s3.used > b1.used */
     ICUNIT_GOTO_EQUAL(frames[idxS3].params[0] > frames[idxB1].params[0], TRUE, 0, EXIT);
-    /* 6-5 池容量不变量: 四帧 used+free 两两相等 */
     ICUNIT_GOTO_EQUAL(frames[idxB1].params[0] + frames[idxB1].params[1],
                       frames[idxS1].params[0] + frames[idxS1].params[1], 0, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxS1].params[0] + frames[idxS1].params[1],

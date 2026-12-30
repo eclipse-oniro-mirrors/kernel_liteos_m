@@ -57,6 +57,7 @@ static VOID TaskF02(void)
     LOS_TaskDelete(g_testTaskID02);
 }
 
+/* Summary: Two tasks pend on two semaphores; expects both to block (g_testCount 2) and a clean delete. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

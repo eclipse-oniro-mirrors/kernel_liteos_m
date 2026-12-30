@@ -58,6 +58,7 @@ static VOID ShellTestHook2(INT32 level, const CHAR *func, INT32 line, const CHAR
     g_hook2Calls++;
 }
 
+/* Summary: LkRegHook(ShellTestHook); expects g_hookCalls=1. */
 static UINT32 Testcase(VOID)
 {
     g_hookCalls = 0;

@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test shared library with TLS or of align 0x1000 or without dynamic segment */
+/* Summary: LOS_SoLoad of a DSO with a DT_NEEDED dependency and of one built without fPIC; expects NULL for both. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

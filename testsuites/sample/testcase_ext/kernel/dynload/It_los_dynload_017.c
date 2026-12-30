@@ -30,25 +30,11 @@
 #include "los_ld_elflib.h"
 #include "It_los_dynload.h"
 
-/*
- * 【现象】加载含 R_RISCV_PCREL_HI20+PCREL_LO12_I(/S) 重定位对的 ET_REL 对象后，
- *        pcrel 取址/存储结果发生页内偏移（ItLosDynload013 轮 7 实测 fnPcrelGet()
- *        返回 0xa74354 ≠ &g_rel_target），pcrel_store 写入错误地址。
- * 【根因】arch/risc-v/common/dynload.c ELF_RiscvPcrelLow12IReloc/Low12SReloc 直接
- *        `offset = symAddr + addend - position`——PCREL_LO12 的 sym 是 AUIPC 处的
- *        局部标签（如 .L1^B1，值为 AUIPC 地址），按 RISC-V psABI 应回溯该 AUIPC 处
- *        PCREL_HI20 的目标符号与 offset 计算低 12 位；现实现得到 offset=标签-本指令
- *        （如 -4），lo12 系统性错误。
- * 【修复方向】PCREL_LO12 处理器按规范实现：定位 sym（AUIPC 标签）处的 PCREL_HI20
- *        重定位条目，取其 (目标符号+addend−AUIPC地址) 的低 12 位写入指令立即数。
- *        注册常跑；上游修复后以本用例为回归验收。
- * 【关联】MAINTEST_1194 问题记录；看护 !1194。
- */
 
 extern const UINT8 _binary_reloc_o_start[];
 extern const UINT8 _binary_reloc_o_end[];
 
-/* 用例简要描述: PCREL_HI20+PCREL_LO12 重定位对地址计算（看护） */
+/* Summary: FindSymByName(handle); expects OK/targetAddr/5, handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;
@@ -69,12 +55,10 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(fnTargetAddr, NULL, fnTargetAddr, EXIT);
     targetAddr = (UINTPTR)fnTargetAddr();
 
-    /* PCREL_HI20 + PCREL_LO12_I 取址必须精确等于目标符号地址（修复后契约） */
     fnPcrelGet = (INT32 *(*)(VOID))LOS_FindSymByName(handle, "pcrel_get_target");
     ICUNIT_GOTO_NOT_EQUAL(fnPcrelGet, NULL, fnPcrelGet, EXIT);
     ICUNIT_GOTO_EQUAL((UINTPTR)fnPcrelGet(), targetAddr, (UINTPTR)fnPcrelGet(), EXIT);
 
-    /* PCREL_HI20 + PCREL_LO12_S 存储必须写到目标符号（修复后契约） */
     fnPcrelStore = (VOID (*)(INT32))LOS_FindSymByName(handle, "pcrel_store");
     ICUNIT_GOTO_NOT_EQUAL(fnPcrelStore, NULL, fnPcrelStore, EXIT);
     fnGetStore = (INT32 (*)(VOID))LOS_FindSymByName(handle, "get_rel_store");

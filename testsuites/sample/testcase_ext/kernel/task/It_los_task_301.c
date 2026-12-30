@@ -48,7 +48,7 @@ EXIT:
     return;
 }
 
-/* 用例简要描述: LOS_TaskNameGet F-Pos/F-Inv */
+/* Summary: TaskCreate/TaskNameGet/TaskResume/TaskDelete(&g_testTaskID01); expects OK, name!=NULL, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -86,8 +86,6 @@ static UINT32 TestCase(VOID)
 
 EXIT:
     (VOID)LOS_TaskDelete(g_testTaskID01);
-    /* DETACHED 子任务 resume 后自删除,栈回收延迟到 idle 任务调度——
-       立即 return 会让 ResLeak 采到未回收栈(+4108B);delay 让 idle 先跑 */
     (VOID)LOS_TaskDelay(2); /* 2, delay ticks */
 
     return LOS_OK;

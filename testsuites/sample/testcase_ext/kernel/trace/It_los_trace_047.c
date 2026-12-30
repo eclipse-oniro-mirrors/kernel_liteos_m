@@ -36,34 +36,28 @@
 #include "shcmd.h"
 #include "show.h"
 
-/*
- * @tc.name      ItLosTrace047
- * @tc.desc      shell 命令注册表可见性自动化（5 条 trace 命令）。
- * @tc.coverage scenario: g_shellcmdAll 静态表注册生效 + help 可见性 + 未注册命令派发失败
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     CmdModInfo *cmdInfo = NULL;
     LOS_DL_LIST *listNode = NULL;
     static const CHAR *traceKeys[] = { "trace_start", "trace_stop", "trace_mask", "trace_reset", "trace_dump" };
-    UINT32 hitCnt[5] = {0}; /* 5: 与 traceKeys 对应 */
+    UINT32 hitCnt[5] = {0};
     UINT32 i;
     CmdParsed cmdParsed = {0};
 
-    /* 步骤1: 幂等初始化命令表 */
     ret = OsShellInit();
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 步骤2: 遍历 cmdList 统计 5 条 trace 命令 */
     cmdInfo = OsCmdInfoGet();
     ICUNIT_ASSERT_NOT_EQUAL(cmdInfo, NULL, 0);
     listNode = cmdInfo->cmdList.list.pstNext;
     while (listNode != &cmdInfo->cmdList.list) {
         CmdItemNode *itemNode = LOS_DL_LIST_ENTRY(listNode, CmdItemNode, list);
         if ((itemNode != NULL) && (itemNode->cmd != NULL)) {
-            for (i = 0; i < 5; i++) { /* 5: 键名数 */
+            for (i = 0; i < 5; i++) {
                 if (strcmp(itemNode->cmd->cmdKey, traceKeys[i]) == 0) {
                     hitCnt[i]++;
                     ICUNIT_ASSERT_EQUAL((UINT32)itemNode->cmd->cmdType, (UINT32)CMD_TYPE_EX,
@@ -74,14 +68,12 @@ static UINT32 Testcase(VOID)
         listNode = listNode->pstNext;
     }
     for (i = 0; i < 5; i++) {
-        ICUNIT_ASSERT_EQUAL(hitCnt[i], 1, hitCnt[i]); /* 各恰 1 条 */
+        ICUNIT_ASSERT_EQUAL(hitCnt[i], 1, hitCnt[i]);
     }
 
-    /* 步骤3: help 直调(控制台输出含 5 键名, 返回值层面断言) */
     ret = (UINT32)OsShellCmdHelp(0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 步骤4: 未注册命令派发失败(command not found 路径的自动化等价物) */
     cmdParsed.cmdType = CMD_TYPE_EX;
     (VOID)memset_s(cmdParsed.cmdKeyword, CMD_KEY_LEN, 0, CMD_KEY_LEN);
     (VOID)memcpy_s(cmdParsed.cmdKeyword, CMD_KEY_LEN, "trace_nosuch", strlen("trace_nosuch"));

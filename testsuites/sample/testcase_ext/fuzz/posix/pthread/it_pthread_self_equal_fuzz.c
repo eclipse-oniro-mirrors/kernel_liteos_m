@@ -50,6 +50,7 @@ static void *FzCancelTargetEntry(void *arg)
     pthread_cleanup_pop(0);
     return NULL;
 }
+/* Summary: pthread_self/pthread_equal/pthread_once/pthread_setschedparam; expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();
@@ -82,7 +83,7 @@ static UINT32 TestCase(VOID)
             (VOID)pthread_getspecific(k);
             (VOID)pthread_key_delete(k);
         }
-        /* pthread_cleanup_push/pop moved into the child thread only: calling them
+        /* pthread_cleanup_push/pop is in the child thread only: calling them
          * from a non-pthread task dereferences TCB->arg (question 39) */
         {
             static pthread_key_t g_k;

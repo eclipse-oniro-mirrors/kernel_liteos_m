@@ -58,6 +58,7 @@ static VOID HwiMarkLow(VOID)
     return;
 }
 
+/* Summary: HwiCreate/HwiEnable(HWI_NUM_TEST2); expects OK/TRUE. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

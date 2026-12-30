@@ -84,6 +84,7 @@ static VOID TaskF02(VOID)
     return;
 }
 
+/* Summary: EventInit/EventClear/EventDestroy(&g_pevent); expects OK, ret & OS_TASK_STATUS_PEND!=0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid, i, j;

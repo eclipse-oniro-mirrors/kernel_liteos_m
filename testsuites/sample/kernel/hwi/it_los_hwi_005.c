@@ -47,6 +47,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate on HWI_NUM_TEST2, HWI_NUM_INT1, HWI_NUM_TEST and HWI_NUM_TEST1; expects LOS_OK for each. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

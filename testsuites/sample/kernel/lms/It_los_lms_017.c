@@ -72,12 +72,12 @@ static UINT32 TestCase017Impl(VOID *pool)
     return LOS_OK;
 }
 
+/* Summary: LMS check of a strcat overflow, verified through OsLmsErrorHookSet; expects the hook to report the error. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase017Impl, 2 * PAGE_SIZE);
 }
 
-/* LmsTestStrcatOverflow */
 VOID ItLosLms017(void)
 {
     TEST_ADD_CASE("ItLosLms017", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

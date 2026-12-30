@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test invalid param */
+/* Summary: LOS_SoLoad/LOS_FindSym/LOS_SoUnload with NULL arguments; expects NULL, NULL and a non-zero result. */
 STATIC UINT32 TestCase(VOID)
 {
     INT32 ret;

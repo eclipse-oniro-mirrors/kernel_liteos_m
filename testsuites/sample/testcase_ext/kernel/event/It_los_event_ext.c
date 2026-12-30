@@ -28,7 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 /*
- * Extension test cases split from It_los_event.c: ItSuiteLosEvent() calls only cases that are not part of the
  * LINUX baseline. osTest.c reaches it through the extension entry points when LOSCFG_TEST_SUITE_EXTENSION is set.
  */
 #include "osTest.h"
@@ -36,15 +35,15 @@
 
 VOID ItSuiteLosEventExt(VOID)
 {
-    ItLosEvent044(); /* LOS_EventCondWrite 契约一揽子(用例内 extern 声明,见文件头注) */
-    ItLosEvent046(); /* EventCondRead 有限超时被 CondWrite 唤醒 */
-    ItLosEvent047(); /* EventCondRead 等待超时 */
-    ItLosEvent048(); /* EventCondRead 永久等待被唤醒 */
-    ItLosEvent049(); /* 空闲(系统)任务上下文读事件 */
-    ItLosEvent050(); /* LOS_EventPoll/LOS_EventClear 负参分支 */
+    ItLosEvent044();
+    ItLosEvent046();
+    ItLosEvent047();
+    ItLosEvent048();
+    ItLosEvent049();
+    ItLosEvent050();
 #if (LOS_KERNEL_TEST_FULL == 1)
 #if (LOS_KERNEL_HWI_TEST == 1)
-    ItLosEvent045(); /* 中断上下文 EventCondRead */
+    ItLosEvent045();
 #endif
 #endif
 }

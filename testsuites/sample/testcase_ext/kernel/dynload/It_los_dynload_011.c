@@ -33,7 +33,7 @@
 
 #define DYNLOAD_TEST_POOL_SIZE 0x1800
 
-/* 用例简要描述: DynMemPoolSet 内存池设置与池上加载 */
+/* Summary: SoLoad(DSO_FULL_PATH("bas); expects OK/FALSE/TRUE/..., handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;
@@ -42,24 +42,18 @@ STATIC UINT32 TestCase(VOID)
     INT32 (*fnAdd)(INT32, INT32) = NULL;
     INT32 ret;
 
-    /* arrange：经一次加载触发懒初始化，确保加载器处于已初始化状态 */
     handle = LOS_SoLoad(DSO_FULL_PATH("basic.so"));
     ICUNIT_GOTO_NOT_EQUAL(handle, NULL, handle, EXIT);
     ret = LOS_ModuleUnload(handle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     handle = NULL;
 
-    /* NULL 池被拒绝 */
     ret = LOS_DynMemPoolSet(NULL);
     ICUNIT_GOTO_EQUAL(ret, FALSE, ret, EXIT);
 
-    /* 加载器已初始化时设置内存池被拒绝（临时池尚未分配，任意合法指针等价） */
     ret = LOS_DynMemPoolSet((VOID *)&ret);
     ICUNIT_GOTO_EQUAL(ret, FALSE, ret, EXIT);
 
-    /* 销毁加载器后设置外部内存池成功。外部池从系统堆临时分配（8 字节对齐
-     * 后 MemInit），用例结束真实释放：静态数组会压缩全周程可用堆，把
-     * Shell/FS 域的堆敏感用例压垮（可穿戴SoC系统堆仅 ~190KB） */
     LOS_LdDestroy();
     poolMem = LOS_MemAlloc((VOID *)m_aucSysMem0, DYNLOAD_TEST_POOL_SIZE + 8);
     ICUNIT_GOTO_NOT_EQUAL(poolMem, NULL, poolMem, EXIT);
@@ -69,7 +63,6 @@ STATIC UINT32 TestCase(VOID)
     ret = LOS_DynMemPoolSet(pool);
     ICUNIT_GOTO_EQUAL(ret, TRUE, ret, EXIT);
 
-    /* DSO 从外部内存池加载：模块符号必须落在外部池区间内 */
     handle = LOS_SoLoad(DSO_FULL_PATH("basic.so"));
     ICUNIT_GOTO_NOT_EQUAL(handle, NULL, handle, EXIT);
     fnAdd = (INT32 (*)(INT32, INT32))LOS_FindSymByName(handle, "add_basic");
@@ -78,7 +71,6 @@ STATIC UINT32 TestCase(VOID)
                        ((UINTPTR)fnAdd < ((UINTPTR)pool + DYNLOAD_TEST_POOL_SIZE))), 1,
                       fnAdd, EXIT);
 #if !defined(LOSCFG_PLATFORM_HI3322)
-    /* 非 W^X 板：外部池内模块可直接执行 */
     IT_DYNLOAD_WX_ON();
     ret = fnAdd(20, 22);
     ICUNIT_GOTO_EQUAL(ret, 142, ret, EXIT);
@@ -87,7 +79,6 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     handle = NULL;
 
-    /* 加载器已销毁、不再引用外部池：先行释放，后续验证与池无关 */
     LOS_LdDestroy();
     ret = LOS_MemDeInit(pool);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -97,8 +88,6 @@ STATIC UINT32 TestCase(VOID)
     poolMem = NULL;
 
 #if defined(LOSCFG_PLATFORM_HI3322)
-    /* W^X 板：外部普通内存不可执行，"池上加载+执行"经板级专属窗口验证
-     * （与板级 main.c 启动注册同一池，销毁后重注册路径） */
     ret = LOS_DynMemPoolSet((VOID *)IT_DYNLOAD_WX_POOL_BASE);
     ICUNIT_GOTO_EQUAL(ret, TRUE, ret, EXIT);
     handle = LOS_SoLoad(DSO_FULL_PATH("basic.so"));
@@ -113,7 +102,6 @@ STATIC UINT32 TestCase(VOID)
     handle = NULL;
 #endif
 
-    /* 恢复：销毁复位内存池引用 → 重注册搜索路径 → 重建加载器回板级默认池（ResLeak 中性） */
     LOS_LdDestroy();
     IT_DYNLOAD_EXEC_POOL_SET();
     (VOID)LOS_PathAdd((CHAR *)DSO_PATH);

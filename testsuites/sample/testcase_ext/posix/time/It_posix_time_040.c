@@ -28,36 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixTime040
- * 用例描述: 定时器设置/查询错误参数矩阵
- *
- * 覆盖目标:
- *   lib/posix/src/time.c:
- *     timer_settime :196-197  flags!=0(TIMER_ABSTIME) → ENOTSUP
- *     timer_settime :215-216  it_interval 与 it_value 不等(均非 0) → ENOTSUP
- *     timer_settime :225-226  LOS_SwtmrStop 非法 ID → EINVAL
- *     timer_gettime :262-263  value==NULL → EINVAL
- *     timer_gettime :271-272  LOS_SwtmrTimeGet 非法 ID → EINVAL
- *
- * 断言口径:
- *   - timer_settime(合法 tid, TIMER_ABSTIME, ...) → -1/ENOTSUP
- *   - timer_settime(合法 tid, 0, {interval≠expiry 均非 0}) → -1/ENOTSUP
- *   - timer_settime(坏 id, 0, 合法 value) → -1/EINVAL
- *   - timer_gettime(合法 tid, NULL) → -1/EINVAL
- *   - timer_gettime(坏 id, &val) → -1/EINVAL
- *   坏 id 用 0x7FFFFFFF(OS_SWT_FROM_SWTID 掩码回卷后 IdVerify 必失败且
- *   不可能与任一槽位现行生成 id 撞车)。
- */
 
-/* 用例简要描述: 定时器设置查询错误参数矩阵 */
-/* 用例简要描述: 【BUG_28 回归看护用例(默认隔离)】timer_gettime/getoverrun 越界句柄子项
- * 【现象】    越界句柄(如 0x7FFFFFFF)跨板偶发 Failed@[Errline:111](可穿戴SoC r4 / 物理单板 ×10 实测)
- * 【根因】    lib/posix/src/time.c:262/:281 拿用户句柄不经校验直接 OS_SWT_FROM_SWTID 取模落槽,
- *             静默别名到池内槽, 野指针读他人定时器并返回 0(POSIX 应返回 EINVAL)
- * 【修复方向】两处入口改用内核官方校验器 OsSwtmrIdVerify(kernel/base/include/los_swtmr_pri.h:113)
- * 【关联】    BUG_28 / 问题 #180
- */
 #include "It_posix_time.h"
 
 static VOID Time040Callback(union sigval v)
@@ -65,6 +36,7 @@ static VOID Time040Callback(union sigval v)
     (VOID)v;
 }
 
+/* Summary: timer_create/timer_settime/timer_gettime/timer_delete(CLOCK_REALTIME); expects OK/-1, errno=ENOTSUP. */
 static UINT32 Testcase(VOID)
 {
     timer_t timerID = (timer_t)0;
@@ -78,7 +50,6 @@ static UINT32 Testcase(VOID)
     ret = timer_create(CLOCK_REALTIME, &evp, &timerID);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 1. flags=TIMER_ABSTIME: :196-197 → ENOTSUP(先于 value 校验) */
     val.it_value.tv_sec = 0;
     val.it_value.tv_nsec = 20000000; /* 20ms */
     val.it_interval.tv_sec = 0;
@@ -88,7 +59,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, ENOTSUP, errno, EXIT);
 
-    /* 2. interval != expiry(均非 0): :215-216 → ENOTSUP */
     val.it_value.tv_nsec = 20000000;    /* 20ms: expiry */
     val.it_interval.tv_nsec = 10000000; /* 10ms: interval ≠ expiry */
     errno = 0;
@@ -96,7 +66,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, ENOTSUP, errno, EXIT);
 
-    /* 3. 坏 timerID settime: :225-226 → EINVAL */
     val.it_value.tv_nsec = 20000000;
     val.it_interval.tv_nsec = 0;
     errno = 0;
@@ -104,13 +73,11 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT);
 
-    /* 4. gettime 出参 NULL: :262-263 → EINVAL */
     errno = 0;
     ret = timer_gettime(timerID, NULL);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT);
 
-    /* 5. 坏 timerID gettime: :271-272 → EINVAL */
     (VOID)memset_s(&got, sizeof(got), 0, sizeof(got));
     errno = 0;
     ret = timer_gettime((timer_t)0x7FFFFFFF, &got);

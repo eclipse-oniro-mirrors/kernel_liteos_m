@@ -43,7 +43,7 @@ static void *FzCancelTargetEntry(void *arg)
     (VOID)arg;
     pthread_cleanup_push(FzCleanupFn, NULL);
     (VOID)pthread_setspecific(g_fzKey, (void *)1);
-    for (volatile int i = 0; i < 2000000; i++) {} /* 有限忙窗口，可取消 */
+    for (volatile int i = 0; i < 2000000; i++) {} /* bounded busy window, cancellable */
     pthread_cleanup_pop(0);
     return NULL;
 }
@@ -53,7 +53,7 @@ static int PthreadCreateDetachOneInput(const uint8_t *data, size_t size)
     (VOID)data; (VOID)size;
     pthread_t tid;
     if (pthread_create(&tid, NULL, FzPosixThreadEntry, NULL) == 0) {
-        (VOID)pthread_detach(tid); /* 自主退出+栈异步回收，引擎周期让渡兜底 */
+        (VOID)pthread_detach(tid); /* exits on its own and the stack is reclaimed asynchronously; the engine yields as a safety net */
     }
     return 0;
 }
@@ -119,11 +119,11 @@ static int PthreadSelfOneInput(const uint8_t *data, size_t size)
             }
             break;
         }
-        case 6: { /* cancel 路径：cleanup 仅子线程内（问题39 约束） */
+        case 6: { /* cancel path: cleanup runs in the child thread only (issue 39) */
             if (pthread_key_create(&g_fzKey, FzKeyDtor) == 0) {
                 pthread_t tc;
                 if (pthread_create(&tc, NULL, FzCancelTargetEntry, NULL) == 0) {
-                    LOS_TaskDelay(2); /* 让子线程注册 key/cleanup */
+                    LOS_TaskDelay(2); /* let the child thread register its key and cleanup */
                     (VOID)pthread_cancel(tc);
                     (VOID)pthread_join(tc, NULL);
                 }

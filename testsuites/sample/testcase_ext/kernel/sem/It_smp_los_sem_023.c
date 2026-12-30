@@ -72,6 +72,7 @@ static VOID TaskF02(VOID)
     return;
 }
 
+/* Summary: SemCreate/SemPost/SemDelete(0); expects OK, g_testCount 1..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid;

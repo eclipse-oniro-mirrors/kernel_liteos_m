@@ -61,6 +61,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: HwiCreate/HwiSetAffinity/HwiBhworkAdd(HWI_NUM_TEST); expects OK/HWI_NOT_INTERRUPT_, g_isrRan=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

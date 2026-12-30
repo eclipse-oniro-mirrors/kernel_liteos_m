@@ -30,6 +30,7 @@
 
 #include "It_posix_io.h"
 
+/* Summary: close(fds[0]); expects OK/(ssize_t)strlen(writeBuf)/writeBuf. */
 static UINT32 Testcase(VOID)
 {
     int fds[2];

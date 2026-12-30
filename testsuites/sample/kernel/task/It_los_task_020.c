@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: TaskCreate(&g_testTaskID01, NULL); expects TSK_PTR_NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

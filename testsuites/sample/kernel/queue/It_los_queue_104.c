@@ -34,6 +34,7 @@
 
 
 
+/* Summary: QueueCreate/QueueWriteCopy/QueueInfoGet("Q1", QUEUE_BASE_NUM, &s); expects LOS_OK, QUEUE_NOT_CREATE. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

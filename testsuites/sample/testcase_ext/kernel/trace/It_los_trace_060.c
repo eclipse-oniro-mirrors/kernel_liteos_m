@@ -32,11 +32,6 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace060
- * @tc.desc      LOS_TRACE_EASY 参数封装语义：0/1/3/4 参档位与截断。
- * @tc.coverage branch: OsTraceEnqueue paramCount 截断到 LOSCFG_TRACE_FRAME_MAX_PARAMS + identity 独立域
- */
 
 #define SCN060_P0 0x111
 #define SCN060_P1 0x222
@@ -47,6 +42,7 @@
 #define SCN060_ID_C 0xD2
 #define SCN060_ID_D 0xD3
 
+/* Summary: TRACE_EASY/TraceStop/TraceRecordGet(0x1); expects OK/1/3, head!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -56,50 +52,45 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
     INT32 idx;
 
-    /* 步骤1: 归一+清窗 */
     ret = TraceScnSessionBegin(TRACE_DEFAULT_MASK);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 四档变参 */
-    LOS_TRACE_EASY(0x1, SCN060_ID_A);                                       /* 0 参 */
-    LOS_TRACE_EASY(0x2, SCN060_ID_B, SCN060_P0);                            /* 1 参 */
-    LOS_TRACE_EASY(0x3, SCN060_ID_C, SCN060_P0, SCN060_P1, SCN060_P2);      /* 3 参满配 */
-    LOS_TRACE_EASY(0x4, SCN060_ID_D, SCN060_P0, SCN060_P1, SCN060_P2, SCN060_P3); /* 4 参超配 */
+    LOS_TRACE_EASY(0x1, SCN060_ID_A);
+    LOS_TRACE_EASY(0x2, SCN060_ID_B, SCN060_P0);
+    LOS_TRACE_EASY(0x3, SCN060_ID_C, SCN060_P0, SCN060_P1, SCN060_P2);
+    LOS_TRACE_EASY(0x4, SCN060_ID_D, SCN060_P0, SCN060_P1, SCN060_P2, SCN060_P3);
 
-    /* 步骤3: Stop 后遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 3-1 四帧齐全 */
     idx = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x1, SCN060_ID_A, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
 #if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
-    ICUNIT_GOTO_EQUAL((UINT32)frames[idx].core.paramCount, 0, frames[idx].core.paramCount, EXIT); /* 0 参档 */
+    ICUNIT_GOTO_EQUAL((UINT32)frames[idx].core.paramCount, 0, frames[idx].core.paramCount, EXIT);
 #endif
     for (i = 0; i < LOSCFG_TRACE_FRAME_MAX_PARAMS; i++) {
-        ICUNIT_GOTO_EQUAL(frames[idx].params[i], 0, frames[idx].params[i], EXIT); /* 0 参帧 params 全 0 */
+        ICUNIT_GOTO_EQUAL(frames[idx].params[i], 0, frames[idx].params[i], EXIT);
     }
 
     idx = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x2, SCN060_ID_B, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
 #if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
-    ICUNIT_GOTO_EQUAL((UINT32)frames[idx].core.paramCount, 1, frames[idx].core.paramCount, EXIT); /* 1 参档 */
+    ICUNIT_GOTO_EQUAL((UINT32)frames[idx].core.paramCount, 1, frames[idx].core.paramCount, EXIT);
 #endif
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], SCN060_P0, frames[idx].params[0], EXIT);
 
     idx = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x3, SCN060_ID_C, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
 #if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
-    ICUNIT_GOTO_EQUAL((UINT32)frames[idx].core.paramCount, 3, frames[idx].core.paramCount, EXIT); /* 3 参满配 */
+    ICUNIT_GOTO_EQUAL((UINT32)frames[idx].core.paramCount, 3, frames[idx].core.paramCount, EXIT);
 #endif
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], SCN060_P0, frames[idx].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], SCN060_P1, frames[idx].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[2], SCN060_P2, frames[idx].params[2], EXIT);
 
-    /* 3-2 4 参超配: paramCount 截断到 3, P3 丢弃且 3 槽内无 P3 残留(未越界写脏) */
     idx = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x4, SCN060_ID_D, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
 #if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
@@ -109,7 +100,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], SCN060_P1, frames[idx].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[2], SCN060_P2, frames[idx].params[2], EXIT);
 
-    /* 3-3 identity 独立域: 四帧 identity 分别==ID_A..ID_D(不混入 params) */
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x1, SCN060_ID_A, 0), -1, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x2, SCN060_ID_B, 0), -1, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x3, SCN060_ID_C, 0), -1, 0, EXIT);

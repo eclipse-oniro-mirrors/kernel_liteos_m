@@ -57,6 +57,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: SemCreate/SemPost/SemDelete(0); expects OK/OS_TASK_STATUS_UNUSED. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid, i, j;

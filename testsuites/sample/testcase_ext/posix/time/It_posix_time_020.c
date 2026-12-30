@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: gmtime_r(&timeVal); expects OK/NULL, result.tm_year=70. */
 static UINT32 Testcase(VOID)
 {
     time_t timeVal = 0;

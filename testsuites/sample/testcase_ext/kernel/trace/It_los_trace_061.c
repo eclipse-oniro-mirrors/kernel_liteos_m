@@ -32,17 +32,13 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace061
- * @tc.desc      事件型值隔离边界：TYPE 低 4 位与型值空间不串扰。
- * @tc.coverage branch: 用户型值域 0xFFFFFFF0~FFFFFFFF 与内核型值域完全隔离
- */
 
 #define SCN061_ID_T0 0xE0
 #define SCN061_ID_TF 0xEF
 #define SCN061_ID_AL 0xEA
 
 
+/* Summary: TRACE_EASY/TraceStop/TraceRecordGet(0x0); expects OK, head!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -53,42 +49,33 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
     INT32 idx;
 
-    ret = LOS_SemCreate(1, &sem); /* 1: 空锁无等待者 */
+    ret = LOS_SemCreate(1, &sem);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 步骤1: mask=SEM+清窗 */
     ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 低 4 位两端 */
     LOS_TRACE_EASY(0x0, SCN061_ID_T0);
     LOS_TRACE_EASY(0xF, SCN061_ID_TF);
-    /* 步骤3: 越界别名与误传内核型值 */
-    LOS_TRACE_EASY(0x11, SCN061_ID_AL); /* 0x11: 越 16 → 与 TYPE=0x1 同型(低 4 位有效) */
-    LOS_TRACE_EASY(0x803, 0xE3); /* 0x803: 误传内核型值仍落用户区(0xFFFFFFF3) */
-    /* 步骤4: 真实内核 SEM_POST */
+    LOS_TRACE_EASY(0x11, SCN061_ID_AL);
+    LOS_TRACE_EASY(0x803, 0xE3);
     ret = LOS_SemPost(sem);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤5: Stop 后遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 5-1 两端齐: ID_T0==0xFFFFFFF0, ID_TF==0xFFFFFFFF */
     idx = TraceScnIndex(frames, frameCnt, 0xFFFFFFF0, SCN061_ID_T0, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     idx = TraceScnIndex(frames, frameCnt, 0xFFFFFFFF, SCN061_ID_TF, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
-    /* 5-2 别名: 0x11 与 TYPE=0x1 同型(帧==0xFFFFFFF1) */
     idx = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x1, SCN061_ID_AL, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
-    /* 5-3 误传内核型值仍落用户区: 帧==0xFFFFFFF3 != 0x803 */
     idx = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x3, 0xE3, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
-    /* 5-4 真实内核帧与用户帧隔离并存: 用户帧全部 ≥0xFFFFFFF0, 内核帧全部 <0x10000 */
     idx = TraceScnIndex(frames, frameCnt, SEM_POST, sem, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].identity, sem, frames[idx].identity, EXIT);

@@ -64,6 +64,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead with NULL event, mask 0, mask 0xFFFFFFFF and bad modes; expects failures, g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

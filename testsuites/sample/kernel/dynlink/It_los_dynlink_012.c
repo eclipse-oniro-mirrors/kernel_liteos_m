@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test that global symbol int dynamic_static.so */
+/* Summary: dynamic_static.so loaded by LOS_SoLoad; expects add_test(2000, 16) = add_test(2017, -1) = 2017. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

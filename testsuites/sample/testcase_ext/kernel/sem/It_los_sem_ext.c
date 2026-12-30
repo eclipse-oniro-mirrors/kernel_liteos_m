@@ -28,7 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 /*
- * Extension test cases split from It_los_sem.c: ItSuiteLosSem() calls only cases that are not part of the
  * LINUX baseline. osTest.c reaches it through the extension entry points when LOSCFG_TEST_SUITE_EXTENSION is set.
  */
 #include "It_los_sem.h"
@@ -42,7 +41,7 @@ VOID ItSuiteLosSemExt(void)
     ItLosSem303();
     ItLosSem304();
     ItLosSem305();
-    ItLosSem306(); /* swtmr 系统任务 Pend 拒绝分支 */
-    ItLosSem307(); /* 空闲(系统)任务 Pend 拒绝分支 */
+    ItLosSem306();
+    ItLosSem307();
 #endif
 }

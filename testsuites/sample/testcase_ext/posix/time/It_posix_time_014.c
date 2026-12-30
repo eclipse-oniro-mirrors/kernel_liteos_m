@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: clock_settime(CLOCK_MONOTONIC); expects -1, errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     struct timespec tp = {0, 0};

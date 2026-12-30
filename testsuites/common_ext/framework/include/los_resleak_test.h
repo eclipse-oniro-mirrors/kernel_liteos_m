@@ -60,10 +60,6 @@ extern UINT32 OsResLeakGetTotalLeakCnt(VOID);
 
 #else /* !LOSCFG_TEST_RESLEAK */
 
-/*
- * 资源泄漏检测关闭（Kconfig TEST_RESLEAK=n）：los_resleak_test.c 不参与编译，
- * 以下空实现使框架无需改动——不逐条用例检查资源泄漏，泄漏总数恒为 0。
- */
 static inline UINT32 OsResLeakMuxCountGet(VOID)
 {
     return 0;

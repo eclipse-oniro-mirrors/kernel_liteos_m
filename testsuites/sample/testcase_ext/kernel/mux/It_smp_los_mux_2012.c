@@ -92,6 +92,7 @@ EXIT:
     return;
 }
 
+/* Summary: MuxCreate/MuxDelete(&g_mutexkernelTest); expects OK, g_testCount 2..6. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid;

@@ -29,6 +29,7 @@
  */
 #include "It_posix_queue.h"
 
+/* Summary: mq_open/mq_getattr/mq_setattr/mq_close(mqname); expects OK, mqdes!=(mqd_t)-1. */
 static UINT32 Testcase(VOID)
 {
     CHAR mqname[MQUEUE_STANDARD_NAME_LENGTH] = "";

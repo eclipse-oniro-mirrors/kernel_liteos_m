@@ -30,6 +30,7 @@
 
 #include "It_posix_mutex.h"
 
+/* Summary: pthread_mutex_lock/pthread_mutex_unlock/pthread_mutex_destroy(&mutex); expects OK. */
 static UINT32 Testcase(VOID)
 {
     int ret;

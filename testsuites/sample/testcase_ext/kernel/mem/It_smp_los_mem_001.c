@@ -28,7 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: ItSmpLosMem001 双核并发 alloc/free 守恒（全局锁串行正确性） */
 #include "osTest.h"
 #include "It_los_mem.h"
 #include "los_memory.h"
@@ -51,6 +50,7 @@ static void MemF01(void)
     LOS_AtomicInc((Atomic *)&g_done1);
 }
 
+/* Summary: MemAlloc/MemFree/MemTotalUsedGet/MemIntegrityCheck((VOID *); expects OK, g_done1=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S t;
@@ -77,7 +77,7 @@ static UINT32 Testcase(void)
         UINT64 tEnd = TestTickCountGet() + 300;
         while (g_done1 == 0 && TestTickCountGet() < tEnd) { }
     }
-    {   /* 帮手退出+栈回收完成后再取守恒基线（帮手退出贡献会破坏 used 差值） */
+    {
         UINT64 tEnd = TestTickCountGet() + 50;
         while (TestTickCountGet() < tEnd) { }
         used0 = LOS_MemTotalUsedGet((VOID *)OS_SYS_MEM_ADDR);

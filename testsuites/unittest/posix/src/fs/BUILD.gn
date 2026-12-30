@@ -28,10 +28,6 @@
 
 import("//kernel/liteos_m/liteos.gni")
 
-# lfs_rambd(RAM 块设备)测试专用库: 单独编译并纳入覆盖率插桩,
-# 宏定义与 fs/littlefs 内核模块保持一致(NDEBUG/LFS_NO_*, 使 LFS_ASSERT 编译排除)。
-# 仅在启用 littlefs 时存在: FATFS-only 等商用配置下该目标不存在且无人引用,
-# 不会把测试专用块设备带入产品镜像(rambd 依赖 lfs_util 的 lfs_malloc 符号)。
 if (defined(LOSCFG_SUPPORT_LITTLEFS)) {
   static_library("lfs_rambd") {
     sources = [ "//third_party/littlefs/bd/lfs_rambd.c" ]
@@ -52,7 +48,6 @@ if (defined(LOSCFG_SUPPORT_LITTLEFS)) {
 }
 
 static_library("fs") {
-  # fs 用例归属：layer=TEST_VFS, module=TEST_FN_FS_VFS
   defines = [
     "POSIX_CASE_LAYER=TEST_VFS",
     "POSIX_CASE_MODULE=TEST_FN_FS_VFS",
@@ -85,8 +80,6 @@ static_library("fs") {
     "pressure/posix_fs_pressure_test.c",
   ]
 
-  # yaffs 域用例：LOSCFG_FS_YAFFS 门控（kernel/liteos_m/fs/yaffs2/Kconfig；
-  # testsuits 产品 debug.config 已开，yaffs-off 配置不编入本源）
 
   include_dirs = [
     ".",

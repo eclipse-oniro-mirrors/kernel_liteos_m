@@ -30,6 +30,7 @@
 
 #include "It_posix_rwlock.h"
 
+/* Summary: pthread_rwlock_init/pthread_rwlock_tryrdlock/pthread_rwlock_unlock(&rwl); expects OK/EDEADLK. */
 static UINT32 Testcase(VOID)
 {
     int ret;

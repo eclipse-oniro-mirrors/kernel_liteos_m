@@ -55,7 +55,7 @@ EXIT:
     return;
 }
 
-/* 用例简要描述: LOS_TaskCreateStatic 静态栈自动启动 */
+/* Summary: LOS_TaskCreateStatic/TaskStatusGet; expects OK/TSK_PTR_NULL, status & OS_TASK_STATUS_SUSP. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

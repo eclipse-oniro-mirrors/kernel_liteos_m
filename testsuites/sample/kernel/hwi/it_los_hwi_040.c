@@ -80,6 +80,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: HwiOpsGet/Trigger/Enable/Disable/Clear/SetPriority/CurIrqNum and bad IRQ numbers; expects OK or error. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret = LOS_OK;

@@ -32,11 +32,6 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace043
- * @tc.desc      用户 HwiFilterHook 对真实中断流的生效与恢复。
- * @tc.coverage branch: OsTraceHwiFilter 用户 hook OR 叠加(按帧 identity 逐帧判定)
- */
 
 static VOID Scn043HwiHandler(VOID *parm)
 {
@@ -46,9 +41,10 @@ static VOID Scn043HwiHandler(VOID *parm)
 
 static BOOL Scn043HwiFilter(UINT32 hwiNum)
 {
-    return (hwiNum == (UINT32)HWI_NUM_TEST + TRACE_SCN_HWI_VEC_BASE) ? TRUE : FALSE; /* 过滤响应层槽号 */
+    return (hwiNum == (UINT32)HWI_NUM_TEST + TRACE_SCN_HWI_VEC_BASE) ? TRUE : FALSE;
 }
 
+/* Summary: TraceHwiFilterHookReg/TraceStop/TraceRecordGet(Scn043HwiFilter); expects OK/1/2, head!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -57,44 +53,34 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
 
-    /* 步骤1: 归一(HWI)+测试中断 */
     ret = TraceScnSessionBegin(TRACE_HWI_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn043HwiHandler, NULL); /* 2: 优先级 */
+    ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn043HwiHandler, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 注册过滤 hook(作用于响应层 identity) */
     LOS_TraceHwiFilterHookReg(Scn043HwiFilter);
 
-    /* 步骤3: 阶段一(被滤): 触发后响应帧被 hook 滤除, API 帧保留 */
     TestHwiTrigger(HWI_NUM_TEST);
-    LOS_TaskDelay(1); /* 1: 等 ISR 派发完成 */
+    LOS_TaskDelay(1);
 
-    /* 步骤4: 注销后阶段二(恢复): 再触发恰 1 对 IN/OUT */
     LOS_TraceHwiFilterHookReg(NULL);
     TestHwiTrigger(HWI_NUM_TEST);
-    LOS_TaskDelay(1); /* 1: 等 ISR 派发完成 */
+    LOS_TaskDelay(1);
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
-    /* 步骤5: Stop 后遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 5-1 全窗 TRIGGER 恰 2(API 层帧不受 hook 影响, 两阶段各 1);
-     * [板级口径] riscv(PLIC) 响应层帧 identity 与 API 层同号(VEC_BASE=0)——
-     * 阶段一用户 hook 按号过滤时 API 层 TRIGGER 帧一并被滤(Cortex-M 依赖+16 层差可分);
-     * 按 Arch 真实语义分置断言: riscv TRIGGER 恰 1(仅阶段二) */
 #if (TRACE_SCN_HWI_VEC_BASE == 0)
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_TRIGGER, HWI_NUM_TEST), 1, 1, EXIT);
 #else
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_TRIGGER, HWI_NUM_TEST), 2, 2, EXIT);
 #endif
-    /* 5-2 IN/OUT 各恰 1(阶段一被滤, 阶段二恢复)——hook 按帧 identity 逐帧判定 */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, vecId), 1, 1, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, vecId), 1, 1, EXIT);
 

@@ -45,6 +45,7 @@ static UINT32 TestShell031Hook(UINT32 argc, const CHAR **argv)
     return 0;
 }
 
+/* Summary: OsShellInit/OsShellCmdDelete; expects OK/SHELL_CMDREG_CMD_NO/SHELL_CMDREG_PARA_E, g_unload031Calls=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -82,13 +83,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell031
- * @tc.desc     验证命令卸载(OsShellCmdDelete): 运行期注册的命令经管道可执行(回调计数);
- *              卸载后再执行返回 command not found 且回调不再触发;
- *              重复卸载返回 CMD_NOT_EXIST, 空键名返回 PARA_ERROR;
- *              卸载后可重注册(堆净增为零)
- */
 VOID ItLosShell031(VOID)
 {
     TEST_ADD_CASE("ItLosShell031", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

@@ -83,7 +83,6 @@ const char *ICunitTypeToStr(iUINT16 t)
     }
 }
 
-/* 模块总数随 icunit_module_def.h 自动同步，避免硬编码下标越界 */
 enum {
 #define ICUNIT_MOD(name) _MODULE_CNT_##name,
 #include "icunit_module_def.h"
@@ -108,17 +107,14 @@ iUINT32 ICunitAddCase(iCHAR *caseName, CASE_FUNCTION caseFunc, iUINT16 testcaseL
         return (iUINT32)ICUNIT_UNINIT;
     }
 
-    /* 调试过滤：未命中过滤表的用例直接返回，不存表也不执行（遍历但不进入） */
     if (!IcFilterHit(caseName)) {
         return (iUINT32)ICUNIT_SUCCESS;
     }
 
-    /* 崩溃续跑：崩溃点之前的用例直接返回，崩溃点本身跳过并计数，之后正常执行 */
     if (!IcResumeHit(caseName)) {
         return (iUINT32)ICUNIT_SUCCESS;
     }
 
-    /* 用例屏蔽（skip 名单）：命中跳过表的用例直接返回（恢复点后按名单跳过） */
     if (!IcSkipHit(caseName)) {
         return (iUINT32)ICUNIT_SUCCESS;
     }
@@ -215,7 +211,6 @@ void ICunitPrintFailLogs(void)
 }
 
 #if (ICUNIT_CASE_TIME_STAT == 1)
-/* 周期数转微秒：先整秒后余数分步换算，避免 64 位溢出与时钟非 1e6 整除的截断误差 */
 static iUINT64 ICunitCyclesToUs(UINT64 cycles)
 {
     UINT64 sec, rem;
@@ -227,7 +222,6 @@ static iUINT64 ICunitCyclesToUs(UINT64 cycles)
     return sec * OS_SYS_US_PER_SECOND + (rem * OS_SYS_US_PER_SECOND) / g_sysClock;
 }
 
-/* 按耗时降序维护 TOP 榜：未满直接插入，已满则淘汰末位后重排 */
 void ICunitTimeStatRecord(iCHAR *caseID, iUINT64 costUs)
 {
     iUINT32 i, j;

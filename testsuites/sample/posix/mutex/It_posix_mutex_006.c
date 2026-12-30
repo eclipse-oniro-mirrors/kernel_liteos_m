@@ -40,6 +40,7 @@
  * If it returns EINVAL, the test passes.
  *
  */
+/* Summary: pthread_mutexattr_destroy; expects EINVAL. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutexattr_t *mta = NULL;

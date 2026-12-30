@@ -77,6 +77,7 @@ static VOID TaskF01(void)
     return;
 }
 
+/* Summary: HwiEnable/HwiCreate/HwiSendIpi(HWI_NUM_INT11); expects OK. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

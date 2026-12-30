@@ -57,6 +57,7 @@ static void TaskF01(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: TaskCreate/TaskSuspend/TaskDelete; expects OK, ret=OS_TASK_STATUS_SUSPEND |, g_testCount 2. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

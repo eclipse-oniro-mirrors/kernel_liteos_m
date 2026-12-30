@@ -72,6 +72,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID02);
 }
 
+/* Summary: TaskLock/TaskCreate/TaskUnlock/TaskDelete; expects OK, g_testCount 1..2. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

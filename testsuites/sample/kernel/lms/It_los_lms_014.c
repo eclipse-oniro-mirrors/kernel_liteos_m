@@ -37,7 +37,7 @@ static UINT32 TestCase014Impl(VOID *pool)
     UINT32 i;
     char *str = (char*)LOS_MemAlloc(pool, INDEX_MAX);
     ICUNIT_ASSERT_NOT_EQUAL(str, NULL, str);
-    memset(str, 0xca, INDEX_MAX + 1); /* write overflow — corrupts sandbox only */
+    memset(str, 0xca, INDEX_MAX + 1); /* write overflow - corrupts sandbox only */
     for (i = 0; i < INDEX_MAX + 1; i++) {
         if (i % 4 == 0) {
             PRINTK("\n");
@@ -48,12 +48,12 @@ static UINT32 TestCase014Impl(VOID *pool)
     return LOS_OK;
 }
 
+/* Summary: LMS check of memset_s past the end of an allocation; expects LMS to report the overflow. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase014Impl, 2 * PAGE_SIZE);
 }
 
-/* LmsTestMemsetSOverflow */
 VOID ItLosLms014(void)
 {
     TEST_ADD_CASE("ItLosLms014", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

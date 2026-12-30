@@ -46,6 +46,7 @@ static void *TaskF01(void *arg)
     return NULL;
 }
 
+/* Summary: pthread_mutexattr_init/pthread_mutex_init/pthread_mutex_lock/pthread_mutexattr_destroy(&ma); expects OK. */
 static UINT32 Testcase(VOID)
 {
     int ret;

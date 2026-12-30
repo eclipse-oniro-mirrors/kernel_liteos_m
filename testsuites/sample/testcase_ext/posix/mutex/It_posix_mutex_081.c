@@ -31,6 +31,7 @@
 
 #include "It_posix_mutex.h"
 
+/* Summary: pthread_mutexattr_init/pthread_mutexattr_settype/pthread_mutex_init(&mattr); expects OK. */
 static UINT32 Testcase(void)
 {
     pthread_mutex_t mux;

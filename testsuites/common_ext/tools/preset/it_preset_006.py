@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItPreset006: apply_preset 多挡位双选防御测试 (preset_全量用例.md 2002/FT-04, 编号⑨ 死防御代码)."""
+'ItPreset006: apply_preset defence against selecting two tiers (2002/FT-04, dead defensive code item 9).'
 import os
 import re
 import shutil
@@ -54,8 +54,8 @@ def test_case():
     k.syms["KERNEL_RAM_PRESET_TINY"].set_value(2)
     k.syms["KERNEL_RAM_PRESET_SMALL"].set_value(2)
     t, s = tri(k, "KERNEL_RAM_PRESET_TINY"), tri(k, "KERNEL_RAM_PRESET_SMALL")
-    checks = [("双选 .config 走 apply_preset(缺陷⑨)", "rc=0 choice互斥收编", f"rc={r.returncode}", r.returncode == 0),
-              ("API 双设复核", "压回单选", f"TINY={t},SMALL={s}", (t == 2) != (s == 2))]
+    checks = [('two .config selections go through apply_preset (defect 9)', 'rc=0, the choices are merged exclusively', f"rc={r.returncode}", r.returncode == 0),
+              ('API double-set re-check', 'forced back to a single selection', f"TINY={t},SMALL={s}", (t == 2) != (s == 2))]
     record("ItPreset006", checks)
 
 

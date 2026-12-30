@@ -39,11 +39,6 @@
 #define TEST_STR(func) ItLos##func
 #define TEST_TO_STR(x) #x
 #define TEST_HEAD_TO_STR(x) TEST_TO_STR(x)
-/*
- * 用例归属由 XTS_CASE_LAYER/XTS_CASE_MODULE/XTS_CASE_LEVEL 决定，
- * 默认 lib/libc；各测试库可在 BUILD.gn defines 中按目录覆盖
- * （如 xts/cmsis: TEST_FN_COMPAT_CMSIS，xts/math: TEST_FN_LIB_MATH）。
- */
 #ifndef XTS_CASE_LAYER
 #define XTS_CASE_LAYER TEST_LIB
 #endif
@@ -54,13 +49,11 @@
 #define XTS_CASE_LEVEL TEST_LEVEL0
 #endif
 
-#ifndef ADD_TEST_CASE /* osTest.c 会同时包含 posix_test.h，避免重复定义 */
+#ifndef ADD_TEST_CASE
 #define ADD_TEST_CASE(func) \
     TEST_ADD_CASE(TEST_HEAD_TO_STR(TEST_STR(func)), func, XTS_CASE_LAYER, XTS_CASE_MODULE, XTS_CASE_LEVEL, \
                   TEST_FUNCTION)
 #endif
-/* 逐用例功能模块宏显式注册（功能基线 features.csv FN 对应关系，见
- * feature_baseline/case_feature_map.csv）；与 ADD_TEST_CASE 同名族避免头重复定义 */
 #ifndef ADD_TEST_CASE_M
 #define ADD_TEST_CASE_M(func, module) \
     TEST_ADD_CASE(TEST_HEAD_TO_STR(TEST_STR(func)), func, XTS_CASE_LAYER, module, XTS_CASE_LEVEL, TEST_FUNCTION)

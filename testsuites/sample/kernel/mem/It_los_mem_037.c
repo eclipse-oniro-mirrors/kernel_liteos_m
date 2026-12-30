@@ -35,6 +35,7 @@
 
 #define LOOP_NUM 500
 
+/* Summary: LOS_MemRealloc shrinking then growing a block, three times; expects LOS_OK and a stable free size. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

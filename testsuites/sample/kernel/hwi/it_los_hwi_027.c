@@ -38,6 +38,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate on HWI_NUM_TEST, then creating it again in a loop; expects OS_ERRNO_HWI_ALREADY_CREATED. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

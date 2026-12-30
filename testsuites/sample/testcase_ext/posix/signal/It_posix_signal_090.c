@@ -58,6 +58,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_attr_init/pthread_attr_setschedparam; expects OK, g_sig090Received=SIGUSR2. */
 static UINT32 Testcase(void)
 {
     int ret;

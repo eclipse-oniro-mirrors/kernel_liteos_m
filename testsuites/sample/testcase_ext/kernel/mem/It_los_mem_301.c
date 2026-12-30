@@ -34,28 +34,23 @@
 #include "los_slab_pri.h"
 
 #ifdef LOSCFG_KERNEL_MEM_SLAB_EXTENTION
-/* 用例简要描述: LOS_SlabSizeCfg NULL/cnt 错误早返+钳制配置+堆健康+恢复默认 */
+/* Summary: MemAlloc/MemFree(LOSCFG_SYS_HEAP_AD); expects OK/1. */
 static UINT32 TestCase(VOID)
 {
-    /* 256 < 512 验证钳制路径,其余保持编译默认值(系统行为零扰动) */
     UINT32 cfgClamp[SLAB_MEM_COUNT] = {256, SLAB_MEM_ALLOCATOR_SIZE, SLAB_MEM_ALLOCATOR_SIZE,
                                        SLAB_MEM_ALLOCATOR_SIZE};
     UINT32 cfgDefault[SLAB_MEM_COUNT];
-    UINT32 sizes[3] = {100, 128, 256}; /* 3, health check sizes(小尺寸,避开测试池碎片敏感区) */
+    UINT32 sizes[3] = {100, 128, 256};
     VOID *ptr = NULL;
     UINT32 ret;
     UINT32 i;
 
-    /* F-Inv: NULL cfg 早返不崩溃(los_slabmem.c:594) */
     LOS_SlabSizeCfg(NULL, SLAB_MEM_COUNT);
 
-    /* F-Inv: cnt 错误早返不崩溃 */
     LOS_SlabSizeCfg(cfgClamp, SLAB_MEM_COUNT + 1);
 
-    /* F-Pos: 合法配置(256 钳到 512,其余等价默认) */
     LOS_SlabSizeCfg(cfgClamp, SLAB_MEM_COUNT);
 
-    /* 配置后系统堆分配健康检查(系统堆充足,不受 g_memPool 测试池碎片影响) */
     for (i = 0; i < 3; i++) { /* 3, sizes array length */
         ptr = LOS_MemAlloc(LOSCFG_SYS_HEAP_ADDR, sizes[i]);
         ICUNIT_GOTO_EQUAL((ptr != NULL), 1, (UINT32)(UINTPTR)ptr, EXIT);
@@ -65,7 +60,6 @@ static UINT32 TestCase(VOID)
     }
 
 EXIT:
-    /* D1: 出口恢复编译默认(los_slabmem.c:41-42 全 SLAB_MEM_ALLOCATOR_SIZE) */
     for (i = 0; i < SLAB_MEM_COUNT; i++) {
         cfgDefault[i] = SLAB_MEM_ALLOCATOR_SIZE;
     }

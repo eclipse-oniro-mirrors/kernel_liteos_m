@@ -67,6 +67,7 @@ static VOID TcbVerify008Task(VOID)
     /* Reached only if someone resumes us. */
 }
 
+/* Summary: API; expects OK, g_tcbVrf008Started=1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

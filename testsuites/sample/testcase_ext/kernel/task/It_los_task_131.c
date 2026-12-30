@@ -31,9 +31,6 @@
 #include "osTest.h"
 #include "It_los_task.h"
 
-/* 用例简要描述: 任务模块低频公共接口一揽子：空闲钩子注册/注销、单核 CPU 亲和性
- * Set/Get 桩、非 TrustZone 安全上下文分配桩、新建任务 ID 双查询口径一致性、
- * 任务切换信息读取（正常索引/索引回绕/空指针负路径）。只调对外接口。 */
 
 static volatile UINT32 g_idleCount131;
 
@@ -42,6 +39,7 @@ static VOID IdleHook131(VOID)
     g_idleCount131++;
 }
 
+/* Summary: TaskDelay/TaskCpuAffiSet/TaskCpuAffiGet/NewTaskIDGet(2); expects OK/TSK_PTR_NULL, affi=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -53,7 +51,6 @@ static UINT32 Testcase(VOID)
     UINT32 nextId;
     UINT32 switchInfo[16] = {0}; // 16 words: 1 pid + LOS_TASK_NAMELEN name.
 
-    /* F-Pos: 空闲钩子注册 → idle 任务执行 → 计数增长 → 注销恢复。 */
     g_idleCount131 = 0;
     LOS_IdleHandlerHookReg(IdleHook131);
     (VOID)LOS_TaskDelay(2); // 2, let the idle task run.
@@ -62,8 +59,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
 #ifndef LOSCFG_KERNEL_SMP
-    /* F-Pos: 单核（UP）构建下亲和性接口为桩实现（Set 恒 OK，Get 恒 1）。
-     * SMP 构建下为真实实现，语义不同，本段用 SMP 宏隔离仅测 UP 桩。 */
     curTaskId = LOS_CurTaskIDGet();
     ret = LOS_TaskCpuAffiSet(curTaskId, 1);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
@@ -71,19 +66,15 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(affi, 1, affi); // 1: single-cpu affinity mask.
 #endif
 
-    /* F-Pos: 新建任务 ID 两种查询口径一致。 */
     newId = LOS_NewTaskIDGet();
     nextId = LOS_NextTaskIDGet();
     ICUNIT_ASSERT_EQUAL(newId, nextId, newId);
 
 #if (LOSCFG_BASE_CORE_EXC_TSK_SWITCH == 1)
-    /* F-Pos: 任务切换信息读取（正常索引）。 */
     ret = LOS_TaskSwitchInfoGet(0, switchInfo);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-    /* F-Inv: 索引越界 → 内部取模回绕到合法槽位，仍正常返回。 */
     ret = LOS_TaskSwitchInfoGet(OS_TASK_SWITCH_INFO_COUNT, switchInfo);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-    /* F-Inv: 输出指针为空 → LOS_ERRNO_TSK_PTR_NULL。 */
     ret = LOS_TaskSwitchInfoGet(0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_TSK_PTR_NULL, ret);
 #endif

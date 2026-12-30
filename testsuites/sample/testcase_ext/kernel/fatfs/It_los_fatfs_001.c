@@ -35,6 +35,7 @@
 
 #define TC001_FILE  FAT_TEST_MOUNT_POINT "/tc001_a.txt"
 
+/* Summary: close(fd); expects OK/11/1, sfs.f_bsize > 0=1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

@@ -34,7 +34,7 @@
 
 #ifdef LOSCFG_BASE_IPC_RWSEM
 
-/* 用例简要描述: PendWrite/PostWrite 与读持有下 NO_WAIT 不可得 UNAVAILABLE */
+/* Summary: RwsemCreate/RwsemPendWrite/RwsemPostWrite/RwsemPendRead(&rwsemHandle); expects OK/RWSEM_UNAVAILABLE. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -43,13 +43,11 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemCreate(&rwsemHandle);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: 写锁获取/释放(count 0->-1->0) */
     ret = LOS_RwsemPendWrite(rwsemHandle, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemPostWrite(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 读持有下写锁 NO_WAIT 不可得 -> UNAVAILABLE(count=1 != 0) */
     ret = LOS_RwsemPendRead(rwsemHandle, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemPendWrite(rwsemHandle, 0); /* 0, NO_WAIT */

@@ -34,7 +34,6 @@
 #include "posix_test.h"
 #include "kernel_test.h"
 #include "log.h"
-/* isalnum_l/isxdigit_l 等 locale 变体声明需要（ctype.h:40-62 段） */
 #define _POSIX_SOURCE
 #include <ctype.h>
 

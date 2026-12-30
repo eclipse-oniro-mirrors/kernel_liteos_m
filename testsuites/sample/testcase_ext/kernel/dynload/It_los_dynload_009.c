@@ -30,7 +30,7 @@
 #include "los_ld_elflib.h"
 #include "It_los_dynload.h"
 
-/* 用例简要描述: DynParamReg 参数校验与 ZIP/NOZIP 策略注册生效 */
+/* Summary: SoLoad(DSO_FULL_PATH("bas); expects OK/142, handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     DYNLOAD_PARAM_S param;
@@ -38,7 +38,6 @@ STATIC UINT32 TestCase(VOID)
     INT32 (*fnAdd)(INT32, INT32) = NULL;
     INT32 ret;
 
-    /* NULL 参数被拒绝，策略保持默认，加载仍成功 */
     LOS_DynParamReg(NULL);
     handle = LOS_SoLoad(DSO_FULL_PATH("basic.so"));
     ICUNIT_GOTO_NOT_EQUAL(handle, NULL, handle, EXIT);
@@ -46,7 +45,6 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     handle = NULL;
 
-    /* 非法策略值被拒绝，默认策略不受影响 */
     param.enLoadStrategy = (enum LOAD_STRATEGY)0x7F;
     LOS_DynParamReg(&param);
     handle = LOS_SoLoad(DSO_FULL_PATH("basic.so"));
@@ -55,7 +53,6 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     handle = NULL;
 
-    /* ZIP 策略注册生效：加载与符号调用走 ZIP 内存加载路径 */
     param.enLoadStrategy = ZIP;
     LOS_DynParamReg(&param);
     handle = LOS_SoLoad(DSO_FULL_PATH("basic.so"));
@@ -69,11 +66,9 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     handle = NULL;
 
-    /* ZIP 路径下 ELF 头校验失败（ET_EXEC）被拒绝 */
     handle = LOS_SoLoad(DSO_FULL_PATH("exec.so"));
     ICUNIT_GOTO_EQUAL(handle, NULL, handle, EXIT);
 
-    /* 恢复默认 NOZIP 策略，不向后续用例泄漏全局状态 */
     param.enLoadStrategy = NOZIP;
     LOS_DynParamReg(&param);
 

@@ -53,6 +53,7 @@ static VOID HwiF01(void)
     g_testCount++;
 }
 
+/* Summary: LOS_SemPend with a timeout and an interrupt handler that pends; expects TIMEOUT and g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

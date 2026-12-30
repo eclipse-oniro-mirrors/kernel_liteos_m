@@ -62,13 +62,13 @@ static VOID Case2(VOID)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(2t, period, aligned) + delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     HWI_HANDLE_T hwiNum = HWI_NUM_INT12;
     g_testCount1 = 0;
 
-    // 2, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(2, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, Case1, &g_swtmrId1, 0xffff);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 

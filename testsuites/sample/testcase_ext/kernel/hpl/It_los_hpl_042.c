@@ -31,7 +31,6 @@
 #include "osTest.h"
 #include "It_los_hpl.h"
 
-/* 用例简要描述: HPL 多任务并发调用——6 任务并发记录条目守恒 300、2 任务并发交替 SetLogRecordHook/PeakSizeGet 干扰无异常返回、双任务并发对同一目标任务 TaskHplSizeSet 恰一成功（无锁 check-then-set 竞态契约）且句柄事后可用 */
 
 #define HPL_042_RECORDER_N    6
 #define HPL_042_REC_EACH      50
@@ -125,6 +124,7 @@ static VOID TaskF42X(VOID)
     g_testCount++;
 }
 
+/* Summary: LOS_OsHplCreate/TaskHplPeakSizeGet; expects OK/LOS/HPL_HAS_CREATED/..., delta=HPL_042_RECORDER_N * H. */
 static UINT32 TestCase(VOID)
 {
     UINT32 i;

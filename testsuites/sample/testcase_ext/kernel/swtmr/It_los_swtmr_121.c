@@ -37,6 +37,7 @@ static void SwtmrHandler121(UINT32 arg)
     g_swtmr121Fired = 1;
 }
 
+/* Summary: SWTMR_CREATE/SwtmrDelete/SwtmrStart(2); expects OK/SWTMR_NOT_CREATED. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

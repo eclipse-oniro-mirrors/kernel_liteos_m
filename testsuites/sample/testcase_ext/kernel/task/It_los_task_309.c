@@ -31,12 +31,12 @@
 #include "osTest.h"
 #include "It_los_task.h"
 
-/* 用例简要描述: LOS_TaskDelete/LOS_TaskResume/LOS_TaskPriSet 均返 LOS_ERRNO_TSK_IS_ZOMBIE; Join 回收返 LOS_OK(zombie 态负向操作族) */
 static VOID TaskF309(UINT32 arg)
 {
     (VOID)arg;
 }
 
+/* Summary: TaskCreate/TaskStatusGet/TaskDelay/TaskDelete(&taskID); expects OK/OS_TASK_STATUS_ZOMBIE/TSK_IS_ZOMBIE. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -52,13 +52,12 @@ static UINT32 TestCase(VOID)
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskF309;
     taskParam.uwStackSize = TASK_STACK_SIZE_TEST;
     taskParam.pcName = "Tsk309Z";
-    taskParam.usTaskPrio = TASK_PRIO_TEST - 2; /* 高于本任务: 创建即抢占运行并立即退出成 zombie */
+    taskParam.usTaskPrio = TASK_PRIO_TEST - 2;
     taskParam.uwResved = LOS_TASK_ATTR_JOINABLE;
 
     ret = LOS_TaskCreate(&taskID, &taskParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 有界轮询至 ZOMBIE(joinable 任务退出后等待 Join 回收,不入 free 列表) */
     loop = 0;
     do {
         ret = LOS_TaskStatusGet(taskID, &status);
@@ -71,26 +70,21 @@ static UINT32 TestCase(VOID)
     } while (loop < 1000);
     ICUNIT_GOTO_EQUAL((status & OS_TASK_STATUS_ZOMBIE), OS_TASK_STATUS_ZOMBIE, status, EXIT);
 
-    /* F-Inv: zombie 态 LOS_TaskDelete → LOS_ERRNO_TSK_IS_ZOMBIE (los_task.c:1062) */
     ret = LOS_TaskDelete(taskID);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_TSK_IS_ZOMBIE, ret, EXIT);
 
-    /* F-Inv: zombie 态 LOS_TaskResume → LOS_ERRNO_TSK_IS_ZOMBIE (los_task.c:1169) */
     ret = LOS_TaskResume(taskID);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_TSK_IS_ZOMBIE, ret, EXIT);
 
-    /* F-Inv: zombie 态 LOS_TaskPriSet → LOS_ERRNO_TSK_IS_ZOMBIE (los_task.c:1310) */
     ret = LOS_TaskPriSet(taskID, TASK_PRIO_TEST - 1);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_TSK_IS_ZOMBIE, ret, EXIT);
 
-    /* 清理: Join 回收 zombie → LOS_OK */
     ret = LOS_TaskJoin(taskID, &retval);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     return LOS_OK;
 
 EXIT:
-    /* 兜底回收: 任务若仍存在(运行态/zombie), Join 等其退出并回收; 已回收则返错误码忽略 */
     if (taskID != 0xFFFFFFFF) {
         (VOID)LOS_TaskJoin(taskID, &retval);
     }

@@ -33,8 +33,7 @@
 
 #if defined(LOSCFG_SHELL)
 
-/* 用例简要描述: free/memusage 命令全参数分支直调: 无参(字节)/-k(KB)/-m(MB)/
- * 非法选项(Usage)/参数超限,覆盖 OsShellCmdFreeInfo 与 OsShellCmdWaterLine 全部分支 */
+/* Summary: OsShellCmdFree/OsShellCmdWaterLine(0); expects OK/(UINT32)OS_ERROR. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -43,44 +42,34 @@ static UINT32 Testcase(VOID)
     const CHAR *argvX[1] = {"-x"};
     const CHAR *argv2[2] = {"free", "-k"};
 
-    /* F-Pos: free 无参(字节数输出) */
     ret = OsShellCmdFree(0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* F-Pos: free -k(KB 输出) */
     ret = OsShellCmdFree(1, argvK);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* F-Pos: free -m(MB 输出) */
     ret = OsShellCmdFree(1, argvM);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* F-Inv: free 非法选项(Usage) */
     ret = OsShellCmdFree(1, argvX);
     ICUNIT_ASSERT_EQUAL(ret, (UINT32)OS_ERROR, ret);
 
-    /* F-Inv: free 参数超限 */
     ret = OsShellCmdFree(2, argv2);
     ICUNIT_ASSERT_EQUAL(ret, (UINT32)OS_ERROR, ret);
 
 #ifdef LOSCFG_MEM_WATERLINE
-    /* F-Pos: memusage 无参(水位字节输出) */
     ret = OsShellCmdWaterLine(0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* F-Pos: memusage -k(KB 输出) */
     ret = OsShellCmdWaterLine(1, argvK);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* F-Pos: memusage -m(MB 输出) */
     ret = OsShellCmdWaterLine(1, argvM);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* F-Inv: memusage 非法选项(Usage) */
     ret = OsShellCmdWaterLine(1, argvX);
     ICUNIT_ASSERT_EQUAL(ret, (UINT32)OS_ERROR, ret);
 
-    /* F-Inv: memusage 参数超限 */
     ret = OsShellCmdWaterLine(2, argv2);
     ICUNIT_ASSERT_EQUAL(ret, (UINT32)OS_ERROR, ret);
 #endif
@@ -88,12 +77,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell016
- * @tc.desc     验证 free/memusage 命令对外接口全参数分支: 无参字节输出、-k KB、
- *              -m MB、非法选项 Usage 错误、参数个数超限错误; memusage 部分受
- *              LOSCFG_MEM_WATERLINE 守卫。双板均可运行
- */
 VOID ItLosShell016(VOID)
 {
     TEST_ADD_CASE("ItLosShell016", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

@@ -31,6 +31,7 @@
 #include "It_posix_time.h"
 #include "time64.h"
 
+/* Summary: localtime64_r(&timeVal); expects OK, result.tm_year=70. */
 static UINT32 Testcase(VOID)
 {
     time64_t timeVal = 0;
@@ -60,7 +61,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(result.tm_mday, 1, result.tm_mday);
     ICUNIT_ASSERT_EQUAL(result.tm_hour, 0, result.tm_hour);
 
-    /* 64-bit range: 2038-01-19 11:14:08 local (UTC+8) => 0x80000000 seconds */
     ret = localtime64_r(&beyond2038, &result);
     ICUNIT_ASSERT_NOT_EQUAL(ret, NULL, ret);
     ICUNIT_ASSERT_EQUAL(result.tm_year, 138, result.tm_year);

@@ -45,13 +45,13 @@ static VOID Case1(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(SWTMR_PERIODt, once, aligned) + start/delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     g_testCount1 = 0;
     UINT64 deltaTicks;
 
-    // 4, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(SWTMR_PERIODIC, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_ALIGN_FLAG, Case1, &g_swtmrId1, 0xffff);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
@@ -60,7 +60,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_SwtmrStart(g_swtmrId1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    // 10, SSet task delay time.
     LOS_TaskDelay(10);
 
     deltaTicks = (g_timeUpdateNS - g_timeRecordNS) * LOSCFG_BASE_CORE_TICK_PER_SECOND / OS_SYS_NS_PER_SECOND;

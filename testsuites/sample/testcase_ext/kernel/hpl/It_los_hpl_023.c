@@ -51,6 +51,7 @@ static VOID TaskF23b(VOID)
     g_testCount = 2;
 }
 
+/* Summary: TaskHplPeakSizeGet(taskAId); expects OK/TSK_NOT_CREATED, taskBId=taskAId, g_testCount 1..2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

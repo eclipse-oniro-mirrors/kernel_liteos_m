@@ -60,6 +60,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead on 0x11 and 0x1100 with timeouts in a task, released by LOS_EventWrite(0x1111); expects 5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

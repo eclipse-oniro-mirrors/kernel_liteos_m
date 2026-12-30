@@ -34,7 +34,7 @@
 #define HWI_UNLOCK_SLEEP_TICKS 10
 #define HWI_UNLOCK_MIN_ADV_TICK 8
 
-/* 用例简要描述: 中断解锁主流程:返回值三架构分叉契约 + 解锁后 tick 恢复投递行为验证 */
+/* Summary: LOS_IntUnLock returns what ArchIntUnLock restored; expects OK, 1 and 0x80 with lockRet 0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 lockRet;
@@ -42,34 +42,20 @@ static UINT32 Testcase(VOID)
     UINT64 tickBefore;
     UINT64 tickAfter;
 
-    /* 用例运行于任务上下文, 前置: 中断处于使能态 */
-    /* 锁定: LOS_IntLock(->ArchIntLock) 返回锁前状态并关中断 */
     lockRet = LOS_IntLock();
-    /* 解锁: LOS_IntUnLock(->ArchIntUnLock) 返回解锁前锁定态并重新开中断 */
     unLockRet = LOS_IntUnLock();
 
-    /* 返回值位语义三架构分叉 (各架构 los_dispatch.S 的 ArchIntLock/ArchIntUnLock,
-     * 双板返回值形态不同已登记坑表, 断言按各自位语义显式接受: ItLosHwi055 余量法同批先例) */
 #if defined(LOSCFG_ARCH_RISCV)
-    /* riscv(los_dispatch.S:119): csrr a0, mstatus 后置 MIE -> 返回完整旧 mstatus,
-     * MIE=bit3: 锁前=1(使能), 解锁前=0(锁定) */
     ICUNIT_ASSERT_EQUAL(((lockRet >> 3) & 1), 1, lockRet);
     ICUNIT_ASSERT_EQUAL(((unLockRet >> 3) & 1), 0, unLockRet);
 #elif defined(LOSCFG_ARCH_ARM_AARCH64) || defined(LOSCFG_ARCH_ARM_V7A)
-    /* arm64(los_dispatch.S:69): mrs x0, daif 后清掩蔽 -> 返回完整旧 DAIF,
-     * I 位=bit7/0x80(与 ArchIntLocked 同掩码口径): 锁前=0(使能), 解锁前=1(锁定) */
     ICUNIT_ASSERT_EQUAL((lockRet & 0x80), 0, lockRet);
     ICUNIT_ASSERT_EQUAL((unLockRet & 0x80), 0x80, unLockRet);
 #else
-    /* arm cortex_m(los_dispatch.S:171): mrs r0, primask 后 cpsie i -> 返回旧
-     * PRIMASK 全值: 锁前=0(未掩蔽), 解锁前=1(已掩蔽) */
     ICUNIT_ASSERT_EQUAL(lockRet, 0, lockRet);
     ICUNIT_ASSERT_EQUAL(unLockRet, 1, unLockRet);
 #endif
 
-    /* 行为验证(余量法): 解锁后中断恢复投递, 睡 HWI_UNLOCK_SLEEP_TICKS 断言 tick
-     * 增量 >= HWI_UNLOCK_MIN_ADV_TICK(容忍 tick 相位缺失 1~2, 若解锁未生效则
-     * TaskDelay 永不醒来直接失败; ItLosHwi055 余量法先例) */
     tickBefore = LOS_TickCountGet();
     LOS_TaskDelay(HWI_UNLOCK_SLEEP_TICKS);
     tickAfter = LOS_TickCountGet();

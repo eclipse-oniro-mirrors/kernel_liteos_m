@@ -41,6 +41,7 @@ static VOID Case1(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(SWTMR_PERIODt, period, aligned) + start/delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret = LOS_NOK;
@@ -72,7 +73,6 @@ static UINT32 Testcase(VOID)
            (delayTicks <= tickUpdate - tickRecord + 1)) ? LOS_OK : LOS_NOK;
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    // 10, set task delay time.
     LOS_TaskDelay(10);
     
     // delayTicks / SWTMR_PERIOD + 2, Here, g_testCount1 is equal to this.

@@ -40,7 +40,7 @@
 /* The three-argument (flag) form exists only when the obsolete API is disabled. */
 #ifndef LOSCFG_OBSOLETE_API
 
-/* ItLosCppsupport003: BEFORE_SCATTER / AFTER_SCATTER stage filtering — the
+/* ItLosCppsupport003: BEFORE_SCATTER / AFTER_SCATTER stage filtering - the
  * two-arg API this module replaced could not do this.
  *
  * LOS_CppSystemInit classifies each entry by the CONSTRUCTOR'S CODE ADDRESS
@@ -73,6 +73,7 @@ static VOID CppCtorSlow(VOID)
     g_cppSlowRan++;
 }
 
+/* Summary: CppSystemInit((UINTPTR); expects OK/1, g_cppFastRan=1. */
 static UINT32 TestCase(VOID)
 {
     UINTPTR array[2];

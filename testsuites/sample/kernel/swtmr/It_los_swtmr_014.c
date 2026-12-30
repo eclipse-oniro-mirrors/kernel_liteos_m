@@ -33,6 +33,7 @@
 #include "It_los_swtmr.h"
 
 
+/* Summary: LOS_SwtmrCreate + start/delete; expects SWTMR_ID_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

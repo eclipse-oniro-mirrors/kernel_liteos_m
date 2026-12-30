@@ -38,6 +38,7 @@ static UINT32 DummyHook(const UINT8 *buf, UINT32 size)
     return LOS_OK;
 }
 
+/* Summary: HplSetLogRecordHook(NULL); expects OK/HPL_PARAM_INVALID. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

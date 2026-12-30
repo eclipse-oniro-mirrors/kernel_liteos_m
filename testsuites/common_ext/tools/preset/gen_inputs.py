@@ -54,8 +54,8 @@ OUT = f"{RUN}/footprint"
 def die(m):
     print("FATAL:", m); sys.exit(1)
 
-os.path.exists(f"{QOUT}/OHOS_Image.map") or die("缺少 qemu_baseline 产物(先跑 board 阶段)")
-os.path.exists(f"{QOUT}/toolchain.ninja") or die("缺少 toolchain.ninja")
+os.path.exists(f"{QOUT}/OHOS_Image.map") or die('missing qemu_baseline artifacts (run the board stage first)')
+os.path.exists(f"{QOUT}/toolchain.ninja") or die('missing toolchain.ninja')
 
 fx = f"{OUT}/fx"
 shutil.rmtree(fx, ignore_errors=True)

@@ -50,6 +50,7 @@ static VOID TaskF01(VOID)
     g_testCount++;
 }
 
+/* Summary: LOS_TaskPriSet; expects LOS_OK, TSK_NOT_CREATED, TSK_OPERATE_SYSTEM or ... */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

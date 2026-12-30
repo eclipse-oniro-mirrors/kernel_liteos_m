@@ -40,19 +40,17 @@ static VOID IdleHook307(VOID)
     if (g_idleSemDone307 != 0) {
         return;
     }
-    /* 空闲任务带 OS_TASK_FLAG_SYSTEM(los_task.c:607): 中断检查通过后被系统任务校验拒绝, 不阻塞 */
     g_idleSemRet307 = LOS_SemPend(g_idleSemId307, 1);
     g_idleSemDone307 = 1;
 }
 
-/* 用例简要描述: 系统任务(空闲任务)上下文 LOS_SemPend 被 LOS_ERRNO_SEM_PEND_IN_SYSTEM_TASK 拒绝且不取走信号量 */
+/* Summary: SemCreate/SemGetValue/SemDelete(0); expects OK, g_idleSemDone307=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 loop;
     INT32 semCount = 0xFF;
 
-    /* 计数 0: 普通任务 Pend 会阻塞, 用以证明拒绝确因系统任务校验 */
     ret = LOS_SemCreate(0, &g_idleSemId307);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
@@ -60,7 +58,6 @@ static UINT32 Testcase(VOID)
     g_idleSemDone307 = 0;
     LOS_IdleHandlerHookReg(IdleHook307);
 
-    /* 让出 CPU 使空闲任务获得调度, 有界等待钩子执行一次 */
     loop = 0;
     while ((g_idleSemDone307 == 0) && (loop < 100)) {
         loop++;
@@ -71,7 +68,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(g_idleSemDone307, 1, g_idleSemDone307, EXIT);
     ICUNIT_GOTO_EQUAL(g_idleSemRet307, LOS_ERRNO_SEM_PEND_IN_SYSTEM_TASK, g_idleSemRet307, EXIT);
 
-    /* 信号量计数保持 0, 未被系统任务取走 */
     ret = LOS_SemGetValue(g_idleSemId307, &semCount);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(semCount, 0, semCount, EXIT);

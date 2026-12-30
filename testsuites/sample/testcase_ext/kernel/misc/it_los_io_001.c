@@ -30,6 +30,7 @@
 
 #include "it_los_misc.h"
 
+/* Summary: Misc; expects tmp.data8=(UINT8)value. */
 static UINT32 TestCase(VOID)
 {
     TestWidth tw;

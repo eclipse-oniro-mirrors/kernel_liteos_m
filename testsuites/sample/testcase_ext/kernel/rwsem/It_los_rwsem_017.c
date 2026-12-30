@@ -37,15 +37,6 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: LOS_RwsemPendRead/LOS_RwsemPendWrite 无竞争快路径 + 系统任务告警分支:
- * 1) F-Pos: 新建读写锁后直接 PendRead(无等待者, count>=初始值) → 快路径 count++
- *    (los_rwsem.c:216), PostRead 归还;
- * 2) F-Pos: 直接 PendWrite(count==初始值) → 快路径 count--(los_rwsem.c:259),
- *    PostWrite 归还;
- * 3) F-Pos: 在 swtmr 回调(系统任务上下文, OsSwtmrTaskCreate 置 OS_TASK_FLAG_SYSTEM)
- *    中 PendRead → RwsemPendCheck 系统任务告警分支(los_rwsem.c:167, 仅告警不拒绝),
- *    无竞争场景不阻塞, 回调内完成 PostRead 归还;
- * 4) 收尾删除读写锁与定时器, 无资源残留。 */
 
 static UINT32 g_rwsemCbDone017 = 0;
 static UINT32 g_rwsemH017 = 0;
@@ -54,7 +45,6 @@ static VOID SwtmrFunc017(UINT32 param)
 {
     UINT32 ret;
     (VOID)param;
-    /* 系统任务上下文 PendRead: 触发告警分支, 无竞争立即成功 */
     ret = LOS_RwsemPendRead(g_rwsemH017, LOS_NO_WAIT);
     if (ret == LOS_OK) {
         (VOID)LOS_RwsemPostRead(g_rwsemH017);
@@ -62,6 +52,7 @@ static VOID SwtmrFunc017(UINT32 param)
     g_rwsemCbDone017 = 1;
 }
 
+/* Summary: RwsemCreate/RwsemPendRead/RwsemPostRead/RwsemPendWrite(&g_rwsemH017); expects OK, g_rwsemCbDone017=1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -70,7 +61,6 @@ static UINT32 TestCase(VOID)
     ret = LOS_RwsemCreate(&g_rwsemH017);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 1 F-Pos: 无竞争 PendRead 快路径 */
     ret = LOS_RwsemPendRead(g_rwsemH017, LOS_NO_WAIT);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_RwsemPendRead(g_rwsemH017, LOS_NO_WAIT);
@@ -80,13 +70,11 @@ static UINT32 TestCase(VOID)
     ret = LOS_RwsemPostRead(g_rwsemH017);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 2 F-Pos: 无竞争 PendWrite 快路径 */
     ret = LOS_RwsemPendWrite(g_rwsemH017, LOS_NO_WAIT);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_RwsemPostWrite(g_rwsemH017);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 3 F-Pos: swtmr 回调(系统任务)中 PendRead → 告警分支 */
     g_rwsemCbDone017 = 0;
     ret = LOS_SWTMR_CREATE(10, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)SwtmrFunc017, &swtmrId, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
@@ -100,7 +88,6 @@ static UINT32 TestCase(VOID)
     }
     ICUNIT_ASSERT_EQUAL(g_rwsemCbDone017, 1, g_rwsemCbDone017);
 
-    /* 一次性定时器到期自删, 清理锁 */
     ret = LOS_RwsemDelete(g_rwsemH017);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 

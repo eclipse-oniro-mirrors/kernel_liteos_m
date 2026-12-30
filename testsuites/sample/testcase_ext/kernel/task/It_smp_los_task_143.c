@@ -74,6 +74,7 @@ static void HwiF01(void)
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 }
 
+/* Summary: TaskLock/TaskUnlock/TaskDelete; expects OK, g_testCount 1..2. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

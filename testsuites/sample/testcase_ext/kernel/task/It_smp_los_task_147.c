@@ -58,6 +58,7 @@ static void TaskF01(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: LOS_TaskCreate/TaskPriSet; expects OK/TSK_NOT_CREATED, ret=TASK_PRIO_TEST_TASK - 2. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

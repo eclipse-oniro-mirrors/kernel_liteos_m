@@ -28,22 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixRwlock078
- * 用例描述: 读锁阻塞于写者后被唤醒获取
- *
- * 覆盖目标:
- *   lib/posix/src/pthread_rwlock.c:
- *     pthread_rwlock_timedrdlock :341  time==NULL(rdlock)时写者持有 →
- *       pthread_cond_wait 阻塞分支(现有 77 例无 rdlock 阻塞于写者场景)
- *
- * 断言口径:
- *   写者(主任务)持写锁 → 子任务 rdlock 阻塞 → 主任务解锁 →
- *   子任务获读锁成功(返回 0)并成功解锁; 收尾 destroy 返回 0
- *   (唤醒不依赖时序: 解锁先于 rdlock 时读者直接获取, 两种路径均正确)
- */
 
-/* 用例简要描述: 读锁阻塞于写者后的唤醒获取 */
 #include "It_posix_rwlock.h"
 #ifdef LOSCFG_KERNEL_SMP
 #include <sched.h>
@@ -63,17 +48,17 @@ static VOID *Rwlock078Reader(VOID *arg)
 
     (VOID)arg;
     g_rwlock078Ready = 1;
-    /* 写者持锁期间 rdlock: timedrdlock(time==NULL) → :341 cond_wait 阻塞 */
     g_rwlock078RdRet = pthread_rwlock_rdlock(&g_rwl078);
     g_rwlock078Locked = 1;
     ret = pthread_rwlock_unlock(&g_rwl078);
     if (ret != 0) {
-        g_rwlock078RdRet = ret; /* 解锁失败也视为失败 */
+        g_rwlock078RdRet = ret;
     }
     g_rwlock078Unlocked = 1;
     return NULL;
 }
 
+/* Summary: pthread_rwlock_init/pthread_rwlock_wrlock/pthread_create(&g_rwl078); expects OK, g_rwlock078Ready=1. */
 static UINT32 Testcase(VOID)
 {
     pthread_t reader;
@@ -88,7 +73,6 @@ static UINT32 Testcase(VOID)
     ret = pthread_rwlock_init(&g_rwl078, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 主任务持写锁 */
     ret = pthread_rwlock_wrlock(&g_rwl078);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
@@ -102,7 +86,6 @@ static UINT32 Testcase(VOID)
 #endif
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_W);
 
-    /* 等读者就绪并让出 2 tick 确保其已阻塞在 rdlock 上 */
     for (i = 0; i < 100; i++) { /* 100: poll bound */
         if (g_rwlock078Ready == 1) {
             break;
@@ -112,7 +95,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(g_rwlock078Ready, 1, g_rwlock078Ready, EXIT_JOIN);
     LOS_TaskDelay(2);
 
-    /* 解除写锁: 唤醒阻塞读者(或后续读者直接获取) */
     ret = pthread_rwlock_unlock(&g_rwl078);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_JOIN);
 

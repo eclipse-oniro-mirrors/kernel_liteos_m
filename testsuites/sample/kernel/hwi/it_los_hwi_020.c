@@ -93,6 +93,7 @@ EXIT:
     return;
 }
 
+/* Summary: Interrupt handler that creates a second task with LOS_TaskCreate; expects g_testCount 4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -49,6 +49,7 @@ EXIT:
     return;
 }
 
+/* Summary: QueueCreate/QueueWrite/QueueDelete("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK, g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

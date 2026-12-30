@@ -37,13 +37,12 @@
 
 #include "it_los_cache.h"
 
+/* Summary: Cache; expects OK, buf[i]=(0x30000U | i). */
 static UINT32 TestCase(VOID)
 {
     static volatile UINT32 buf[32];
     UINT32 i;
 
-    /* 规范调用(同 ItLosCache001 序列): 改 I-cache 尺寸前先退使能并双清, 使能后
-     * 立即再清——ICS 切换会重解释 tag 表项, 暴露跨启动残留的 data RAM 陈旧行 */
     ArchICacheDisable();
     ArchICacheFlush();
     ArchDCacheFlush();

@@ -35,7 +35,7 @@
 #include "osTest.h"
 #include "It_los_cppsupport.h"
 
-/* ItLosCppsupport002: parameter validation —
+/* ItLosCppsupport002: parameter validation -
  *  - initArrayEnd < initArrayStart: returns LOS_NOK and executes NOTHING
  *    (the obsolete two-argument form does not check the bounds: nothing runs, LOS_OK);
  *  - empty table (start == end): valid, returns LOS_OK, executes nothing. */
@@ -47,6 +47,7 @@ static VOID CppInvalidEntry(VOID)
     g_cppInvalidRan++;
 }
 
+/* Summary: CppSystemInit((UINTPTR); expects OK/LOS_NOK, g_cppInvalidRan=0. */
 static UINT32 TestCase(VOID)
 {
     UINTPTR array[2];

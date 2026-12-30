@@ -30,8 +30,6 @@
 import("//kernel/liteos_m/liteos.gni")
 import("$TEST_XTS_TOOLS_DIR/lite/build/suite_lite.gni")
 
-# 各测试域按库拆分，用例归属经 POSIX_CASE_* defines 注入
-# （与 unittest/posix/src/posix_test.h 的可配置默认值配套），避免单库混合归属
 config("posix_test_cfg") {
   include_dirs = [
     "$TEST_XTS_TOOLS_DIR/hctest/include",
@@ -48,7 +46,6 @@ config("posix_test_cfg") {
   }
 }
 
-# libc 域用例（ctype/errno/regex/stdarg/stdlib/string），归属走默认 TEST_LIB/TEST_FN_LIB_MISC
 static_library("posix_test_lib") {
   sources = [
     "src/ctype/ctype_func_test.c",
@@ -184,8 +181,6 @@ group("posix_test") {
   }
 
   if (defined(LOSCFG_SUPPORT_LITTLEFS)) {
-    # lfs_rambd 测试专用库(带覆盖率插桩), 组级挂依赖确保进入最终链接;
-    # 目标本身受 LOSCFG_SUPPORT_LITTLEFS 门控, 与此处条件保持一致
     deps += [ "src/fs:lfs_rambd" ]
   }
 }

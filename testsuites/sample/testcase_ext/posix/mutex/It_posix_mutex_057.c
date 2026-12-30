@@ -91,6 +91,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_mutexattr_init/pthread_mutexattr_setprotocol; expects OK, g_mux057LowPrioWhenHighWaits. */
 static UINT32 Testcase(VOID)
 {
     int ret;

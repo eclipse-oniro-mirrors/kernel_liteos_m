@@ -73,6 +73,7 @@ static VOID TaskF01(VOID)
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 }
 
+/* Summary: TaskCreate/TaskResume(&g_testTaskID01, &task1); expects LOS_OK, g_testCount 3. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

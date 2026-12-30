@@ -28,15 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * ItFuzzLosMemAllocWildPool: LOS_MemAlloc 传入野池地址
- *
- * 【现象】LOS_MemAlloc 传入野池地址（如 0x20000000）触发 load access fault（物理单板）。
- * 【根因】LOS_MemAlloc 仅校验 pool==NULL/size==0，随即把传入地址当作
- * LosMemPoolInfo 池头加锁并行走空闲链表 —— 无池头魔数/注册范围校验。
- * 【修复方向】进入分配路径前校验池头合法性（魔数/已注册范围）。
- * 本用例恢复编译执行，作为回归看护用例常跑。
- */
+/* ItFuzzLosMemAllocWildPool: LOS_MemAlloc with a wild pool address. */
 
 #include "it_los_mem_fuzz.h"
 
@@ -45,6 +37,7 @@ static VOID __attribute__((unused)) FzTaskEntry(UINT32 arg)
     for (;;) { LOS_TaskDelay(10 + (arg & 0xF)); }
 }
 
+/* Summary: MemAlloc((VOID *); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

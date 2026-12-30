@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace059
- * @tc.desc      用户事件掩码门控：默认 mask 放行/零 mask 静默。
- * @tc.coverage branch: TRACE_USER_DEFAULT_FLAG 与模块 flag 全重叠——任意非零 mask 放行, 仅 0 静默
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -45,10 +41,9 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
 
-    /* 阶段一: 默认 mask 0x60 下用户事件入窗 */
     ret = TraceScnSessionBegin(TRACE_DEFAULT_MASK);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_TRACE_EASY(0x8, 0x99); /* 0x8: 阶段一型号 */
+    LOS_TRACE_EASY(0x8, 0x99);
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -56,21 +51,20 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x8, 0x99, 0), -1, 0, EXIT);
 
-    /* 阶段二: mask=0 后用户事件静默(无报错不崩溃) */
     ret = LOS_TraceStart();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_TraceEventMaskSet(0); /* 零掩码——唯一静默用户事件的取值 */
+    LOS_TraceEventMaskSet(0);
     LOS_TraceReset();
-    ret = LOS_TraceStart(); /* mask=0 下重启(无基线帧——全类被滤) */
+    ret = LOS_TraceStart();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_TRACE_EASY(0x9, 0x9A); /* 0x9: 阶段二型号 */
+    LOS_TRACE_EASY(0x9, 0x9A);
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x9, 0x9A), 0, 0, EXIT);
-    ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), 0, 0, EXIT); /* 全类静默(零帧窗口) */
+    ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), 0, 0, EXIT);
 
 EXIT:
     TraceScnSessionEnd();

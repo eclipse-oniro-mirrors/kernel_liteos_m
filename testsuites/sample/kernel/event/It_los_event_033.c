@@ -94,6 +94,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID03);
 }
 
+/* Summary: LOS_EventRead with the CLR flag on 0xF in three tasks chaining LOS_EventWrite(0xF); expects count 6. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

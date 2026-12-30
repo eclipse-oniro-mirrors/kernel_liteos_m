@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint022: 覆盖率新增分支验证测试 (依赖 ItFootprint021 的 cov_report.txt)."""
+'ItFootprint022: verification of the new coverage branches (needs cov_report.txt from ItFootprint021).'
 import re
 
 from os_test import (OUT, TEST_FN_TESTTOOL_FOOTPRINT, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, mk,
@@ -38,8 +38,8 @@ def test_case():
     cov = open(f"{OUT}/ItFootprint021/cov_report.txt").read()
     has_missing = "anchors.py" in cov and "%" in cov
     blocks = len(re.findall(r"\d+-\d+", cov))
-    checks = [("缺失块分布可归因(anchors 表达式变体/树搜回退/探针降级)", ">0 块",
-              f"{blocks} 个缺失块区间", has_missing and blocks > 0)]
+    checks = [('missing-block distribution attributable (anchor expression variants, tree-search fallback, probe downgrade)', '>0 blocks',
+              f"{blocks} missing-block ranges", has_missing and blocks > 0)]
     record("ItFootprint022", checks)
 
 

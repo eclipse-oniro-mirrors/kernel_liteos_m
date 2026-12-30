@@ -35,12 +35,11 @@
 #define MEM_TC326_POOL_SIZE     0x1000
 #define MEM_TC326_MOD_ID        1
 
-/* bestfit 节点 gap/sizeAndFlag 标志位(bestfit/los_memory_internal.h:91-93) */
 #define MEM_TC326_USED_FLAG     0x80000000U
 #define MEM_TC326_ALIGNED_FLAG  0x40000000U
 
 
-/* 用例简要描述: 坏gap字Mfree返回NOK恢复后正常 */
+/* Summary: MemPoolInit/MemMalloc/MemMfree/MemDeInit(g_memTcPoolA); expects OK/LOS_NOK, ptr!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -51,32 +50,26 @@ static UINT32 TestCase(VOID)
     ret = LOS_MemPoolInit(g_memTcPoolA, MEM_TC326_POOL_SIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 普通分配: ptr-4 即节点头 sizeAndFlag 字(USED 置位, ALIGNED 清零) */
     ptr = LOS_MemMalloc(g_memTcPoolA, 0x20, MEM_TC326_MOD_ID);
     ICUNIT_GOTO_NOT_EQUAL(ptr, NULL, 0, EXIT);
 
-    /* ---- fuzz: 保存原值 -> 破坏 -> 断言安全失败 ---- */
     wordBackup = *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32)));
 
-    /* 坏值 1: USED|ALIGNED 双标志 -> OsMemPtrToNode 打印+NULL(2294-2295)
-     * -> LOS_MemMfree 返回 LOS_NOK */
     corrupted = 1;
     *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = MEM_TC326_USED_FLAG | MEM_TC326_ALIGNED_FLAG;
     ret = LOS_MemMfree(g_memTcPoolA, ptr, MEM_TC326_MOD_ID);
-    if (ret == LOS_OK) { /* 防御: 非预期成功则避免 EXIT 双重释放 */
+    if (ret == LOS_OK) {
         ptr = NULL;
     }
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 
-    /* 坏值 2: ALIGNED|6(解码 gapSize=6 未按 OS_MEM_ALIGN_SIZE 对齐) -> 2299-2301 */
     *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = MEM_TC326_ALIGNED_FLAG | 6;
     ret = LOS_MemMfree(g_memTcPoolA, ptr, MEM_TC326_MOD_ID);
-    if (ret == LOS_OK) { /* 防御: 非预期成功则避免 EXIT 双重释放 */
+    if (ret == LOS_OK) {
         ptr = NULL;
     }
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 
-    /* ---- 恢复 -> 断言功能正常 ---- */
     *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = wordBackup;
     corrupted = 0;
     ret = LOS_MemMfree(g_memTcPoolA, ptr, MEM_TC326_MOD_ID);
@@ -90,7 +83,6 @@ static UINT32 TestCase(VOID)
 
 EXIT:
     if ((corrupted == 1) && (ptr != NULL)) {
-        /* 破坏态下断言失败跳转至此: 先恢复原值再返回, 保证池不被污染 */
         *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = wordBackup;
     }
     if (ptr != NULL) {

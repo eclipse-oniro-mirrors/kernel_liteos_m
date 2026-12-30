@@ -42,7 +42,6 @@
 #define FAT_TEST_FAT_SECS       2
 #define FAT_TEST_ROOT_SECS      32
 
-/* FAT12/16 BPB 标准偏移 */
 #define VBR_OEM_NAME        3
 #define VBR_BYTS_PER_SEC    11
 #define VBR_SEC_PER_CLUS    13
@@ -156,7 +155,6 @@ void FatTestDiskClearFail(void)
     g_fatDiskFailAt = -1;
 }
 
-/* 直接按 FAT12 布局合成最小卷, fixture 不依赖 f_mkfs 路径; fdisk 走真实调用 */
 static void FatTestDiskMakeVolume(void)
 {
     BYTE *vbr = g_fatDiskMem + FAT_TEST_VOL_START_SEC * FAT_TEST_SECTOR_SIZE;
@@ -190,7 +188,6 @@ static void FatTestDiskMakeVolume(void)
     fat[2] = 0xFF;
 }
 
-/* 恢复被套件接管的 g_diskDrv[0] 槽位与盘计数, 建立失败/拆除路径统一调用 */
 static void FatTestDiskRestoreDrv(void)
 {
     g_diskDrv.drv[0] = g_fatDiskBakDrv;
@@ -255,7 +252,6 @@ int FatTestDiskTeardown(void)
         dprintf("FatTestDiskTeardown: umount failed %d errno %d\n", ret, errno);
     }
 
-    /* 无论卸载结果如何, 都恢复驱动槽位并释放 RAM 盘内存 */
     FatTestDiskRestoreDrv();
     if (g_fatDiskMem != NULL) {
         free(g_fatDiskMem);

@@ -26,24 +26,24 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage012: 仿真板真实镜像单点峰值与调用树测试 (W10)."""
+'ItStackusage012: single-point peak and call tree on a real emulator image (W10).'
 from os_test import (QASM, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
                      have_real_images, mk, record, run, skip, test_add_case)
 
 
 def test_case():
     if not have_real_images():
-        skip("ItStackusage012", "缺 artifacts/qemu_baseline(先跑板级阶段)")
+        skip("ItStackusage012", 'missing artifacts/qemu_baseline (run the board stage first)')
         return
     d = mk("ItStackusage012")
     r = run(["--asm", QASM, "-sp", "-t", "OsIdleTask", "-out"])
     row = next((ln for ln in r.stdout.splitlines() if ln.startswith("OsIdleTask ")), "")
     tree = [ln for ln in r.stdout.splitlines() if "symbol+--<" in ln]
     checks = [("rc=0", "0", str(r.returncode), r.returncode == 0),
-              ("OsIdleTask 峰值=2904", "2904", row.split()[1] if row else "无行", "2904" in row),
-              ("调用树 symbol+-- 缩进展开", ">0 节点", f"{len(tree)} 节点", len(tree) > 0),
-              ("树含 *Rec/*Tail 标记", "在", "在" if "*Rec" in r.stdout else "无", "*Rec" in r.stdout),
-              ("深度>15 截断(省略号)", "在", "在" if "..." in row else "无", "..." in row)]
+              ('OsIdleTask peak=2904', "2904", row.split()[1] if row else 'no row', "2904" in row),
+              ('call tree expanded with symbol+-- indentation', '>0 nodes', f"{len(tree)} nodes", len(tree) > 0),
+              ('tree carries the *Rec/*Tail markers', 'present', 'present' if "*Rec" in r.stdout else 'none', "*Rec" in r.stdout),
+              ('depth>15 truncated (ellipsis)', 'present', 'present' if "..." in row else 'none', "..." in row)]
     record("ItStackusage012", checks)
 
 

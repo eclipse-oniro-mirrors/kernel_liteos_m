@@ -34,6 +34,7 @@
 
 #ifdef LOSCFG_SHELL
 
+/* Summary: OsShellInit; expects OK/1/(INT32)OS_ERROR, ret > 0=1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
@@ -83,12 +84,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell028
- * @tc.desc     验证 Tab 命令补全: "tas"->"task"(返回>0,len=4);
- *              "fre"->"free"(返回>0,len=4); "hel"->"help"(返回1,len=4);
- *              "zzz"无匹配(返回0); NULL参数防御(返回OS_ERROR)
- */
 VOID ItLosShell028(VOID)
 {
     TEST_ADD_CASE("ItLosShell028", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

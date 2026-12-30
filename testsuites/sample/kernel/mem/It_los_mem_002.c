@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemAlloc twice with sizes that exhaust the pool; expects NULL for the over-limit request. */
 static UINT32 TestCase(VOID)
 {
     UINT32 size;

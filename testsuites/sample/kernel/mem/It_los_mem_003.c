@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemAlloc and LOS_MemFree with another size; expects a non-NULL pointer and LOS_OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

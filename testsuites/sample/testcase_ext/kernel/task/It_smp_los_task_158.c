@@ -64,6 +64,7 @@ static void TaskF02(void)
 }
 
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01); expects OK/TSK_NOT_CREATED, g_testCount 0. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;
@@ -85,7 +86,6 @@ static UINT32 Testcase(void)
     for (i = 0; i < 100; i++) { // 100, Number of cycles.
         TEST_BUSY_DELAY(0, 1, (LOSCFG_BASE_CORE_TIMESLICE_TIMEOUT / OS_US_PER_TICK) - 1);
 
-        /* if same priority task is executed，break loop */
         if (g_testCount != i) {
             break;
         }
@@ -96,7 +96,6 @@ static UINT32 Testcase(void)
         ret = LOS_TaskCreate(&g_testTaskID02, &task1);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-        /* if same priority task is executed，break loop */
         if (g_testCount != i + 1) {
             break;
         }

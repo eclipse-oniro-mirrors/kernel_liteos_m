@@ -49,6 +49,7 @@ static void *FzRwReaderEntry(void *arg)
     return NULL;
 }
 
+/* Summary: pthread_rwlock_rdlock/pthread_rwlock_unlock; expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

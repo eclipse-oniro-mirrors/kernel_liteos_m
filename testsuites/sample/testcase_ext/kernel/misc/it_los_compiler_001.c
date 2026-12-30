@@ -30,6 +30,7 @@
 
 #include "it_los_misc.h"
 
+/* Summary: Align(addr); expects OK/boundaries[b]), aligned >= addr=1. */
 static UINT32 TestCase(VOID)
 {
     const UINT32 boundaries[] = {4, 8, 16, 32};

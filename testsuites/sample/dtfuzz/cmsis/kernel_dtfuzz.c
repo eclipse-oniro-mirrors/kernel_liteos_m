@@ -69,7 +69,7 @@ static int KernelGetterOneInput(const uint8_t *data, size_t size)
             (VOID)osKernelRestoreLock(0);
             break;
         case 5:
-            (VOID)osKernelStart(); /* Running 态返回错误，安全 */
+            (VOID)osKernelStart(); /* returns an error in the Running state, which is safe */
             break;
         case 6: {
             osMemoryPoolId_t mp = osMemoryPoolNew(2, 8, NULL);

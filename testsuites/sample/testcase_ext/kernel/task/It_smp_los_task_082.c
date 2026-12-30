@@ -45,6 +45,7 @@ extern "C" {
  */
 #ifdef LOSCFG_KERNEL_SMP
 
+/* Summary: TaskSuspend(gTestIdleTaskID); expects TSK_OPERATE_SYSTEM. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

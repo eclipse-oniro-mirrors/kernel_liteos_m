@@ -30,6 +30,7 @@
 
 #include "It_posix_pthread.h"
 
+/* Summary: pthread_attr_init/pthread_attr_setinheritsched; expects OK, inheritsched=g_pthreadSchedI. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

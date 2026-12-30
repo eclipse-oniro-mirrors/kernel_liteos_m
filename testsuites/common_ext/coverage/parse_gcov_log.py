@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-# Parse a board serial capture log: extract the GCOV_DUMP_START..GCOV_DUMP_DONE
+# Parse a the physical board serial capture log: extract the GCOV_DUMP_START..GCOV_DUMP_DONE
 # section, decode the base64-framed per-file payloads emitted by the gcov
 # glue (kernel/liteos_m/testsuites/common_ext/coverage/los_gcov.c), and write one
 # .gcda per frame next to its .gcno notes so that lcov / gcov can produce a

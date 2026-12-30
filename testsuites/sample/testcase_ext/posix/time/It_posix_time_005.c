@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: timer_create(CLOCK_REALTIME); expects -1, errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     timer_t timerID;

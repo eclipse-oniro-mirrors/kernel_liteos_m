@@ -36,6 +36,7 @@
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
 
 
+/* Summary: MemPoolInit/MemAlloc/MemFree/MemDeInit(pool); expects OK, p!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

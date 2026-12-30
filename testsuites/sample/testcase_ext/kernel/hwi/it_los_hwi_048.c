@@ -33,9 +33,6 @@
 
 #ifdef LOSCFG_HWI_BOTTOM_HALF
 
-/* 用例简要描述: LOS_HwiBhworkAdd 边界—ISR 内连续投递 WORK_LIMIT+1 个 bottom half，
- * 前 WORK_LIMIT 次 LOS_OK，第 WORK_LIMIT+1 次空闲链表耗尽返回 LOS_ERRNO_HWI_NO_MEMORY；
- * ISR 退出后 BH 任务排空，handler 恰执行 WORK_LIMIT 次。只调对外接口。 */
 
 #define TEST_BH_LOOP_DELAY_TICKS 10 // 10, wait ticks for the bottom half task to drain.
 
@@ -53,14 +50,13 @@ static VOID HwiF01(VOID)
 {
     INT32 i;
     TestHwiClear(HWI_NUM_TEST);
-    /* ISR 内独占：BH 任务（任务上下文）无法抢占 ISR，空闲链表只能被本 ISR 消耗。
-     * 前 WORK_LIMIT 次成功，第 WORK_LIMIT+1 次返回 NO_MEMORY。 */
     for (i = 0; i <= LOSCFG_HWI_BOTTOM_HALF_WORK_LIMIT; i++) {
         g_bhRet[i] = LOS_HwiBhworkAdd(BhHandler, NULL);
     }
     return;
 }
 
+/* Summary: HwiCreate/HwiSetAffinity(HWI_NUM_TEST); expects OK/HWI_NO_MEMORY, g_bhRet[i]=LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -79,7 +75,6 @@ static UINT32 Testcase(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    /* 校验 ISR 内记录的返回码：前 WORK_LIMIT 次 LOS_OK，最后一次 NO_MEMORY。 */
     for (i = 0; i < LOSCFG_HWI_BOTTOM_HALF_WORK_LIMIT; i++) {
         ICUNIT_GOTO_EQUAL(g_bhRet[i], LOS_OK, g_bhRet[i], EXIT);
     }
@@ -88,7 +83,6 @@ static UINT32 Testcase(VOID)
 
     /* Bottom half runs asynchronously in the Int_Bottom_Half_Task. Wait. */
     (VOID)LOS_TaskDelay(TEST_BH_LOOP_DELAY_TICKS);
-    /* 排空后 handler 恰好执行 WORK_LIMIT 次（被拒的那次未入队）。 */
     ICUNIT_GOTO_EQUAL(g_bhCount, LOSCFG_HWI_BOTTOM_HALF_WORK_LIMIT, g_bhCount, EXIT);
 
 EXIT:

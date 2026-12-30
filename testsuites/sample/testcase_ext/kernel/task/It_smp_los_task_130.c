@@ -64,6 +64,7 @@ static void TaskF01(void)
     }
 }
 
+/* Summary: TaskPriGet/TaskCreate/TaskYield(LOS_CurTaskIDGet(); expects OK/TSK_YIELD_IN_LOCK, g_testCount 1..3. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

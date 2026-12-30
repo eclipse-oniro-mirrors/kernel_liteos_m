@@ -40,12 +40,9 @@
 #include "kernel_test.h"
 #include "log.h"
 
-/* 内核扩展接口：lib/posix/src/malloc.c 与 errno.c 中实现但无公共头文件声明，测试侧 extern 引用 */
 extern void *zalloc(size_t size);
 extern void set_errno(int errCode);
 extern int get_errno(void);
-/* 内核扩展接口：lib/posix/src/libc.c 中实现，声明头 lib/posix/include/libc.h 未纳入
- * 测试编译 Include 路径，照上方 set_errno 先例 extern 引用 */
 extern const char *libc_get_version_string(void);
 extern int libc_get_version(void);
 

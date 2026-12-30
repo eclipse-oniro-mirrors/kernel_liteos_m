@@ -71,6 +71,7 @@ EXIT:
     return;
 }
 
+/* Summary: SWTMR_CREATE/SwtmrStop/SwtmrDelete(g_testPeriod); expects OK. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

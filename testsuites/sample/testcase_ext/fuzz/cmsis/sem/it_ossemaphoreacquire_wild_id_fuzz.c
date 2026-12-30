@@ -28,22 +28,13 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * ItFuzzOsSemAcquireWildId: osSemaphoreAcquire 传入野 id
- *
- * 【现象】传入野 id（如 0x10001）调用 osSemaphoreAcquire((id, 3)）触发 load access fault
- * （arm exc 0x10010004），未按 CMSIS-RTOS2 语义返回 osErrorParameter。
- * 【根因】compat/cmsis/cmsis_liteos2.c 的 osSemaphoreAcquire() 仅校验 id==NULL 与 ISR
- * 上下文，随即 ((LosSemCB *)id)->semID 解引用取内部句柄 —— 未校验 id 是否
- * 为本池已分配的信号量 CB（semStat==OS_SEM_USED）。
- * 【修复方向】适配层对 id 指向的 LosSemCB 做已分配状态校验后再取 semID。
- * 本用例恢复编译执行，作为回归看护用例常跑。
- */
+/* ItFuzzOsSemAcquireWildId: osSemaphoreAcquire with a wild id. */
 
 #include "it_cmsis_sem_fuzz.h"
 
 static void __attribute__((unused)) FzCmsisThreadEntry(void *arg) { (VOID)arg; osDelay(1); }
 
+/* Summary: osSemaphoreAcquire((osSemaphoreId_t); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

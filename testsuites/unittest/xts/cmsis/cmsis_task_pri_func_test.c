@@ -1054,6 +1054,7 @@ LITE_TEST_CASE(CmsisTaskPriFuncTestSuite, testOsThreadSetPriority015, Function |
  * @tc.desc      : [C- SOFTWARE -0200]
 
  */
+/* @brief Tests testOsDelay. */
 LITE_TEST_CASE(CmsisTaskPriFuncTestSuite, testOsDelay, Function | MediumTest | Level1)
 {
     UINT32 uwRet = osDelay(DELAY_TICKS_5);
@@ -1069,6 +1070,7 @@ LITE_TEST_CASE(CmsisTaskPriFuncTestSuite, testOsDelay, Function | MediumTest | L
  * @tc.desc      : [C- SOFTWARE -0200]
 
  */
+/* @brief Tests testOsDelayUntil. */
 LITE_TEST_CASE(CmsisTaskPriFuncTestSuite, testOsDelayUntil, Function | MediumTest | Level1)
 {
     UINT32 uwRet;

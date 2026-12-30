@@ -30,6 +30,7 @@
 
 #include "It_posix_pthread.h"
 
+/* Summary: pthread_attr_init/pthread_attr_destroy(&newAttr); expects OK. */
 static UINT32 Testcase(VOID)
 {
     pthread_attr_t newAttr;

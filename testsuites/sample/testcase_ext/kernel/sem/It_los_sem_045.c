@@ -31,18 +31,15 @@
 #include "osTest.h"
 #include "It_los_sem.h"
 
-/* 用例简要描述: LOS_Sem 越界句柄负路径：Delete/Pend 传入超出
- * LOSCFG_BASE_IPC_SEM_LIMIT 的句柄 → LOS_ERRNO_SEM_INVALID。只调对外接口。 */
 
+/* Summary: SemDelete/SemPend(0xFFFF); expects SEM_INVALID. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
 
-    /* F-Inv: 越界句柄删除 → INVALID。 */
     ret = LOS_SemDelete(0xFFFF);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SEM_INVALID, ret);
 
-    /* F-Inv: 越界句柄 pend → INVALID。 */
     ret = LOS_SemPend(0xFFFF, LOS_NO_WAIT);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SEM_INVALID, ret);
 

@@ -102,7 +102,7 @@ static int RwsemFamilyOneInput(const uint8_t *data, size_t size)
         (VOID)LOS_RwsemPostWrite(h);
         (VOID)LOS_RwsemDelete(h);
     }
-    if ((data[4] & 0x7) == 0) { /* 写持有→读阻塞(2tick)→降级 段，低频 */
+    if ((data[4] & 0x7) == 0) { /* write-hold, read-block (2 ticks), downgrade segment; low frequency */
         UINT32 h2 = 0;
         if (LOS_RwsemCreate(&h2) == LOS_OK) {
             if (LOS_RwsemPendWrite(h2, 0) == LOS_OK) {
@@ -113,7 +113,7 @@ static int RwsemFamilyOneInput(const uint8_t *data, size_t size)
             (VOID)LOS_RwsemDelete(h2);
         }
     }
-    (VOID)LOS_RwsemPendRead(LOSCFG_BASE_IPC_SEM_LIMIT + 1, 0); /* 超限错误分支 */
+    (VOID)LOS_RwsemPendRead(LOSCFG_BASE_IPC_SEM_LIMIT + 1, 0); /* out-of-range error branch */
     return 0;
 }
 static const UINT8 kRwsemSeed[] = { 0x00, 0, 0, 0, 0x01 };

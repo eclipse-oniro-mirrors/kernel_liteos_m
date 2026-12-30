@@ -31,6 +31,7 @@
 #include "osTest.h"
 #include "It_los_hpl.h"
 
+/* Summary: HplSetLogLevel(HPL_TEST_LOG_LEVEL); expects OK, level=HPL_TEST_LOG_LEVEL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemIntegrityCheck before and after LOS_MemAlloc/LOS_MemFree; expects LOS_OK each time. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

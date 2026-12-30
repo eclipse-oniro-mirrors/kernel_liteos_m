@@ -71,12 +71,12 @@ EXIT:
     return LOS_OK;
 }
 
+/* Summary: LMS check of LOS_MemRealloc to a 10-byte size; expects non-NULL pointers. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase010Impl, 2 * PAGE_SIZE);
 }
 
-/* LmsTestReallocTest6 */
 VOID ItLosLms010(void)
 {
     TEST_ADD_CASE("ItLosLms010", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

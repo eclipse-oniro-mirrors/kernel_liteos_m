@@ -29,7 +29,6 @@
  */
 
 /*
- * Extension test cases split from posix_fs_access_test.c (baseline cases stay in the original file).
  */
 
 #include "posix_fs_test.h"
@@ -52,12 +51,9 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsAccessModeMatrix, Function | MediumTe
     ret = close(fd);
     ICUNIT_GOTO_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-    /* F_OK: 文件存在即返回 0 */
     ret = access(tmpFileName, F_OK);
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_NO_ERROR, ret, EXIT);
 
-    /* R_OK/W_OK/X_OK 按 vfs 实现校验真实行为: 与 stat 返回的权限位保持一致
-     * (littlefs 的 stat 不填充权限位, R/W/X 均应返回 EACCES) */
     ret = stat(tmpFileName, &buf);
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_NO_ERROR, ret, EXIT);
 
@@ -85,7 +81,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsAccessModeMatrix, Function | MediumTe
         ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
     }
 
-    /* 组合 mode: 请求位全部满足才返回 0 */
     ret = access(tmpFileName, F_OK | R_OK | W_OK);
     if ((buf.st_mode & (S_IRUSR | S_IRGRP | S_IROTH)) &&
         (buf.st_mode & (S_IWUSR | S_IWGRP | S_IWOTH))) {
@@ -94,7 +89,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsAccessModeMatrix, Function | MediumTe
         ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
     }
 
-    /* 不存在路径: stat 失败透传 ENOENT */
     ret = access(TEST_ROOT"/no_such_access_file", F_OK);
     ICUNIT_GOTO_EQUAL(errno, ENOENT, POSIX_FS_IS_ERROR, EXIT);
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);

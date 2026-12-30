@@ -56,6 +56,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_mutex_init/pthread_attr_init/pthread_attr_setschedparam(&g_mux076); expects OK/ETIMEDOUT. */
 static UINT32 Testcase(void)
 {
     int ret;

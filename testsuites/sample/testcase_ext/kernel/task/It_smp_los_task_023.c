@@ -52,6 +52,7 @@ static void TaskF01(void)
     LOS_TaskDelay(1000); // 1000, set delay time.
 }
 
+/* Summary: TaskCreate/TaskSuspend/TaskDelay/TaskResume(&testid); expects OK, ret & OS_TASK_STATUS_DELAY=O. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

@@ -33,21 +33,18 @@
 
 #if defined(LOSCFG_SHELL)
 
-/* 用例简要描述: task 命令(OsShellCmdDumpTask)单参任务号分支直调: 无参(全任务信息)/
- * 单参合法任务号(当前任务, 经 LOS_TaskBackTrace 打印回溯)/单参非数字与越界拒绝/
- * 单参全任务掩码值(0xFFFFFFFF >= 上限, 拒绝)/双参 Usage 拒绝 */
+/* Summary: OsShellCmdDumpTask(0); expects OK/(INT32)OS_ERROR. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
     UINT32 curTaskId;
-    CHAR idBuf[16]; /* 16: 任务号十进制字符串缓冲 */
+    CHAR idBuf[16];
     const CHAR *argvId[1] = {idBuf};
     const CHAR *argvNan[1] = {"abc"};
-    const CHAR *argvOver[1] = {"99999"}; /* 远超任务号上限 */
-    const CHAR *argvMask[1] = {"4294967295"}; /* OS_ALL_TASK_MASK 数值 */
+    const CHAR *argvOver[1] = {"99999"};
+    const CHAR *argvMask[1] = {"4294967295"};
 
 #ifndef LOSCFG_TEST_AMP_SLAVE
-    /* F-Pos: 无参(全任务信息, OsShellCmdTskInfoGet 路径) */
     ret = OsShellCmdDumpTask(0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 #else
@@ -55,40 +52,30 @@ static UINT32 Testcase(VOID)
      * shared with the Linux master while rpmsg interrupts keep firing -
      * that interaction has wedged the slave intermittently.  Still drive
      * the path once, but do not assert. */
-    (VOID)OsShellCmdDumpTask(0, NULL); /* 仍调用一次驱动路径, 不断言 */
+    (VOID)OsShellCmdDumpTask(0, NULL);
 #endif
 
-    /* F-Pos: 单参合法任务号(当前任务): strtoul 解析 + LOS_TaskBackTrace 回溯 */
     curTaskId = LOS_CurTaskIDGet();
     ret = (INT32)snprintf_s(idBuf, sizeof(idBuf), sizeof(idBuf) - 1, "%u", curTaskId);
     ICUNIT_ASSERT_NOT_EQUAL(ret, -1, ret);
     ret = OsShellCmdDumpTask(1, argvId);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Inv: 单参非数字(尾指针非 0 拒绝) */
     ret = OsShellCmdDumpTask(1, argvNan);
     ICUNIT_ASSERT_EQUAL(ret, (INT32)OS_ERROR, ret);
 
-    /* F-Inv: 单参越界(>= g_taskMaxNum 拒绝) */
     ret = OsShellCmdDumpTask(1, argvOver);
     ICUNIT_ASSERT_EQUAL(ret, (INT32)OS_ERROR, ret);
 
-    /* F-Inv: 单参全任务掩码数值(经上限检查拒绝, 不走全任务分支) */
     ret = OsShellCmdDumpTask(1, argvMask);
     ICUNIT_ASSERT_EQUAL(ret, (INT32)OS_ERROR, ret);
 
-    /* F-Inv: 双参(Usage 提示拒绝) */
     ret = OsShellCmdDumpTask(2, NULL);
     ICUNIT_ASSERT_EQUAL(ret, (INT32)OS_ERROR, ret);
 
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell021
- * @tc.desc     验证 task 命令单参任务号新分支: 无参全任务信息/单参当前任务号
- *              (LOS_TaskBackTrace 回溯路径)/非数字与越界与掩码值拒绝/双参 Usage
- */
 VOID ItLosShell021(VOID)
 {
     TEST_ADD_CASE("ItLosShell021", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

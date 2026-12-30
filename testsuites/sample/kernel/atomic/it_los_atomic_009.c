@@ -32,12 +32,12 @@
 
 #include "it_los_atomic.h"
 
-#define DB_ATOMIC_MUTI_TASK_NUM (ATOMIC_MUTI_TASK_NUM * 2) // 2 is coefficients
+#define DB_ATOMIC_MUTI_TASK_NUM (ATOMIC_MUTI_TASK_NUM * 2)
 
 static VOID TaskF01(VOID)
 {
     UINT32 i;
-    for (i = 0; i < 10; ++i) { // run 10 times.
+    for (i = 0; i < 10; ++i) {
         LOS_Atomic64Dec(&g_testAtomicID05);
     }
 
@@ -47,13 +47,14 @@ static VOID TaskF01(VOID)
 static VOID TaskF02(VOID)
 {
     UINT64 i;
-    for (i = 0; i < 10; ++i) { // run 10 times.
+    for (i = 0; i < 10; ++i) {
         LOS_AtomicCmpXchg64bits(&g_testAtomicID05, g_testAtomicID05, g_testAtomicID05);
     }
 
     ++g_testCount;
 }
 
+/* Summary: LOS_Atomic64Dec/LOS_AtomicCmpXchg64bits in alternating tasks; expects a drop of 10 per dec task only. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret, i;
@@ -76,7 +77,7 @@ static UINT32 TestCase(VOID)
         ret = memset_s(taskName[i], 20, 0, 20); // max taskName size is 20.
         ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-        if (i % 2 == 0) { // 2 is index.
+        if (i % 2 == 0) {
             uCount++;
             task[i].pfnTaskEntry = (TSK_ENTRY_FUNC)TaskF01;
         } else {
@@ -97,7 +98,7 @@ static UINT32 TestCase(VOID)
 
     LOS_TaskDelay(20); // delay 20 ticks.
     ICUNIT_GOTO_EQUAL(g_testCount, uLoop, g_testCount, EXIT);
-    ICUNIT_GOTO_EQUAL(g_testAtomicID05, (0xffffffffff - 10 * uCount), g_testAtomicID05, EXIT);  // run 10 times.
+    ICUNIT_GOTO_EQUAL(g_testAtomicID05, (0xffffffffff - 10 * uCount), g_testAtomicID05, EXIT);
 EXIT:
     for (i = 0; i < uLoop; i++) {
         (VOID)LOS_TaskDelete(taskId[i]);

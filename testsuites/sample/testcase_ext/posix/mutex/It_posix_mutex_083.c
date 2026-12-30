@@ -30,6 +30,7 @@
 
 #include "It_posix_mutex.h"
 
+/* Summary: pthread_mutexattr_init/pthread_mutexattr_setprotocol; expects OK/EINVAL, protocol=PTHREAD_PRIO_INHERI. */
 static UINT32 Testcase(void)
 {
     int ret;

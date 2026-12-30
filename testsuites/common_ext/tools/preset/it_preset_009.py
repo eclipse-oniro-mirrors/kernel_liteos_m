@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItPreset009: los_config.h 兜底默认静态测试 (preset_全量用例.md 1007/FT-07, D9)."""
+'ItPreset009: static check of the los_config.h fallback defaults (1007/FT-07, D9).'
 import re
 
 from os_test import (KLM, TEST_FN_BUILDTOOL_RAMPRESET, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
@@ -38,8 +38,8 @@ def test_case():
     checks = []
     for sym in ("LOSCFG_BASE_IPC_SEM", "LOSCFG_BASE_IPC_MUX", "LOSCFG_BASE_IPC_QUEUE", "LOSCFG_BASE_CORE_SWTMR"):
         pat = re.search(rf"#ifndef {sym}[ \t]*\n[^\n]*#define {sym}[ \t]+(\d+)", h)
-        v = pat.group(1) if pat else "无兜底"
-        checks.append((f"{sym} 兜底", "0", v, v == "0"))
+        v = pat.group(1) if pat else 'no fallback'
+        checks.append((f"{sym} fallback", "0", v, v == "0"))
     record("ItPreset009", checks)
 
 

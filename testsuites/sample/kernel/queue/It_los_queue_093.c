@@ -46,6 +46,7 @@ static VOID SwtmrF01(VOID)
     g_testCount++;
 }
 
+/* Summary: QueueRead/QueueDelete(g_testQueueID01, &buffer); expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

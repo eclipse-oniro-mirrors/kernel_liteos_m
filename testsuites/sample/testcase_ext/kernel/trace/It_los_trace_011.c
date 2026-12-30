@@ -32,11 +32,6 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace011
- * @tc.desc      调度叙事可重建性对账（三任务接力链）。
- * @tc.coverage branch: OsSchedResched TASK_SWITCH 全字段与任务表对账
- */
 
 static CHAR g_scn011Order[4];
 static volatile UINT32 g_scn011Idx;
@@ -46,14 +41,14 @@ static UINT32 Scn011TaskA(UINT32 arg)
     (VOID)arg;
     g_scn011Order[g_scn011Idx++] = 'A';
     (VOID)LOS_SemPost(g_traceSem[0]);
-    LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
 static UINT32 Scn011TaskB(UINT32 arg)
 {
     (VOID)arg;
-    (VOID)LOS_SemPend(g_traceSem[0], 50); /* 50: A 已 Post, 命中余量不阻塞 */
+    (VOID)LOS_SemPend(g_traceSem[0], 50);
     g_scn011Order[g_scn011Idx++] = 'B';
     (VOID)LOS_SemPost(g_traceSem[1]);
     LOS_TaskDelay(100);
@@ -63,12 +58,13 @@ static UINT32 Scn011TaskB(UINT32 arg)
 static UINT32 Scn011TaskC(UINT32 arg)
 {
     (VOID)arg;
-    (VOID)LOS_SemPend(g_traceSem[1], 50); /* 50: B 已 Post, 命中余量不阻塞 */
+    (VOID)LOS_SemPend(g_traceSem[1], 50);
     g_scn011Order[g_scn011Idx++] = 'C';
     LOS_TaskDelay(100);
     return 0;
 }
 
+/* Summary: Trace; expects OK/aTid/testTid/..., frames!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -79,7 +75,7 @@ static UINT32 Testcase(VOID)
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
-    INT32 swIdx[8]; /* 期望恰 6 帧 SW: (T→A)(A→T)(T→B)(B→T)(T→C)(C→T); 余量捕捉意外多余帧 */
+    INT32 swIdx[8];
     UINT32 swCnt = 0;
     UINT32 i;
     static const UINT32 taskPrio[3] = {TASK_PRIO_TEST - 5, TASK_PRIO_TEST - 4, TASK_PRIO_TEST - 3};
@@ -96,11 +92,9 @@ static UINT32 Testcase(VOID)
     ret = LOS_SemCreate(0, &g_traceSem[1]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤1: 归一化会话 */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 三任务接力创建(各自创建即抢占执行后停车) */
     ret = TraceScnTaskCreate("scn011A", (TSK_ENTRY_FUNC)Scn011TaskA, (taskPrio[0]),
                              (TASK_STACK_SIZE_TEST), &aTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -112,17 +106,14 @@ static UINT32 Testcase(VOID)
     ret = TraceScnTaskCreate("scn011C", (TSK_ENTRY_FUNC)Scn011TaskC, (taskPrio[2]),
                              (TASK_STACK_SIZE_TEST), &cTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* C 停车后本任务恢复 */
 
     taskIds[0] = aTid;
     taskIds[1] = bTid;
     taskIds[2] = cTid;
 
-    /* 步骤3: 立即封窗+遍历 */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 步骤4: 收集本任务与 A/B/C 之间的 SW 帧(排除 idle/packer 等无关切换) */
     for (i = 0; (i < frameCnt) && (swCnt < 8); i++) {
         if (frames[i].eventType != TASK_SWITCH) {
             continue;
@@ -137,9 +128,8 @@ static UINT32 Testcase(VOID)
             swIdx[swCnt++] = (INT32)i;
         }
     }
-    ICUNIT_GOTO_EQUAL(swCnt, 6, swCnt, EXIT); /* 恰 6 帧, 无多余接力切换 */
+    ICUNIT_GOTO_EQUAL(swCnt, 6, swCnt, EXIT);
 
-    /* 4-1 帧链重放: (T→A)(A→T)(T→B)(B→T)(T→C)(C→T) */
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[swIdx[0]].curTask),
                       testTid,
                       TRACE_SCN_TID_OF(frames[swIdx[0]].curTask),
@@ -171,7 +161,6 @@ static UINT32 Testcase(VOID)
                       EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[swIdx[5]].identity), testTid, frames[swIdx[5]].identity, EXIT);
 
-    /* 4-2 逐帧参数对账: 抢占帧 oldPrio=T/oldStatus=READY/newPrio=任务优先级; 回切帧 oldStatus=DELAY */
     ICUNIT_GOTO_EQUAL(frames[swIdx[0]].params[0], TASK_PRIO_TEST, frames[swIdx[0]].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[swIdx[0]].params[1], OS_TASK_STATUS_READY, frames[swIdx[0]].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[swIdx[0]].params[2], taskPrio[0], frames[swIdx[0]].params[2], EXIT);
@@ -187,7 +176,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[swIdx[5]].params[0], taskPrio[2], frames[swIdx[5]].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[swIdx[5]].params[1], OS_TASK_STATUS_DELAY, frames[swIdx[5]].params[1], EXIT);
 
-    /* 步骤5: 每任务 CREATE/RESUME 对齐(CREATE(SUSPEND, prio) < RESUME < 首个切入 SW) */
     for (i = 0; i < 3; i++) {
         INT32 idxCreate = TraceScnIndex(frames, frameCnt, TASK_CREATE, taskIds[i], 0);
         ICUNIT_GOTO_NOT_EQUAL(idxCreate, -1, idxCreate, EXIT);
@@ -197,7 +185,6 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_NOT_EQUAL(ret, (UINT32)-1, ret, EXIT);
     }
 
-    /* 步骤6: 用户侧对账 g_order==['A','B','C'](帧链重放执行序与之一致) */
     ICUNIT_GOTO_EQUAL(g_scn011Order[0], 'A', g_scn011Order[0], EXIT);
     ICUNIT_GOTO_EQUAL(g_scn011Order[1], 'B', g_scn011Order[1], EXIT);
     ICUNIT_GOTO_EQUAL(g_scn011Order[2], 'C', g_scn011Order[2], EXIT);

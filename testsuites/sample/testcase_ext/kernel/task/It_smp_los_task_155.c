@@ -70,6 +70,7 @@ static void TaskF01(void)
     ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 3, g_testCount); // 3, assert that g_testCount is equal to this.
 }
 
+/* Summary: LOS_TaskCreate/TaskPriGet; expects OK/TSK_NOT_CREATED, ret=TASK_PRIO_TEST_TASK + 1. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

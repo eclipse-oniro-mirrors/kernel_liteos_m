@@ -31,6 +31,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
+/* Summary: LOS_TaskDelay and LOS_MDelay measured with LOS_CurrNanosec; expects elapsed ticks and ms to match. */
 static UINT32 Testcase(VOID)
 {
     UINT32 intSave;

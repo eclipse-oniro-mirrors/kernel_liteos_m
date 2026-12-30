@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint015: --out 模式 config 发现链四分支测试 (F1~F4)."""
+'ItFootprint015: the four config-discovery branches in --out mode (F1-F4).'
 import json
 import os
 import shutil
@@ -69,10 +69,10 @@ def test_case():
     shutil.copy(f"{fx}/full.config", f"{d5}/.config")
     r4 = run(["--out", f"{d}/multicfg", "--sizeof-table", inj, "--output", f"{d}/f4"], env={"PATH": "/nonexistent"})
     ok4 = r4.returncode == 1 and "multiple .config found" in (r4.stdout + r4.stderr)
-    checks = [("F1 显式 --config", "命中且非 auto-converted", f"rc={r1.returncode}", ok1),
-              ("F2 顶层 .config 优先", "命中", f"rc={r2.returncode}", ok2),
-              ("F3 唯一递归 .config", "命中", f"rc={r3.returncode}", ok3),
-              ("F4 多 .config", "rc=1 报 multiple .config found", f"rc={r4.returncode}", ok4)]
+    checks = [('F1 explicit --config', 'hit and not auto-converted', f"rc={r1.returncode}", ok1),
+              ('F2 top-level .config first', 'hit', f"rc={r2.returncode}", ok2),
+              ('F3 single recursive .config', 'hit', f"rc={r3.returncode}", ok3),
+              ('F4 multiple .config', 'rc=1 reporting multiple .config found', f"rc={r4.returncode}", ok4)]
     record("ItFootprint015", checks)
 
 

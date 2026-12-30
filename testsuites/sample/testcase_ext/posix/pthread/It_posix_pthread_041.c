@@ -29,36 +29,20 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPthread041
- * 用例描述: 调度锁内 sched_yield 拒绝与解锁恢复
- *
- * 覆盖目标:
- *   lib/posix/src/sched.c:
- *     sched_yield :50  LOS_TaskYield 在调度锁内返回非 OK(非 YIELD_NOT_ENOUGH_TASK)
- *                     → return -1
- *
- * 断言口径:
- *   LOS_TaskLock 后 sched_yield() == -1(拒绝)
- *   LOS_TaskUnlock 后 sched_yield() == 0(恢复; 空闲板可能返回
- *   YIELD_NOT_ENOUGH_TASK, 实现将其视为成功返回 0)
- */
 
-/* 用例简要描述: 调度锁内 sched_yield 拒绝恢复 */
 #include "It_posix_pthread.h"
 #include <sched.h>
 
+/* Summary: sched_yield; expects OK/-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
 
-    /* 调度锁内: LOS_TaskYield 失败 → -1 */
     LOS_TaskLock();
     ret = sched_yield();
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT_UNLOCK);
     LOS_TaskUnlock();
 
-    /* 解锁后恢复: OK 或 YIELD_NOT_ENOUGH_TASK 均返回 0 */
     ret = sched_yield();
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 

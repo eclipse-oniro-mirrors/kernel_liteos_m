@@ -28,17 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixMutex091
- * 用例描述: 懒初始化失败回滚与资源恢复后重试
- *
- * 断言口径:
- *   耗尽内核 mux 池后分别用零初始化锁和 PTHREAD_MUTEX_INITIALIZER 锁首次加锁:
- *   - 均返回 EAGAIN
- *   - 零初始化锁保持 magic=0、handle=0，不发布 magic
- *   - PTHREAD_MUTEX_INITIALIZER 锁保持 magic/attrs 与 INVALID handle
- *   - 释放一个槽位后再次加锁可成功初始化并正常 unlock/destroy
- */
 
 #include "It_posix_mutex.h"
 
@@ -46,6 +35,7 @@ static pthread_mutex_t g_mux091Zero;
 static pthread_mutex_t g_mux091Init = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t g_mux091Pool[LOSCFG_BASE_IPC_MUX_LIMIT];
 
+/* Summary: pthread_mutex_init/pthread_mutex_lock/pthread_mutex_destroy; expects OK/EAGAIN, created!=0. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutex_t zeroMutex = {0};
@@ -54,14 +44,9 @@ static UINT32 Testcase(VOID)
     UINT32 created = 0;
     INT32 ret;
 
-    /*
-     * 用例可能在同一个镜像内被多轮重复执行：上一轮 destroy 后静态对象会残留
-     * magic=0、handle=_MUX_INVALID_HANDLE，这里恢复本轮所需的初始状态。
-     */
     g_mux091Zero = zeroMutex;
     g_mux091Init = initMutex;
 
-    /* 1. 耗尽 mux 池 */
     for (i = 0; i < (UINT32)LOSCFG_BASE_IPC_MUX_LIMIT; i++) {
         ret = pthread_mutex_init(&g_mux091Pool[i], NULL);
         if (ret != 0) {
@@ -72,19 +57,16 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(created, 0, created, EXIT);
     ICUNIT_GOTO_EQUAL(ret, EAGAIN, ret, EXIT);
 
-    /* 2. 零初始化锁首次锁失败，不能留下 magic=MAGIC + handle=0 状态 */
     ret = pthread_mutex_lock(&g_mux091Zero);
     ICUNIT_GOTO_EQUAL(ret, EAGAIN, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_mux091Zero.magic, 0, g_mux091Zero.magic, EXIT);
     ICUNIT_GOTO_EQUAL(g_mux091Zero.handle, 0, g_mux091Zero.handle, EXIT);
 
-    /* 3. PTHREAD_MUTEX_INITIALIZER 首次锁失败，保留原属性与 INVALID 句柄 */
     ret = pthread_mutex_lock(&g_mux091Init);
     ICUNIT_GOTO_EQUAL(ret, EAGAIN, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_mux091Init.magic, _MUX_MAGIC, g_mux091Init.magic, EXIT);
     ICUNIT_GOTO_EQUAL(g_mux091Init.handle, _MUX_INVALID_HANDLE, g_mux091Init.handle, EXIT);
 
-    /* 4. 释放一个槽位后，零初始化锁可重试成功 */
     ret = pthread_mutex_destroy(&g_mux091Pool[created - 1]);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     created--;
@@ -98,7 +80,6 @@ static UINT32 Testcase(VOID)
     ret = pthread_mutex_destroy(&g_mux091Zero);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 5. 再释放一个槽位后，PTHREAD_MUTEX_INITIALIZER 锁可重试成功 */
     ICUNIT_GOTO_NOT_EQUAL(created, 0, created, EXIT);
     ret = pthread_mutex_destroy(&g_mux091Pool[created - 1]);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

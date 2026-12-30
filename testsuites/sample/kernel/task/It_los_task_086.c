@@ -97,6 +97,7 @@ EXIT:
     return;
 }
 
+/* Summary: TaskDelay (from a helper task)(5); expects LOS_OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

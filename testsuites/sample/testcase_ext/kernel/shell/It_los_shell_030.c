@@ -113,6 +113,7 @@ static UINT32 TestShell030CheckTaskStack(UINT32 taskHandle, const CHAR *taskName
     return LOS_OK;
 }
 
+/* Summary: OsShellInit/OsGetShellCb; expects OK, shellCB!=NULL=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -146,12 +147,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell030
- * @tc.desc     验证 shell 任务栈预算(F-06): 压载命令(help/task/free/systeminfo/watch --over)
- *              经真实 ShellTask 管道执行后, LOS_TaskInfoGet 测得 SerialShellTask/
- *              SerialEntryTask 栈峰值无溢出且余量 >= 512 字节, 并打印实测峰值
- */
 VOID ItLosShell030(VOID)
 {
     TEST_ADD_CASE("ItLosShell030", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

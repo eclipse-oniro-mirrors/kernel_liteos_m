@@ -28,23 +28,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPipe008
- * 用例描述: 管道 read/write 零长度参数校验
- *
- * 覆盖目标:
- *   lib/posix/src/pipe.c:
- *     PipeRead  :504-505  buf==NULL 或 len==0 → errno=EINVAL, return -1
- *     PipeWrite :566-567  buf==NULL 或 len==0 → errno=EINVAL, return -1
- *
- * 断言口径(按现实现, 与 POSIX "计数 0 返回 0" 惯例不同, 属实现语义差异登记项):
- *   read(fd, buf, 0)  == -1 且 errno==EINVAL
- *   write(fd, buf, 0) == -1 且 errno==EINVAL
- */
 
-/* 用例简要描述: 管道读写零长度参数返回 EINVAL */
 #include "It_posix_io.h"
 
+/* Summary: read(fds[0]); expects OK/-1/sizeof(buf), errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     INT32 fds[2] = {0}; /* 2: pipe fd pair */
@@ -54,19 +41,16 @@ static UINT32 Testcase(VOID)
     ret = pipe(fds);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 零长度读: PipeRead :504-505 参数校验分支 */
     errno = 0;
     ret = read(fds[0], buf, 0);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT);
 
-    /* 零长度写: PipeWrite :566-567 参数校验分支 */
     errno = 0;
     ret = write(fds[1], buf, 0);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT);
 
-    /* 参数拒绝后管道仍可用 */
     ret = write(fds[1], buf, sizeof(buf));
     ICUNIT_GOTO_EQUAL(ret, sizeof(buf), ret, EXIT);
     ret = read(fds[0], buf, sizeof(buf));

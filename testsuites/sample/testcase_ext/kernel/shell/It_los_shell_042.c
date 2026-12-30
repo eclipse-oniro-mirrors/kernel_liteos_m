@@ -36,12 +36,11 @@
 
 #ifdef LOSCFG_SHELL
 
-/* 用例自行注册两个前缀相同的命令, 多候选的场景不依赖各产品已有的命令及其配置 */
 #define SHELL042_AMBIGUOUS_PREFIX "tc_amb042_"
 #define SHELL042_CMD_A SHELL042_AMBIGUOUS_PREFIX "a"
 #define SHELL042_CMD_B SHELL042_AMBIGUOUS_PREFIX "b"
 #define SHELL042_AMBIGUOUS_MATCH 2
-#define SHELL042_REPRINT "OHOS # " SHELL042_AMBIGUOUS_PREFIX /* 多个候选时行编辑层重绘的内容 */
+#define SHELL042_REPRINT "OHOS # " SHELL042_AMBIGUOUS_PREFIX
 
 static CHAR g_shell042Out[SHOW_MAX_LEN];
 
@@ -52,7 +51,6 @@ static UINT32 TestShell042Hook(UINT32 argc, const CHAR **argv)
     return 0;
 }
 
-/* 记录行编辑层最后一次回显的内容 */
 static VOID TestShell042Sink(const CHAR *fmt, ...)
 {
     va_list ap;
@@ -62,6 +60,7 @@ static VOID TestShell042Sink(const CHAR *fmt, ...)
     va_end(ap);
 }
 
+/* Summary: OsShellInit/OsGetShellCb/OsShellCmdDelete; expects OK, tabRet=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -74,13 +73,11 @@ static UINT32 Testcase(VOID)
     ret = OsShellInit();
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 前置: 注册两个前缀相同的测试命令 */
     ret = osCmdReg(CMD_TYPE_EX, SHELL042_CMD_A, XARGS, TestShell042Hook);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = osCmdReg(CMD_TYPE_EX, SHELL042_CMD_B, XARGS, TestShell042Hook);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 行首带空格时跳过空格后再匹配命令名, 补全结果保留行首空格 */
     (VOID)strcpy_s(cmdBuf, sizeof(cmdBuf), " he");
     len = (UINT32)strlen(cmdBuf);
     tabRet = OsTabCompletion(cmdBuf, &len);
@@ -88,7 +85,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_STRING_EQUAL(cmdBuf, " help", 0, EXIT);
     ICUNIT_GOTO_EQUAL(len, (UINT32)strlen(" help"), len, EXIT);
 
-    /* F-Pos: 前缀对应多个命令时不补全, 返回候选个数, 缓冲内容不变 */
     (VOID)memset_s(cmdBuf, sizeof(cmdBuf), 0, sizeof(cmdBuf));
     (VOID)strcpy_s(cmdBuf, sizeof(cmdBuf), SHELL042_AMBIGUOUS_PREFIX);
     len = (UINT32)strlen(cmdBuf);
@@ -97,7 +93,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_STRING_EQUAL(cmdBuf, SHELL042_AMBIGUOUS_PREFIX, 0, EXIT);
     ICUNIT_GOTO_EQUAL(len, (UINT32)strlen(SHELL042_AMBIGUOUS_PREFIX), len, EXIT);
 
-    /* F-Pos: 经行编辑层按 Tab 出现多个候选时, 重绘提示符和当前输入 */
     shellCB = OsGetShellCb();
     ICUNIT_GOTO_EQUAL(shellCB != NULL, 1, 0, EXIT);
     g_shell042Out[0] = '\0';
@@ -108,7 +103,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_STRING_EQUAL(g_shell042Out, SHELL042_REPRINT, 0, EXIT);
 
 EXIT:
-    /* 清理: 复位行缓冲, 删除用例注册的命令 */
     shellCB = OsGetShellCb();
     if (shellCB != NULL) {
         shellCB->shellBufOffset = 0;
@@ -122,11 +116,6 @@ EXIT:
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell042
- * @tc.desc     验证 Tab 补全的命令名边界: 行首带空格时跳过空格后补全(结果保留空格);
- *              前缀对应多个命令时不补全并返回候选个数; 经行编辑层按 Tab 出现多个候选时重绘提示符
- */
 VOID ItLosShell042(VOID)
 {
     TEST_ADD_CASE("ItLosShell042", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

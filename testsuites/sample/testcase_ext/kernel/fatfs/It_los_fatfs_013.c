@@ -33,6 +33,7 @@
 
 #if defined(LOSCFG_SUPPORT_FATFS) && defined(LOSCFG_FS_VFS)
 
+/* Summary: PartitionFormat(FAT_TEST_MOUNT_POI); expects -1, errno=EBUSY. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

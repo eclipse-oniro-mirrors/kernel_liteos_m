@@ -38,6 +38,7 @@ STATIC VOID SigHandler(INT32 sig)
     g_sigValue = sig;
 }
 
+/* Summary: LOS_SignalSet with signal 0 and an out-of-range number, then SIGUSR1 handlers; expects SIG_ERR or LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     SIG_HANDLER h = NULL;

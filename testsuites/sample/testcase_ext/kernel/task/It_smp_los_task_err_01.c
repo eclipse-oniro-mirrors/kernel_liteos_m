@@ -27,10 +27,10 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosTaskErr01 LOS_TaskCpuAffiSet 掩码为零返回错误码 */
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
+/* Summary: TaskCpuAffiSet(taskId); expects OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

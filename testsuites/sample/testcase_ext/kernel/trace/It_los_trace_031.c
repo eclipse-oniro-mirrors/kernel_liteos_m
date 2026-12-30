@@ -32,11 +32,6 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace031
- * @tc.desc      队列+信号量双通道生产消费 N 轮完整叙事。
- * @tc.coverage scenario: WRITE↔READ 配对、POST→PEND 唤醒因果序(唤醒者事件先于被唤醒者恢复后的帧)
- */
 
 #define SCN031_ROUNDS 4
 
@@ -54,7 +49,7 @@ static UINT32 Scn031Consumer(UINT32 arg)
             return LOS_NOK;
         }
         ret = LOS_QueueRead(g_traceQueue, &buf, sizeof(UINT32 *), 0);
-        if ((ret != LOS_OK) || (buf != (UINT32)&g_scn031Msg[i])) { /* 指针族契约: 读回地址==写入地址 */
+        if ((ret != LOS_OK) || (buf != (UINT32)&g_scn031Msg[i])) {
             return LOS_NOK;
         }
         g_traceFlag[0]++;
@@ -80,6 +75,7 @@ static UINT32 Scn031Producer(UINT32 arg)
     return LOS_SemPost(g_traceSem[1]);
 }
 
+/* Summary: Trace; expects OK/frameCnt/1/..., g_traceFlag[0]=SCN031_ROUNDS. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -96,21 +92,17 @@ static UINT32 Testcase(VOID)
 
     g_traceFlag[0] = 0;
 
-    /* 同步信号量(窗口外创建, 其帧不计入审计 identity) */
     ret = LOS_SemCreate(0, &g_traceSem[1]);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 步骤1: 归一(QUE|SEM) */
     ret = TraceScnSessionBegin(TRACE_QUE_FLAG | TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 创建 IPC 资源 */
     ret = LOS_SemCreate(0, &g_traceSem[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueCreate("scn031q", SCN031_ROUNDS + 1, &g_traceQueue, 0, sizeof(UINT32));
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤3: 创建消费者(高优先级先阻塞)与生产者 */
     ret = TraceScnTaskCreate("scn031C", (TSK_ENTRY_FUNC)Scn031Consumer, (TASK_PRIO_TEST - 5),
                              (TASK_STACK_SIZE_TEST), &consTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -118,20 +110,15 @@ static UINT32 Testcase(VOID)
                              (TASK_STACK_SIZE_TEST), &prodTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤4: 主控等双方完成(两个 post 到 done) */
     ret = LOS_SemPend(g_traceSem[1], 100);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SemPend(g_traceSem[1], 100);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_traceFlag[0], SCN031_ROUNDS, g_traceFlag[0], EXIT);
 
-    /* 步骤5: Stop 后遍历 */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 5-1' Reset 窗口零残留(order 口径): 本窗 SEM_CREATE/QUEUE_CREATE 均早于全部
-     * 审计数据流帧(旧帧零残留; 不按"首个有效帧"断言——系统后台队列用户(lwip mbox)的
-     * QUEUE 帧可能穿插, 见 033 注) */
     {
         INT32 idxSemCreate = TraceScnIndex(frames, frameCnt, SEM_CREATE, g_traceSem[0], 0);
         INT32 idxQueCreate = TraceScnIndex(frames, frameCnt, QUEUE_CREATE, g_traceQueue, 0);
@@ -149,7 +136,6 @@ static UINT32 Testcase(VOID)
         }
     }
 
-    /* 5-1 创建帧恰 1 且早于全部数据流帧 */
     idxWrite = TraceScnIndex(frames, frameCnt, QUEUE_CREATE, g_traceQueue, 0);
     ICUNIT_GOTO_NOT_EQUAL(idxWrite, -1, idxWrite, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxWrite].params[0], SCN031_ROUNDS + 1, frames[idxWrite].params[0], EXIT);
@@ -158,7 +144,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(idxPost, -1, idxPost, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxPost].params[1], 0, frames[idxPost].params[1], EXIT);
 
-    /* 5-2 RW 帧恰 2N(写 N 条 operateType=3/curTask=生产者; 读 N 条 operateType=0/curTask=消费者) */
     for (i = 0; i < frameCnt; i++) {
         if ((frames[i].eventType != QUEUE_RW) || (frames[i].identity != g_traceQueue)) {
             continue;
@@ -176,7 +161,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_PEND, g_traceSem[0]), SCN031_ROUNDS, SCN031_ROUNDS, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_POST, g_traceSem[0]), SCN031_ROUNDS, SCN031_ROUNDS, EXIT);
 
-    /* 5-3 每轮因果链 PEND_i < W_i < POST_i < R_i(唤醒者事件先于被唤醒者恢复后的帧) */
     anchor = NULL;
     for (i = 0; i < SCN031_ROUNDS; i++) {
         if (anchor == NULL) {

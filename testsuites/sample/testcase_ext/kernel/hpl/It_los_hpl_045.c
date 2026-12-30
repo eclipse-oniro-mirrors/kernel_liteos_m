@@ -33,7 +33,6 @@
 #include "los_hpl_logger_pri.h"
 #include "los_task_pri.h"
 
-/* 用例简要描述: HPL无记录钩子压缩周期早退受控复现与自愈测试——问题记录的复现载体：无hook窗口下preDelete暂存不释放（S1泄漏）、格式环形缓冲填满后新站点静默拒绝（S2丢弃）、checkpoint永不写入（S3），安装hook后暂存释放/缓冲条目补投/被拒站点重试成功（S4自愈） */
 
 /* Controlled reproduction carrier for the problem record:
  * with recordHook NULL the periodic compression cycle bails out at the boot
@@ -72,12 +71,6 @@ STATIC volatile UINT32 g_gate45a;   /* S1 worker release */
 STATIC volatile UINT32 g_gate45b;   /* S2 worker phase B release */
 STATIC volatile UINT32 g_probe45Done;
 STATIC UINT32 g_probe45Fmt[HPL_045_SITES]; /* recorded fmtId per probe site */
-/* 循环重入: 本用例复现的"无钩窗口"仅存在于 boot 后至首个
- * 钩子安装者之间——公共 API LOS_HplSetLogRecordHook 拒绝 NULL(钩子无法
- * 卸载), 轮 1 结束后 recordHook 恒为已安装态; 且 66 个探针点的 STATIC
- * fmtId 已全部赋值(los_hpl_c_preprocessor.c OsHplAssistant: 已赋值即跳
- * 过重注册), "格式环填满+静默拒绝"场景无法重构。首轮全量复现 S1-S4;
- * 后续轮仅验证 S4 稳态(钩子在位、探针日志经压缩环按时投递)。 */
 STATIC UINT32 s_hpl045First = 1;
 
 /* Probe through the runtime preprocessor exactly like HP_LOG, keeping the
@@ -197,6 +190,7 @@ static VOID TaskF45b(VOID)
     g_testCount = 2;
 }
 
+/* Summary: HplSetLogLevel(HPL_TEST_LOG_LEVEL); expects OK/1, g_hplArgsEntryCnt - argsBefo, g_testCount 2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -209,10 +203,6 @@ static UINT32 TestCase(VOID)
     HplHandle *hpl = NULL;
     TSK_INIT_PARAM_S taskParam = {0};
 
-    /* 循环重入: 首轮之后的稳态路径——无钩窗口与未赋值探针
-     * 点均已不可复原(见 s_hpl045First 注释), 只验证 S4 恢复后的持续
-     * 可用性: 级别可开、钩子在位、探针日志经压缩任务按时投递(1 条
-     * args 条目), 其余断言留给首轮全量复现。 */
     if (s_hpl045First == 0) {
         argsBefore = g_hplArgsEntryCnt;
         ret = LOS_HplSetLogLevel(HPL_TEST_LOG_LEVEL);
@@ -358,7 +348,7 @@ static UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL((hpl != NULL) && (hpl->inited == FALSE), 1, wait);
 
     TestHplPrepare();
-    s_hpl045First = 0; /* 循环重入: 全量复现已完成, 后续轮走稳态路径 */
+    s_hpl045First = 0;
     return LOS_OK;
 }
 

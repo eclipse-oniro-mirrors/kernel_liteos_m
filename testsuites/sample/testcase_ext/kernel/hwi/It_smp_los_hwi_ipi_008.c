@@ -46,7 +46,7 @@ extern "C" {
  */
 #ifdef LOSCFG_KERNEL_SMP
 
-static UINT32 swTmrID; /* UINT32: LOS_SwtmrCreate arg4, UP 先例 it_los_hwi_026:64 */
+static UINT32 swTmrID;
 
 #ifdef LOSCFG_KERNEL_SMP
 static UINT32 g_targetCpuid;
@@ -85,6 +85,7 @@ static VOID TaskF01(void)
     return;
 }
 
+/* Summary: HwiEnable/HwiCreate/HwiSendIpi(HWI_NUM_INT11); expects OK. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

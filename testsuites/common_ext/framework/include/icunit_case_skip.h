@@ -30,11 +30,7 @@
  */
 
 
-/* 用例屏蔽名单表（skip 组件，与 icunit_case_filter.h 的包含表相对）:
- * 每行一条 ICUNIT_SKIP_ENTRY("用例名")；本文件留空 = 无屏蔽（全量语义）。
- * 语义见 icunit_filter.c 的 g_skipList：命中即跳过（遍历但不进入），
- * 与包含表（留空=全量）组合实现"屏蔽 N 个其余全跑"。
- */
+/* Case skip list (the skip component; the counterpart of the include list in icunit_case_filter.h). */
 #ifndef _ICUNIT_CASE_SKIP_H
 #define _ICUNIT_CASE_SKIP_H
 #endif /* _ICUNIT_CASE_SKIP_H */

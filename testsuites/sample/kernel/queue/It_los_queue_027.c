@@ -33,6 +33,7 @@
 
 
 
+/* Summary: QueueCreate/QueueWrite/QueueRead("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK, QUEUE_INVALID, QUEUE_ISEMPTY. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

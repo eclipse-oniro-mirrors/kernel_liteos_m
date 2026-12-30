@@ -29,7 +29,6 @@
  */
 
 /*
- * Extension test cases split from ctype_func_test.c (baseline cases stay in the original file).
  */
 
 #include "ohos_types.h"
@@ -37,7 +36,6 @@
 #include "posix_test.h"
 #include "kernel_test.h"
 #include "log.h"
-/* isalnum_l/isxdigit_l 等 locale 变体声明需要（ctype.h:40-62 段） */
 #define _POSIX_SOURCE
 #include <ctype.h>
 
@@ -52,19 +50,11 @@
  */
 LITE_TEST_SUIT(Posix, Posixctype, PosixCtypeFuncTestSuite);
 
-/* *
- * @tc.number TEST_CTYPE_ISALNUM_006
- * @tc.name   count isalnum-true characters over the whole ascii table
- * @tc.desc   [C- SOFTWARE -0200]
- * 移植自 musl libc-test/src/functionalext/supplement/ctype/isalnum.c:75-85
- * （isalnum_0400）：枚举 ASCII 0..127，字母数字字符共 62 个
- * （10 数字 + 26 大写 + 26 小写）。
- */
+/* @brief Tests testCtypeIsalnumCount001. */
 LITE_TEST_CASE(PosixCtypeFuncTestSuite, testCtypeIsalnumCount001, Function | MediumTest | Level1)
 {
     int total = 0;
     int i;
-    /* 全 ASCII 枚举计数：isalnum 为真的字符共 62 个 */
     for (i = 0; i < 128; i++) {
         if (isalnum(i)) {
             total++;
@@ -74,19 +64,11 @@ LITE_TEST_CASE(PosixCtypeFuncTestSuite, testCtypeIsalnumCount001, Function | Med
     return 0;
 }
 
-/* *
- * @tc.number TEST_CTYPE_ISSPACE_006
- * @tc.name   count isspace-true characters over the whole ascii table and high bytes
- * @tc.desc   [C- SOFTWARE -0200]
- * 移植自 musl libc-test/src/functionalext/supplement/ctype/isspace.c:113-122
- * （isspace_0900）并扩展高位字节：ASCII 0..127 内空白字符共 6 个
- * （\t \n \v \f \r 与空格）；128..255 高位字节在默认 C locale 下均非空白。
- */
+/* @brief Tests testCtypeIsspaceCount001. */
 LITE_TEST_CASE(PosixCtypeFuncTestSuite, testCtypeIsspaceCount001, Function | MediumTest | Level1)
 {
     int total = 0;
     int i;
-    /* 全 ASCII 枚举计数：isspace 为真的字符共 6 个 */
     for (i = 0; i < 128; i++) {
         if (isspace(i)) {
             total++;
@@ -94,7 +76,6 @@ LITE_TEST_CASE(PosixCtypeFuncTestSuite, testCtypeIsspaceCount001, Function | Med
     }
     ICUNIT_ASSERT_EQUAL(total, 6, total);
 
-    /* 高位字节 128..255：默认 C locale 下均不为空白 */
     int highTotal = 0;
     for (i = 128; i < 256; i++) {
         if (isspace(i)) {
@@ -105,13 +86,11 @@ LITE_TEST_CASE(PosixCtypeFuncTestSuite, testCtypeIsspaceCount001, Function | Med
     return 0;
 }
 
-/* 用例简要描述: isalnum_l 对字母数字与符号的分类判定 */
+/* @brief Tests testCtypeIsalnumL001. */
 LITE_TEST_CASE(PosixCtypeFuncTestSuite, testCtypeIsalnumL001, Function | MediumTest | Level1)
 {
     int ret;
 
-    /* __isalnum_l 忽略 locale 参数直接转发 isalnum（isalnum.c:8-10），
-     * locale_t 传 NULL 安全（函数不解引用），非 0 即真 */
     ret = isalnum_l('A', NULL);
     ICUNIT_ASSERT_NOT_EQUAL(ret, 0, ret);
 
@@ -123,12 +102,11 @@ LITE_TEST_CASE(PosixCtypeFuncTestSuite, testCtypeIsalnumL001, Function | MediumT
     return 0;
 }
 
-/* 用例简要描述: isxdigit_l 对十六进制字符的分类判定 */
+/* @brief Tests testCtypeIsxdigitL001. */
 LITE_TEST_CASE(PosixCtypeFuncTestSuite, testCtypeIsxdigitL001, Function | MediumTest | Level1)
 {
     int ret;
 
-    /* __isxdigit_l 同样忽略 locale 参数（isxdigit.c:8-10），locale_t 传 NULL 安全 */
     ret = isxdigit_l('5', NULL);
     ICUNIT_ASSERT_NOT_EQUAL(ret, 0, ret);
 
@@ -146,10 +124,9 @@ LITE_TEST_CASE(PosixCtypeFuncTestSuite, testCtypeIsxdigitL001, Function | Medium
     return 0;
 }
 
-/* 用例简要描述: isspace 六类空白字符完整判定 */
+/* @brief Tests testCtypeIsspaceAll001. */
 LITE_TEST_CASE(PosixCtypeFuncTestSuite, testCtypeIsspaceAll001, Function | MediumTest | Level1)
 {
-    /* C locale 六类空白：' ' '\t' '\n' '\v' '\f' '\r'（include/ctype.h:26 __isspace） */
     static const int spaceChars[] = {' ', '\t', '\n', '\v', '\f', '\r'};
     size_t i;
     int ret;

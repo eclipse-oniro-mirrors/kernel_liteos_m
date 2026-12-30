@@ -39,6 +39,7 @@
 static CHAR g_tc007Buf[TC007_SIZE];
 static CHAR g_tc007Read[TC007_SIZE];
 
+/* Summary: close(fd); expects OK/TC007_SIZE/100, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

@@ -30,10 +30,9 @@
  */
 
 /*
- * Extension test cases split from toupper_test.c (baseline cases stay in the original file).
  */
 
-/* toupper_l 等 locale 变体声明需要（ctype.h:40-62 段） */
+/* Needed for the toupper_l and other locale variant declarations (ctype.h:40-62). */
 #define _POSIX_SOURCE
 #include <ctype.h>
 #include "ohos_types.h"
@@ -51,12 +50,12 @@
  */
 LITE_TEST_SUIT(Posix, Posixtimer, PosixCTypeToupperTest);
 
-/* 用例简要描述: toupper_l 小写转大写及非字母不变 */
+/* Summary: toupper_l converts lower case to upper case and leaves non-letters unchanged. */
+/* @brief Tests testCtypeToupperL001. */
 LITE_TEST_CASE(PosixCTypeToupperTest, testCtypeToupperL001, Function | MediumTest | Level1)
 {
     int ret;
 
-    /* __toupper_l 忽略 locale 参数直接转发 toupper（toupper.c:9-11），NULL 安全 */
     ret = toupper_l('a', NULL);
     ICUNIT_ASSERT_EQUAL(ret, 'A', ret);
 

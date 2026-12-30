@@ -31,8 +31,7 @@
 
 #include "It_los_mem.h"
 
-/* ItLosTick004: LOS_CyclePerTickGet 返回值 == g_sysClock/TICK_PER_SECOND == OS_CYCLE_PER_TICK */
-/* 用例简要描述: LOS_CyclePerTickGet==g_sysClock/每秒与 OS_CYCLE_PER_TICK 宏 */
+/* Summary: CyclePerTickGet; expects cyclePerTick=expect. */
 static UINT32 TestCase(VOID)
 {
     UINT32 cyclePerTick;
@@ -43,7 +42,6 @@ static UINT32 TestCase(VOID)
     expect = g_sysClock / LOSCFG_BASE_CORE_TICK_PER_SECOND;
     ICUNIT_ASSERT_EQUAL(cyclePerTick, expect, cyclePerTick);
 
-    /* F-Pos: 等价 OS_CYCLE_PER_TICK 宏(los_tick.h:169) */
     ICUNIT_ASSERT_EQUAL(cyclePerTick, OS_CYCLE_PER_TICK, cyclePerTick);
 
     return LOS_OK;

@@ -45,7 +45,6 @@
 #include "posix_test.h"
 #endif
 #if (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_ICUNIT_POSIX)
-/* sample/posix 基线子套件入口：与历史上 ItSuitePosix 的串调顺序保持一致 */
 extern int PthreadFuncTestSuite(void);
 extern void ItSuitePosixPthread(void);
 extern void ItSuitePosixMutex(void);
@@ -54,7 +53,7 @@ extern void ItSuitePosixMqueue(void);
 #if (LOS_XTS_TEST == 1)
 #include "xts_test.h"
 #endif
-#include "los_trace.h" /* 物理单板 TestHwiTrigger 补发 HWI_TRIGGER API 等价帧所需 */
+#include "los_trace.h"
 
 UINT32 volatile g_testCount;
 UINT32 g_testTskHandle;
@@ -246,11 +245,6 @@ void TestCmsis2(void)
 #endif
 
 #ifdef LOSCFG_TEST_LOOP_ENABLE
-/* LOS_TickCountGet 为 cycle 换算计数(g_cyclesPerTick 由板级 g_sysTickTimer->freq 推出),
- * 板级 freq 与真实计数频率失配时(物理单板实测:OS 时间域=0.5×墙钟,ItLosTask120 用例
- * OS 计时 15.000s vs 主机串口时间戳 29.997s)tick 计数不代表墙钟。时限/时长换算
- * 优先用实测率 LOSCFG_TEST_LOOP_TICKS_PER_SEC(板级 fragment 标定),
- * 0 则退回标称 LOSCFG_BASE_CORE_TICK_PER_SECOND。 */
 #if (LOSCFG_TEST_LOOP_TICKS_PER_SEC > 0)
 #define TEST_LOOP_TICK_RATE ((UINT64)LOSCFG_TEST_LOOP_TICKS_PER_SEC)
 #else
@@ -261,15 +255,6 @@ void TestCmsis2(void)
 VOID TestTaskEntry(VOID)
 {
 #ifdef LOSCFG_TEST_LOOP_ENABLE
-    /* 7x24 耐久循环:整个测试序列按轮次重复执行,直到 LOSCFG_TEST_LOOP_HOURS
-     * 小时届满才退出循环、打印唯一的 '--- Test End ---'(串口采集停采标记)。
-     * 时间判断基于 LOS_TickCountGet()(UINT64,无回绕)。
-     * - g_passResult/g_failResult/g_crashResult 为 boot 累计(ICunitInit 不清零),
-     *   轮间仅经 ICunitInit 复位定长数组(失败日志 50 条/用例表/模块统计/
-     *   慢用例 TOP10),轮内详情逐轮落盘;下方 'failed/success count' 尾段
-     *   统计天然是累计值。
-     * - ResLeak 只初始化一次:跨轮累计追踪资源泄漏(耐久测试关注点)。
-     * - 每轮末尾打印 [Loop] 小结:轮内增量+累计+ResLeak 总数+已进行时长。 */
     UINT32 loopRound = 0;
     UINT32 roundPassBase = 0;
     UINT32 roundFailBase = 0;
@@ -303,9 +288,9 @@ VOID TestTaskEntry(VOID)
     while (1) {
         if (loopRound > 0) {
             dprintf("\t\n --- Test Start (round %u) --- \n\n", loopRound + 1);
-            ICunitInit();  /* 轮间复位定长统计数组;套件函数每轮自行重注册用例表 */
+            ICunitInit();
         }
-        roundPassBase = g_passResult; /* 轮内增量基线(全局计数为 boot 累计) */
+        roundPassBase = g_passResult;
         roundFailBase = g_failResult;
         roundCrashBase = g_crashResult;
 #endif
@@ -389,10 +374,6 @@ extern VOID XtsTestSuiteExt(VOID);
 #endif
 
 #if defined(LOSCFG_FS_YAFFS) && (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_UNI_POSIX)
-    /* yaffs 套件放最后：其专用池（124KB，TestYaffsVolumeEnsure 时 malloc）
-     * 自 Ensure 起常驻到复位（卷保持挂载），若在 ItSuitePosix 内执行会饿死
-     * 其后的 CMSIS/XTS 线程栈分配（实测 pthread/CMSIS 大面积 ENOMEM）。
-     * 放在全部堆敏感套件之后，池常驻不影响任何用例。 */
     extern VOID PosixFsYaffsTest(VOID);
 #ifdef LOSCFG_TEST_SUITE_EXTENSION
     PosixFsYaffsTest();
@@ -401,7 +382,7 @@ extern VOID XtsTestSuiteExt(VOID);
 #endif
 
 #ifdef LOSCFG_TEST_LOOP_ENABLE
-        ICunitPrintFailLogs();  /* 轮内模块统计+失败明细(下轮 ICunitInit 复位前落盘) */
+        ICunitPrintFailLogs();
         ICunitPrintTimeStats();
         {
             UINT64 loopElapsedTicks = LOS_TickCountGet() - loopBaseTick;
@@ -449,15 +430,7 @@ extern VOID XtsTestSuiteExt(VOID);
 #endif
     dprintf("--- Test End ---\n");
 
-#if defined(LOSCFG_ARM_GIC_V3) && defined(LOSCFG_MCS)
-    /* Sequence-terminal fault injection (ItLosHwi057 contract: 必须为测试
-     * 序列最后一个用例): lock the GICD MMU window and read GICD_CTLR ->
-     * Translation Fault -> "GICD access blocked" classifier message ->
-     * exception dump -> AMP slave self-powers-off (ExcSlavePoweroff ->
-     * CPU_OFF). Runs AFTER the summary print so the counted suite result
-     * survives; pass evidence is the classifier message + dump on the
-     * serial console, never an iCUnit count (see it_los_hwi_057.c).
-     * 双门控对非 AMP 板(仿真板/物理单板)编译惰性。 */
+#if defined(LOSCFG_ARM_GIC_V3) && defined(LOSCFG_MCS) && defined(LOSCFG_TEST_ICUNIT_KERNEL)
     extern VOID ItLosHwi057(VOID);
     dprintf("\n--- ItLosHwi057: terminal GICD fault injection ---\n");
 #ifdef LOSCFG_TEST_SUITE_EXTENSION
@@ -570,7 +543,7 @@ static VOID HalTimerStart(UINT32 hwiNum)
         volatile UINT32 *ctrl  = (volatile UINT32 *)WS63_TIMER1_CONTROL;
 
         (VOID)LOS_HwiEnable(hwiNum);      /* enable TIMER_1_IRQN at PLIC */
-        *load0 = 80;                 /* ~1µs @ 80MHz (the board TIMER_CLOCK) */
+        *load0 = 80;                 /* ~1us @ 80MHz (the board TIMER_CLOCK) */
         *load1 = 0;                      /* clear high 32-bit (match tick setup) */
         *ctrl  = TIMER1_CTRL_DISABLE;   /* disable timer */
         *ctrl  = TIMER1_CTRL_ENABLE;    /* enable timer, one-shot */
@@ -580,9 +553,6 @@ static VOID HalTimerStart(UINT32 hwiNum)
 VOID TestHwiTrigger(UINT32 hwiNum)
 {
     if (hwiNum == TIMER_1_IRQN) {
-        /* TIMER1 通道绕过 LOS_HwiTrigger API(寄存器直写不产生 HWI_TRIGGER 帧)，
-         * 在任务态补发 API 等价帧，使 trace HWI 族用例的 TRIGGER 帧断言
-         * 在物理单板上与软触发板(仿真板/CLIC)同口径(hwiActive=0, 先于 IN/OUT) */
         LOS_TRACE(HWI_TRIGGER, hwiNum);
     }
     HalTimerStart(hwiNum);
@@ -683,7 +653,7 @@ UINT64 LosCpuCycleGet(VOID)
 
 #ifdef __ARM_ARCH_7A__
 /* Cortex-A (GIC): spin iterations after software-pend. GIC delivery takes
- * ~1µs; 10000 volatile iterations ≈ 70µs @ ~900MHz — 70x margin, and only
+ * ~1us; 10000 volatile iterations ≈ 70us @ ~900MHz - 70x margin, and only
  * costs time when the IRQ is masked (test fails anyway in that case). */
 #define OS_HWI_TRIG_SPIN 10000
 #endif

@@ -31,6 +31,7 @@
 
 #include "It_posix_rwlock.h"
 
+/* Summary: pthread_rwlockattr_init/pthread_rwlockattr_setpshared; expects OK/ENOSYS/EINVAL. */
 static UINT32 Testcase(void)
 {
     pthread_rwlockattr_t attr;

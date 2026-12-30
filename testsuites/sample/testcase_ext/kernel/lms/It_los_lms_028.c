@@ -58,6 +58,7 @@ static UINT32 TestCase028Impl(VOID *pool)
     return LOS_OK;
 }
 
+/* Summary: MemAlloc (from a helper task); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase028Impl, 2 * PAGE_SIZE);

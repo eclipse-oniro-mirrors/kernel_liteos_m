@@ -31,6 +31,7 @@
 
 #include "It_posix_rwlock.h"
 
+/* Summary: pthread_rwlock_init/pthread_rwlock_rdlock/pthread_rwlock_destroy(&rwl); expects OK/EBUSY. */
 static UINT32 Testcase(void)
 {
     pthread_rwlock_t rwl;

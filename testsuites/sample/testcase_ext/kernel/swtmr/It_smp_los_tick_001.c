@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosTick001 任务跨核延时到期唤醒（per-CPU 超时链 timerCpu 归属） */
 #include "It_los_swtmr.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -41,6 +40,7 @@ static void TickF01(void)
     (void)tStart;
 }
 
+/* Summary: Swtmr; expects OK/1, g_wakeCnt=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;
@@ -54,7 +54,7 @@ static UINT32 Testcase(void)
     testTask.usTaskPrio = TASK_PRIO_TEST_TASK - 1;
     testTask.uwStackSize = LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE;
     testTask.pcName = "smp_tick_001";
-    testTask.usCpuAffiMask = CPUID_TO_AFFI_MASK(other);   /* 帮手绑另一核：delay 挂入其 timerCpu 链 */
+    testTask.usCpuAffiMask = CPUID_TO_AFFI_MASK(other);
     t0 = TestTickCountGet();
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
@@ -65,7 +65,7 @@ static UINT32 Testcase(void)
     }
     t1 = TestTickCountGet();
     ICUNIT_ASSERT_EQUAL(g_wakeCnt, 1, g_wakeCnt);
-    ICUNIT_ASSERT_EQUAL((t1 - t0 >= 9) && (t1 - t0 <= 200), 1, t1 - t0);   /* 到期才醒（SMP 跨核 tick 边界 ±1，问题在册） */
+    ICUNIT_ASSERT_EQUAL((t1 - t0 >= 9) && (t1 - t0 <= 200), 1, t1 - t0);
     return LOS_OK;
 }
 

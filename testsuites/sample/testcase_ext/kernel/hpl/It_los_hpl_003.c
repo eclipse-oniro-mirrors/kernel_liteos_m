@@ -37,6 +37,7 @@
 
 static CHAR g_hplCustomBuf[] = "hpl custom string";
 
+/* Summary: HplRecordCustomString(NULL); expects OK/HPL_PARAM_INVALID, callsNow=calls + 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

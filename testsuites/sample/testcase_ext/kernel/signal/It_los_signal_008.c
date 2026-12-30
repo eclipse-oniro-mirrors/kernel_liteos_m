@@ -38,22 +38,6 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: 中断内投递信号后等待走快速路径
- * 全部信号操作在辅助子任务内完成(006 先例: 子任务退出时 taskCB->sig 随任务
- * 回收由内核释放, 避免 sigCB 常驻泄漏):
- * 1) 子任务 LOS_SignalSet(SIGUSR1, handler) 置 sigSetFlag(使发送合法);
- * 2) LOS_HwiCreate(HWI_NUM_TEST)+LOS_HwiEnable+LOS_HwiTrigger(复用 006 的 HWI
- *    基建): HWI 处理函数中 LOS_SignalSend(当前任务, SIGUSR1) —— SignalSend
- *    自发分支因 OS_INT_ACTIVE 跳过即时处理(los_signal.c:205), 仅置
- *    sigPendFlag + 入队 + taskStatus 置 OS_TASK_FLAG_SIGNAL;
- * 3) 返回任务上下文后立即 LOS_SignalWait: sigPendFlag 非零 -> 待决快速路径
- *    (los_signal.c:395-397, 不睡眠直接取走待决信号, 本用例覆盖目标),
- *    断言返回 SIGUSR1(非超时) 且 info.si_signo 一致, 并断言该快速路径不派发
- *    handler(g_handlerCnt 快照为 0);
- * 4) 恢复(无条件 EXIT): HWI 用后即删(TestHwiDelete); 自发路径遗留的
- *    OS_TASK_FLAG_SIGNAL 会导致任务自退出被拒(los_task.c:1065), 故以任务
- *    上下文再发一次同号信号走 SignalHandle(cleanStatus=TRUE) 派发并清该标志,
- *    任务可正常退出被 Join, 无全局残留。 */
 static UINT32 g_hwiSendRet008 = 0xFF;
 static UINT32 g_waitRet008 = 0xFF;
 static UINT32 g_waitSigno008 = 0xFF;
@@ -72,7 +56,6 @@ static VOID SigHandler008(INT32 sigNo)
 
 static VOID HwiHandler008(VOID)
 {
-    /* 中断上下文向当前任务(被打断的子任务)发信号: 仅置待决标志, 不即时处理 */
     g_hwiSendRet008 = LOS_SignalSend(LOS_CurTaskIDGet(), SIGUSR1);
     g_hwiDone008 = 1;
 }
@@ -84,10 +67,8 @@ static VOID SubTask008(VOID)
     siginfo_t info;
     UINT32 loop;
 
-    /* 1 置位 sigSetFlag, 使发送合法(handler 计数用于断言快速路径不派发) */
     (VOID)LOS_SignalSet(SIGUSR1, SigHandler008);
 
-    /* 2 HWI 中自发信号(中断上下文仅置 pendFlag, 不即时处理) */
     g_hwiDone008 = 0;
     g_hwiSendRet008 = 0xFF;
     ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)HwiHandler008, NULL);
@@ -112,7 +93,6 @@ static VOID SubTask008(VOID)
     }
 #endif
 
-    /* 有界轮询: 触发即同步执行, 1000 tick 上界防御 */
     loop = 0;
     while ((g_hwiDone008 == 0) && (loop < 1000)) {
         loop++;
@@ -128,12 +108,10 @@ static VOID SubTask008(VOID)
         goto OUT;
     }
 
-    /* 3 返回任务上下文立即 Wait: 待决非零 -> 快速路径(los_signal.c:395-397),
-     * 不超时不睡眠, 返回 sigNo 且 info 一致; 快速路径只取走待决信号不派发 handler */
     (VOID)sigemptyset(&set);
     (VOID)sigaddset(&set, SIGUSR1);
     (VOID)memset_s(&info, sizeof(siginfo_t), 0, sizeof(siginfo_t));
-    ret = LOS_SignalWait(&set, &info, 100); /* 100, timeout 仅上界, 快速路径不触及 */
+    ret = LOS_SignalWait(&set, &info, 100);
     g_waitRet008 = ret;
     g_waitSigno008 = (UINT32)info.si_signo;
     g_handlerSnap008 = g_handlerCnt008;
@@ -151,14 +129,12 @@ static VOID SubTask008(VOID)
     ret = LOS_OK;
 
 OUT:
-    /* 4 恢复: HWI 已删; 自发路径遗留的 OS_TASK_FLAG_SIGNAL 必须清除
-     * (否则任务自退出被拒 los_task.c:1065, Join 挂死) —— 任务上下文再发一次
-     * 同号信号走 SignalHandle(cleanStatus=TRUE) 派发并清标志, 状态全清 */
     (VOID)LOS_SignalSend(LOS_CurTaskIDGet(), SIGUSR1);
     g_subRet008 = ret;
     g_subDone008 = 1;
 }
 
+/* Summary: LOS_SignalSend from a helper task (fast path); expects OK and g_subDone008 = 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -198,12 +174,9 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     ICUNIT_ASSERT_EQUAL(g_subRet008, LOS_OK, g_subRet008);
-    /* HWI 内发送成功(仅置待决, 未即时处理) */
     ICUNIT_ASSERT_EQUAL(g_hwiSendRet008, LOS_OK, g_hwiSendRet008);
-    /* Wait 立即返回 sigNo(快速路径, 非超时错误码) 且 info.si_signo 一致 */
     ICUNIT_ASSERT_EQUAL(g_waitRet008, SIGUSR1, g_waitRet008);
     ICUNIT_ASSERT_EQUAL(g_waitSigno008, SIGUSR1, g_waitSigno008);
-    /* 快速路径取走待决信号, 不派发 handler */
     ICUNIT_ASSERT_EQUAL(g_handlerSnap008, 0, g_handlerSnap008);
 
     return LOS_OK;

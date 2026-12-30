@@ -32,20 +32,14 @@
 #include "it_los_misc.h"
 #include "los_init.h"
 
-/* 板级差异: 仅仿真板(arm) 的 initcall 注册表非空且链接脚本导出 __sysinitcall* 边界符号;
-   物理单板(riscv) 有 .sysinitcall_levelN section 但无符号定义 -> 编译旁路;
-   Taurus(arm) 虽导出符号但各表同址(注册表为空) -> 编译旁路 */
 #if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
 
-/* 用例简要描述: initcall 8 级注册表非空+分表和==全表跨度 */
+/* Summary: Misc; expects 1, total=fullSpan. */
 static UINT32 TestCase(VOID)
 {
     UINT32 total = 0;
     UINT32 fullSpan;
 
-    /* initcall 机制白盒验证(启动路径不可重入,对注册表做静态回看):
-       1) 8 级分表(0~7)均已由链接器填充(总计数 > 0);
-       2) 分表计数之和 == 全表跨度(__sysinitcall_start..end),机制自洽。 */
     total += (UINT32)(__sysinitcall1_start - __sysinitcall0_start);
     total += (UINT32)(__sysinitcall2_start - __sysinitcall1_start);
     total += (UINT32)(__sysinitcall3_start - __sysinitcall2_start);
@@ -57,10 +51,8 @@ static UINT32 TestCase(VOID)
 
     fullSpan = (UINT32)(__sysinitcall_end - __sysinitcall_start);
 
-    /* F-Pos: 注册表非空(内核模块经 initcall 注册) */
     ICUNIT_ASSERT_EQUAL((total > 0), 1, total);
 
-    /* F-Pos: 分级表连续拼合等于全表(链接器 section 顺序自洽) */
     ICUNIT_ASSERT_EQUAL(total, fullSpan, total);
 
     return LOS_OK;

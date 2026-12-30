@@ -40,6 +40,7 @@ static int TaskDeatchf01(UINT32 argument)
     return 0;
 }
 
+/* Summary: TaskCreate/TaskJoin/TaskDelete; expects LOS_OK, 0, TSK_NOT_CREATED, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

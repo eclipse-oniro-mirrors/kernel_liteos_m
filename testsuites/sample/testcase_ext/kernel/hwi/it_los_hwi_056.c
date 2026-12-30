@@ -31,8 +31,7 @@
 #include "arch/mmu.h"
 
 
-/* 用例简要描述: GICD 锁定/解锁往返的页表池零消耗(T6/R1) - 与 GICR 同 L3 表
- * 共生, 往返只清/填 PTE 不动页表池, 三点统计对比四字段不变。 */
+/* Summary: GicdMmuEnable; expects OK, statLocked.pageUsed=statOpen. */
 static UINT32 Testcase(VOID)
 {
     PageTablesStat statOpen;
@@ -48,9 +47,7 @@ static UINT32 Testcase(VOID)
     ret = ArchMmuTableStatistics(&statLocked);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 页表页数不变(同表共生, 无 PageTableAlloc/Free) */
     ICUNIT_GOTO_EQUAL(statLocked.pageUsed, statOpen.pageUsed, statLocked.pageUsed, EXIT);
-    /* F-Pos: PTE 条目数精确减少 GICD_MMU_SIZE/4K 个(16) - 框架正确语义 */
     ICUNIT_GOTO_EQUAL((statOpen.pteUsed - statLocked.pteUsed),
                       (UINT32)(GICD_MMU_SIZE / 4096) /* 4K page: target page size */,
                       (statOpen.pteUsed - statLocked.pteUsed), EXIT);
@@ -60,7 +57,6 @@ static UINT32 Testcase(VOID)
     ret = ArchMmuTableStatistics(&statReopen);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 解锁恢复后页数不变且 PTE 条目数复原(重填既有 L3 表, 零分配) */
     ICUNIT_GOTO_EQUAL(statReopen.pageUsed, statOpen.pageUsed, statReopen.pageUsed, EXIT);
     ICUNIT_GOTO_EQUAL(statReopen.pteUsed, statOpen.pteUsed, statReopen.pteUsed, EXIT);
 
@@ -94,6 +90,5 @@ EXIT:
  */
 VOID ItLosHwi056(VOID)
 {
-    /* 页表池往返零消耗 */
     TEST_ADD_CASE("ItLosHwi056", Testcase, TEST_LOS, TEST_FN_KERNEL_IRQ, TEST_LEVEL1, TEST_FUNCTION);
 }

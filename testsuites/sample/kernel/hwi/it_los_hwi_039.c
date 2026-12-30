@@ -37,6 +37,7 @@ static VOID HwiF01(VOID)
     g_testCount++;
 }
 
+/* Summary: LOS_HwiDisable, LOS_HwiTrigger then LOS_HwiEnable; expects the handler to run only after re-enabling. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

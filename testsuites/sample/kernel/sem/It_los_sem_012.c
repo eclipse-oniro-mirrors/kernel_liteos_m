@@ -63,6 +63,7 @@ static VOID TaskF02(void)
     LOS_TaskDelete(g_testTaskID02);
 }
 
+/* Summary: Two tasks pend on one semaphore; expects LOS_SemPost to wake them one at a time in FIFO order. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

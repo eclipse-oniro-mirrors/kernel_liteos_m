@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage001: 基础设施与结构测试 (W0)."""
+'ItStackusage001: infrastructure and structure (W0).'
 import os
 import sys
 
@@ -38,7 +38,7 @@ def test_case():
     checks = []
     for rel in ("stackusage.py", "src/asm_common.py", "src/arm_read_asm.py",
                 "src/riscv_read_asm.py", "README.md", "README_zh.md"):
-        checks.append((f"tools/stackusage/{rel}", "在位", "在位" if os.path.isfile(f"{SU}/{rel}") else "缺失",
+        checks.append((f"tools/stackusage/{rel}", 'present', 'present' if os.path.isfile(f"{SU}/{rel}") else 'missing',
                        os.path.isfile(f"{SU}/{rel}")))
     n = len(funcs({"x": {}})) if False else 0
     import glob
@@ -57,7 +57,7 @@ def test_case():
     stdlib = set(getattr(_s, "stdlib_module_names", ())) | {"ast", "sys"}
     bad = [m for m in r.stdout.split() if m not in stdlib and m not in
            ("asm_common", "arm_read_asm", "riscv_read_asm", "src")]
-    checks.append(("零第三方依赖(AST 审计)", "仅标准库+自有模块", f"越界模块: {bad or '无'}", not bad))
+    checks.append(('zero third-party dependencies (AST audit)', 'standard library plus own modules only', f"out-of-scope modules: {bad or 'none'}", not bad))
     record("ItStackusage001", checks)
 
 

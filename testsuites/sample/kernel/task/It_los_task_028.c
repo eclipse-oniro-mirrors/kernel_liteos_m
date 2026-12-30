@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: TaskDelay(200); expects LOS_OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

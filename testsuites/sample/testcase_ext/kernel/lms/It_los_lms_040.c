@@ -28,52 +28,30 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: 【BUG_10 回归看护用例(默认隔离)】仅用对外接口看护
- * LOS_LmsAddCheckPool 的"小池 realSize 归零不得占用池表槽位"契约 —— 注册
- * 64 字节小池(64/17*16=48, align64 后 realSize=0, 返回 0 视为未注册),
- * 填表至满并确认, 随后删除小池并重试注册: 小池未注册则不应释放任何槽位,
- * 重试必须仍失败(表保持满)。
- *
- * 【现象】    当前(未修复)内核: 小池注册返回 0 的同时将 poolSize=0 死节点
- *            注册进检查表占用槽位 —— 删除小池后槽位立即恢复, 重试注册成功,
- *            本用例末段断言失败(红灯)。错误码歧义: 返回 0 与空池/池表满
- *            同码无法区分(问题 #51)。
- * 【根因】    los_lms.c LOS_LmsAddCheckPool: :154 先 OsLmsCheckPoolCreate
- *            占槽, :160 后算 realSize, 小池(<68B)归零不回滚仍以 poolSize=0
- *            注册(:162-170), :173 返回 0; 内存管理器按 resize==0 回退全尺寸,
- *            与表内死节点状态不一致。
- * 【修复方向】realSize==0 时不注册并回滚槽位(返回 0 维持"未注册"语义);
- *            若改为可区分错误码, 需同步调整 bestfit/tlsf/bestfit_little 三处
- *            resize==0 判断及本用例首段断言。
- * 【关联】    BUG_10 / question_record 问题 #51(完整分析与双板日志见
- *            question_artifacts 归档)。
- */
 
 #include "osTest.h"
 #include "It_los_lms.h"
 
-#define LMS040_SMALL_POOL_SIZE 64   /* 64/17*16=48, align64 后 realSize=0 */
-#define LMS040_EXTRA_POOL_SIZE 128  /* 128/17*16=112, align64 后 realSize=64 */
-#define LMS040_EXTRA_POOL_CNT  60   /* 覆盖仿真板(10)/物理单板(50) 池表上限 */
+#define LMS040_SMALL_POOL_SIZE 64
+#define LMS040_EXTRA_POOL_SIZE 128
+#define LMS040_EXTRA_POOL_CNT  60
 
 static UINT8 g_lms040Small[LMS040_SMALL_POOL_SIZE];
 static UINT8 g_lms040Extra[LMS040_EXTRA_POOL_CNT][LMS040_EXTRA_POOL_SIZE];
 static volatile UINT8 g_lms040Sink;
 
+/* Summary: LmsAddCheckPool(g_lms040Small); expects OK, filled!=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 i;
     UINT32 ret;
     UINT32 filled = 0;
 
-    /* 小池注册: realSize 归零返回 0, 语义为"未注册"(不得占用槽位) */
     ret = LOS_LmsAddCheckPool(g_lms040Small, LMS040_SMALL_POOL_SIZE);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 未注册小池地址的自然访问不触发检查(不崩溃) */
     g_lms040Sink = g_lms040Small[0];
 
-    /* 填表至满 */
     for (i = 0; i < LMS040_EXTRA_POOL_CNT; i++) {
         ret = LOS_LmsAddCheckPool(g_lms040Extra[i], LMS040_EXTRA_POOL_SIZE);
         if (ret == 0) {
@@ -82,14 +60,11 @@ static UINT32 TestCase(VOID)
         filled++;
     }
     ICUNIT_GOTO_NOT_EQUAL(filled, 0, filled, EXIT);
-    ICUNIT_GOTO_EQUAL(i, filled, i, EXIT); /* 循环因表满中断而非计数耗尽 */
+    ICUNIT_GOTO_EQUAL(i, filled, i, EXIT);
 
-    /* 表满确认: 同一缓冲重试失败 */
     ret = LOS_LmsAddCheckPool(g_lms040Extra[filled], LMS040_EXTRA_POOL_SIZE);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 核心契约: 小池未注册, 删除它不得释放任何槽位, 重试必须仍失败。
-     * (未修复内核: 死节点被删除释放槽位, 重试成功, 本断言失败) */
     LOS_LmsDelCheckPool(g_lms040Small);
     ret = LOS_LmsAddCheckPool(g_lms040Extra[filled], LMS040_EXTRA_POOL_SIZE);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

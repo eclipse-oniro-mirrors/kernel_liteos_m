@@ -32,22 +32,16 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace069
- * @tc.desc      跨核高优抢占因果：唤醒帧先于目标核切换帧、old/new 字段 SMP 保持修复语义。
- * @tc.coverage branch: OsSchedResched TASK_SWITCH 埋点(old/new 真实值) + SMP 目标核 IPI 调度
- */
 
 static UINT32 Scn069Spinner(UINT32 arg)
 {
     UINT64 startTick;
     (VOID)arg;
-    /* 有界自旋等高优标志(tick 上界自保护, C2; 140 惯例) */
     startTick = LOS_TickCountGet();
-    while ((g_traceFlag[0] == 0) && ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
+    while ((g_traceFlag[0] == 0) && ((LOS_TickCountGet() - startTick) < 50)) {
     }
     g_traceFlag[1] = 1;
-    LOS_TaskDelay(100); /* 100: 停车 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
@@ -55,11 +49,12 @@ static UINT32 Scn069High(UINT32 arg)
 {
     (VOID)arg;
     g_traceFlag[0] = 1;
-    LOS_TRACE_EASY(0x7, 0xB101); /* 抢占后标记(切入后执行) */
-    LOS_TaskDelay(100); /* 100: 停车 */
+    LOS_TRACE_EASY(0x7, 0xB101);
+    LOS_TaskDelay(100);
     return 0;
 }
 
+/* Summary: TRACE_EASY (from a helper task); expects OK/&frames[idxSw])/&frames[idxMk])/..., frames!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -79,11 +74,9 @@ static UINT32 Testcase(VOID)
     g_traceFlag[0] = 0;
     g_traceFlag[1] = 0;
 
-    /* 步骤1: 归一化会话(TASK) */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 自旋者(双核绑核 1) */
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn069Spinner;
     taskParam.usTaskPrio = TASK_PRIO_TEST; /* 25 */
     taskParam.pcName = "scn069S";
@@ -95,10 +88,8 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&spinTid, &taskParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 让 2 tick 确认自旋者已起跑(时序容差, C3) */
     LOS_TaskDelay(2);
 
-    /* 高优任务(23)——双核绑核 1 触发目标核 IPI 抢占; 单核创建即抢占本任务 */
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn069High;
     taskParam.usTaskPrio = TASK_PRIO_TEST - 2; /* 23 */
     taskParam.pcName = "scn069H";
@@ -108,12 +99,10 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&highTid, &taskParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 有界等自旋者退出自旋(高优已运行并置标志) */
     startTick = LOS_TickCountGet();
-    while ((g_traceFlag[1] < 1) && ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
+    while ((g_traceFlag[1] < 1) && ((LOS_TickCountGet() - startTick) < 50)) {
     }
 
-    /* 步骤3: Stop 封窗→遍历 */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
@@ -124,7 +113,6 @@ static UINT32 Testcase(VOID)
     idxMk = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x7, 0xB101, 0);
     ICUNIT_GOTO_NOT_EQUAL(idxMk, -1, idxMk, EXIT);
 
-    /* 3-1 唤醒侧先于目标核切换: CREATE(高优) < SWITCH(高优) < EASY 抢占后标记 */
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxCreate], &frames[idxSw]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxSw], &frames[idxMk]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxCreate].curTask),
@@ -133,18 +121,15 @@ static UINT32 Testcase(VOID)
                       EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxMk].curTask), highTid, TRACE_SCN_TID_OF(frames[idxMk].curTask), EXIT);
 
-    /* 3-2 old/new 字段 SMP 保持 PR1290 修复语义(非恒等): oldPrio≠newPrio */
     ICUNIT_GOTO_EQUAL(frames[idxSw].params[0], TASK_PRIO_TEST, frames[idxSw].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxSw].params[2], TASK_PRIO_TEST - 2, frames[idxSw].params[2], EXIT);
     ICUNIT_GOTO_NOT_EQUAL(frames[idxSw].params[0], frames[idxSw].params[2], frames[idxSw].params[0], EXIT);
 
-    /* 3-3 切换发生在目标核且切出者可归因: 双核=自旋者在核 1 被切出; 单核=本任务被抢占 */
 #if TRACE_SCN_SMP_DUALCORE
     ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[idxSw], 1), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idxSw].curTask), spinTid, TRACE_SCN_TID_OF(frames[idxSw].curTask), EXIT);
 #else
     ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[idxSw], 0), TRUE, 0, EXIT);
-    /* 单核: 高优创建时当前运行者为本任务或同优先级轮转的自旋者(均为 25), 二者皆合法被切出者 */
     ICUNIT_GOTO_EQUAL(((TRACE_SCN_TID_OF(frames[idxSw].curTask) == testTid) ||
                        (TRACE_SCN_TID_OF(frames[idxSw].curTask) == spinTid)),
                       TRUE,

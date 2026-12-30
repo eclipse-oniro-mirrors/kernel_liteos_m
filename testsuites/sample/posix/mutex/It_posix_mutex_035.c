@@ -32,12 +32,11 @@
 
 static pthread_mutex_t g_mutex077;
 
-/* "非法 mutex" 的构造口径（修正）：
- *   零初始化（magic == 0）在 LOSCFG_POSIX_MUTEX_LAZY_INIT 下被当作"未初始化但
- *   可惰性补齐"，lock 会直接成功（pthread_mutex.c:50-60：C++ 运行时
- *   __cxa_guard_acquire 的守卫锁从不 init，必须放行），不再是非法对象；
- *   适配层只对"非 0 且非 _MUX_MAGIC"的 magic 判 EINVAL（pthread_mutex.c:350-361）。
- *   因此这里用垃圾 magic 显式构造非法对象。 */
+/* How the invalid mutex is built:
+ * A zero-initialized mutex (magic == 0) counts as "not initialized yet" under LOSCFG_POSIX_MUTEX_LAZY_INIT
+ * and lock succeeds (pthread_mutex.c:50-60; the guard lock of the C++ runtime's __cxa_guard_acquire is
+ * never initialized and must be allowed). The adapter returns EINVAL only for a magic that is neither 0
+ * nor _MUX_MAGIC (pthread_mutex.c:350-361), so a garbage magic is used here. */
 static pthread_mutex_t g_badMutex = { 0xBADC0DE5u };
 
 static VOID *TaskF01(void *arg)
@@ -58,6 +57,7 @@ static VOID *TaskF01(void *arg)
     return NULL;
 }
 
+/* Summary: pthread_mutex_lock/pthread_mutex_unlock; expects OK/EINVAL/EDEADLK, g_testCount 1..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

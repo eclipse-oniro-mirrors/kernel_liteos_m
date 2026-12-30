@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 
+/* Summary: QueueInfoGet/QueueDelete(swTmrID, &queueInfo); expects LOS_OK, QUEUE_INVALID, QUEUE_NOT_CREATE. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

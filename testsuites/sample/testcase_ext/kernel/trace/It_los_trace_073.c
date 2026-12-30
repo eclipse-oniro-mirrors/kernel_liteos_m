@@ -32,24 +32,20 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace073
- * @tc.desc      跨核并发 stop：volatile 状态可见性、stop 后全局流静默。
- * @tc.coverage branch: LOS_TraceStop 失能先行+锁外 flush(los_trace.c:433-448) + g_enableTrace volatile
- */
 
 static UINT32 Scn073Load(UINT32 arg)
 {
     UINT32 i;
     (VOID)arg;
-    for (i = 0; i < 30; i++) { /* 30: 负载事件数 */
+    for (i = 0; i < 30; i++) {
         LOS_TRACE_EASY(0x7, 0xD000 + i);
     }
     g_traceFlag[0] = 1;
-    LOS_TaskDelay(100); /* 100: 停车 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
+/* Summary: TraceStop/TRACE_EASY/TraceRecordDump/TraceRecordGet; expects OK/cntBefore/TRUE, head!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -59,18 +55,16 @@ static UINT32 Testcase(VOID)
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
-    UINT32 order[128]; /* 128: 帧环容量上限拷贝(PR1372 仿真板 4096 缓冲后帧环 69>64 旧界) */
+    UINT32 order[128];
     UINT32 ordCnt;
     UINT32 cntBefore;
     UINT32 k;
 
     g_traceFlag[0] = 0;
 
-    /* 步骤1: 归一化会话 */
     ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2+3: 创建负载任务后立即并发 Stop(SMP 下与对端核灌入竞态; 单核下抢占序先灌完) */
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn073Load;
     taskParam.usTaskPrio = TASK_PRIO_TEST - 1;
     taskParam.pcName = "scn073L";
@@ -83,12 +77,10 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     LOS_TraceStop();
 
-    /* 步骤4: Stop 后发射停止后标记(0xDFFF)——失能后发射路径静默且全局生效 */
     LOS_TRACE_EASY(0x7, 0xDFFF);
 
-    /* 有界等负载完成 */
     startTick = LOS_TickCountGet();
-    while ((g_traceFlag[0] < 1) && ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
+    while ((g_traceFlag[0] < 1) && ((LOS_TickCountGet() - startTick) < 50)) {
     }
 
     LOS_TraceRecordDump(FALSE);
@@ -98,7 +90,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
     cntBefore = TraceScnCountValid(frames, frameCnt);
 
-    /* 窗口稳定(封窗后只读, 两次读取帧数一致) */
     LOS_TraceRecordDump(FALSE);
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -106,23 +97,19 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), cntBefore, cntBefore, EXIT);
 
-    /* 步骤5: 窗内帧合法性——全帧∈负载区间且无停止后标记(停止全局生效) */
     ordCnt = TraceScnSortedIdx(frames, frameCnt, order, 128);
     ICUNIT_GOTO_EQUAL(ordCnt, cntBefore, ordCnt, EXIT);
     for (k = 0; k < ordCnt; k++) {
         ICUNIT_GOTO_EQUAL(frames[order[k]].eventType, TRACE_USER_DEFAULT_FLAG | 0x7, k, EXIT);
-        ICUNIT_GOTO_EQUAL(frames[order[k]].identity != 0xDFFF, TRUE, k, EXIT); /* 停止后标记被静默 */
+        ICUNIT_GOTO_EQUAL(frames[order[k]].identity != 0xDFFF, TRUE, k, EXIT);
         ICUNIT_GOTO_EQUAL(((UINT32)frames[order[k]].identity >= 0xD000) &&
                           ((UINT32)frames[order[k]].identity < 0xD01E), TRUE, k, EXIT);
     }
 #if TRACE_SCN_SMP_DUALCORE
-    /* SMP: 停止竞态下入窗帧数不定(0..30 均可能), 仅断言上限(序与完整性按成功帧口径) */
     ICUNIT_GOTO_EQUAL((cntBefore <= 30), TRUE, cntBefore, EXIT);
 #else
-    /* 单核: 负载任务(24)创建即抢占本任务先灌完 30 条, 30 条全入窗(确定性) */
     ICUNIT_GOTO_EQUAL(cntBefore, 30, cntBefore, EXIT);
 #endif
-    /* 已入窗帧 eventCount 严格 +1(失能+flush 竞态不产生数据损坏) */
     for (k = 1; k < ordCnt; k++) {
         ICUNIT_GOTO_EQUAL(frames[order[k]].eventCount - frames[order[k - 1]].eventCount, 1, k, EXIT);
     }

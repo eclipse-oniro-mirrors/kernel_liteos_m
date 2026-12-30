@@ -68,6 +68,7 @@ static VOID HwiPendLow(VOID)
     return;
 }
 
+/* Summary: HwiCreate/HwiEnable/HwiTrigger(HWI_NUM_TEST2); expects OK, g_pendHighRunCount=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -49,6 +49,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventWrite then LOS_EventClear under LOS_TaskLock while a task waits on 0x11; expects g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

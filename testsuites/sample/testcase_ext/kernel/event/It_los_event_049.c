@@ -31,8 +31,6 @@
 #include "osTest.h"
 #include "It_los_event.h"
 
-/* EventCondRead 声明被死宏 LOSCFG_COMPAT_POSIX 门控, 按工程先例(It_los_event_044.c)在用例内
- * extern 声明; 说明详见 It_los_event_045.c。 */
 extern UINT32 EventCondRead(PEVENT_CB_S eventCB, UINT32 *timeout);
 
 static volatile UINT32 g_idleReadRet049 = 0xFFFFFFFF;
@@ -41,18 +39,17 @@ static volatile UINT32 g_idleDone049 = 0;
 
 static VOID IdleHook049(VOID)
 {
-    UINT32 timeout = 0; /* 零预算: EventCondRead 仅打印告警后立即返回, 空闲任务不阻塞 */
+    UINT32 timeout = 0;
 
     if (g_idleDone049 != 0) {
         return;
     }
-    /* 空闲任务带 OS_TASK_FLAG_SYSTEM(los_task.c:607) */
     g_idleReadRet049 = LOS_EventRead(&g_pevent, 0x1, LOS_WAITMODE_OR, 1);
     g_idleCondRet049 = EventCondRead(&g_pevent, &timeout);
     g_idleDone049 = 1;
 }
 
-/* 用例简要描述: 系统任务(空闲任务)上下文调用 LOS_EventRead 被拒绝, 调用 EventCondRead 仅告警并按零预算返回超时 */
+/* Summary: EventInit/EventDestroy(&g_pevent); expects OK, g_idleDone049=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -67,7 +64,6 @@ static UINT32 Testcase(VOID)
 
     LOS_IdleHandlerHookReg(IdleHook049);
 
-    /* 让出 CPU 使空闲任务获得调度, 有界等待钩子执行一次 */
     loop = 0;
     while ((g_idleDone049 == 0) && (loop < 100)) {
         loop++;
@@ -76,9 +72,7 @@ static UINT32 Testcase(VOID)
 
     LOS_IdleHandlerHookReg(NULL);
     ICUNIT_GOTO_EQUAL(g_idleDone049, 1, g_idleDone049, EXIT);
-    /* 系统任务读事件: 前置校验拒绝 (los_event.c:122) */
     ICUNIT_GOTO_EQUAL(g_idleReadRet049, LOS_ERRNO_EVENT_READ_IN_SYSTEM_TASK, g_idleReadRet049, EXIT);
-    /* 条件读在系统任务仅告警不拒绝, 随后按 *timeout == 0 返回超时 (los_event.c:335-340) */
     ICUNIT_GOTO_EQUAL(g_idleCondRet049, LOS_ERRNO_EVENT_READ_TIMEOUT, g_idleCondRet049, EXIT);
 
     ret = LOS_EventDestroy(&g_pevent);

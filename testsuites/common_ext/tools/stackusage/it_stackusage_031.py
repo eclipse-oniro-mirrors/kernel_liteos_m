@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage031: 覆盖率补充复测测试 (覆盖率矩阵, 需显式开启)."""
+'ItStackusage031: coverage re-run (coverage matrix; must be enabled explicitly).'
 import os
 import shutil
 
@@ -36,7 +36,7 @@ from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0
 
 def test_case():
     if os.environ.get("LITEOS_SU_COVERAGE") != "1" or not shutil.which("coverage"):
-        skip("ItStackusage031", "未设 LITEOS_SU_COVERAGE=1 或无 coverage.py(按需重放)")
+        skip("ItStackusage031", 'LITEOS_SU_COVERAGE=1 not set or coverage.py missing (replay on demand)')
         return
     d = mk("ItStackusage031")
     cmds = [["--asm", f"{FX}/arm_syn.asm", "-j"],
@@ -51,7 +51,7 @@ def test_case():
     for c in cmds:
         if run(c).returncode == 0:
             ran += 1
-    checks = [("覆盖率矩阵重放", f"0 失败/{len(cmds)} 条", f"{ran}/{len(cmds)} 通过", ran == len(cmds))]
+    checks = [('coverage matrix replay', f"0 failed/{len(cmds)} items", f"{ran}/{len(cmds)} passed", ran == len(cmds))]
     record("ItStackusage031", checks)
 
 

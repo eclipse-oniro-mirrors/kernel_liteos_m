@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint004: --cc 显式指定工具链测试."""
+'ItFootprint004: explicit toolchain with --cc.'
 from os_test import (ARMCC, QOUT, TEST_FN_TESTTOOL_FOOTPRINT, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
                      mk, record, run, test_add_case)
 
@@ -35,8 +35,8 @@ def test_case():
     d = mk("it004")
     r = run(["--out", QOUT, "--cc", ARMCC, "--output", f"{d}/rpt"])
     checks = [("rc", "0", str(r.returncode), r.returncode == 0),
-              ("probe 点名显式编译器路径", "含绝对路径",
-               "在位" if ARMCC in r.stdout else "缺失", ARMCC in r.stdout)]
+              ('probe names the explicit compiler path', 'contains an absolute path',
+               'present' if ARMCC in r.stdout else 'missing', ARMCC in r.stdout)]
     open(f"{d}/stdout.txt", "w").write(r.stdout + r.stderr)
     record("ItFootprint004", checks)
 

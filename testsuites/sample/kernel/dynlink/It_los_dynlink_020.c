@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test that Align4_dynamic_stdlib.so, libc.a not with fPIC */
+/* Summary: LOS_SoLoad of Align4_dynamic_stdlib.so (linked with non-fPIC libc); expects NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

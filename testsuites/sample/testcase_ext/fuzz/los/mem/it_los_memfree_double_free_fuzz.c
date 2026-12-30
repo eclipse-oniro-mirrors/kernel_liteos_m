@@ -28,18 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * ItFuzzLosMemFreeDoubleFree: LOS_MemFree 同一指针二次释放
- *
- * 【现象】LOS_MemFree 同一指针两次触发 LOS_PANIC("node has been corrupted") 停机
- * （物理单板），而非返回错误码。
- * 【根因】首次释放后节点 used 已为 NODE_UNUSED；二次释放在
- * LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK=y 时被完整性检查（los_heap.c
- * OsHeapIntegrityCheck）判为节点破坏直接 LOS_PANIC —— API 契约应返回 LOS_NOK，
- * 用例无法以断言看护只能隔离。
- * 【修复方向】双重释放路径改为返回错误码，不触发 LOS_PANIC。
- * 本用例恢复编译执行，作为回归看护用例常跑。
- */
+/* ItFuzzLosMemFreeDoubleFree: LOS_MemFree of the same pointer twice. */
 
 #include "it_los_mem_fuzz.h"
 
@@ -48,6 +37,7 @@ static VOID __attribute__((unused)) FzTaskEntry(UINT32 arg)
     for (;;) { LOS_TaskDelay(10 + (arg & 0xF)); }
 }
 
+/* Summary: MemAlloc/MemFree(pool); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

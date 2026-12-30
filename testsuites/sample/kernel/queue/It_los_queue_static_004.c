@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 #if defined(LOSCFG_QUEUE_STATIC_ALLOCATION)
+/* Summary: QueueCreateStatic/QueueWriteCopy/QueueReadCopy/QueueDelete("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK, 0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

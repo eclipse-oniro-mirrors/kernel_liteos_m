@@ -566,11 +566,6 @@ extern UINT32 TaskUsedCountGet(VOID);
 #define HWI_NUM_TEST3 149 /* GIC SPI 117 (uart1) */
 #define LOS_KERNEL_MULTI_HWI_TEST 1
 #elif defined(__ARM_ARCH_7A__)
-/* Cortex-A(GICv2):SGI(0-15)的 enable 位屏蔽、软触发 pending 清除语义在规范中
- * 是 implementation defined,很多 GICv2 实现对 SGI 不可靠(mask 拦不住 pending、
- * 读 IAR 不清 GICD_ISPENDR 位 → 重入)。PPI/SPI 的 GICD_ISENABLER/ICENABLER/
- * ISPENDR 全部标准可写可读可清,软触发(GICD_ISPENDR)可靠。故 A7 测试中断用 SPI,
- * 避开 SGI。号段选 32+(与 liteos_a 一致),避开 tick(IRQ29)等 PPI 占用。 */
 #define HWI_NUM_TEST  32
 #define HWI_NUM_TEST0 33
 #define HWI_NUM_TEST1 34
@@ -608,11 +603,6 @@ extern VOID TestHwiTrigger(UINT32 hwiNum);
 extern VOID TestHwiSync(VOID);
 extern VOID TestHwiClear(UINT32 hwiNum);
 
-/* [软触发通道能力声明] 与 src/osTest.c TestHwiTrigger 派发链同口径镜像:
- * RISC-V 且非 TIMER1 硬件通道板、非 CLIC 软触发板时, TestHwiTrigger 落到
- * no-op 兜底桩(仅 HalIrqEnable, 无真中断注入; LOS_HwiTrigger 对应 triggerIrq op
- * 亦为空), 依赖中断注入的用例(如 trace 039~066 注入链族)在该类板上不可执行,
- * 注册点按本宏隔离——RISC-V 仿真板(riscv_virt PLIC 无软触发)即此类板。 */
 #if defined(__RISC_V__) && !defined(LOSCFG_PLATFORM_WS63_M) && !defined(LOSCFG_RISCV_LCMP_CLIC)
 #define TEST_HWI_TRIG_NO_SOFTTRIG 1
 #endif

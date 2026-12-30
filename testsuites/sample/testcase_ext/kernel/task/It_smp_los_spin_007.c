@@ -27,12 +27,12 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosSpin007 SPIN_LOCK_INIT 静态初始化宏路径正常可用 */
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
-static SPIN_LOCK_INIT(g_staticLock);   /* 静态初始化宏路径 */
+static SPIN_LOCK_INIT(g_staticLock);
 
+/* Summary: SpinHeld(&g_staticLock); expects FALSE/TRUE. */
 static UINT32 Testcase(void)
 {
     ICUNIT_ASSERT_EQUAL(LOS_SpinHeld(&g_staticLock), FALSE, LOS_SpinHeld(&g_staticLock));

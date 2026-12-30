@@ -29,36 +29,21 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixSignal099
- * 用例描述: pthread_kill 非法任务号与非法信号号拒绝
- *
- * 覆盖目标:
- *   lib/posix/src/signal.c:
- *     pthread_kill :190-191  LOS_SignalSend 失败(任务号越界/信号号非法) →
- *                             errno=EINVAL, return -1
- *
- * 断言口径:
- *   - pthread_kill(999, SIGUSR1) == -1 且 errno==EINVAL(任务号 > TSK_LIMIT)
- *   - pthread_kill(自身合法 id, 999) == -1 且 errno==EINVAL(信号号非法)
- */
 
-/* 用例简要描述: pthread_kill 非法任务号拒绝 */
 #include "It_posix_signal.h"
 #include <pthread.h>
 
+/* Summary: LOS_SignalSend with an out-of-range task number (999); expects -1 and errno EINVAL. */
 static UINT32 Testcase(VOID)
 {
     pthread_t self = pthread_self();
     INT32 ret;
 
-    /* 非法任务号: LOS_SignalSend(999) 任务号越界 → EINVAL */
     errno = 0;
     ret = pthread_kill((pthread_t)999, SIGUSR1); /* 999: > TSK_LIMIT */
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 合法任务号 + 非法信号号: OS_SIGNAL_VALID 拒绝 → EINVAL */
     errno = 0;
     ret = pthread_kill(self, 999); /* 999: > LOS_SIGNAL_SUPPORT_MAX */
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);

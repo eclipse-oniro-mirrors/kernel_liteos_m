@@ -28,24 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixSignal097
- * 用例描述: sigwait 本体跨任务阻塞等待正路径
- *
- * 覆盖目标:
- *   lib/posix/src/signal.c:
- *     sigwait :130-137  LOS_SignalWait 成功 → *sig 回填信号号, 返回 0
- *       (094 只测了 sigwaitinfo; sigwait 本体无正路径用例)
- *
- * 断言口径:
- *   子任务注册 SIGUSR2(内核 Send 的 NO_SET 前置)后阻塞于 sigwait,
- *   主任务 kill(子任务 id, SIGUSR2):
- *   - kill 返回 0
- *   - 子任务 sigwait 返回 0 且 *sig == SIGUSR2
- *   (等待者收到信号走唤醒分支, handler 不执行)
- */
 
-/* 用例简要描述: sigwait 等待被 kill 唤醒返回 */
 #include "It_posix_signal.h"
 #include <pthread.h>
 #ifdef LOSCFG_KERNEL_SMP
@@ -61,7 +44,7 @@ static volatile INT32 g_sig097SigNo = 0;
 
 static VOID Sig097Handler(INT32 sig)
 {
-    (VOID)sig; /* 等待者消费信号, handler 不应执行 */
+    (VOID)sig;
 }
 
 static VOID *Sig097Waiter(VOID *arg)
@@ -70,7 +53,6 @@ static VOID *Sig097Waiter(VOID *arg)
     INT32 sig = 0;
 
     (VOID)arg;
-    /* 前置: 注册 SIGUSR2 置 sigSetFlag, 否则 LOS_SignalSend 受 NO_SET 守卫拒绝 */
     (VOID)signal(SIGUSR2, Sig097Handler);
 
     (VOID)sigemptyset(&set);
@@ -83,6 +65,7 @@ static VOID *Sig097Waiter(VOID *arg)
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_join(&waiterThread); expects OK, g_sig097Ready=1. */
 static UINT32 Testcase(VOID)
 {
     pthread_t waiterThread;
@@ -111,7 +94,6 @@ static UINT32 Testcase(VOID)
         LOS_TaskDelay(1);
     }
     ICUNIT_GOTO_EQUAL(g_sig097Ready, 1, g_sig097Ready, EXIT_JOIN);
-    /* ready 置位与真正进入 sigwait 阻塞之间的调度空隙, 再让出 2 tick */
     LOS_TaskDelay(2);
 
     ret = kill((pid_t)(UINTPTR)waiterThread, SIGUSR2);
@@ -120,7 +102,6 @@ static UINT32 Testcase(VOID)
     ret = pthread_join(waiterThread, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* sigwait 正路径: 返回 0 且回填所等信号号 */
     ICUNIT_GOTO_EQUAL(g_sig097WaitRet, 0, g_sig097WaitRet, EXIT);
     ICUNIT_GOTO_EQUAL(g_sig097SigNo, SIGUSR2, g_sig097SigNo, EXIT);
     ICUNIT_GOTO_EQUAL(g_sig097Done, 1, g_sig097Done, EXIT);

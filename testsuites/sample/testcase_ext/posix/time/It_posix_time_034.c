@@ -32,6 +32,7 @@
 #include "time64.h"
 #include "tzdst.h"
 
+/* Summary: localtime_r/gettimeofday64/time/settimeofday64(&timeZero); expects OK/1, result.tm_year=70. */
 static UINT32 Testcase(VOID)
 {
     struct timeval64 tv64 = {0};

@@ -53,6 +53,7 @@ static void TaskF01(void)
     }
 }
 
+/* Summary: LOS_TaskCreate/TaskResume; expects OK/TSK_NOT_SUSPENDED, ret=(OS_TASK_STATUS_READY | . */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

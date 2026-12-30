@@ -33,18 +33,15 @@
 #include "it_los_misc.h"
 #include "los_printf.h"
 
-/* 用例简要描述: UartPuts 带锁/无锁双模式输出+len=0 不崩溃 */
+/* Summary: UartPuts(msg); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     const CHAR msg[] = "[ItLosPrintf001] UartPuts direct output test\n";
 
-    /* F-Pos: 带锁模式输出(板级强符号,经串口原语) */
     UartPuts(msg, (UINT32)(sizeof(msg) - 1), UART_WITH_LOCK);
 
-    /* F-Pos: 无锁模式输出 */
     UartPuts(msg, (UINT32)(sizeof(msg) - 1), UART_WITHOUT_LOCK);
 
-    /* F-Inv: len=0 空输出不崩溃 */
     UartPuts(msg, 0, UART_WITH_LOCK);
 
     return LOS_OK;

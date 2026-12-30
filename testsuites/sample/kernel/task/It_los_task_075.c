@@ -77,6 +77,7 @@ EXIT:
     return;
 }
 
+/* Summary: TaskLock/TaskCreate/TaskDelay/TaskUnlock; expects LOS_OK, TSK_DELAY_IN_LOCK, g_testCount 0..4. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

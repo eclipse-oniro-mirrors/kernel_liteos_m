@@ -47,6 +47,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventRead (AND, timeout 0) after a task calls LOS_EventWrite(0xFF); expects mask 0xFF returned. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

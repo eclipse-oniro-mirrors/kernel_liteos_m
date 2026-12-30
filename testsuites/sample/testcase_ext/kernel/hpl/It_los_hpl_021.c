@@ -42,12 +42,9 @@ static VOID TaskF21(VOID)
     g_testCount = 1;
 }
 
+/* Summary: API; expects OK, fmtNow - fmtBefore=0, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
-    /* 循环重入: 调用点 STATIC fmtId/analysis 跨轮缓存
-     * (los_hpl_c_preprocessor.c OsHplAssistant: 已赋值即跳过静态信息
-     * 重注册)——首轮该调用点注册 1 条 fmt 条目, 后续轮 0 条; 下方 fmt
-     * 增量断言按首轮=1/后续=0 期望, args 条目断言(每轮 50 条)不变。 */
     static UINT32 s_fmtFirstRun = 1;
     UINT32 ret;
     UINT32 wait = 0;

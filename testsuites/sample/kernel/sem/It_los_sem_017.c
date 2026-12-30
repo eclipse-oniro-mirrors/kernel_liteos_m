@@ -57,6 +57,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_SemCreate, LOS_SemPost and LOS_SemPend inside a task; expects g_testCount 1 and a clean delete. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

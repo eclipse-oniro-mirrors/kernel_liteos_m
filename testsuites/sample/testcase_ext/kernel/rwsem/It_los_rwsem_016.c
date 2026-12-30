@@ -31,13 +31,10 @@
 #include "osTest.h"
 #include "It_los_rwsem.h"
 
-/* 用例简要描述: LOS_Rwsem* 错误路径一揽子：创建循环至池耗尽→ALL_BUSY；
- * 越界句柄→INVALID；读计数增减与写计数路径；写持锁下读 NO_WAIT→UNAVAILABLE；
- * 写锁降级成功路径；调度锁内 pend→PEND_IN_LOCK；删除后陈旧句柄五操作→INVALID。
- * 只调对外接口。 */
 
 #define TEST_RWSEM_CREATE_LOOP 16 // 16, upper bound of create attempts (> LOSCFG_BASE_IPC_RWSEM_LIMIT).
 
+/* Summary: RwsemCreate/RwsemPendRead/RwsemPostRead; expects OK/RWSEM_ALL_BUSY/RWSEM_INVALID/..., created!=0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -45,7 +42,6 @@ static UINT32 Testcase(VOID)
     UINT32 created = 0;
     UINT32 i;
 
-    /* F-Inv: 持续创建直至池耗尽 → ALL_BUSY（覆盖空闲链表耗尽分支）。 */
     for (i = 0; i < TEST_RWSEM_CREATE_LOOP; i++) {
         ret = LOS_RwsemCreate(&semH[i]);
         if (ret == LOS_ERRNO_RWSEM_ALL_BUSY) {
@@ -57,13 +53,11 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_ALL_BUSY, ret, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(created, 0, created, EXIT);
 
-    /* F-Inv: 越界句柄（索引恒等比较超限）→ INVALID。 */
     ret = LOS_RwsemPendRead(0xFFFF, LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_INVALID, ret, EXIT);
     ret = LOS_RwsemPostRead(0xFFFF);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_INVALID, ret, EXIT);
 
-    /* F-Pos: 读计数增减（无竞争下连续读锁/读解锁）。 */
     ret = LOS_RwsemPendRead(semH[0], LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemPendRead(semH[0], LOS_NO_WAIT);
@@ -73,18 +67,15 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemPostRead(semH[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 写锁获取（写计数路径）。 */
     ret = LOS_RwsemPendWrite(semH[0], LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 写持锁下读 NO_WAIT → UNAVAILABLE。 */
     ret = LOS_RwsemPendRead(semH[0], LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_UNAVAILABLE, ret, EXIT);
 
     ret = LOS_RwsemPostWrite(semH[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 写锁降级为读锁（DowngradeWrite 成功路径）。 */
     ret = LOS_RwsemPendWrite(semH[0], LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemDowngradeWrite(semH[0]);
@@ -92,13 +83,11 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemPostRead(semH[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 调度锁内 pend → PEND_IN_LOCK。 */
     LOS_TaskLock();
     ret = LOS_RwsemPendRead(semH[0], 10); // 10, timeout ticks.
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_PEND_IN_LOCK, ret, EXIT);
     LOS_TaskUnlock();
 
-    /* F-Inv: 删除后陈旧句柄 → 五个操作均 INVALID（状态为 UNUSED）。 */
     ret = LOS_RwsemDelete(semH[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemPendRead(semH[0], LOS_NO_WAIT);

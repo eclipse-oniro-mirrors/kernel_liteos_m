@@ -31,9 +31,6 @@
 #include "osTest.h"
 #include "It_los_mux.h"
 
-/* 用例简要描述: LOS_MuxPend 在软件定时器回调中被调用。swtmr 回调运行于系统级
- * 定时器任务（OS_TASK_FLAG_SYSTEM，los_swtmr.c:183），OsMuxValidCheck 应拒绝
- * 并返回 LOS_ERRNO_MUX_PEND_IN_SYSTEM_TASK（覆盖 los_mux.c L191-192）。只调对外接口。 */
 
 static UINT32 g_testMux035;
 static UINT32 g_swtmrPendRet;
@@ -46,6 +43,7 @@ static VOID SwtmrFunc035(UINTPTR arg)
     g_swtmrRan = 1;
 }
 
+/* Summary: MuxCreate/MuxDelete(&g_testMux035); expects OK, g_swtmrRan=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -72,13 +70,8 @@ static UINT32 Testcase(VOID)
     }
     ICUNIT_GOTO_EQUAL(g_swtmrRan, 1, g_swtmrRan, EXIT);
 #ifdef LOSCFG_BASE_CORE_SWTMR_IN_ISR
-    /* 板级 target_config.h 定义 SWTMR_IN_ISR（如仿真板 mps2-an386）：swtmr 回调
-     * 直接运行于 tick 中断上下文 → 命中 OsMuxParaCheck 的中断检查。
-     * 注: liteos_m 的错误码为 MUX_PEND_INTERR（liteos_m 称 MUX_IN_INTERR）。 */
     ICUNIT_GOTO_EQUAL(g_swtmrPendRet, LOS_ERRNO_MUX_PEND_INTERR, g_swtmrPendRet, EXIT);
 #else
-    /* 默认派发模式：swtmr 回调运行于系统级定时器任务（OS_TASK_FLAG_SYSTEM）
-     * → 命中系统任务检查（los_mux.c L191-192）。 */
     ICUNIT_GOTO_EQUAL(g_swtmrPendRet, LOS_ERRNO_MUX_PEND_IN_SYSTEM_TASK, g_swtmrPendRet, EXIT);
 #endif
 

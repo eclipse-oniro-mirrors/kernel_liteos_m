@@ -58,6 +58,7 @@ static void TaskF02Preempt(void)
     }
 }
 
+/* Summary: TaskCreate/TaskDelete(&testTaskIDSmp[i]); expects OK, ret=OS_TASK_STATUS_RUNNING |. */
 static UINT32 Testcase(void)
 {
     (VOID)TaskF02Preempt; /* keep referenced: liteos_a task-entry candidate, uncalled here */

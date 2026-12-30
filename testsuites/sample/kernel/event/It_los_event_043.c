@@ -74,6 +74,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventRead with OR and AND wait modes on an event the task writes itself; expects g_testCount 4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

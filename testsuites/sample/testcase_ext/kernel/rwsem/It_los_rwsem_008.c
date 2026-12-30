@@ -32,6 +32,7 @@
 
 #include "It_los_rwsem.h"
 
+/* Summary: RwsemCreate/RwsemPendRead/RwsemPendWrite/RwsemPostRead(&rwsemHandle); expects OK/RWSEM_TIMEOUT. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

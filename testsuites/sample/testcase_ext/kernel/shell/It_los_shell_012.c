@@ -28,8 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: ls/cd/pwd 成功路径
- */
 #include "It_los_shell.h"
 #include "shcmd.h"
 #include <fcntl.h>
@@ -41,10 +39,7 @@
 #define TC12_DIR   "/littlefs/tc12"
 #define TC12_FILE  "/littlefs/tc12/f1.txt"
 
-/* 用例简要描述: ls/cd/pwd 命令成功路径直调: 子目录枚举(含 stat 目录/文件两个判定
- * 分支)、无参 ls 枚举工作目录、cd 切换后 OsShellGetWorkingDirectory 校验、
- * cd 到文件(opendir ENOTDIR 失败)、cd ".."、cd "/."、cd "/.."、pwd 打印。
- * 用例自包含: 仅创建并清理自身夹具, 无挂载/句柄等全局副作用 */
+/* Summary: OsShellCmdLs/OsShellCmdCd/OsShellGetWorkingDirectory/OsShellCmdPwd(1); expects OK/5/TC12_DIR/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
@@ -57,7 +52,6 @@ static UINT32 Testcase(VOID)
     const CHAR *argvDotDot[1] = {TC12_DIR "/.."};
     const CHAR *argvRoot[1] = {"/"};
 
-    /* 前置: 创建被枚举/切换的目录与文件(POSIX 对外接口搭台) */
     ret = mkdir(TC12_DIR, 0777);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     fd = open(TC12_FILE, O_CREAT | O_RDWR, 0666);
@@ -67,47 +61,37 @@ static UINT32 Testcase(VOID)
     (VOID)close(fd);
     fd = -1;
 
-    /* F-Pos: ls 子目录(path[1]!='\0' 分支,含目录与文件两种 stat 判定) */
     ret = OsShellCmdLs(1, argvDir);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* F-Pos: ls 带尾斜杠路径 */
     ret = OsShellCmdLs(1, argvDirSlash);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* F-Pos: ls 无参(枚举工作目录 "/") */
     ret = OsShellCmdLs(0, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* F-Pos: cd 进入子目录 */
     ret = OsShellCmdCd(1, argvDir);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), TC12_DIR, 0, EXIT);
 
-    /* F-Pos: pwd 无参(打印当前工作目录) */
     ret = OsShellCmdPwd(0, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* F-Pos: ls 无参(枚举非根工作目录) */
     ret = OsShellCmdLs(0, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* F-Inv: cd 到普通文件(opendir ENOTDIR 失败,cwd 不变) */
     ret = OsShellCmdCd(1, argvFile);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), TC12_DIR, 0, EXIT);
 
-    /* F-Pos: cd ".."(相对路径回溯) */
     ret = OsShellCmdCd(1, argvUp);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), "/littlefs", 0, EXIT);
 
-    /* F-Pos: cd 尾部 "/."(等价进入) */
     ret = OsShellCmdCd(1, argvDot);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), TC12_DIR, 0, EXIT);
 
-    /* F-Pos: cd 尾部 "/.."(等价回溯) */
     ret = OsShellCmdCd(1, argvDotDot);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), "/littlefs", 0, EXIT);
@@ -123,7 +107,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_STRING_EQUAL(OsShellGetWorkingDirectory(), TC12_DIR, 0, EXIT);
 
 EXIT:
-    /* 异常路径同样清理: 关闭残留 fd, 恢复工作目录, 删除夹具(尽力而为) */
     if (fd >= 0) {
         (VOID)close(fd);
     }

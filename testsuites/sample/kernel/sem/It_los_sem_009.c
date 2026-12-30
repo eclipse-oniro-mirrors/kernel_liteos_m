@@ -40,6 +40,7 @@ static VOID TaskF01(void)
     g_testCount++;
 }
 
+/* Summary: LOS_SemPend (wait forever) in a task on a count-0 semaphore; expects the task to block, count 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

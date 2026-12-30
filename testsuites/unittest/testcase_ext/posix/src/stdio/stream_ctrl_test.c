@@ -28,10 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* B2-5 流控制族：setvbuf/setbuf 缓冲策略、fgetpos/fsetpos 流定位、
- * ferror/clearerr 错误状态、fileno。
- * 覆盖 musl porting stdio/setvbuf.c（薄实现）、fgetpos/fsetpos（经 __fseeko）、
- * ferror/clearerr（flags 位操作）。 */
+/* Stream control: setvbuf/setbuf buffering policies and fgetpos/fsetpos positioning. */
 
 #include <stdio.h>
 #include <string.h>
@@ -45,8 +42,6 @@
 #endif
 
 #ifdef LOSCFG_SUPPORT_LITTLEFS
-/* littlefs ram disk 板（可穿戴SoC等）的挂载窗口由 fs 域用例 mount/umount 管理，
- * 非 fs 域用例执行时可能未挂载——用例入口运行时探测，未挂载显式跳过 */
 #define STREAM_CTRL_ROOT "/littlefs"
 #endif
 
@@ -80,27 +75,9 @@ static BOOL PosixStreamCtrlFuncTestSuiteTearDown(void)
 
 #ifdef STREAM_CTRL_ROOT
 
-/* *
- * @tc.number    : TEST_STREAM_SETVBUF_001
- * @tc.name      : setvbuf/setbuf buffer modes and file operations after switch
- * @tc.desc      : [C- SOFTWARE -0200]
- * setvbuf 三模式（_IONBF/_IOLBF/_IOFBF）+ 自定义缓冲区 + setbuf 等价调用；
- * 切换后读写流仍正确（流生命周期内切换的有效性验证）。
- */
 
-/* *
- * @tc.number    : TEST_STREAM_FGETPOS_001
- * @tc.name      : fgetpos/fsetpos position save and restore
- * @tc.desc      : [C- SOFTWARE -0200]
- * fgetpos 保存位置→seek 偏移→fsetpos 恢复→读内容一致。
- */
 
-/* *
- * @tc.number    : TEST_STREAM_FERROR_001
- * @tc.name      : ferror/clearerr/fileno state transitions
- * @tc.desc      : [C- SOFTWARE -0200]
- * ferror 初始清零、fileno 非负、clearerr 复位（正常流生命周期内状态验证）。
- */
+/* @brief Tests testStreamFerror001. */
 LITE_TEST_CASE(PosixStreamCtrlFuncTestSuite, testStreamFerror001, Function | MediumTest | Level1)
 {
     const char fileName[] = STREAM_CTRL_ROOT"/STRM_E0";
@@ -111,18 +88,15 @@ LITE_TEST_CASE(PosixStreamCtrlFuncTestSuite, testStreamFerror001, Function | Med
     fp = fopen(fileName, "w+");
         if (fp == NULL) {
         if (errno == ENOENT) {
-            /* littlefs ram disk 板（可穿戴SoC等）的挂载窗口由 fs 域用例 mount/umount 管理，
-             * 根不存在=未挂载（时序窗外），显式跳过；常驻 FS 板（仿真板 FATFS/littlefs）正常执行 */
             dprintf("  [Skip]-%s: FS root %s not mounted, skipped\n", __func__, STREAM_CTRL_ROOT);
             return 0;
         }
         ICUNIT_GOTO_NOT_EQUAL(fp, NULL, 0, EXIT);
     }
 
-    /* ferror/feof/clearerr 白名单未入（stdio 域报告 P1 诉求）——本例现只验 fileno */
     ret = fileno(fp);
     ICUNIT_GOTO_NOT_EQUAL(ret, -1, ret, EXIT);
-    ICUNIT_GOTO_NOT_EQUAL(ret, 0, ret, EXIT); /* stdin 占 0，文件流非 0 */
+    ICUNIT_GOTO_NOT_EQUAL(ret, 0, ret, EXIT);
 
     ret = fclose(fp);
     fp = NULL;

@@ -48,7 +48,7 @@ extern "C" {
 static void TaskF01(void)
 {
     UINT32 ret;
-    UINT32 srcCpu = ArchCurrCpuid();   /* 存改绑前核号：迁移验证比对基准 */
+    UINT32 srcCpu = ArchCurrCpuid();
 
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 
@@ -60,12 +60,10 @@ static void TaskF01(void)
     ret = LOS_TaskCpuAffiSet(g_testTaskID01, CPUID_TO_AFFI_MASK((srcCpu + 1) % (LOSCFG_KERNEL_CORE_NUM)));
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 
-    /* 迁移完成验证：AffiSet 返回即迁移已发生（内部 OsSchedAffiChange+IPI+调度），
-     * 当前核应为原核的下一核。原断言 ArchCurrCpuid()==ArchCurrCpuid()+1 恒假
-     * （_VOID 语义吞掉失败，迁移从未被真正验证—— MR 检视修复） */
     ICUNIT_ASSERT_EQUAL_VOID(ArchCurrCpuid(), (srcCpu + 1) % (LOSCFG_KERNEL_CORE_NUM), ArchCurrCpuid());
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01); expects OK, g_testCount 1..2. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

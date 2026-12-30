@@ -28,25 +28,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixMutex086
- * 用例描述: 互斥锁资源耗尽与销毁恢复
- *
- * 覆盖目标:
- *   lib/posix/src/pthread_mutex.c:
- *     MapError :68-69        LOS_ERRNO_MUX_ALL_BUSY(耗尽) → EAGAIN
- *     pthread_mutex_init :256  LOS_MuxCreate 失败 → MapError(ret)
- *
- * 断言口径:
- *   循环 pthread_mutex_init 至耗尽(仿真板 MUX_LIMIT=24 约 20 个, 物理单板 MUX_LIMIT=60
- *   约 55 个, 精确数量随运行时存量浮动——只断言在配额上限内耗尽):
- *   - 失败那次 init 返回 EAGAIN
- *   - 全部 destroy 后可重建(资源恢复)
- */
 
-/* 用例简要描述: 互斥锁资源耗尽与销毁恢复 */
 #include "It_posix_mutex.h"
 
+/* Summary: pthread_mutex_init/pthread_mutex_destroy/pthread_mutex_lock(&muxArray[i]); expects OK/EAGAIN, created!=0. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutex_t muxArray[LOSCFG_BASE_IPC_MUX_LIMIT];
@@ -54,7 +39,6 @@ static UINT32 Testcase(VOID)
     INT32 ret;
     INT32 i;
 
-    /* 循环创建至 mux 耗尽 */
     for (i = 0; i < LOSCFG_BASE_IPC_MUX_LIMIT; i++) {
         ret = pthread_mutex_init(&muxArray[i], NULL);
         if (ret != 0) {
@@ -65,14 +49,12 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(created, 0, created, EXIT);
     ICUNIT_GOTO_EQUAL(ret, EAGAIN, ret, EXIT);
 
-    /* 全部销毁, 释放 mux 配额 */
     for (i = 0; i < created; i++) {
         ret = pthread_mutex_destroy(&muxArray[i]);
         ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     }
     created = 0;
 
-    /* 资源恢复后可重建并可用 */
     pthread_mutex_t muxNew;
     ret = pthread_mutex_init(&muxNew, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

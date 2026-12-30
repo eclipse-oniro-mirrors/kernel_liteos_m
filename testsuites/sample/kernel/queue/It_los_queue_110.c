@@ -52,6 +52,7 @@ EXIT:
     g_testCount = 0;
 }
 
+/* Summary: QueueCreate/QueueWrite/QueueInfoGet("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK, g_testCount 2..3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

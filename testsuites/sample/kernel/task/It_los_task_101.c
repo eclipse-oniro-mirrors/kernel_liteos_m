@@ -47,6 +47,7 @@ static VOID TaskF01(VOID)
     g_testCount++;
 }
 
+/* Summary: TaskPriGet/TaskCreate/TaskJoin(g_testTaskID01); expects LOS_OK, (UINT16)OS_INVALID, g_testCount 2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

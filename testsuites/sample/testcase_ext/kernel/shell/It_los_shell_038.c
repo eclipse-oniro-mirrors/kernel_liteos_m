@@ -73,7 +73,6 @@ static VOID TestShell038RunCmd(ShellCB *shellCB, const CHAR *cmd)
     (VOID)LOS_EventWrite(&shellCB->shellEvent, SHELL_CMD_PARSE_EVENT);
 }
 
-/* 取当前历史条数; 历史链表由 ShellTask 在持锁状态下修改, 读取时同样加锁 */
 static UINT32 TestShell038HistoryCount(ShellCB *shellCB)
 {
     CmdKeyLink *cmdHistory = (CmdKeyLink *)shellCB->cmdHistoryKeyLink;
@@ -85,9 +84,6 @@ static UINT32 TestShell038HistoryCount(ShellCB *shellCB)
     return count;
 }
 
-/* 轮询直到命令回调执行了 expectCalls 次、历史条数达到 expectCount。
- * 回调计数和历史条数都是业务上可见的完成标志: 不依赖命令队列的状态,
- * 也保证用例清理历史时, ShellTask 已经把这条命令写入历史 */
 static UINT32 TestShell038WaitDone(ShellCB *shellCB, UINT32 expectCalls, UINT32 expectCount)
 {
     UINT32 loop;
@@ -101,7 +97,6 @@ static UINT32 TestShell038WaitDone(ShellCB *shellCB, UINT32 expectCalls, UINT32 
     return LOS_NOK;
 }
 
-/* 轮询直到两个任务句柄都查不到状态(任务已退出) */
 static UINT32 TestShell038TasksGone(UINT32 shellTask, UINT32 entryTask)
 {
     UINT32 loop;
@@ -117,7 +112,6 @@ static UINT32 TestShell038TasksGone(UINT32 shellTask, UINT32 entryTask)
     return LOS_NOK;
 }
 
-/* 经真实管道执行的命令会进入有界历史环, 用例结束前清空, 避免在套件泄漏统计中体现为堆增量 */
 static VOID TestShell038ClearHistory(ShellCB *shellCB)
 {
     CmdKeyLink *cmdHistory = (CmdKeyLink *)shellCB->cmdHistoryKeyLink;
@@ -134,6 +128,7 @@ static VOID TestShell038ClearHistory(ShellCB *shellCB)
     HISTORY_UNLOCK(shellCB);
 }
 
+/* Summary: OsShellInit/OsGetShellCb/OsShellDeinit/OsShellCmdDelete; expects OK/1/(UINT32)-1, oldCB!=NULL=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -153,7 +148,6 @@ static UINT32 Testcase(VOID)
     oldShellTask = oldCB->shellTaskHandle;
     oldEntryTask = oldCB->shellEntryHandle;
 
-    /* F-Pos: 已初始化时重复初始化幂等, 控制块不变 */
     ret = OsShellInit();
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ICUNIT_ASSERT_EQUAL(OsGetShellCb() == oldCB, 1, 0);
@@ -162,18 +156,15 @@ static UINT32 Testcase(VOID)
     ret = osCmdReg(CMD_TYPE_EX, SHELL038_CMD, XARGS, TestShell038Hook);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 卸载后全局控制块清空, 两个 shell 任务退出 */
-    ret = (UINT32)OsShellDeinit(0); /* 0:console id, 本仓无 console 子系统 */
+    ret = (UINT32)OsShellDeinit(0);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(OsGetShellCb() == NULL, 1, 0, EXIT);
     ret = TestShell038TasksGone(oldShellTask, oldEntryTask);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Neg: 未初始化时卸载返回 -1 */
     ret = (UINT32)OsShellDeinit(0); /* 0:console id */
     ICUNIT_GOTO_EQUAL(ret, (UINT32)-1, ret, EXIT);
 
-    /* F-Pos: 重新初始化成功; 工作目录复位为根, 行缓冲为空; 两个 shell 任务重新建立 */
     ret = OsShellInit();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     newCB = OsGetShellCb();
@@ -186,15 +177,13 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskStatusGet(newCB->shellEntryHandle, &status);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 命令表在卸载/重建后保持可用; 重建后的 ShellTask 能经真实管道执行命令 */
     ret = ShellMsgParse("help");
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     TestShell038RunCmd(newCB, SHELL038_CMD);
-    ret = TestShell038WaitDone(newCB, 1, 1); /* 1:回调执行 1 次, 历史新增 1 条 */
+    ret = TestShell038WaitDone(newCB, 1, 1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_deinit038Calls, 1, g_deinit038Calls, EXIT);
 
-    /* F-Pos: 行编辑与补全在重建后的控制块上可用 */
     TestShell038ResetLine(newCB);
     for (loop = 0; tabLine[loop] != '\0'; loop++) {
         ShellCmdLineParse(tabLine[loop], TestShell038Sink, newCB);
@@ -204,11 +193,9 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(newCB->shellBufOffset, 4, newCB->shellBufOffset, EXIT); /* 4:len("help") */
 
 EXIT:
-    /* 兜底: 卸载之后断言失败时 shell 处于未初始化状态, 这里重新初始化, 避免影响后续用例 */
     (VOID)OsShellInit();
     newCB = OsGetShellCb();
     if (newCB != NULL) {
-        /* 清理: 清历史(堆净零), 复位行缓冲 */
         TestShell038ResetLine(newCB);
         TestShell038ClearHistory(newCB);
     }
@@ -220,13 +207,6 @@ EXIT:
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell038
- * @tc.desc     验证 shell 卸载/重初始化(OsShellDeinit/OsShellInit)往返: 已初始化时重复初始化幂等;
- *              卸载后全局控制块清空且两个 shell 任务退出; 未初始化时卸载返回 -1;
- *              重新初始化后工作目录复位为根、行缓冲为空、两个 shell 任务重新建立;
- *              命令表保持可用, 重建后的 ShellTask 能经真实管道执行命令; 行编辑与补全可用
- */
 VOID ItLosShell038(VOID)
 {
     TEST_ADD_CASE("ItLosShell038", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

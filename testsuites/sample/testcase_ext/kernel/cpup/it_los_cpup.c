@@ -44,7 +44,7 @@ VOID ItSuiteLosCpup(VOID)
     ItLosCpup009(); 
     ItLosCpup007();
     ItLosCpup008();
-    ItLosCpup010(); /* LOS_TaskInfoMonitor 任务级 CPUP 聚合 */
+    ItLosCpup010();
 }
 
 #endif

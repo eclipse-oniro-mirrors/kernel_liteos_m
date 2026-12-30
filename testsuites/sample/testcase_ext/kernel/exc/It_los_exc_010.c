@@ -33,11 +33,9 @@
 #include "it_los_exc.h"
 
 #if (LOSCFG_BACKTRACE_TYPE != 0)
-/* 用例简要描述: LOS_BackTrace 当前任务栈回溯完整执行 */
+/* Summary: LOS_BackTrace with no arguments from the current task; expects the case to complete. */
 static UINT32 Testcase(VOID)
 {
-    /* LOS_BackTrace(VOID) 零覆盖:当前任务调用栈回溯打印(walk 栈帧 + CSTACK 边界检查)。
-       VOID 返回,完整执行返回 LOS_OK 即覆盖回溯路径;调用后系统继续正常调度。 */
     LOS_BackTrace();
 
     return LOS_OK;

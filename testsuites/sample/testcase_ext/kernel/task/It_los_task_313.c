@@ -42,7 +42,7 @@ static VOID *Task313(VOID *arg)
     return NULL;
 }
 
-/* 用例简要描述: 老方式 stackAddr：挂起态创建 / 回落动态栈 / 复用内部校验 / 不影响 LOS_TaskCreateStatic */
+/* Summary: LOS_TaskCreateOnly; expects OK/TSK_STKSZ_NOT_ALIG/TSK_STKSZ_TOO_SMAL/... */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

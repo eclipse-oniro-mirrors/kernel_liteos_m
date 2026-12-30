@@ -70,6 +70,7 @@ static VOID HwiF02(void)
     return;
 }
 
+/* Summary: HwiCreate/HwiSetAffinity/HwiSendIpi/HwiDelete(HWI_NUM_TEST); expects OK, g_testCount 0. */
 static UINT32 Testcase(void)
 {
     UINT32 ret, i;

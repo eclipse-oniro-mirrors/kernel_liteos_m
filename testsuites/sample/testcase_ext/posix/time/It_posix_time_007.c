@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: timer_delete((timer_t); expects -1, errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     int ret;

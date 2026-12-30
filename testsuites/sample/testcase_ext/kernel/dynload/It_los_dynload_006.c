@@ -30,7 +30,7 @@
 #include "los_ld_elflib.h"
 #include "It_los_dynload.h"
 
-/* Test reference counting: repeated load returns the same handle */
+/* Summary: SoLoad(DSO_FULL_PATH("bas); expects OK/102, handle1!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle1 = NULL;

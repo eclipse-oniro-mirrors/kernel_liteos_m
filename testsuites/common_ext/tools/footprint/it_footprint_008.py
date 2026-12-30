@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint008: 确定性与环比测试."""
+'ItFootprint008: determinism and run-to-run comparison.'
 import json
 
 from os_test import (OUT, QOUT, TEST_FN_TESTTOOL_FOOTPRINT, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
@@ -42,9 +42,9 @@ def test_case():
     det = json.dumps(j2["totals"]) == json.dumps(j3["totals"])
     r4 = run(["--out", QOUT, "--output", f"{d}/rpt3", "--config", f"{OUT}/fx/full.config"])
     skipped = "delta skipped: previous run used different inputs" in (r4.stdout + r4.stderr)
-    checks = [("同输入二次运行 rc", "0", str(r.returncode), r.returncode == 0),
-              ("summary.json 逐字节一致(重跑)", "一致", "一致" if det else "不一致", det),
-              ("换 config 身份 delta skipped", "打印一行", "在位" if skipped else "缺失", skipped)]
+    checks = [('second run with the same input: rc', "0", str(r.returncode), r.returncode == 0),
+              ('summary.json byte-identical (rerun)', 'consistent', 'consistent' if det else 'inconsistent', det),
+              ('delta skipped for a different config identity', 'prints one line', 'present' if skipped else 'missing', skipped)]
     record("ItFootprint008", checks)
 
 

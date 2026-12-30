@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: nanosleep(&req); expects OK, rem.tv_sec=0. */
 static UINT32 Testcase(VOID)
 {
     struct timespec req = {0, 10000000};

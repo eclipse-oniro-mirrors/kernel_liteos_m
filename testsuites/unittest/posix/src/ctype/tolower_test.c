@@ -29,7 +29,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* tolower_l 等 locale 变体声明需要（ctype.h:40-62 段） */
+/* Needed for the tolower_l and other locale variant declarations (ctype.h:40-62). */
 #define _POSIX_SOURCE
 #include <ctype.h>
 #include "ohos_types.h"

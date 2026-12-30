@@ -77,6 +77,7 @@ static VOID TaskF02(VOID)
     return;
 }
 
+/* Summary: QueueCreate/QueueWrite/QueueDelete("Q1"); expects OK, ret & OS_TASK_STATUS_PEND!=0, g_testCount 1..5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid, i, uvIntSave;

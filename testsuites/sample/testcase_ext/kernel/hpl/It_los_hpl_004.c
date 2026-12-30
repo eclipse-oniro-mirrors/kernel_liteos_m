@@ -38,6 +38,7 @@ static VOID TaskF04(VOID)
     }
 }
 
+/* Summary: TaskHplSizeSet(LOSCFG_BASE_CORE_T); expects OK/TSK_ID_INVALID/1/... */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

@@ -50,6 +50,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_mutex_init/pthread_mutex_trylock/pthread_mutex_unlock(&g_mutex046); expects OK/EBUSY/EINVAL. */
 static UINT32 Testcase(VOID)
 {
     int ret;

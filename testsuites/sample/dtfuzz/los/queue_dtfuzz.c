@@ -87,23 +87,23 @@ static int QueueWriteCopyOneInput(const uint8_t *data, size_t size)
     UINT32 qid = 0;
     if (LOS_QueueCreate("FzQ", 4, &qid, 0, 8) != LOS_OK) { return 0; }
     UINT8 buf[8];
-    for (UINT32 i = 0; i < sizeof(buf); i++) { /* 数据取自输入字节 */
+    for (UINT32 i = 0; i < sizeof(buf); i++) { /* data comes from the input bytes */
         buf[i] = (size > (size_t)(5 + i)) ? data[5 + i] : (UINT8)(i * 31 + 7);
     }
     UINT32 len = (DtfuzzRdU32(data, size, 0) & 0x3F) + 1;
     UINT32 wret = LOS_QueueWriteCopy(qid, buf, len, 1);
     if ((wret == LOS_OK) && (len <= sizeof(buf))) {
-        /* 契约：写成功必能读回同长度同内容 */
+        /* contract: a successful write reads back with the same length and content */
         UINT8 rbuf[8] = {0};
         UINT32 rlen = sizeof(rbuf);
         UINT32 rret = LOS_QueueReadCopy(qid, rbuf, &rlen, 0);
         if ((rret != LOS_OK) || (rlen != len) || (memcmp(rbuf, buf, len) != 0)) {
             (VOID)LOS_QueueDelete(qid);
-            return 3; /* 契约违约：回环长度/内容不一致 */
+            return 3; /* contract violated: loopback length or content differs */
         }
     }
     (VOID)LOS_QueueDelete(qid);
-    if (data[4] & 1) { /* 指针模式 write/read 段（独立队列，不混模式） */
+    if (data[4] & 1) { /* pointer-mode write/read segment (separate queue, modes are not mixed) */
         UINT32 q2 = 0;
         if (LOS_QueueCreate("FzQ2", 2, &q2, 0, 8) == LOS_OK) {
             UINT8 b2[8] = { 0 };

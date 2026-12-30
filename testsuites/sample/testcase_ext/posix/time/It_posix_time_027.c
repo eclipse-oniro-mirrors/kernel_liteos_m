@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: clock_gettime(CLOCK_MONOTONIC); expects end.tv_sec > start.tv_sec=1. */
 static UINT32 Testcase(VOID)
 {
     struct timespec start = {0, 0};

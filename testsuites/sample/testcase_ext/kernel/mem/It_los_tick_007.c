@@ -31,26 +31,21 @@
 
 #include "It_los_mem.h"
 
-/* ItLosTick007: LOS_CurrNanosec 单调非减 + 经时量级校验(UDelay 1ms 后增量 ≈ 1e6 ns) */
-/* 用例简要描述: LOS_CurrNanosec 单调与 1ms 经时≥800000ns 下界 */
+/* Summary: UDelay(1000); expects 1. */
 static UINT32 TestCase(VOID)
 {
     UINT64 n1;
     UINT64 n2;
     UINT64 delta;
 
-    /* F-Pos: 首次读取 > 0 */
     n1 = LOS_CurrNanosec();
     ICUNIT_ASSERT_EQUAL((n1 > 0), 1, (UINT32)n1);
 
-    /* UDelay 1ms,确保纳秒推进 */
     LOS_UDelay(1000);
 
-    /* F-Pos: 二次读取单调 */
     n2 = LOS_CurrNanosec();
     ICUNIT_ASSERT_EQUAL((n2 >= n1), 1, (UINT32)(n2 - n1));
 
-    /* F-Pos: 1ms 经时,纳秒增量 >= 800000(下界 80% 容差,忙等可能被中断拉长,无严格上界) */
     delta = n2 - n1;
     ICUNIT_ASSERT_EQUAL((delta >= 800000), 1, (UINT32)delta);
 

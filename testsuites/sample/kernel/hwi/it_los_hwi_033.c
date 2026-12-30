@@ -45,6 +45,7 @@ static VOID HwiF01(VOID)
 }
 #undef  HWI_NUM_INT0
 #define HWI_NUM_INT0 HWI_NUM_TEST1
+/* Summary: LOS_HwiCreate on HWI_NUM_TEST1 plus several index values; expects LOS_OK for each. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -55,7 +56,6 @@ static UINT32 Testcase(VOID)
 
     for (loop = 0; loop < HWI_LOOP_NUM; loop++) {
         for (index = 0; index < OS_HWI_MAX_USED_NUM; index++) {
-            /* if not Interrupt number HWI_NUM_TEST1 + 3\4\32\35\36. */
             if ((index != 3) && (index != 4) && (index != 32) && (index != 35) && (index != 36)) {
                 ret = LOS_HwiCreate(HWI_NUM_TEST1 + index, hwiPrio, mode, (HWI_PROC_FUNC)HwiF01, NULL);
                 ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);

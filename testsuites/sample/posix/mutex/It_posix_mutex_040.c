@@ -56,6 +56,7 @@ static void *TaskF01(void *argv)
     return NULL;
 }
 
+/* Summary: pthread_mutex_init/pthread_create/pthread_mutex_destroy(&g_mutex066); expects OK/EBUSY, g_testCount 1..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

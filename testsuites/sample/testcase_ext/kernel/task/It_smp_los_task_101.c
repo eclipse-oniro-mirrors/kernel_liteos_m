@@ -79,6 +79,7 @@ static void TaskF02(void)
     }
 }
 
+/* Summary: TaskCreate/TaskSuspend/TaskDelete; expects OK/TSK_NOT_CREATED, gTestTaskLock!=0, g_testCount 1..2. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

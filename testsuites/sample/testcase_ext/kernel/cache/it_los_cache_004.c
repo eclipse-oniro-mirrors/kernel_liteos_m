@@ -35,6 +35,7 @@
 
 #include "it_los_cache.h"
 
+/* Summary: Cache; expects OK. */
 static UINT32 TestCase(VOID)
 {
     ICUNIT_ASSERT_EQUAL(ArchDCachePrefetchEnable(CACHE_PREF_1_LINES, CACHE_PREF_1_LINES), LOS_OK, LOS_OK);

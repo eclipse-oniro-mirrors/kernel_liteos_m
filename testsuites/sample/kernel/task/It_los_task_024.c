@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: TaskDelete(LOSCFG_BASE_CORE_TSK_LIM); expects TSK_ID_INVALID. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

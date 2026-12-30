@@ -113,9 +113,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsFull002, Function | MediumTest | Leve
     }
 
 EXIT:
-    /* [loop-fix r3] free 前置: 任何断言失败路径都不再泄漏双缓冲
-     * (r2+ 每次 +2080B, 约 40 轮耗尽 80KB 堆); close/unlink 断言失败时
-     * 缓冲已释放, fd 由套件级扫尾(UmountRoot fd 探测)回收。 */
     free(writeBuf);
     free(readBuf);
     if (fd >= 0) {
@@ -304,8 +301,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsFull005, Function | MediumTest | Leve
     }
 
 EXIT:
-    /* [loop-fix r3] free 前置 + fd 守卫: 断言失败路径不再泄漏
-     * writeBuf(r2+ 每次 +144B), fd 交由套件级扫尾回收 */
     free(writeBuf);
     if (fd >= 0) {
         ret = close(fd);

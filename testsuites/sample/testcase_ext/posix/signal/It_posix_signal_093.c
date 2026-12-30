@@ -38,26 +38,20 @@ static VOID Sig093Handler(int sig)
     (VOID)sig;
 }
 
-/* 用例简要描述: kill 向自身发送已注册信号/非法任务号-1 */
-/* 用例简要描述: kill 正负路径 */
+/* Summary: signal(SIGUSR1); expects OK/-1. */
 static UINT32 Testcase(VOID)
 {
     sigset_t set;
     int ret;
 
-    /* 前置: 注册 SIGUSR1(LOS_SignalSend 要求 sigSetFlag 已置位,los_signal.c NO_SET 守卫) */
     (VOID)signal(SIGUSR1, Sig093Handler);
 
     (VOID)sigemptyset(&set);
     (VOID)sigaddset(&set, SIGUSR1);
 
-    /* F-Pos: kill 向当前任务(pthread_self==任务ID)发送已注册信号 */
     ret = kill((pid_t)pthread_self(), SIGUSR1);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* F-Inv: 非法任务号 -> LOS_SignalSend 失败 -> -1
-   (注: 不测未注册信号号路径——sigSetFlag 为任务级持久状态,前序 signal 用例
-    可能已注册同名信号,全量下注册态不可假设) */
     ret = kill((pid_t)0xFFFF, SIGUSR1);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
 

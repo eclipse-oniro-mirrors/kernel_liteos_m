@@ -32,26 +32,21 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace068
- * @tc.desc      跨核互斥锁临界区不交叉与持有者配对。
- * @tc.coverage branch: MUX_PEND/POST 埋点(count/owner 参数) + 跨核阻塞链因果序
- */
 
 static UINT32 Scn068Holder(UINT32 arg)
 {
     UINT32 ret;
     (VOID)arg;
-    (VOID)LOS_SemPend(g_traceSem[0], 100); /* 100: 有界等待启动指令 */
-    ret = LOS_MuxPend(g_traceMux, 100); /* 100: 有界等待 */
+    (VOID)LOS_SemPend(g_traceSem[0], 100);
+    ret = LOS_MuxPend(g_traceMux, 100);
     if (ret == LOS_OK) {
-        LOS_TRACE_EASY(0x7, 0xA001); /* 临界区标记 */
+        LOS_TRACE_EASY(0x7, 0xA001);
         g_traceFlag[1] = 1;
-        (VOID)LOS_SemPend(g_traceSem[2], 100); /* 100: 有界等待释放指令 */
+        (VOID)LOS_SemPend(g_traceSem[2], 100);
         (VOID)LOS_MuxPost(g_traceMux);
     }
     g_traceFlag[0] = 1;
-    LOS_TaskDelay(100); /* 100: 停车 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
@@ -59,17 +54,18 @@ static UINT32 Scn068Waiter(UINT32 arg)
 {
     UINT32 ret;
     (VOID)arg;
-    (VOID)LOS_SemPend(g_traceSem[1], 100); /* 100: 有界等待启动指令 */
-    ret = LOS_MuxPend(g_traceMux, 100); /* 100: 有界等待(阻塞于已持锁) */
+    (VOID)LOS_SemPend(g_traceSem[1], 100);
+    ret = LOS_MuxPend(g_traceMux, 100);
     if (ret == LOS_OK) {
-        LOS_TRACE_EASY(0x7, 0xB001); /* 获得标记 */
+        LOS_TRACE_EASY(0x7, 0xB001);
         (VOID)LOS_MuxPost(g_traceMux);
     }
     g_traceFlag[2] = 1;
-    LOS_TaskDelay(100); /* 100: 停车 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
+/* Summary: MuxCreate (from a helper task)(&g_traceMux); expects OK/TRUE/&frames[idxCrit])/..., frames!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -92,7 +88,6 @@ static UINT32 Testcase(VOID)
     g_traceFlag[0] = 0;
     g_traceFlag[2] = 0;
 
-    /* 步骤1: 归一化会话 + 互斥锁 + 信号量 */
     ret = TraceScnSessionBegin(TRACE_MUX_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_MuxCreate(&g_traceMux);
@@ -104,7 +99,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_SemCreate(0, &g_traceSem[2]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 持锁者 */
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn068Holder;
     taskParam.usTaskPrio = TASK_PRIO_TEST - 1;
     taskParam.pcName = "scn068H";
@@ -117,12 +111,10 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     (VOID)LOS_SemPost(g_traceSem[0]);
 
-    /* 有界等临界区完成(持锁者在临界区内持锁等待释放指令) */
     startTick = LOS_TickCountGet();
-    while ((g_traceFlag[1] < 1) && ((LOS_TickCountGet() - startTick) < 20)) { /* 20: tick 上界 */
+    while ((g_traceFlag[1] < 1) && ((LOS_TickCountGet() - startTick) < 20)) {
     }
 
-    /* 步骤3: 等待者(此时 MuxPend 必然阻塞于已持锁) */
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn068Waiter;
     taskParam.pcName = "scn068W";
 #if TRACE_SCN_SMP_DUALCORE
@@ -132,20 +124,17 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     (VOID)LOS_SemPost(g_traceSem[1]);
 
-    /* 步骤4: 让 1 tick 确保等待者已入 PEND 阻塞, 再释放锁(时序容差, C3) */
     LOS_TaskDelay(1);
     (VOID)LOS_SemPost(g_traceSem[2]);
 
     startTick = LOS_TickCountGet();
     while (((g_traceFlag[0] < 1) || (g_traceFlag[2] < 1)) &&
-           ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
+           ((LOS_TickCountGet() - startTick) < 50)) {
     }
 
-    /* 步骤5: Stop 封窗→遍历 */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 互斥锁四帧定位(区别于 go/go2 信号量帧: 按 identity==mux 过滤) */
     for (i = 0; i < frameCnt; i++) {
         if (frames[i].identity != g_traceMux) {
             continue;
@@ -170,20 +159,15 @@ static UINT32 Testcase(VOID)
     idxGot = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x7, 0xB001, 0);
     ICUNIT_GOTO_NOT_EQUAL(idxGot, -1, idxGot, EXIT);
 
-    /* 5-1 跨核持有者证据: 等待者 PEND 帧计数==1 且 owner==持锁者 tid;
-     * 持锁者 PEND 帧计数==0 且 owner==0xFFFFFFFF(空置) */
     ICUNIT_GOTO_EQUAL(frames[idxPendW].params[0], 1, frames[idxPendW].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxPendW].params[1], holderTid, frames[idxPendW].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxPendH].params[0], 0, frames[idxPendH].params[0], EXIT);
 
-    /* 5-2 释放前快照语义(los_mux.c:443 埋点在 LOS_MuxPost 入口、释放逻辑之前): POST 帧
-     * params[0]==1(释放前仍持锁计数)、params[1]==释放者 tid(owner 即持有者, 跨核所有权证据) */
     ICUNIT_GOTO_EQUAL(frames[idxPostH].params[0], 1, frames[idxPostH].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxPostH].params[1], holderTid, frames[idxPostH].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxPostW].params[0], 1, frames[idxPostW].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxPostW].params[1], waiterTid, frames[idxPostW].params[1], EXIT);
 
-    /* 5-3 核归属: 持锁者帧在核 0、等待者帧在核 1(单核退化恒 0) */
 #if TRACE_SCN_SMP_DUALCORE
     ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[idxPendH], 0), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[idxPostH], 0), TRUE, 0, EXIT);
@@ -196,7 +180,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TRACE_SCN_CPU_IS(frames[idxPostW], 0), TRUE, 0, EXIT);
 #endif
 
-    /* 5-4 临界区帧区间不交叉: 持锁者 PEND<临界区标记<等待者 PEND<持锁者 POST<获得标记<等待者 POST */
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxPendH], &frames[idxCrit]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxCrit], &frames[idxPendW]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxPendW], &frames[idxPostH]), TRUE, 0, EXIT);

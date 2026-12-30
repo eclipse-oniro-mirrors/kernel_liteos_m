@@ -38,6 +38,7 @@ static VOID *TaskJoinf01(void *argument)
     return (VOID *)9; /* 9: return val */
 }
 
+/* Summary: TaskCreate/TaskJoin/TaskDelete(&taskId, &osTaskInitPara); expects LOS_OK, 0, TSK_NOT_CREATED. */
 static UINT32 TestCase(VOID)
 {
     UINT32 taskId;

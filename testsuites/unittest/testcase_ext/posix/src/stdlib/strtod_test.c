@@ -57,7 +57,6 @@
 #include "los_config.h"
 #include "kernel_test.h"
 #include "log.h"
-#include "bug_isolate.h"
 
 /* *
  * @tc.desc      : register a test suite, this suite is used to test basic flow and interface dependency

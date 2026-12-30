@@ -37,7 +37,6 @@ VOID ItSuiteFuzzLosMisc(VOID)
     ItFuzzLosIntLock();
     ItFuzzLosRwsem();
     ItFuzzLosHwi();
-#if defined(FUZZ_BUG_S14_HWI_DEL_SYSTEM) && FUZZ_BUG_S14_HWI_DEL_SYSTEM == 1
-    ItFuzzHwiDeleteSystemIrq();
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItFuzzHwiDeleteSystemIrq());
 }

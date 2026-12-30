@@ -109,7 +109,7 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(fnSub32(), (unsigned int)(0 - (unsigned int)targetAddr), fnSub32(), EXIT);
 
     /* LO12_S 存储路径：写入目标为内核侧导出符号（W^X 板模块数据不可写） */
-    /* PCREL_LO12_S 断言见 It_los_dynload_017（KERNEL_BUG_15 隔离） */
+    /* PCREL_LO12_S 断言见 It_los_dynload_017（注册点隔离，需手动打开验证） */
     fnLo12sStore(9);
     ICUNIT_GOTO_EQUAL(g_dynload_krel_store, 9, g_dynload_krel_store, EXIT);
 

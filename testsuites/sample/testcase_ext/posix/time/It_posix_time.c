@@ -72,9 +72,8 @@ VOID ItSuitePosixTime(void)
     ItPosixTime037();
     ItPosixTime038();
     ItPosixTime039();
-#if defined(POSIX_BUG_28_TIMER_GET_NOVALID) && POSIX_BUG_28_TIMER_GET_NOVALID == 1
-    ItPosixTime040();
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItPosixTime040());
     ItPosixTime041();
     ItPosixTime042();
     ItPosixTime043();

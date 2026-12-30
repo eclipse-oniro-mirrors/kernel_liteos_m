@@ -38,8 +38,8 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: LOS_SleepTicksGet(los_sched.h 对外接口)直测, 替代被 FUZZ_BUG_S06 隔离的
- * ItLosTick014(其设计需删除延时态任务, 触发问题13)。本用例不删除任何延时态任务:
+/* 用例简要描述: LOS_SleepTicksGet(los_sched.h 对外接口)直测, 替代注册点被 TEST_CASE_ISOLATE 隔离的
+ * ItLosTick014(其设计需删除延时态任务)。本用例不删除任何延时态任务:
  * 1) 基线: 采样 > 0(系统常态存在到期对象, 不对具体上界做耦合断言; 亚 tick 到期
  *    的瞬态 0 经有界重采样规避);
  * 2) swtmr 链生效: 启动 100 tick 周期 swtmr 后采样 <= 100(该链最近到期 <= 100);

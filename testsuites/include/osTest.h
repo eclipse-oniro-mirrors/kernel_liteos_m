@@ -38,7 +38,6 @@
 #include <stdint.h>
 
 #include "iCunit.h"
-#include "bug_isolate.h" /* 隔离宏顶层统一引入: 全部测试翻译单元可见, 勿在各文件散落引用 */
 
 #include "los_debug.h"
 #include "los_config.h"

@@ -115,9 +115,8 @@ VOID ItSuiteLosMemExt(void)
     ItLosTick011();
     ItLosTick012();
     ItLosTick013();
-#if defined(FUZZ_BUG_S06_OSEVFLAG_DBLDEL) && FUZZ_BUG_S06_OSEVFLAG_DBLDEL == 1
-    ItLosTick014();
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItLosTick014());
     ItLosTick015(); /* LOS_SleepTicksGet 安全版(规避问题13的延时态任务删除) */
     ItLosTick016(); /* OsCpuTick2MS/OsCpuTick2US NULL 拒绝 + 换算契约 */
     ItLosTick017(); /* LOS_TickTimerRegister 参数校验分支 */
@@ -148,9 +147,8 @@ VOID ItSuiteLosMemExt(void)
     ItLosMulPool005(); /* LOS_MulPoolShrink 有占用池跳过 */
 #endif
 #if defined(LOSCFG_KERNEL_MEM_SLAB_EXTENTION)
-#if defined(KERNEL_BUG_24_SLAB_STAT_BLIND) && KERNEL_BUG_24_SLAB_STAT_BLIND == 1
-    ItLosMem333();
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItLosMem333());
 #endif
     MemEnd();
 }

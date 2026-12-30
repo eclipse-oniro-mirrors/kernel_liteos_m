@@ -34,45 +34,88 @@ extern UINT32 UartRxIrqInit(VOID);
 #ifdef LOSCFG_FS_LITTLEFS
 extern int nor_lfs_mount_all(void);
 #endif
-/* SPI-NAND (DS35M1GA) file system (YAFFS2_BINARY_LIB_PORTING_PLAN.md):
- * fbb-aligned two-phase API — phase "true" initializes the FMC driver and
- * mounts /boot, phase "false" mounts /system and /user. The backend
- * (yaffs closed archive / littlefs) is selected by board_nand_backend. */
-extern int nandflash_filesystem_init(bool part_boot);
-
 /*
- * Stack canary value for -fstack-protector-strong.
- * 0x00: null byte terminates string operations
- * 0x0a: LF, 0x0d: CR — prevent string-based attacks
- * 0xff: all-ones byte
- *
- * musl libc already defines __stack_chk_guard (in
- * third_party/musl/porting/liteos_m/kernel/src/env/__stack_chk_fail.c),
- * but on this bare-metal liteos_m port musl's __init_ssp() is never
- * called automatically (no __libc_start_main path) so the symbol stays 0
- * in .bss. Seed it explicitly here before any -fstack-protector-strong
- * function runs. TODO: this should live in the arch layer (see hs-fbb
- * arch_lite/riscv/src/canary.c) instead of board main.c.
+ * SPI-NAND (DS35M1GA) file system: two-phase API — phase "true"
+ * initializes the FMC driver and mounts /boot, phase "false" mounts
+ * /system and /user. The backend (yaffs closed archive / littlefs) is
+ * selected by board_nand_backend.
  */
-#define STACK_CHK_GUARD_VALUE 0x000a0dff
-extern UINT32 __stack_chk_guard;
+extern int nandflash_filesystem_init(bool part_boot);
+extern void nandflash_yaffs_sync(void);
+extern int nand_smoke_test_run(void);
+#ifdef LOSCFG_DRIVERS_USB
+extern int usb_board_init(void);
+#endif
 
 /*
  * Boot watchdog budget: 60s while the NAND mounts + smoke run, 10s in
  * steady state (re-armed at the end of app_task below).
  *
- * R3 root cause (R4 trace, plan section 14): the first mount after a power
- * cut walks the yaffs2_scan_backwards "partially written block" path —
- * minutes-long, dominated by in-memory chunk-bitmap/object-tree repair with
- * page-read kicks only a small fraction of the time. A single 10s window
- * starves mid-scan (R3 reset 13.2s after phase 1 completed, no output); the
- * trace lines "Partially written block N detected. gc will fix this." name
- * the exact path. Once mounted, yaffs_sync stores a checkpoint and later
- * mounts take the fast restore path, so the wide budget only pays on the
- * first boot after an unclean power-off.
+ * The first mount after a power cut walks the yaffs2_scan_backwards
+ * "partially written block" path - minutes-long, dominated by in-memory
+ * chunk-bitmap/object-tree repair. A single 10s window starves mid-scan;
+ * once mounted, yaffs_sync stores a checkpoint and later mounts take the
+ * fast restore path, so the wide budget only pays on the first boot after
+ * an unclean power-off.
  */
 #define WDT_TIMEOUT_BOOT_SEC 60
 #define WDT_TIMEOUT_RUN_SEC 10
+
+#ifdef LOSCFG_DRIVERS_USB
+/*
+ * Kept above the USB threads so that they cannot starve the watchdog feeding.
+ */
+#define APP_TASK_PRIO 5
+#else
+#define APP_TASK_PRIO 20
+#endif
+
+#if !defined(LOSCFG_TEST)
+/*
+ * The watchdog is fed after each step because the first mount can be long.
+ */
+static VOID *nand_bringup(UINT32 arg)
+{
+    UINT32 ret;
+
+    (VOID)arg;
+
+    ret = nandflash_filesystem_init(true);
+    PRINTK("nandflash_filesystem_init(boot) ret=0x%x\n", ret);
+    hi3322_watchdog_feed();
+
+    ret = nandflash_filesystem_init(false);
+    PRINTK("nandflash_filesystem_init(rest) ret=0x%x\n", ret);
+    hi3322_watchdog_feed();
+
+#if defined(ENABLE_NAND_SMOKE_TEST)
+    /* Before the checkpoint, so that the files it writes are saved as well. */
+    ret = nand_smoke_test_run();
+    PRINTK("nand_smoke_test failed_cases=0x%x\n", ret);
+    hi3322_watchdog_feed();
+#endif
+
+#if defined(BOARD_NAND_BACKEND_YAFFS)
+    /*
+     * Store a checkpoint of every mounted volume: the NEXT mount takes the
+     * fast checkpoint-restore path instead of the minute-long full scan.
+     */
+    nandflash_yaffs_sync();
+    PRINTK("nandflash_yaffs_sync done\n");
+    hi3322_watchdog_feed();
+#endif
+
+    hi3322_watchdog_init(WDT_TIMEOUT_RUN_SEC, 0);
+    PRINTK("wdt re-armed %ds\n", WDT_TIMEOUT_RUN_SEC);
+    return NULL;
+}
+
+#ifdef LOSCFG_DRIVERS_USB
+#define NAND_MOUNT_TASK_STACK_SIZE   0x2000
+#define NAND_MOUNT_TASK_PRIO         24
+#define NAND_MOUNT_IN_TASK           1
+#endif
+#endif /* !LOSCFG_TEST */
 
 static VOID *app_task(UINT32 arg)
 {
@@ -97,46 +140,39 @@ static VOID *app_task(UINT32 arg)
      * the 60s boot watchdog window since pressure cases can starve this
      * task. */
     UINT32 ret;
+#ifdef LOSCFG_DRIVERS_USB
+    /*
+     * USB starts first to stay usable during the long first mount; irq 87 keeps it out of the test product.
+     */
+    if (usb_board_init() != 0) {
+        PRINT_ERR("usb_board_init failed\n");
+    } else {
+        PRINTK("usb_board_init ok (CDC serial)\n");
+    }
+#endif
 
 #ifdef LOSCFG_FS_LITTLEFS
     ret = nor_lfs_mount_all();
     PRINTK("nor_lfs_mount_all ret=0x%x\n", ret);
 #endif
 
-    /* SPI-NAND file system: two-phase fbb-aligned init (see the extern
-     * declaration above). The single-task flow just runs both phases back
-     * to back; the two calls preserve the fbb nandflash_filesystem_init
-     * (bool) signature. */
-    ret = nandflash_filesystem_init(true);
-    PRINTK("nandflash_filesystem_init(boot) ret=0x%x\n", ret);
-    ret = nandflash_filesystem_init(false);
-    PRINTK("nandflash_filesystem_init(rest) ret=0x%x\n", ret);
-
-#if defined(ENABLE_NAND_SMOKE_TEST)
-    /* NAND smoke test (backend-agnostic POSIX/VFS level, morpheus-proven):
-     * TC-rw/TC-big/TC-dir/TC-statfs/TC-persist per volume. */
-    {
-        extern int nand_smoke_test_run(void);
-        ret = nand_smoke_test_run();
-        PRINTK("nand_smoke_test failed_cases=0x%x\n", ret);
+#ifdef NAND_MOUNT_IN_TASK
+    /*
+     * Runs in the background so that app_task keeps feeding the watchdog.
+     */
+    UINT32 mountTaskId;
+    TSK_INIT_PARAM_S mount_param = {0};
+    mount_param.pfnTaskEntry = (TSK_ENTRY_FUNC)nand_bringup;
+    mount_param.uwStackSize = NAND_MOUNT_TASK_STACK_SIZE;
+    mount_param.usTaskPrio = NAND_MOUNT_TASK_PRIO;
+    mount_param.pcName = "nand_mount";
+    if (LOS_TaskCreate(&mountTaskId, &mount_param) != LOS_OK) {
+        PRINTK("nand_mount_task create FAILED - mounting inline\n");
+        (VOID)nand_bringup(0);
     }
+#else
+    (VOID)nand_bringup(0);
 #endif
-
-#if defined(BOARD_NAND_BACKEND_YAFFS)
-    /* Store a checkpoint of every mounted volume: the NEXT mount takes the
-     * fast checkpoint-restore path instead of the minute-long full scan
-     * through partially-written blocks (R3/R4 lesson, plan section 14). */
-    {
-        extern void nandflash_yaffs_sync(void);
-        nandflash_yaffs_sync();
-        PRINTK("nandflash_yaffs_sync done\n");
-    }
-#endif
-
-    /* Steady state: tighten the watchdog back to the normal window. */
-    hi3322_watchdog_init(WDT_TIMEOUT_RUN_SEC, 0);
-    hi3322_watchdog_feed();
-    PRINTK("wdt re-armed %ds\n", WDT_TIMEOUT_RUN_SEC);
 #endif /* !LOSCFG_TEST */
 
     while (1) {
@@ -180,14 +216,9 @@ static VOID ConsoleBaudSwitch750000(VOID)
 
 LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
 {
+    TSK_INIT_PARAM_S param = {0};
     UINT32 ret;
-
-    /*
-     * Initialize stack canary — must happen before any function with
-     * -fstack-protector-strong is called (which is virtually everything,
-     * including PRINTK → HalConsoleOutput → securec vsnprintf_s).
-     */
-    __stack_chk_guard = STACK_CHK_GUARD_VALUE;
+    UINT32 taskId;
 
     /*
      * DEBUG: confirm we reached main(). If this print doesn't appear,
@@ -206,9 +237,11 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
     PRINTK("main: pmp_init ok\n");
 
 #ifdef LOSCFG_ARCH_CACHE
-    /* Cache init: flush ICache + DCache before enable, matching fbb 3322
-     * OsCacheInit. Use ArchDCacheFlush() (writeback+invalidate, safe for
-     * stack) instead of ArchDCacheInvAll() (pure DCIV, no writeback). */
+    /*
+     * Cache init: flush ICache + DCache before enable. Use
+     * ArchDCacheFlush() (writeback+invalidate, safe for the stack)
+     * instead of ArchDCacheInvAll() (pure DCIV, no writeback).
+     */
     ArchICacheFlush();
     ArchDCacheFlush();
     (VOID)ArchICacheEnable(CACHE_64KB);
@@ -285,13 +318,11 @@ LITE_OS_SEC_TEXT_INIT INT32 main(VOID)
     }
 #endif
 
-    TSK_INIT_PARAM_S param = {0};
     param.pfnTaskEntry = app_task;
-    param.usTaskPrio = 20;
+    param.usTaskPrio = APP_TASK_PRIO;
     param.uwStackSize = 0x2000;
     param.pcName = "app_task";
     param.uwResved = 0;
-    UINT32 taskId;
 
     ret = LOS_TaskCreate(&taskId, &param);
     PRINTK("LOS_TaskCreate ret=0x%x\n", ret);

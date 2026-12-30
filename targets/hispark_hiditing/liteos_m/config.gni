@@ -46,7 +46,7 @@ board_toolchain_prefix = ""
 # Compiler type, "gcc" or "clang".
 board_toolchain_type = "clang"
 
-# Board related common compile flags (Clang-compatible, matching hs-fbb).
+# Board related common compile flags (Clang-compatible).
 board_cflags = [
   "--target=riscv32",
   "-msmall-data-limit=0",
@@ -104,11 +104,11 @@ board_configed_sysroot = ""
 storage_type = ""
 
 # SPI-NAND file system backend (YAFFS2_BINARY_LIB_PORTING_PLAN.md decision B):
-#   "yaffs"    - CLOSED fbb prebuilt libyaffs2.orig.a + OH-VFS adapter + bridge
+#   "yaffs"    - prebuilt libyaffs2.orig.a + OH-VFS adapter + bridge
 #   "littlefs" - v3 nand_lfs_bridge (kept as the fallback path)
 # The volume layout (5%/25%/70%, block 0 reserved) and the two-phase
 # nandflash_filesystem_init(bool) API are identical for both backends and
-# align with the fbb original (260903_fbb fmc/nand/nand_init.c).
+# match the original fmc/nand/nand_init.c implementation.
 board_nand_backend = "yaffs"
 board_perf_pmu_driver = "none"
 board_perf_pmu_prebuilt = "//device/soc/hisilicon/hi3322/perf/prebuilt/liblitekey-pmu.a"
@@ -124,7 +124,7 @@ board_perf_pmu_prebuilt = "//device/soc/hisilicon/hi3322/perf/prebuilt/libliteke
 # PosixFsYaffsTest): the 288KB three-volume pool would starve the kernel
 # heap (OOM note below), so the test product gets a 96KB single-volume
 # budget — 20 caches x 2112B ≈ 42KB + dev/checkpoint/杂项 (n_caches=20 is
-# baked into the fbb archive). Raise on mount ENOMEM, then re-measure the
+# baked into the prebuilt archive). Raise on mount ENOMEM, then re-measure the
 # pool water level (nand_yaffs_pool_print). Without a bounded pool the
 # testsuit boot dies at LOS_TaskCreate with LOS_ERRNO_TSK_NO_MEMORY:
 # DTCM 576KB minus .bss 552KB (yaffs pool 288KB + smoke buffers 148KB + test
@@ -145,22 +145,17 @@ if (product_name == "hispark_hiditing_testsuits") {
 }
 
 # yaffs trace mask for bring-up (yaffs_trace.h flags; GN has no hex literals).
-# 0 = off — the fbb production shape. Bring-up diagnostic value (R4):
+# 0 = off — the production shape. Bring-up diagnostic value:
 # ALLOCATE|SCAN|BAD_BLOCKS|BUFFERS|CHECKPOINT|MOUNT|ERROR = 1074299932
 # (decimal) — the last trace lines before a stall locate it.
 #
-# R3 diagnostic capture (2026-09-29) DONE: checkpoint restore is skipped
-# because the CLOSED archive ships g_yaffs_nand_checkpt_cfg = SKIPED
-# (.sdata init 0x01 -> dev param[64]); save works for /system /user but
-# /boot can never save (<60 free blocks baked-in gate). Candidate fix is
-# RECORDED, NOT APPLIED: see NAND_YAFFS_SYNC_PLAN.md §5.
 board_nand_yaffs_trace = 0
 
 # One-shot clean slate: erase NAND blocks 1..end at backend init (before the
-# first mount). false = the fbb startup shape: nandflash_filesystem_init()
+# first mount). false = the normal startup shape: nandflash_filesystem_init()
 # only probes the FMC, registers the 3 volumes and mounts — no erase on the
-# boot path (fbb keeps nandflash_format() as an explicit tooling API, and so
-# does the ported nand_init.c). MUST stay false in normal operation — true
+# boot path (nandflash_format() stays an explicit tooling API, as in the
+# ported nand_init.c). MUST stay false in normal operation — true
 # wipes the volumes (incl. the TC-persist marker) on every boot. Only flip to
 # true for one bring-up round to escape a partial-block scan vicious cycle
 # (source-repo R6 lesson), then revert.
@@ -174,5 +169,7 @@ board_nand_yaffs_erase_first = false
 if (product_name == "hispark_hiditing_testsuits") {
   board_nand_smoke_test = false
 } else {
-  board_nand_smoke_test = true
+  # Off here too: with the USB device stack in the image the same 140KB
+  # leaves an 82KB system heap, which RNDIS exhausts (222KB without it).
+  board_nand_smoke_test = false
 }

@@ -91,6 +91,14 @@ config("public") {
   if (board_nand_backend == "yaffs") {
     ldflags += [ rebase_path("//device/soc/hisilicon/hi3322/yaffs2/prebuilt/libyaffs2.orig.a") ]
   }
+  # prebuilt libusb_phy.a (BiSheng clang, double-float ABI, same
+  # toolchain family). Gated on the USB symbol: when this repo is merged
+  # alone the soc-side USB Kconfig sources are dropped and the module is
+  # not compiled - an unconditional flag would then break the link on
+  # the missing path.
+  if (defined(LOSCFG_DRIVERS_USB)) {
+    ldflags += [ rebase_path("//device/soc/hisilicon/hi3322/usb/prebuilt/libusb_phy.a") ]
+  }
   if (board_perf_pmu_driver == "prebuilt") {
     ldflags += [ rebase_path(board_perf_pmu_prebuilt) ]
   }

@@ -269,6 +269,16 @@ config NET_LWIP_SACK
     bool
     default n
 
+config NET_LWIP_TCPIP_THREAD_STACKSIZE
+    int "TCP/IP thread stack size (bytes)"
+    range 2048 131072
+    default 24576
+    depends on NET_LWIP
+
+    help
+      Stack size for the lwIP tcpip thread. Lower it in the board kernel
+      config when the product heap is tight; 24576 (0x6000) is the default.
+
 endmenu
 
 ######################## config options of openamp #########################

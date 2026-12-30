@@ -55,6 +55,7 @@ static VOID ItCpupObsoleteLightEntry(VOID)
     }
 }
 
+/* Summary: TaskCpuUsage(busyID); expects OK, busyCpup=1. */
 static UINT32 TestCase006(VOID)
 {
     UINT32 ret;

@@ -52,7 +52,6 @@ static UINT32 TestShell033Hook(UINT32 argc, const CHAR **argv)
     return SHELL033_HOOK_RET;
 }
 
-/* 使用者视角: 外部模块在自己的源文件里用 SHELLCMD_ENTRY 静态注册命令, 无需改动 shcmd.c */
 SHELLCMD_ENTRY(tc_entry033_shellcmd, CMD_TYPE_EX, "tc_ent033", XARGS, TestShell033Hook);
 
 static CmdItemNode *TestShell033FindItem(const CHAR *cmdKey)
@@ -70,6 +69,7 @@ static CmdItemNode *TestShell033FindItem(const CHAR *cmdKey)
     return NULL;
 }
 
+/* Summary: OsShellInit; expects OK, item!=NULL=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -85,7 +85,6 @@ static UINT32 Testcase(VOID)
     g_entry033Argc = 0xFFFFFFFF;
     g_entry033Arg0[0] = '\0';
 
-    /* F-Pos: 段表项被注册进命令表, 且指向本文件定义的 CmdItem(经链接段表而非运行期注册) */
     item = TestShell033FindItem("tc_ent033");
     ICUNIT_ASSERT_EQUAL(item != NULL, 1, 0);
     ICUNIT_ASSERT_EQUAL(item->cmd == &tc_entry033_shellcmd, 1, 0);
@@ -93,23 +92,19 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(item->cmd->paraNum, XARGS, item->cmd->paraNum);
     ICUNIT_ASSERT_EQUAL(item->cmd->cmdHook == TestShell033Hook, 1, 0);
 
-    /* F-Pos: 该 CmdItem 位于段表 begin/finish 标记之间, 即 OsShellSysCmdRegister 的遍历范围覆盖到它 */
     ICUNIT_ASSERT_EQUAL(((UINTPTR)item->cmd >= (UINTPTR)&g_shellcmdBegin) &&
                         ((UINTPTR)item->cmd < (UINTPTR)&g_shellcmdEnd), 1, 0);
 
-    /* F-Pos: 经 ExecCmdline 调用, 回调收到 1 个参数(EX 型: argv[0] 起为实际参数) */
     ExecCmdline("tc_ent033 hello");
     ICUNIT_ASSERT_EQUAL(g_entry033Calls, 1, g_entry033Calls);
     ICUNIT_ASSERT_EQUAL(g_entry033Argc, 1, g_entry033Argc);
     ICUNIT_ASSERT_STRING_EQUAL(g_entry033Arg0, "hello", 0);
 
-    /* F-Pos: 经 ShellMsgParse 调用, 无参数 */
     ret = ShellMsgParse("tc_ent033");
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ICUNIT_ASSERT_EQUAL(g_entry033Calls, 2, g_entry033Calls);
     ICUNIT_ASSERT_EQUAL(g_entry033Argc, 0, g_entry033Argc);
 
-    /* F-Pos: Tab 补全能按前缀补出该命令名 */
     (VOID)strcpy_s(cmdBuf, CMD_MAX_PATH, "tc_ent0");
     len = (UINT32)strlen(cmdBuf);
     tabRet = OsTabCompletion(cmdBuf, &len);
@@ -120,13 +115,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell033
- * @tc.desc     验证 SHELLCMD_ENTRY 的使用者视角: 外部源文件用 SHELLCMD_ENTRY 静态注册的命令
- *              出现在命令表中且指向本文件的 CmdItem(位于段表 begin/finish 之间);
- *              可经 ExecCmdline 调用(回调收到 1 个参数)与 ShellMsgParse 调用(无参数);
- *              Tab 补全按前缀 tc_ent0 补出完整命令名
- */
 VOID ItLosShell033(VOID)
 {
     TEST_ADD_CASE("ItLosShell033", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

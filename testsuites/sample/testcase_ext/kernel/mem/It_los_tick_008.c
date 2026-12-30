@@ -31,8 +31,7 @@
 
 #include "It_los_mem.h"
 
-/* ItLosTick008: LOS_UDelay 经时校验(cycle 换算 us) + 入参 0 立即返回不崩溃 */
-/* 用例简要描述: LOS_UDelay 0 立即返回与 1ms 经时≥800us 下界 */
+/* Summary: UDelay(0); expects 1. */
 static UINT32 TestCase(VOID)
 {
     UINT64 c1;
@@ -40,10 +39,8 @@ static UINT32 TestCase(VOID)
     UINT64 elapsedUs;
     UINT32 expectUs = 1000; /* 1ms */
 
-    /* F-Inv: 0 入参立即返回不崩溃(los_tick.c:442) */
     LOS_UDelay(0);
 
-    /* F-Pos: 前后 LOS_SysCycleGet 差值换算 us >= 800(≈1000us,下界 80% 容差) */
     c1 = LOS_SysCycleGet();
     LOS_UDelay(expectUs);
     c2 = LOS_SysCycleGet();

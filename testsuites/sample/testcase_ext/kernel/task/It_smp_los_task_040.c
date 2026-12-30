@@ -54,6 +54,7 @@ static void TaskF01(void const * argument)
     }
 }
 
+/* Summary: TaskCreate/TaskDelete(&testTaskIDSmp[i]); expects OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

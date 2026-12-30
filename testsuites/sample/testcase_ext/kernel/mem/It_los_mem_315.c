@@ -32,16 +32,7 @@
 #include "It_los_mem.h"
 
 #if (LOS_KERNEL_TEST_MANUAL == 1) && defined(LOSCFG_KERNEL_MEM_BESTFIT)
-/* 用例简要描述: LOS_MemIntegrityCheck（对外接口）堆损坏负路径（破坏性/不返回，
- * 清除已用节点 sizeAndFlag 的 USED 标志位（用户指针前最后一个字，各配置下
- * 布局稳定；本模块 It_los_mem.h 亦镜像内部节点结构，做法一致）→ 走查器将其
- * 视为 free 节点，pstPrev（对已用节点该位置为 magic=节点地址按位取反）必然
- * 落在合法池范围之外 → 进入错误打印链：
- * EXCINFO_PRINT_ERR → OsMemNodeInfo（EXCINFO_PRINTK + OsDumpMemByte/DumpByte，
- * 即 los_misc.c 全链）→ EXCINFO_PANIC → LOS_Panic（UartVprintf 输出）→
- * ArchTaskExit 关中断死循环；物理单板由看门狗约 10s 后复位板子。
- * 预期手工检查日志：memory check error 横幅 + broken node 十六进制转储
- * （OsDumpMemByte 输出）+ 任务信息 + backtrace 后复位。 */
+/* Summary: MemAlloc/MemIntegrityCheck(g_memPool); expects LOS_NOK, mem!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -50,15 +41,11 @@ static UINT32 Testcase(VOID)
     MemStart();
     MemInit();
 
-    mem = LOS_MemAlloc(g_memPool, 0x100); // 0x100, 普通分配尺寸
+    mem = LOS_MemAlloc(g_memPool, 0x100);
     ICUNIT_GOTO_NOT_EQUAL(mem, NULL, mem, EXIT);
 
-    /* F-Inv: 清 USED 标志(高 bit31)，节点被走查器当作 free 节点，
-     * pstPrev(=magic=节点地址取反)越界触发完整性检查错误链 */
     *((volatile UINT32 *)((UINTPTR)mem - sizeof(UINT32))) &= ~0x80000000U;
 
-    /* 预期不返回：内部 EXCINFO_PANIC → LOS_Panic → ArchTaskExit；
-     * 若后续内核行为调整为仅报错返回，此处仍校验返回值 */
     ret = LOS_MemIntegrityCheck(g_memPool);
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 
@@ -85,8 +72,8 @@ EXIT:
  * @par TestCase_Expected_Result
  * 1. EXCINFO_PRINT_ERR banner "memory check error" printed
  * 2. broken-node hex dump via OsDumpMemByte (los_misc.c) printed
- * 3. task info + backtrace printed, then LOS_Panic → ArchTaskExit,
- *    board resets by watchdog (~10s) — suite does NOT continue
+ * 3. task info + backtrace printed, then LOS_Panic -> ArchTaskExit,
+ *    board resets by watchdog (~10s) - suite does NOT continue
  * @par TestCase_Level
  * Level 1
  * @par TestCase_Automated
@@ -94,7 +81,7 @@ EXIT:
  * @par TestCase_Remark
  * DESTRUCTIVE/NON-RETURNING: covers los_misc.c DumpByte/OsDumpMemByte and
  * los_exc.c WriteExcInfoToBuf/WriteExcBufVa guard + los_printf.c UartVprintf
- * (via EXCINFO_PANIC → LOS_Panic). Only for manual runs (watchdog reboot).
+ * (via EXCINFO_PANIC -> LOS_Panic). Only for manual runs (watchdog reboot).
  */
 VOID ItLosMem315(void)
 {

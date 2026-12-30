@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage010: CLI 退出码契约测试 (W9)."""
+'ItStackusage010: CLI exit-code contract (W9).'
 from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, mk,
                      record, run, test_add_case)
 
@@ -34,7 +34,7 @@ from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0
 def test_case():
     d = mk("ItStackusage010")
     a = f"{FX}/arm_syn.asm"
-    cases = [("缺 --asm", [], 2), ("--arch foo", ["--asm", a, "--arch", "foo"], 2),
+    cases = [('missing --asm', [], 2), ("--arch foo", ["--asm", a, "--arch", "foo"], 2),
              ("-m 5", ["--asm", a, "-m", "5"], 2),
              ("-r 0", ["--asm", a, "-r", "0", "-j"], 1), ("-r -3", ["--asm", a, "-r", "-3", "-j"], 1)]
     checks = []
@@ -45,7 +45,7 @@ def test_case():
             ok = ok and "rec-depth must be >= 1" in r.stderr
         checks.append((name, f"rc={exp}", f"rc={r.returncode}", ok))
     r = run(["--asm", a, "-t", "FuncA"])
-    checks.append(("-t 无 -sp 全量模式", "rc=0", f"rc={r.returncode}", r.returncode == 0))
+    checks.append(('-t without -sp: full mode', "rc=0", f"rc={r.returncode}", r.returncode == 0))
     record("ItStackusage010", checks)
 
 

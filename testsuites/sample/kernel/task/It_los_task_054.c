@@ -88,7 +88,7 @@ static VOID TaskF01(VOID)
      * (IMPRECISERR, FaultAddr=OS_EXC_IMPRECISE_ACCESS_ADDR) on
      * the cortex-m emulated mps2 board and locked the box up. irqParam NULL is sufficient
      * (same as the riscv/armv7a branches). Cast kept in upstream
-     * fb5e1ab8 unified no-arg registration form. */
+     * and matches the unified no-argument registration form. */
     ret = LOS_HwiCreate(HWI_NUM_TEST, 1, 0, (HWI_PROC_FUNC)HwiF01, NULL);
 #ifdef LOSCFG_KERNEL_SMP
         (VOID)LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
@@ -104,6 +104,7 @@ static VOID TaskF01(VOID)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: TaskCreate/TaskResume(&g_testTaskID01, &task1); expects LOS_OK, g_testCount 3..5. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

@@ -128,6 +128,7 @@ static VOID TaskFuncA(VOID)
     ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 6, g_testCount); // 6, Here, assert that g_testCount is equal to 6.
 }
 
+/* Summary: OsCurrTaskGet/MuxCreate/MuxDelete; expects LOS_OK, g_testCount 3..6. */
 static UINT32 Testcase(VOID)
 {
     LosTaskCB *runTask = OsCurrTaskGet();

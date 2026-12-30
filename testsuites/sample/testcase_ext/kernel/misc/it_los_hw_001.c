@@ -31,20 +31,14 @@
 #include "it_los_misc.h"
 #include "los_hw.h"
 
-/* LOS_CpuInfo(los_hw.h:67 STATIC INLINE)转调 ArchCpuInfo, 实现仅存在于
- * arch/arm64/los_cpu.c(aarch64: midr_el1 partNo 查 g_cpuTable, 未命中返回
- * "unknown")与 arch/arm/cortex_a_r/cpu.c(armv7-a); cortex-m/riscv 板无实现
- * (调用即链接失败) -> 整文件架构门控, 非 A 板按 R10 登记(不能覆盖) */
 #if defined(LOSCFG_ARCH_ARM_AARCH64) || defined(LOSCFG_ARCH_ARM_V7A)
 
-/* 用例简要描述: 多核信息查询接口:ArchCpuInfo midr 查表返回 CPU 名契约(非空非空串) */
+/* Summary: CpuInfo; expects OK/TRUE. */
 static UINT32 TestCase(VOID)
 {
     const CHAR *cpuName;
 
     cpuName = LOS_CpuInfo();
-    /* midr partNo 查表命中返回型号名(如 rk3568 从核 Cortex-A55 -> "Cortex-A55"),
-     * 未命中返回 "unknown"; 契约恒为非 NULL 且非空串(不断言具体型号, 不绑板) */
     ICUNIT_ASSERT_NOT_EQUAL((UINTPTR)cpuName, (UINTPTR)NULL, (UINT32)(UINTPTR)cpuName);
     ICUNIT_ASSERT_EQUAL((cpuName[0] != '\0'), TRUE, cpuName[0]);
 

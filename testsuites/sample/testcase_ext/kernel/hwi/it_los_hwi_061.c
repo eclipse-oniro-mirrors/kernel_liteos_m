@@ -89,6 +89,7 @@ EXIT:
     return LOS_OK;
 }
 
+/* Summary: HwiTrigger (from a helper task); expects OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

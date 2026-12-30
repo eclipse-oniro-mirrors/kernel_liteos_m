@@ -32,7 +32,7 @@
 #include <sched.h>
 #include <string.h>
 
-static UINT8 g_attrStack[2048]; /* setstack 用静态缓冲（attr 每 exec 销毁） */
+static UINT8 g_attrStack[2048]; /* static buffer for setstack (the attr is destroyed on every exec) */
 
 static int PosixAttrOneInput(const uint8_t *data, size_t size)
 {

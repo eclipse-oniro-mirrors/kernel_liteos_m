@@ -28,14 +28,12 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: ItSmpLosMem005 Realloc/AllocAlign 跨核  */
 #include "osTest.h"
 #include "It_los_mem.h"
 #include "los_memory.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 #define SMP_MEM_ROUNDS 300
-/* Realloc/AllocAlign 跨核 */
 static volatile INT32 g_done5 = 0;
 static volatile UINT32 g_err5 = 0;
 
@@ -51,6 +49,7 @@ static void MemF05(void)
     LOS_AtomicInc((Atomic *)&g_done5);
 }
 
+/* Summary: MemAlloc/MemRealloc/MemFree/MemTotalUsedGet((VOID *); expects OK, g_done5=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S t;
@@ -80,7 +79,7 @@ static UINT32 Testcase(void)
         UINT64 tEnd = TestTickCountGet() + 300;
         while (g_done5 == 0 && TestTickCountGet() < tEnd) { }
     }
-    {   /* 帮手退出后取基线单核验证守恒 */
+    {
         UINT64 tEnd = TestTickCountGet() + 50;
         while (TestTickCountGet() < tEnd) { }
         used0 = LOS_MemTotalUsedGet((VOID *)OS_SYS_MEM_ADDR);

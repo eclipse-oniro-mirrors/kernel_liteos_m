@@ -30,6 +30,7 @@
 /* ItDriverNet202: NetInit/NetSend/NetRecv parameter and state validation */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetSend/NetRecv/NetStart(NULL); expects OK/NET_EINVAL/NET_ENODEV/... */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

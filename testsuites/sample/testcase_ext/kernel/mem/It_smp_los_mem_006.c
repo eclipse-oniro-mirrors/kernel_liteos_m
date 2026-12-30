@@ -29,14 +29,12 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: ItSmpLosMem006 FreeByTaskID 跨核回收  */
 #include "osTest.h"
 #include "It_los_mem.h"
 #include "los_memory.h"
 #if defined(LOSCFG_KERNEL_SMP) && defined(LOSCFG_MEM_FREE_BY_TASKID)
 
 #define SMP_MEM_ROUNDS 300
-/* FreeByTaskID 跨核回收 */
 static volatile UINT32 g_006Leaked = 0;
 
 static void MemF06(void)
@@ -46,6 +44,7 @@ static void MemF06(void)
     g_006Leaked = g_006Leaked + 1;
 }
 
+/* Summary: MemTotalUsedGet/MemFreeByTaskID((VOID *); expects OK, g_006Leaked=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S t;
@@ -67,7 +66,7 @@ static UINT32 Testcase(void)
     (void)LOS_MemFreeByTaskID((VOID *)OS_SYS_MEM_ADDR, taskId);
     used1 = LOS_MemTotalUsedGet((VOID *)OS_SYS_MEM_ADDR);
     ICUNIT_ASSERT_EQUAL(g_006Leaked, 1, g_006Leaked);
-    ICUNIT_ASSERT_EQUAL(used1 < used0, 1, used0 - used1);   /* 有回收（算法节点头大小不定，只判回收发生） */
+    ICUNIT_ASSERT_EQUAL(used1 < used0, 1, used0 - used1);
     return LOS_OK;
 }
 VOID ItSmpLosMem006(void)

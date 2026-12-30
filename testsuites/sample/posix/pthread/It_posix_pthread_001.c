@@ -45,6 +45,7 @@ static void *ThreadF01(void *arg)
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_cancel/pthread_join(&newTh); expects OK, 1=0. */
 static UINT32 Testcase(VOID)
 {
     pthread_t newTh;

@@ -30,6 +30,7 @@
 
 #include "It_posix_mutex.h"
 
+/* Summary: pthread_mutexattr_init/pthread_mutex_init/pthread_mutex_lock(&mta); expects OK/EBUSY. */
 static UINT32 Testcase(VOID)
 {
     int ret;

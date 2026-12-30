@@ -34,6 +34,7 @@
 #if defined(LOSCFG_QUEUE_STATIC_ALLOCATION)
 #define QUEUE_OVERSIZE_NUM 30
 
+/* Summary: QueueCreateStatic/QueueWrite/QueueRead; expects LOS_OK, QUEUE_SIZE_TOO_BIG, QUEUE_CREATE_NO_ME or ... */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -43,7 +44,7 @@ static UINT32 Testcase(VOID)
 
     g_testQueueID01 = LOSCFG_BASE_IPC_QUEUE_LIMIT - 1;
 
-    /* F-Inv: maxMsgSize 超上限 → SIZE_TOO_BIG（参数检查先于静态内存容量检查） */
+    /* F-Inv: maxMsgSize above the limit gives SIZE_TOO_BIG (the parameter check precedes the memory check) */
 #if defined(LOSCFG_OBSOLETE_API)
     ret = LOS_QueueCreateStatic("Q1", QUEUE_OVERSIZE_NUM, &g_testQueueID01, (UINT8 *)buff3, 0, 0xFFFF);
 #else
@@ -51,9 +52,9 @@ static UINT32 Testcase(VOID)
 #endif
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_QUEUE_SIZE_TOO_BIG, ret, EXIT);
 
-/* 以下检查仅新接口支持：旧接口没有内存大小参数 */
+/* The following checks apply to the new interface only: the old one has no memory size parameter */
 #ifndef LOSCFG_OBSOLETE_API
-    /* F-Inv: 静态内存装不下 len 个节点 → CREATE_NO_MEMORY */
+    /* F-Inv: static memory too small for len nodes gives CREATE_NO_MEMORY */
     ret = LOS_QueueCreateStatic("Q1", QUEUE_OVERSIZE_NUM, &g_testQueueID01, 0, QUEUE_BASE_MSGSIZE, (VOID *)buff3, QUEUE_SHORT_STATIC_BUFFER_LENGTH);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_QUEUE_CREATE_NO_MEMORY, ret, EXIT);
 #endif

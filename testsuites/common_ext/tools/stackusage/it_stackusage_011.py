@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage011: 仿真板真实镜像全量与确定性测试 (W10, 数值以当前基线为准)."""
+'ItStackusage011: full run and determinism on a real emulator image (W10; values follow the current baseline).'
 import hashlib
 
 from os_test import (QASM, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
@@ -35,7 +35,7 @@ from os_test import (QASM, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVE
 
 def test_case():
     if not have_real_images():
-        skip("ItStackusage011", "缺 artifacts/qemu_baseline/OHOS_Image.asm(先跑板级阶段)")
+        skip("ItStackusage011", 'missing artifacts/qemu_baseline/OHOS_Image.asm (run the board stage first)')
         return
     d = mk("ItStackusage011")
     r = run(["--asm", QASM, "-j"])
@@ -47,14 +47,14 @@ def test_case():
     top = max((v for k, v in j.items() if k != "Interrupt"),
               key=lambda v: v["MaxCost"], default={})
     checks = [("rc=0", "0", str(r.returncode), ok_rc),
-              ("统计行", "total num = 6477", "在" if "total num = 6477" in r.stdout else str(r.stdout.strip().splitlines()[-1] if r.stdout else ""),
+              ('statistics line', "total num = 6477", 'present' if "total num = 6477" in r.stdout else str(r.stdout.strip().splitlines()[-1] if r.stdout else ""),
                "total num = 6477" in r.stdout),
-              ("uncalled", "3529", "在" if "uncalled function count = 3529" in r.stdout else "无",
+              ("uncalled", "3529", 'present' if "uncalled function count = 3529" in r.stdout else 'none',
                "uncalled function count = 3529" in r.stdout),
               ("TOP1 testOsMemMemcpy002 Max=6128", "testOsMemMemcpy002/6128",
                f"{top.get('FuncName')}/{top.get('MaxCost')}",
                top.get("FuncName") == "testOsMemMemcpy002" and top.get("MaxCost") == 6128),
-              ("重跑逐字节一致 (D12)", "一致", "一致" if md5_1 == md5_2 else "漂移", md5_1 == md5_2)]
+              ('rerun byte-identical (D12)', 'consistent', 'consistent' if md5_1 == md5_2 else 'drift', md5_1 == md5_2)]
     open(f"{d}/raw.txt", "w").write(r.stdout + r.stderr)
     record("ItStackusage011", checks)
 

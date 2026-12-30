@@ -33,6 +33,7 @@
 
 #define CYCLE_TEST_COUNT    5
 
+/* Summary: SysCycleGet; expects cycle1!=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 i;

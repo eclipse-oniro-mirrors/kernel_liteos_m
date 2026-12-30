@@ -52,6 +52,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: A task pends on a semaphore of count IT_SEMLOOP; expects it to stay blocked (g_testCount 1). */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

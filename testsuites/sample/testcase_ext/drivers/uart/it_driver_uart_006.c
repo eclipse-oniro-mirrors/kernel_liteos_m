@@ -34,6 +34,7 @@
 #define UART_TEST_PORT 1
 #define UART1_MCR ((volatile uint32_t *)(RK3568_UART1_BASE + 0x10))
 
+/* Summary: write with timeout 0 accepts data without draining; expects OK and 64 bytes written. */
 static UINT32 Testcase(VOID)
 {
     uart_attr_t a;
@@ -41,9 +42,9 @@ static UINT32 Testcase(VOID)
     static uint8_t rxbuf[64];
     int32_t ret, i;
 
-    a.baudrate = 1200; /* 慢速制造在途 */
+    a.baudrate = 1200; /* a slow rate keeps bytes in flight */
     a.data_bits = 8;
-    a.parity = UART_PARITY_EVEN; /* 合法线制 E-1（N 必须 2 停止位） */
+    a.parity = UART_PARITY_EVEN; /* valid line settings E-1 (N requires 2 stop bits) */
     a.stop_bits = 1;
 
     ret = uart_init(UART_TEST_PORT, &a);
@@ -53,19 +54,19 @@ static UINT32 Testcase(VOID)
         txbuf[i] = (uint8_t)(i * 3);
     }
 
-    /* MCR 内环 */
+    /* MCR internal loopback */
     *UART1_MCR |= 0x10;
 
-    /* write(timeout=0) 仅接纳不排空——TX 在环里排空中（64B@1200≈0.53s），
-     * 100ms 短超时读捕获排空中途的部分数据（write 阻塞版会等到 TEMT 全到） */
+    /* write(timeout=0) only accepts the data; TX is still draining in the loop (64 bytes at 1200 baud take about
+     * 0.53 s). A 100 ms read catches part of the data while draining (the blocking write waits for TEMT). */
     ret = uart_write(UART_TEST_PORT, txbuf, 64, 0);
     ICUNIT_GOTO_EQUAL(ret, 64, ret, EXIT);
     ret = uart_read(UART_TEST_PORT, rxbuf, 64, 100);
     dprintf("[ApiUartRw02] write(0)+read(100ms) ret=%d (loop-delay probe)\n", ret);
-    ICUNIT_GOTO_NOT_EQUAL(ret, 0, ret, EXIT); /* 至少读到一些 */
-    ICUNIT_GOTO_EQUAL((ret < 64), 1, ret, EXIT); /* 排空中途（1200 波特 100ms < 0.53s） */
+    ICUNIT_GOTO_NOT_EQUAL(ret, 0, ret, EXIT); /* at least some bytes read */
+    ICUNIT_GOTO_EQUAL((ret < 64), 1, ret, EXIT); /* still draining (100 ms at 1200 baud < 0.53 s) */
 
-    /* 补读至读满（长超时） */
+    /* read the rest with a long timeout */
     {
         int32_t total = ret;
         int32_t remain = 64 - total;

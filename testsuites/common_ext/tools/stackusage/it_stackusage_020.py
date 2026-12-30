@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage020: D3 混合环测试 (补充 U4, 不对称语义)."""
+'ItStackusage020: D3 mixed cycles (U4, asymmetric semantics).'
 from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, funcs,
                      load_json, mk, record, run, test_add_case)
 
@@ -36,11 +36,11 @@ def test_case():
     r = run(["--asm", f"{FX}/arm_syn2.asm", "-j"])
     m = funcs(load_json(d)) if r.returncode == 0 else {}
     p, q = m.get("FuncP", [{}])[0], m.get("FuncQ", [{}])[0]
-    checks = [("FuncP Max=12(普通边叠加 Q 帧)", "12", str(p.get("MaxCost")), p.get("MaxCost") == 12),
+    checks = [('FuncP Max=12 (normal edge plus the Q frame)', "12", str(p.get("MaxCost")), p.get("MaxCost") == 12),
               ("FuncP IsRec", "True", str(p.get("IsRec")), p.get("IsRec") is True),
-              ("FuncQ Max=8(尾跳释放自身帧取 max)", "8", str(q.get("MaxCost")), q.get("MaxCost") == 8),
+              ('FuncQ Max=8 (tail jump releases its own frame; max taken)', "8", str(q.get("MaxCost")), q.get("MaxCost") == 8),
               ("FuncQ IsRec", "True", str(q.get("IsRec")), q.get("IsRec") is True),
-              ("环路径告警 P->Q->P", "在", "在" if "<FuncP> -> <FuncQ> -> <FuncP>" in r.stdout else "无",
+              ('cycle-path warning P->Q->P', 'present', 'present' if "<FuncP> -> <FuncQ> -> <FuncP>" in r.stdout else 'none',
                "<FuncP> -> <FuncQ> -> <FuncP>" in r.stdout)]
     record("ItStackusage020", checks)
 

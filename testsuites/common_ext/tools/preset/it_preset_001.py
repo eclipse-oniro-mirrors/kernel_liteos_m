@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItPreset001: preset 基础设施与接口清单在位性测试 (preset_全量用例.md 1001/FT-00)."""
+'ItPreset001: preset infrastructure and presence of the interface list (1001/FT-00).'
 import os
 import re
 
@@ -46,12 +46,12 @@ def test_case():
         ("los_config.h", f"{KLM}/kernel/include/los_config.h"),
         ("tcb_verify", f"{KLM}/testsuites/sample/kernel/tcb_verify"),
     ]
-    checks = [("文件在位: " + n, "在位", "在位" if os.path.exists(p) else "缺失", os.path.exists(p)) for n, p in files]
+    checks = [('file present: ' + n, 'present', 'present' if os.path.exists(p) else 'missing', os.path.exists(p)) for n, p in files]
     makefile_src = open(f"{KLM}/Makefile").read()
-    checks.append(("Makefile savemenuconfig 目标", "在位", "在位" if "savemenuconfig:" in makefile_src else "缺失",
+    checks.append(('Makefile savemenuconfig target', 'present', 'present' if "savemenuconfig:" in makefile_src else 'missing',
                    "savemenuconfig:" in makefile_src))
-    checks.append(("Makefile allnoconfig 目标", "在位",
-                   "在位" if re.search(r"^allnoconfig:", makefile_src, re.M) else "缺失",
+    checks.append(('Makefile allnoconfig target', 'present',
+                   'present' if re.search(r"^allnoconfig:", makefile_src, re.M) else 'missing',
                    bool(re.search(r"^allnoconfig:", makefile_src, re.M))))
     k = kload(QEMU_VENDOR)
     strscan = set()
@@ -59,7 +59,7 @@ def test_case():
         for dv, cond in sym.defaults:
             if "KERNEL_RAM_PRESET" in str(cond):
                 strscan.add(sym.name); break
-    checks.append(("str(cond) 扫描 managed 数(缺陷②口径)", "61", str(len(strscan)), len(strscan) == 61))
+    checks.append(('managed count scanned by str(cond) (defect 2 scope)', "61", str(len(strscan)), len(strscan) == 61))
     sym34 = ["KERNEL_BACKTRACE", "KERNEL_CPUP", "PLATFORM_EXC", "BASE_CORE_TSK_LIMIT",
              "BASE_CORE_TSK_MIN_STACK_SIZE", "BASE_CORE_TSK_IDLE_STACK_SIZE", "BASE_CORE_TSK_SWTMR_STACK_SIZE",
              "BASE_CORE_SWTMR", "BASE_CORE_SWTMR_LIMIT", "BASE_CORE_SWTMR_IN_ISR", "BASE_IPC_EVENT",
@@ -83,11 +83,11 @@ def test_case():
     nsym = sum(1 for n in sym34 if has_tier_default(n))
     ch_choice = len(re.findall(r"^\s*default (KERNEL_MEM_BESTFIT_LITTLE|MUTEX_WAITMODE_PRIO) if KERNEL_RAM_PRESET",
                                 ksrc, re.M))
-    checks.append(("符号级 managed(源文 tier 条件 default)", "34", str(nsym), nsym == 34))
-    checks.append(("choice 级 managed(choice default if 挡位)", "2", str(ch_choice), ch_choice == 2))
+    checks.append(('symbol-level managed (default of the tier condition in the source)', "34", str(nsym), nsym == 34))
+    checks.append(('choice-level managed (choice default if tier)', "2", str(ch_choice), ch_choice == 2))
     real_in_scan = sum(1 for n in sym34 if n in strscan)
-    checks.append(("符号级真实项均在扫描集内", "34", str(real_in_scan), real_in_scan == 34))
-    checks.append(("误匹配数(61-34)", "27", str(len(strscan) - real_in_scan), len(strscan) - real_in_scan == 27))
+    checks.append(('all real symbol-level items are in the scanned set', "34", str(real_in_scan), real_in_scan == 34))
+    checks.append(('false matches (61-34)', "27", str(len(strscan) - real_in_scan), len(strscan) - real_in_scan == 27))
     record("ItPreset001", checks)
 
 

@@ -33,18 +33,13 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace009
- * @tc.desc      优先级变更影响：PRIOSET 帧 old/new 与调度行为对应（含 READY 态无帧负向陷阱）。
- * @tc.coverage branch: los_sched.c OsSchedPrioModify TASK_PRIOSET(READY 早退/阻塞态/运行态自改)
- */
 
 static UINT32 Scn009TaskB(UINT32 arg)
 {
     (VOID)arg;
-    (VOID)LOS_SemPend(g_traceSem[0], 100); /* 100: pend 阻塞, 等主测试任务改优先级后 Post */
+    (VOID)LOS_SemPend(g_traceSem[0], 100);
     g_traceFlag[0] = 1;
-    LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
@@ -52,10 +47,11 @@ static UINT32 Scn009TaskC(UINT32 arg)
 {
     (VOID)arg;
     g_traceFlag[1] = 1;
-    LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
+/* Summary: CurTaskPriSet(TASK_PRIO_TEST - 1); expects OK/testTid/&frames[idxNext])/..., frames!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -75,42 +71,32 @@ static UINT32 Testcase(VOID)
     ret = LOS_SemCreate(0, &g_traceSem[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤1: 归一化会话 */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 运行态自改链式两次(25→15→22) */
-    ret = LOS_CurTaskPriSet(TASK_PRIO_TEST - 10); /* 10: 25→15 */
+    ret = LOS_CurTaskPriSet(TASK_PRIO_TEST - 10); /* 10: 25->15 */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_CurTaskPriSet(TASK_PRIO_TEST - 3); /* 3: 15→22 */
+    ret = LOS_CurTaskPriSet(TASK_PRIO_TEST - 3); /* 3: 15->22 */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤3: 阻塞态目标: 创建 B(19), pend 阻塞后改优先级 19→5 */
     ret = TraceScnTaskCreate("scn009B", (TSK_ENTRY_FUNC)Scn009TaskB, (TASK_PRIO_TEST - 6),
                              (TASK_STACK_SIZE_TEST), &bTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* B 抢占本任务 pend 阻塞(初值 0), 本任务(22)恢复 */
-    ret = LOS_TaskPriSet(bTid, 5); /* 5: PEND 态改优先级 */
+    ret = LOS_TaskPriSet(bTid, 5);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤4: 变更生效并抢占: Post→B 以优先级 5 抢占 */
     ret = LOS_SemPost(g_traceSem[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* B 置标志后停车, 本任务恢复 */
 
-    /* 步骤5: READY 态负向陷阱: 创建 C(23)——数值大于本任务当前 22, 就绪驻留不运行 */
     ret = TraceScnTaskCreate("scn009C", (TSK_ENTRY_FUNC)Scn009TaskC, (TASK_PRIO_TEST - 2),
                              (TASK_STACK_SIZE_TEST), &cTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_TaskPriSet(cTid, 6); /* 6: READY 态早退分支(不产帧)→C 以 6 抢占置标志停车 */
+    ret = LOS_TaskPriSet(cTid, 6);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* C 以 6 抢占, 置标志停车, 本任务恢复 */
 
-    /* 步骤6: 封窗+遍历 */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 6-1 自改帧链: PRIOSET(T, RUNNING, 25→15) 后紧接 PRIOSET(T, RUNNING, 15→22)——链式咬合 */
     idx = TraceScnIndex(frames, frameCnt, TASK_PRIOSET, testTid, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idx].curTask), testTid, TRACE_SCN_TID_OF(frames[idx].curTask), EXIT);
@@ -125,7 +111,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idxNext].params[2], TASK_PRIO_TEST - 3, frames[idxNext].params[2], EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idx], &frames[idxNext]), TRUE, 0, EXIT);
 
-    /* 6-2 阻塞态帧: CREATE(B, prio 19) < PRIOSET(B, PEND|PEND_TIME, 19→5)——跨帧一致 */
     idx = TraceScnIndex(frames, frameCnt, TASK_CREATE, bTid, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], TASK_PRIO_TEST - 6, frames[idx].params[1], EXIT);
@@ -138,7 +123,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idxNext].params[1], TASK_PRIO_TEST - 6, frames[idxNext].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxNext].params[2], 5, frames[idxNext].params[2], EXIT);
 
-    /* 6-3 变更后调度行为与帧对账: RESUME(B, prio 5) < SW(T→B, newPrio 5) */
     idxFirst = TraceScnAfter(frames, frameCnt, &frames[idxNext], TASK_RESUME, bTid);
     ICUNIT_GOTO_NOT_EQUAL(idxFirst, -1, idxFirst, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxFirst].params[1], 5, frames[idxFirst].params[1], EXIT);
@@ -154,11 +138,9 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], OS_TASK_STATUS_READY, frames[idx].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[2], 5, frames[idx].params[2], EXIT);
 
-    /* 6-4 负向陷阱: 全窗不存在 PRIOSET 且 identity==cTid 的帧(READY 态早退不产帧) */
     idx = TraceScnIndex(frames, frameCnt, TASK_PRIOSET, cTid, 0);
     ICUNIT_GOTO_EQUAL(idx, -1, idx, EXIT);
 
-    /* 6-5 变更行为可证: CREATE(C, 23) 后存在 SW(T→C, newPrio==6) 抢占帧(变更已生效而帧缺失) */
     idx = TraceScnIndex(frames, frameCnt, TASK_CREATE, cTid, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], TASK_PRIO_TEST - 2, frames[idx].params[1], EXIT);
@@ -169,7 +151,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idx].curTask), testTid, TRACE_SCN_TID_OF(frames[idx].curTask), EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[2], 6, frames[idx].params[2], EXIT);
 
-    /* 步骤7: 用户侧优先级查询与帧内值一致 */
     ret = LOS_TaskPriGet(bTid);
     ICUNIT_GOTO_EQUAL(ret, 5, ret, EXIT);
     ret = LOS_TaskPriGet(cTid);
@@ -178,7 +159,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(g_traceFlag[1], 1, g_traceFlag[1], EXIT);
 
 EXIT:
-    /* 清理: 先归还自身优先级 25(避免残留), 再删任务/信号量并恢复默认态 */
     (VOID)LOS_CurTaskPriSet(TASK_PRIO_TEST);
     (VOID)LOS_TaskDelete(bTid);
     (VOID)LOS_TaskDelete(cTid);

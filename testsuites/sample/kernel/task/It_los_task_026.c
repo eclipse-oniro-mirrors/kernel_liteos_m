@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: TaskDelay(0); expects TSK_YIELD_NOT_ENOU. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

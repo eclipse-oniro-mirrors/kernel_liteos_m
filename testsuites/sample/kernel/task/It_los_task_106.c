@@ -83,6 +83,7 @@ static VOID TaskF01(VOID)
     TestHwiDelete(HWI_NUM_TEST);
 }
 
+/* Summary: TaskLock/TaskCreate/TaskUnlock/TaskDelete; expects LOS_OK, g_testCount 5. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

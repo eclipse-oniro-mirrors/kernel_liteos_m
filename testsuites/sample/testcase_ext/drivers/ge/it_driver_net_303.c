@@ -29,6 +29,7 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetSend/NetGetStats(&cfg); expects OK, fails=0. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

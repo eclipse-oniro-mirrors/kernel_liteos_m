@@ -37,8 +37,7 @@ static void SigHandler087(int sig)
     g_sig087Received = sig;
 }
 
-/* 用例简要描述: sigprocmask 屏蔽/恢复注册信号 —— 屏蔽期投递被内核拒绝,
-   SETMASK 复位后恢复投递 */
+/* Summary: sigprocmask(SIG_BLOCK); expects OK/-1, g_sig087Received=0. */
 static UINT32 Testcase(void)
 {
     int ret;
@@ -59,20 +58,13 @@ static UINT32 Testcase(void)
     ret = sigaddset(&set, SIGUSR1);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_SIG);
 
-    /* 屏蔽 SIGUSR1: 内核 SIG_BLOCK 清其在 sigSetFlag 的注册位(语义对齐
-       It_los_signal_005) */
     ret = sigprocmask(SIG_BLOCK, &set, &oldSet);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_SIG);
 
-    /* 屏蔽期投递被拒: raise 失败且 handler 不执行
-       (注: BUG_08 位序统一前 sigaddset 置 1U<<sig, 与内核 LOS_SIGNAL_MASK
-       位序错位, 本节屏蔽形同虚设, raise 恒成功; 统一为 1U<<(sig-1) 后按
-       真实语义断言) */
     ret = raise(SIGUSR1);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT_MASK);
     ICUNIT_GOTO_EQUAL(g_sig087Received, 0, g_sig087Received, EXIT_MASK);
 
-    /* SETMASK 恢复后投递恢复: raise 成功且 handler 执行 */
     ret = sigprocmask(SIG_SETMASK, &oldSet, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_MASK);
 

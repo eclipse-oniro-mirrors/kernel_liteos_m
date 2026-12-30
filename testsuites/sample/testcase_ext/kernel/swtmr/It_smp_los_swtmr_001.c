@@ -77,6 +77,7 @@ EXIT:
     return;
 }
 
+/* Summary: SWTMR_CREATE (from a helper task); expects OK. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

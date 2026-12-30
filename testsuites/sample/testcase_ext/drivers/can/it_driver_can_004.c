@@ -29,6 +29,7 @@
  */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanSend/CanStart/CanStop(&cfg); expects OK/-5/-22. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;
@@ -41,7 +42,7 @@ static UINT32 Testcase(VOID)
     cfg.mode = CAN_MODE_POLL;
     cfg.workMode = CAN_WORK_LOOPBACK;
     cfg.bitrate = 500000;
-    cfg.fdEnable = 1; /* RTR+FD 组合需 FD 口 */
+    cfg.fdEnable = 1; /* the RTR+FD combination needs the FD path */
     ret = CanInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
@@ -50,36 +51,36 @@ static UINT32 Testcase(VOID)
     f.len = 8;
     (void)memset_s(f.data, sizeof(f.data), 0x55, 8);
 
-    /* 非 RUNNING Send → -EIO */
+    /* Send while not RUNNING: -EIO */
     ret = CanSend(dev, &f, 100000);
     ICUNIT_GOTO_EQUAL(ret, -5, ret, EXIT);
 
-    /* frame NULL → -EINVAL */
+    /* frame NULL -> -EINVAL */
     ret = CanSend(dev, NULL, 100000);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
     ret = CanStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* EFF id 越界（>0x1fffffff）→ -EINVAL */
+    /* EFF id out of range (>0x1fffffff): -EINVAL */
     f.flags = CAN_FRAME_EFF;
     f.id = 0x20000000;
     ret = CanSend(dev, &f, 100000);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 标准 id 越界（>0x7ff）→ -EINVAL */
+    /* standard id out of range (>0x7ff): -EINVAL */
     f.flags = 0;
     f.id = 0x800;
     ret = CanSend(dev, &f, 100000);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* RTR + FDF 组合 → -EINVAL */
+    /* RTR + FDF combination: -EINVAL */
     f.id = 0x123;
     f.flags = CAN_FRAME_RTR | CAN_FRAME_FDF;
     ret = CanSend(dev, &f, 100000);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 对照: 正常帧 → 0 */
+    /* control: a valid frame returns 0 */
     f.flags = 0;
     f.id = 0x123;
     ret = CanSend(dev, &f, 100000);
@@ -89,7 +90,7 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 EXIT:
     if (dev != NULL) {
-        (void)CanStop(dev, 100000); /* 防 RUNNING 泄漏污染后续用例 */
+        (void)CanStop(dev, 100000); /* stop here so a RUNNING device does not leak into later cases */
     }
     return LOS_NOK;
 }

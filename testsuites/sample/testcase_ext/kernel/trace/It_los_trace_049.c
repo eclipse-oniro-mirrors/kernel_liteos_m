@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace049
- * @tc.desc      灌满环绕旅程与窗口完整性。
- * @tc.coverage branch: trace_offline.c OsTraceWriteOrSendEvent 环绕覆盖 + OfflineHead 元数据自洽(TP12 补差)
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -53,7 +49,6 @@ static UINT32 Testcase(VOID)
 
     testTid = LOS_CurTaskIDGet();
 
-    /* 步骤1: 归一(TASK)+读元数据自洽 */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     head = LOS_TraceRecordGet();
@@ -62,24 +57,22 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL((UINT32)head->frameOffset,
                       (UINT32)(head->objOffset + head->objSize * LOSCFG_TRACE_OBJ_MAX_NUM),
                       head->frameOffset, EXIT);
-    cap = (head->totalLen - head->frameOffset) / head->frameSize; /* N 运行时自描述(不硬编码 50) */
+    cap = (head->totalLen - head->frameOffset) / head->frameSize;
 
-    /* 步骤2: 灌入 M=N+20 条(每 10 条让出 1 tick 供 TracePacker 搬运) */
-    loadCnt = cap + 20; /* 20: 超出容量的灌入余量 */
+    loadCnt = cap + 20;
     for (i = 0; i < loadCnt; i++) {
-        LOS_TRACE(TASK_DELAY, testTid, 1); /* 1: 直接注入高频源(可控可数) */
-        if ((i % 10) == 9) { /* 10: 每批条数 */
-            LOS_TaskDelay(1); /* 1: 让出供 packer 落环 */
+        LOS_TRACE(TASK_DELAY, testTid, 1);
+        if ((i % 10) == 9) {
+            LOS_TaskDelay(1);
         }
     }
 
-    /* 步骤3: Stop 封窗→内存遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
-    ICUNIT_GOTO_EQUAL(frameCnt, cap, frameCnt, EXIT); /* 遍历容量==推导容量 */
+    ICUNIT_GOTO_EQUAL(frameCnt, cap, frameCnt, EXIT);
 
     validCnt = 0;
     taskDelayCnt = 0;
@@ -88,17 +81,12 @@ static UINT32 Testcase(VOID)
             continue;
         }
         validCnt++;
-        /* 每帧结构完整: 注入帧(identity==testTid) curTask==注入任务;
-         * 窗内 TracePacker 每 tick 空转产生的 TASK_DELAY 帧(identity==packerTid)不计数 */
         if ((frames[i].eventType == TASK_DELAY) && (TRACE_SCN_TID_OF(frames[i].identity) == testTid)) {
             ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[i].curTask), testTid, TRACE_SCN_TID_OF(frames[i].curTask), EXIT);
             taskDelayCnt++;
         }
     }
-    /* 非零帧数==N(环绕后窗口满, 无空槽) */
     ICUNIT_GOTO_EQUAL(validCnt, cap, validCnt, EXIT);
-    /* TASK_DELAY(注入源) 帧仍存活于尾窗(环绕只覆盖最旧, 注入以 identity==testTid 区分 packer 噪声)
-     * 且帧结构完整(params[0]==注入 tick 值) */
     ICUNIT_GOTO_NOT_EQUAL(taskDelayCnt, 0, taskDelayCnt, EXIT);
     for (i = 0; i < frameCnt; i++) {
         if ((frames[i].eventType == TASK_DELAY) && (TRACE_SCN_TID_OF(frames[i].identity) == testTid)) {
@@ -106,7 +94,6 @@ static UINT32 Testcase(VOID)
         }
     }
 
-    /* 步骤4: dump 正常完成(仅验证不崩溃) */
     LOS_TraceRecordDump(FALSE);
 
 EXIT:

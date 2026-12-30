@@ -42,6 +42,7 @@ STATIC UINT32 restore(VOID)
     return LOS_OK;
 }
 
+/* Summary: LOS_LmkOpsNodeUnregister with NULL, unregistered and registered nodes; expects NOT_REGISTERED or LOS_OK. */
 STATIC UINT32 TestCase(VOID)
 {
     UINT32 ret;

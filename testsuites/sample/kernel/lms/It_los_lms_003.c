@@ -32,6 +32,7 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
+/* Summary: LMS check of LOS_MemAllocAlign with a non-4-byte boundary and overflow; expects a non-NULL pointer. */
 static UINT32 TestCase(VOID)
 {
     UINT32 boundary;
@@ -52,7 +53,6 @@ static UINT32 TestCase(VOID)
     return LOS_OK;
 }
 
-/* LmsTestMemAlignOverflow_Not4Align */
 VOID ItLosLms003(void)
 {
     TEST_ADD_CASE("ItLosLms003", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

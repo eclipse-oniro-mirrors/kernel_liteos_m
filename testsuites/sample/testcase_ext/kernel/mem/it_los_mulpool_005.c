@@ -32,7 +32,6 @@
 
 #ifdef LOSCFG_MEM_MUL_POOL_ALLOC
 
-/* [loop-fix r4] 外源池隔离 helper(测试侧新增, 内核零改动, 见头文件注) */
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -40,45 +39,28 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* [loop-fix r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
- * DeInit 无条件安全, 但其 LOS_MuxDelete(g_mulPoolMux) 不查注册态: 未注册时
- * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——可穿戴SoC首轮曾
- * 因此 LOS_FsLock 全线失败(1430
- * 次)。g_poolFlag!=0 时句柄必为 Register 创建的有效自有锁, 清理安全。 */
 static VOID MulPoolUnRegisterIfRegistered(VOID)
 {
-    extern UINT32 g_poolFlag; /* los_multipool.c: 0=未注册, 1=已注册 */
+    extern UINT32 g_poolFlag;
 
     if (g_poolFlag != 0) {
         TEST_MulPoolUnRegister();
     }
 }
 
-/* 用例简要描述: 有占用池shrink跳过不释放 */
 static UINT32 TestCaseInner(VOID)
 {
     UINT32 ret;
     UINT32 i;
     VOID *ptr = NULL;
-    UINT32 ptrSize = 0x100; /* > SLAB 上限(128), 保证走 bestfit 节点 */
+    UINT32 ptrSize = 0x100;
 
-    /* [loop-fix] 循环自愈: 全量清理前置到 Register 之前
-     * (原清理在 Register 之后, 上轮残留的 REGISTER flag 会让本例
-     * Register 直接 NOK; 且原清理不删 mux/不复位 flag)。
-     * r2: 仅残留注册态才执行, 未注册态删锁会误杀 0 号 mux(见上)。 */
     MulPoolUnRegisterIfRegistered();
 
     g_poolNum = 0;
     ret = LOS_MulPoolRegister(TestGetAddrSize, TestReleaseAddrSize);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 清理先前 mulpool 用例遗留在全局池链上的 g_poolMem 槽位池：
-     * LOS_MulPoolAlloc 按全局池链顺序找可用池, 残留池(001-004 退出只注销
-     * hook 不 DeInit 池)会让本用例的分配落入旧池而不触发扩池, g_poolNum
-     * 断言失真(实测物理单板首轮即如此)。DeInit 未注册的槽位返回错误, 忽略。
-     * 注: DeInit 本身不回调 freeMemPoolFunc(仅 shrink/扩池失败路径回调,
-     * los_multipool.c:202/330), 池已注销成功后须显式归还动态缓冲,
-     * 否则 4 槽位 32KB 常驻堆内(覆盖率构建实测挤占 pthread 栈预算)。 */
     for (i = 0; i < TEST_POOL_MAX_NUM; i++) {
         if (g_poolMem[i] != NULL) {
             if (LOS_MemDeInit(g_poolMem[i]) == LOS_OK) {
@@ -87,35 +69,26 @@ static UINT32 TestCaseInner(VOID)
         }
     }
 
-    /* 扩展池0 并保留一个未释放分配 */
     ptr = LOS_MulPoolAlloc(ptrSize);
     ICUNIT_GOTO_NOT_EQUAL(ptr, NULL, 0, EXIT);
     for (i = 0; i < ptrSize; i++) {
         *((UINT8 *)ptr + i) = (UINT8)(0x66 ^ i);
     }
 
-    /* F-Pos: 池内有占用 -> OsCheckPoolNoUsed 返回 FALSE -> shrink 跳过该池
-     * 不释放(multipool 313-316), LOS_MulPoolShrink 仍返回 LOS_OK */
     ret = LOS_MulPoolShrink();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 池未被释放: 预分配槽位未归还(g_poolNum 仍为 1), 分配数据仍可用 */
     ICUNIT_GOTO_EQUAL(g_poolNum, 1, g_poolNum, EXIT);
     for (i = 0; i < ptrSize; i++) {
         ICUNIT_GOTO_EQUAL(*((UINT8 *)ptr + i), (UINT8)(0x66 ^ i), i, EXIT);
     }
 
-    /* 释放占用后再 shrink: 池0 归还(槽位回收) */
     ret = LOS_MulPoolFree(ptr);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ptr = NULL;
 
     ret = LOS_MulPoolShrink();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* 注: 不断言 g_poolNum==0(池被 shrink 归还)——物理单板开 SLAB 扩展, 池 init 即
-     * 刻划走 slab 类(used 节点占池头), OsCheckPoolNoUsed 的"原始态"判定永假,
-     * 分配全释放后池也不可回到可回收态(该路径仅无 SLAB 板可达, 仿真板/TLSF 可);
-     * 以"释放后分配功能正常"作为池健康的等价行为断言。 */
     ptr = LOS_MulPoolAlloc(0x40);
     ICUNIT_GOTO_NOT_EQUAL(ptr, NULL, 0, EXIT);
     ret = LOS_MulPoolFree(ptr);
@@ -134,9 +107,7 @@ EXIT:
     return LOS_OK;
 }
 
-/* [loop-fix r4] 外源池隔离外壳(同 it_los_mulpool_001: 循环 r2+ 链上
- * yaffs 测试盘承接分配, 扩池钩子不可达, :101 g_poolNum 断言失真; 隔离
- * 同时防止 Shrink 误回收链上无占用外源池)。 */
+/* Summary: freeMemPoolFunc (from a helper task); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     VOID *foreignPools[MULPOOL_FOREIGN_POOL_MAX];

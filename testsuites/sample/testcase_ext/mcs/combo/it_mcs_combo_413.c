@@ -92,6 +92,7 @@ static VOID C13DownTask(UINT32 arg)
     g_c13DownFails = (UINT32)fails;
 }
 
+/* Summary: mica_umt_register_rcv_cb/mica_rpc_get_diag/mica_rpc_call(C13UmtCb); expects OK, g_c13PingOk=C13_PING_N. */
 static UINT32 Testcase(VOID)
 {
     struct mica_rpc_diag d0, d1;
@@ -124,7 +125,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tidDown, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT_TASKS);
 
-    /* 本任务: PING 流 */
+    /* this task: PING stream */
     for (i = 0; i < C13_PING_N; i++) {
         rl = 0;
         ret = mica_rpc_call(RPC_FUNC_PING, req, 4, resp, sizeof(resp), &rl, 8000);

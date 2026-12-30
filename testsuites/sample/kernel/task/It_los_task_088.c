@@ -53,6 +53,7 @@ static VOID SwtmrF01(VOID)
     return;
 }
 
+/* Summary: TaskCreate/TaskResume/TaskDelete(&g_testTaskID01, &task1); expects LOS_OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

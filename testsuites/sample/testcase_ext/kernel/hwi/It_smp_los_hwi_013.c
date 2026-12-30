@@ -46,7 +46,7 @@ extern "C" {
  */
 #ifdef LOSCFG_KERNEL_SMP
 
-static UINT32 swTmrID; /* UINT32: LOS_SwtmrCreate arg4, UP 先例 it_los_hwi_026:64 */
+static UINT32 swTmrID;
 
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -66,6 +66,7 @@ static VOID HwiF01(void)
     return;
 }
 
+/* Summary: HwiCreate/HwiSetAffinity/HwiDelete(HWI_NUM_TEST); expects OK, g_testCount 0. */
 static UINT32 Testcase(void)
 {
     UINT32 ret, i, j;

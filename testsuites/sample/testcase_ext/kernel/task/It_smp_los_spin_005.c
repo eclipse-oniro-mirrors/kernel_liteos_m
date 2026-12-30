@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosSpin005 LOS_SpinUnlockNoSched 中断上下文安全解锁 */
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -37,17 +36,18 @@ static volatile UINT32 g_isrOk = 0;
 static VOID HwiF05(UINT32 arg)
 {
     TestHwiClear(HWI_NUM_TEST);
-    LOS_SpinUnlockNoSched(&g_spinLock);   /* ISR 内安全解锁（不触发调度） */
+    LOS_SpinUnlockNoSched(&g_spinLock);
     g_isrOk = 1;
 }
 
+/* Summary: SpinHeld(&g_spinLock); expects OK/FALSE, g_isrOk=1. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;
 
     LOS_SpinInit(&g_spinLock);
     g_isrOk = 0;
-    LOS_SpinLock(&g_spinLock);         /* 主任务持锁 */
+    LOS_SpinLock(&g_spinLock);
 
     TestHwiClear(HWI_NUM_TEST);
     ret = LOS_HwiCreate(HWI_NUM_TEST, 1, 0, (HWI_PROC_FUNC)HwiF05, NULL);
@@ -58,7 +58,7 @@ static UINT32 Testcase(void)
 #endif
 
     TestHwiTrigger(HWI_NUM_TEST);
-    ICUNIT_ASSERT_EQUAL(g_isrOk, 1, g_isrOk);       /* ISR 内安全完成解锁 */
+    ICUNIT_ASSERT_EQUAL(g_isrOk, 1, g_isrOk);
     ICUNIT_ASSERT_EQUAL(LOS_SpinHeld(&g_spinLock), FALSE, LOS_SpinHeld(&g_spinLock));
 
     TestHwiDelete(HWI_NUM_TEST);

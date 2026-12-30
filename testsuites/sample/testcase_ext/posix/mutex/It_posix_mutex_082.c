@@ -31,6 +31,7 @@
 
 #include "It_posix_mutex.h"
 
+/* Summary: pthread_mutexattr_gettype/pthread_mutexattr_getprotocol; expects OK/EINVAL, type=PTHREAD_MUTEX_NORMAL. */
 static UINT32 Testcase(void)
 {
     pthread_mutexattr_t mattr;

@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_tty_printf("E2E-TTY-012:%s"); expects expect/1. */
 static UINT32 Testcase(VOID)
 {
     char line[136];
@@ -39,12 +40,11 @@ static UINT32 Testcase(VOID)
     }
     line[128] = '\n';
     line[129] = '\0';
-    expect = 129 + 12 + 1; /* 前缀12 + 128字符 + 换行 + 终结符（mica_tty_printf 实现发送 len+1） */
+    expect = 129 + 12 + 1;
 
     ret = mica_tty_printf("E2E-TTY-012:%s", line);
-    ICUNIT_GOTO_EQUAL(ret, expect, ret, EXIT); /* 实测语义: 返回值含终结符 */
+    ICUNIT_GOTO_EQUAL(ret, expect, ret, EXIT);
 
-    /* 混合格式化 */
     ret = mica_tty_printf("E2E-TTY-012:x=%08x,c=%c\n", 0xdeadbeef, 'Z');
     ICUNIT_GOTO_EQUAL((ret > 0), 1, ret, EXIT);
     return LOS_OK;

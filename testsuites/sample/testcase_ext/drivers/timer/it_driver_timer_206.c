@@ -33,6 +33,7 @@
  * idempotent */
 #include "it_driver_timer.h"
 
+/* Summary: TimerInit/TimerStart/TimerStop/TimerDeinit(&cfg); expects OK, ctx.count=3. */
 static UINT32 Testcase(VOID)
 {
     timerConfig cfg;

@@ -32,6 +32,7 @@
 
 #define UART_TEST_PORT 1
 
+/* Summary: Uart; expects OK/-1/-4/... */
 static UINT32 Testcase(VOID)
 {
     uart_attr_t a;
@@ -39,14 +40,14 @@ static UINT32 Testcase(VOID)
 
     a.baudrate = 115200;
     a.data_bits = 8;
-    a.parity = UART_PARITY_EVEN; /* 合法线制 E-1（N 必须 2 停止位） */
+    a.parity = UART_PARITY_EVEN; /* valid line settings E-1 (N requires 2 stop bits) */
     a.stop_bits = 1;
 
-    /* attr=NULL → -1 */
+    /* attr=NULL -> -1 */
     ret = uart_init(UART_TEST_PORT, NULL);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* baud 越界 */
+    /* baud out of range */
     a.baudrate = 600;
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
@@ -54,7 +55,7 @@ static UINT32 Testcase(VOID)
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* data_bits 越界 */
+    /* data_bits out of range */
     a.baudrate = 115200;
     a.data_bits = 4;
     ret = uart_init(UART_TEST_PORT, &a);
@@ -63,13 +64,13 @@ static UINT32 Testcase(VOID)
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* parity 越界 */
+    /* parity out of range */
     a.data_bits = 8;
     a.parity = (uart_parity_t)99;
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* stop_bits 越界（NONE+1 亦属线制非法，但 stop=0/3 在组合检查前命中） */
+    /* stop_bits out of range (NONE+1 is also an invalid line setting, but stop=0/3 fails the range check first) */
     a.parity = UART_PARITY_EVEN;
     a.stop_bits = 0;
     ret = uart_init(UART_TEST_PORT, &a);
@@ -78,20 +79,20 @@ static UINT32 Testcase(VOID)
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* port=0 (UART0 不可达) → -4 */
+    /* port=0 (UART0 is not reachable): -4 */
     a.stop_bits = 1;
     ret = uart_init(0, &a);
     ICUNIT_GOTO_EQUAL(ret, -4, ret, EXIT);
 
-    /* port 越界 → -4 */
+    /* port out of range: -4 */
     ret = uart_init(10, &a);
     ICUNIT_GOTO_EQUAL(ret, -4, ret, EXIT);
 
-    /* 对照: 正常 init → 0 */
+    /* control: a valid init returns 0 */
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 重复 init → -2 */
+    /* a second init: -2 */
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, -2, ret, EXIT);
 

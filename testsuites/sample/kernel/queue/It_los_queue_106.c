@@ -34,6 +34,7 @@
 
 
 
+/* Summary: QueueCreate/QueueWriteCopy/QueueRead; expects LOS_OK, QUEUE_WRITE_PTR_NU, QUEUE_ISEMPTY. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

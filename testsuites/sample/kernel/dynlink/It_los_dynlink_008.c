@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test symbol not found */
+/* Summary: LOS_FindSym with seven undefined symbol names on a loaded DSO; expects NULL every time. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

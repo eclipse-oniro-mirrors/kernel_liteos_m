@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace014
- * @tc.desc      负向与陷阱：mask 静默 + 空槽/环绕遍历。
- * @tc.coverage branch: los_trace.c OsTraceHook mask 过滤 + trace_offline.c 环形环绕覆盖
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -53,18 +49,16 @@ static UINT32 Testcase(VOID)
 
     testTid = LOS_CurTaskIDGet();
 
-    /* Part A: mask=MEM(0x100)——任务负载静默 */
     ret = TraceScnSessionBegin(TRACE_MEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_CurTaskPriSet(TASK_PRIO_TEST - 5); /* 5: 任务负载(自改优先级) */
+    ret = LOS_CurTaskPriSet(TASK_PRIO_TEST - 5);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    (VOID)LOS_CurTaskPriSet(TASK_PRIO_TEST); /* 还原(该 PRIOSET 事件亦应被滤) */
+    (VOID)LOS_CurTaskPriSet(TASK_PRIO_TEST);
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
-    /* 无任务帧(断言"无 TASK 帧"而非"无帧"——允许 MEM_INFO 基线帧) */
     validCnt = 0;
     for (i = 0; i < frameCnt; i++) {
         if ((frames[i].eventType != 0) && ((frames[i].eventType & 0xF0) == TRACE_TASK_FLAG)) {
@@ -73,7 +67,6 @@ static UINT32 Testcase(VOID)
     }
     ICUNIT_GOTO_EQUAL(validCnt, 0, validCnt, EXIT);
 
-    /* Part A 对照: 恢复 TASK 掩码, 同构负载帧恢复存在 */
     LOS_TraceReset();
     LOS_TraceEventMaskSet(TRACE_TASK_FLAG);
     ret = LOS_TraceStart();
@@ -87,13 +80,12 @@ static UINT32 Testcase(VOID)
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
     priosetCnt = TraceScnCount(frames, frameCnt, TASK_PRIOSET, testTid);
-    ICUNIT_GOTO_NOT_EQUAL(priosetCnt, 0, priosetCnt, EXIT); /* 掩码恢复即帧可见——静默由掩码引起 */
+    ICUNIT_GOTO_NOT_EQUAL(priosetCnt, 0, priosetCnt, EXIT);
 
-    /* Part B: 清窗后单事件——空槽全零 */
     LOS_TraceReset();
     ret = LOS_TraceStart();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_CurTaskPriSet(TASK_PRIO_TEST - 10); /* 10: 25→15, 产 1 条 PRIOSET */
+    ret = LOS_CurTaskPriSet(TASK_PRIO_TEST - 10);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
@@ -102,7 +94,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
     validCnt = TraceScnCountValid(frames, frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(validCnt, 0, validCnt, EXIT);
-    /* 存在全零空槽且空槽数==容量−有效帧数 */
     slot = 0;
     for (i = 0; i < frameCnt; i++) {
         if (frames[i].eventType == 0) {
@@ -114,11 +105,10 @@ static UINT32 Testcase(VOID)
     }
     ICUNIT_GOTO_EQUAL(slot, frameCnt - validCnt, slot, EXIT);
 
-    /* Part C: 翻转 60 次(15↔16)——超容量环绕 */
     LOS_TraceReset();
     ret = LOS_TraceStart();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    for (flip = 0; flip < 30; flip++) { /* 30 组双向翻转=60 条 PRIOSET 事件(>容量≈50) */
+    for (flip = 0; flip < 30; flip++) {
         (VOID)LOS_CurTaskPriSet(TASK_PRIO_TEST - 10);    /* 15 */
         (VOID)LOS_CurTaskPriSet(TASK_PRIO_TEST - 10 + 1); /* 16 */
     }
@@ -127,16 +117,12 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
-    /* C-1 有效帧总数==容量(环绕后窗满无空槽) */
     ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), frameCnt, frameCnt, EXIT);
-    /* C-2 PRIOSET(T) 帧数≤容量且<60(最早翻转被覆盖) */
     priosetCnt = TraceScnCount(frames, frameCnt, TASK_PRIOSET, testTid);
     ICUNIT_GOTO_EQUAL(priosetCnt <= frameCnt, TRUE, priosetCnt, EXIT);
     ICUNIT_GOTO_EQUAL(priosetCnt < 60, TRUE, priosetCnt, EXIT);
-    /* C-3 环绕遍历时序一致: 按 eventCount 升序排列后 eventCount 严格递增且 curTime 单调非降
-     * (环绕后物理序!=时间序, 须先按 eventCount 排序再校验, 设计 147（旧编号）Part C 口径) */
     {
-        UINT32 order[128]; /* 128: 帧环容量上限拷贝(PR1372 后仿真板帧环 69>旧 64 界) */
+        UINT32 order[128];
         UINT32 ordCnt = 0;
         UINT32 a, b;
         for (i = 0; (i < frameCnt) && (ordCnt < 128); i++) {
@@ -146,7 +132,7 @@ static UINT32 Testcase(VOID)
         }
         ICUNIT_GOTO_NOT_EQUAL(ordCnt, 0, ordCnt, EXIT);
 #if (LOSCFG_TRACE_FRAME_EVENT_COUNT == 1)
-        for (a = 1; a < ordCnt; a++) { /* 插入排序按 eventCount 升序 */
+        for (a = 1; a < ordCnt; a++) {
             UINT32 key = order[a];
             for (b = a; (b > 0) && (frames[order[b - 1]].eventCount > frames[key].eventCount); b--) {
                 order[b] = order[b - 1];
@@ -161,7 +147,6 @@ static UINT32 Testcase(VOID)
     }
 
 EXIT:
-    /* 清理: 先归还自身优先级 25 再恢复默认态 */
     (VOID)LOS_CurTaskPriSet(TASK_PRIO_TEST);
     TraceScnSessionEnd();
     return LOS_OK;

@@ -57,6 +57,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead with mask 0 and 0x0FFFFFFF in a task; expects event ID 0x10011 and g_testCount 4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

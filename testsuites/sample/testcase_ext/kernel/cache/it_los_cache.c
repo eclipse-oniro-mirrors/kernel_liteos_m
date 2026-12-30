@@ -29,7 +29,6 @@
  */
 
 /*
- * Cache suite entry: registers every cache test case for the ws63
  * RISC-V arch/cache.h interface. Invoked from TestKernel() when
  * LOS_KERNEL_CACHE_TEST is 1.
  */
@@ -50,7 +49,6 @@ VOID ItSuiteLosCache(VOID)
     ItLosCache010();
     ItLosCache011();
     ItLosCache012();
-    /* 013-017: 新增接口覆盖/边界/功能完备度用例(源码化后回归补强) */
     ItLosCache013();
     ItLosCache014();
     ItLosCache015();

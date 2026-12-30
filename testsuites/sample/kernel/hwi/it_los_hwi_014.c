@@ -58,6 +58,7 @@ static VOID HwiF01(VOID)
     g_testCount++;
 }
 
+/* Summary: LOS_HwiCreate with distinct priorities on three IRQ numbers for a deterministic order; expects count 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

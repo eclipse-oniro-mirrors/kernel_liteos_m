@@ -32,6 +32,7 @@
 
 #define UART_TEST_PORT 1
 
+/* Summary: Uart; expects OK/-2/-1/... */
 static UINT32 Testcase(VOID)
 {
     uart_attr_t a;
@@ -40,10 +41,10 @@ static UINT32 Testcase(VOID)
 
     a.baudrate = 115200;
     a.data_bits = 8;
-    a.parity = UART_PARITY_EVEN; /* 合法线制 E-1（N 必须 2 停止位） */
+    a.parity = UART_PARITY_EVEN; /* valid line settings E-1 (N requires 2 stop bits) */
     a.stop_bits = 1;
 
-    /* 未 init 状态族 */
+    /* before-init state family */
     ret = uart_read(UART_TEST_PORT, buf, 16, 100);
     ICUNIT_GOTO_EQUAL(ret, -2, ret, EXIT);
     ret = uart_write(UART_TEST_PORT, buf, 16, 100);
@@ -52,24 +53,24 @@ static UINT32 Testcase(VOID)
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* buf=NULL → -1 */
+    /* buf=NULL -> -1 */
     ret = uart_read(UART_TEST_PORT, NULL, 16, 100);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ret = uart_write(UART_TEST_PORT, NULL, 16, 100);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* timeout<0 → -4 */
+    /* timeout<0 -> -4 */
     ret = uart_read(UART_TEST_PORT, buf, 16, -1);
     ICUNIT_GOTO_EQUAL(ret, -4, ret, EXIT);
     ret = uart_write(UART_TEST_PORT, buf, 16, -1);
     ICUNIT_GOTO_EQUAL(ret, -4, ret, EXIT);
 
-    /* timeout=0 非阻塞：无数据读 → 0 字节 */
+    /* timeout=0 is non-blocking: no data reads 0 bytes */
     ret = uart_read(UART_TEST_PORT, buf, 16, 0);
     dprintf("[ApiUartRw01] nonblock read ret=%d (expect 0)\n", ret);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 对照: 正常写 16B → 16（无回环，TX 到引脚） */
+    /* control: writing 16 bytes returns 16 (no loopback, TX goes to the pin) */
     ret = uart_write(UART_TEST_PORT, buf, 16, 1000);
     ICUNIT_GOTO_EQUAL(ret, 16, ret, EXIT);
 

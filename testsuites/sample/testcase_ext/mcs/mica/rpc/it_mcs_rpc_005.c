@@ -62,11 +62,11 @@ static int ApiHdlrB(uint32_t func_id, const void *req, uint32_t req_len,
     return 0;
 }
 
+/* Summary: mica_rpc_register_handler/mica_rpc_call(ApiHdlrA); expects OK/1, g_apiHdlrCntA=1. */
 static UINT32 Testcase(VOID)
 {
     int ret;
 
-    /* 注册 A → trigger → A 计数 */
     g_apiHdlrCntA = 0;
     g_apiHdlrCntB = 0;
     ret = mica_rpc_register_handler(ApiHdlrA);
@@ -85,7 +85,6 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(g_apiHdlrCntA, 1, g_apiHdlrCntA, EXIT);
     }
 
-    /* 覆盖注册 B → trigger → 仅 B（A 不再触发） */
     ret = mica_rpc_register_handler(ApiHdlrB);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     {
@@ -103,8 +102,6 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(g_apiHdlrCntB, 1, g_apiHdlrCntB, EXIT);
     }
 
-    /* [FAIL 在案] NULL handler → 实测 ret=0（无守卫，
-     * 后续请求分发 NULL 崩溃风险），修复后应 -EINVAL。置末尾。 */
     ret = mica_rpc_register_handler(NULL);
     dprintf("[ApiRpcHdlr01] NULL handler ret=%d (bug 20261024_101100)\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);

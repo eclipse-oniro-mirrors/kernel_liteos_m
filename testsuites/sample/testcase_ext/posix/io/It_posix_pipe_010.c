@@ -28,40 +28,22 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPipe010
- * 用例描述: poll 参数错误与跨 tick 超时返回
- *
- * 覆盖目标:
- *   lib/posix/src/poll.c:
- *     QueryFds :104-105   nfds!=0 且 fds==NULL → EINVAL
- *     QueryFds :111-112   fd<0 → EBADF
- *     PollTimedWait :196-197  SemPend 超时 → errno=ETIMEDOUT, 返回 0
- *
- * 断言口径:
- *   poll(NULL, 1, 0)              == -1 且 errno==EINVAL
- *   poll(负 fd, 1, 0)             == -1 且 errno==EBADF(POSIX 规定忽略负 fd, 按现实现断言)
- *   空管道 poll(50ms)             == 0(无事件; 50ms=5 tick ≥ 1 tick, 走 SemPend
- *                                  超时分支——现有 003 用 1ms 亚 tick 不可达)
- */
 
-/* 用例简要描述: poll 参数错误与跨 tick 超时返回 */
 #include "It_posix_io.h"
 #include <poll.h>
 
+/* Summary: poll(NULL); expects OK/-1, errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     INT32 fds[2] = {0}; /* 2: pipe fd pair */
     INT32 ret;
     struct pollfd pfd;
 
-    /* fds==NULL 且 nfds!=0: QueryFds :104-105 EINVAL */
     errno = 0;
     ret = poll(NULL, 1, 0); /* 1: nfds, 0: no wait */
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 负 fd: QueryFds :111-112 EBADF */
     (VOID)memset_s(&pfd, sizeof(pfd), 0, sizeof(pfd));
     pfd.fd = -1;
     pfd.events = POLLIN;
@@ -70,7 +52,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EBADF, errno);
 
-    /* 空管道跨 tick 超时: PollTimedWait :196-197, 50ms=5 tick */
     ret = pipe(fds);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     (VOID)memset_s(&pfd, sizeof(pfd), 0, sizeof(pfd));

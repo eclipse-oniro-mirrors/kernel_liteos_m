@@ -28,26 +28,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixSignal098
- * 用例描述: sigtimedwait 纯超时与非法时间参数(不依赖阻塞唤醒语义)
- *
- * 覆盖目标:
- *   lib/posix/src/signal.c:
- *     sigtimedwait :158-163  负 tv_sec / tv_nsec 越界 → EINVAL(前置防御)
- *     sigtimedwait :163      TimeSpec2Tick(合法 timeout 的换算, static inline 未覆盖)
- *     sigtimedwait :171-176  无 pending + 超时 → LOS_ERRNO_SIGNAL_TIMEOUT → EAGAIN
- *   lib/posix/src/signal.c TimeSpec2Tick :41-51(整函数)
- *
- * 断言口径:
- *   - sigtimedwait(NULL, NULL, &ts) → -1/EINVAL(set==NULL 防御)
- *   - tv_sec=-1 → -1/EINVAL; tv_nsec=1e9 → -1/EINVAL
- *   - 无 pending + 50ms(5 tick) → -1 且 errno==EAGAIN
- */
 
-/* 用例简要描述: sigtimedwait 超时与非法时间参数 */
 #include "It_posix_signal.h"
 
+/* Summary: sigtimedwait(NULL); expects -1, errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     sigset_t set;
@@ -57,7 +41,6 @@ static UINT32 Testcase(VOID)
     (VOID)sigemptyset(&set);
     (VOID)sigaddset(&set, SIGUSR1);
 
-    /* 1. set==NULL 防御: :148-151 */
     ts.tv_sec = 0;
     ts.tv_nsec = 50000000; /* 50ms */
     errno = 0;
@@ -65,7 +48,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 2. 负 tv_sec: :158-163 前置拒绝 */
     ts.tv_sec = -1;
     ts.tv_nsec = 0;
     errno = 0;
@@ -73,17 +55,15 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 3. tv_nsec 越界(== 1e9): :158-163 */
     ts.tv_sec = 0;
-    ts.tv_nsec = 1000000000; /* 1000000000: ns per sec */
+    ts.tv_nsec = 1000000000;
     errno = 0;
     ret = sigtimedwait(&set, NULL, &ts);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 4. 无 pending + 50ms 超时: TimeSpec2Tick(:41-51) 换算 + :173-174 → EAGAIN */
     ts.tv_sec = 0;
-    ts.tv_nsec = 50000000; /* 50ms = 5 tick(TICK=100Hz), > 1 tick 走真超时 */
+    ts.tv_nsec = 50000000;
     errno = 0;
     ret = sigtimedwait(&set, NULL, &ts);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);

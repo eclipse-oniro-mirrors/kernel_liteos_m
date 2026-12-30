@@ -31,11 +31,6 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace042
- * @tc.desc      tick/UART 默认过滤降噪与信噪分离 + mask 0x40 负向静默。
- * @tc.coverage branch: OsTraceHwiFilter 默认名单(真实中断流)+mask 门控(静默≠停摆)
- */
 
 static VOID Scn042HwiHandler(VOID *parm)
 {
@@ -48,6 +43,7 @@ static VOID Scn042SwtmrHandler(UINTPTR arg)
     (VOID)arg;
 }
 
+/* Summary: TraceStop/TraceRecordGet; expects OK/1, head!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -60,17 +56,16 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
 
-    /* 窗一: mask=HWI——真实 tick 流降噪验证 */
     ret = TraceScnSessionBegin(TRACE_HWI_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    LOS_TaskDelay(10); /* 10: 真实 tick 中断流(经 OsIntHandle 产生 IN/OUT 即被默认过滤) */
-    ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn042HwiHandler, NULL); /* 2: 优先级 */
+    LOS_TaskDelay(10);
+    ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn042HwiHandler, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     TestHwiTrigger(HWI_NUM_TEST);
-    LOS_TaskDelay(1); /* 1: 等 ISR 派发完成 */
+    LOS_TaskDelay(1);
     (VOID)TestHwiDelete(HWI_NUM_TEST);
     LOS_TraceStop();
 
@@ -79,8 +74,6 @@ static UINT32 Testcase(VOID)
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 窗一断言: tick 的 IN/OUT 帧数==0(默认名单降噪——按真实 vector 槽号 15 断言);
-     * 测试中断恰 1 对 IN/OUT(信)+1 TRIGGER */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, TRACE_SCN_TICK_VEC), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, TRACE_SCN_TICK_VEC), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, vecId), 1, 1, EXIT);
@@ -91,10 +84,8 @@ static UINT32 Testcase(VOID)
             hwiFrameCnt++;
         }
     }
-    /* 全窗 HWI 帧仅来自测试中断(CREATE/ENABLE/TRIGGER/IN/OUT/DELETE 族), 无 tick 噪声混入 */
-    ICUNIT_GOTO_EQUAL(hwiFrameCnt >= 5, TRUE, hwiFrameCnt, EXIT); /* 5: CREATE+SHARE+ENABLE+TRIG+IN/OUT 至少 */
+    ICUNIT_GOTO_EQUAL(hwiFrameCnt >= 5, TRUE, hwiFrameCnt, EXIT);
 
-    /* 窗二: mask=0x40(仅 TASK)——HWI/SWTMR 静默但 trace 仍活 */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SWTMR_CREATE(3, LOS_SWTMR_MODE_PERIOD, Scn042SwtmrHandler, &swtmrId, 0); /* 3: interval */
@@ -106,7 +97,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     TestHwiTrigger(HWI_NUM_TEST);
-    LOS_TaskDelay(5); /* 5: 覆盖定时器到期+tick 流 */
+    LOS_TaskDelay(5);
     (VOID)TestHwiDelete(HWI_NUM_TEST);
     (VOID)LOS_SwtmrStop(swtmrId);
     (VOID)LOS_SwtmrDelete(swtmrId);
@@ -117,7 +108,6 @@ static UINT32 Testcase(VOID)
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 窗二断言: HWI 类与 SWTMR 类帧数全 0(静默源于掩码) */
     for (i = 0; i < frameCnt; i++) {
         if (((frames[i].eventType & 0xF0) == TRACE_HWI_FLAG) ||
             ((frames[i].eventType & 0xF0) == TRACE_SWTMR_FLAG)) {
@@ -127,7 +117,7 @@ static UINT32 Testcase(VOID)
             taskFrameCnt++;
         }
     }
-    ICUNIT_GOTO_NOT_EQUAL(taskFrameCnt, 0, taskFrameCnt, EXIT); /* TASK 类帧>0: trace 仍活非停摆 */
+    ICUNIT_GOTO_NOT_EQUAL(taskFrameCnt, 0, taskFrameCnt, EXIT);
 
 EXIT:
     (VOID)TestHwiDelete(HWI_NUM_TEST);

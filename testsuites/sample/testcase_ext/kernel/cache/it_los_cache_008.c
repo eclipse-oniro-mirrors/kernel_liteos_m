@@ -36,6 +36,7 @@
 
 #include "it_los_cache.h"
 
+/* Summary: Cache; expects buf[i]=(0xDEAD0000U | i). */
 static UINT32 TestCase(VOID)
 {
     volatile UINT32 buf[12];

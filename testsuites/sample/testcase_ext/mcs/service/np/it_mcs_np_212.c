@@ -29,13 +29,13 @@
  */
 #include "it_mcs.h"
 
+/* Summary: API; expects 1, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t buf[8] = "nptest";
     uint8_t addr[16] = {0};
     int ret;
 
-    /* 非法 fd */
     ret = np_send(-1, buf, 4, 0);
     dprintf("[Np010] send fd=-1 ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
@@ -49,7 +49,6 @@ static UINT32 Testcase(VOID)
     dprintf("[Np010] recv NULL buf ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* connect 非法 addrLen */
     {
         int fd = np_socket(2, 1, 0);
 

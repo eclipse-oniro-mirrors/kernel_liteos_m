@@ -84,6 +84,7 @@ static VOID TaskF01(VOID)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01, &task1); expects LOS_OK, g_testCount 1..5. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

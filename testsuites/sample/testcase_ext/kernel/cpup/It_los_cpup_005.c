@@ -49,6 +49,7 @@ static VOID ItCpupLoadTaskEntry(VOID)
     }
 }
 
+/* Summary: SysCpuUsage; expects OK, sysCpupBefore=0. */
 static UINT32 TestCase005(VOID)
 {
     UINT32 ret;

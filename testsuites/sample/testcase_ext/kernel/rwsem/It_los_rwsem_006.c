@@ -34,7 +34,7 @@
 
 #ifdef LOSCFG_BASE_IPC_RWSEM
 
-/* 用例简要描述: PendRead 越界 INVALID 与写持有下 2tick 超时 TIMEOUT */
+/* Summary: RwsemCreate/RwsemPendRead/RwsemPendWrite(&rwsemHandle); expects OK/RWSEM_INVALID/RWSEM_TIMEOUT. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -43,11 +43,9 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemCreate(&rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 越界句柄 PendRead -> INVALID */
     ret = LOS_RwsemPendRead((UINT32)LOSCFG_BASE_IPC_RWSEM_LIMIT, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_INVALID, ret, EXIT);
 
-    /* F-Inv: 写持有(count=-1)下读 2 tick 超时 -> RWSEM_TIMEOUT */
     ret = LOS_RwsemPendWrite(rwsemHandle, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -57,9 +55,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemPostWrite(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 资源回收: 正常路径此前直接 return, Create 的句柄从未删除——每轮漏 1 个,
-     * 池(LOSCFG_BASE_IPC_RWSEM_LIMIT=6)按轮耗尽, 轮 5 起 Rwsem001~017 全家
-     * Create 得 ALL_BUSY(循环实测 + [PoolJump] 探针点名)。 */
     ret = LOS_RwsemDelete(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 

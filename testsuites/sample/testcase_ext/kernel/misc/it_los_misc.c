@@ -42,24 +42,24 @@ VOID ItSuiteLosMisc(VOID)
     ItLosErr001();
     ItLosPrintf001();
     ItLosPrintf002();
-    ItLosHook001(); /* LOS_HookReg/UnReg 全类型自适应矩阵(仅仿真板: 物理单板未编译 hook) */
-    ItLosBacktrace001(); /* LOS_RecordLR/LOS_BackTrace 栈来源分支 */
-    ItLosPrintf005();    /* LOS_Printf/dprintf 公共入口 + 超长串缓冲动态扩容路径 */
-    ItLosPrintf006();    /* LOS_Printf 非法格式串 ErrorMsg 错误分支 */
+    ItLosHook001();
+    ItLosBacktrace001();
+    ItLosPrintf005();
+    ItLosPrintf006();
 #if (LOS_KERNEL_TEST_MANUAL == 1)
     /* DESTRUCTIVE/NON-RETURNING: LOS_Panic output path, manual only */
     ItLosPrintf003();
 #endif
 #if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
-    ItLosInit001(); /* initcall 注册表非空: 仅仿真板成立(Taurus 各表同址) */
+    ItLosInit001();
 #endif
 #if defined(LOSCFG_ARCH_RISCV)
-    ItLosSysClock001(); /* 物理单板 board.c LOS_SetSysClosk/LOS_GetSysClosk 回读 */
+    ItLosSysClock001();
 #endif
 #if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
-    ItLosPrintf004(); /* 仿真板 dprintf.c printf 错误分支 */
+    ItLosPrintf004();
 #endif
 #if defined(LOSCFG_ARCH_ARM_AARCH64) || defined(LOSCFG_ARCH_ARM_V7A)
-    ItLosHw001(); /* LOS_CpuInfo: ArchCpuInfo 仅 aarch64/v7a 实现(rk3568_m 等 AMP 从核执行) */
+    ItLosHw001();
 #endif
 }

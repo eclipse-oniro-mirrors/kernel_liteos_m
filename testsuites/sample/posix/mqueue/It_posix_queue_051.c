@@ -29,6 +29,7 @@
  */
 #include "It_posix_queue.h"
 
+/* Summary: mq_open/mq_send/mq_receive/mq_close(mqname); expects OK/-1/MQUEUE_SHORT_ARRAY_LENGTH, mqueue!=(mqd_t)-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

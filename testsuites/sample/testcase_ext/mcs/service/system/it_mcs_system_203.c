@@ -30,6 +30,7 @@
 /* ItMcsSystem203: mica_tty_send returns the number of bytes sent */
 #include "it_mcs.h"
 
+/* Summary: mica_tty_send(data); expects (int)sizeof(data). */
 static UINT32 Testcase(VOID)
 {
     unsigned char data[16];

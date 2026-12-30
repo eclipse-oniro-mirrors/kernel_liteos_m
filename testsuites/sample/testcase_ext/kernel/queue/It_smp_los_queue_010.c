@@ -75,6 +75,7 @@ static VOID TaskF02(VOID)
     return;
 }
 
+/* Summary: QueueCreate/QueueDelete("Q1"); expects OK, g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

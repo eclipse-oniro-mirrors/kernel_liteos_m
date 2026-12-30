@@ -31,26 +31,21 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-/* 仅物理单板(himideerv200 PLIC): 高段向量 32..95 的 LOCIEN0/1 与 LOCIPRI reg1-8 */
 #if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_HIMIDEERV200_PLIC)
 
-/* 高段使能/屏蔽代表向量: 40/56(LOCIEN0, 32..63), 88(LOCIEN1, 64..95) */
 STATIC const UINT32 g_hwiVec[] = {40, 56, 88};
-/* LOCIPRI reg1-8 代表向量: (n-26)/8 = 1..8 */
 STATIC const UINT32 g_hwiPrioVec[] = {34, 42, 50, 58, 66, 74, 82, 90};
 #define HWI_TC053_VEC_NUM      3
 #define HWI_TC053_PRIO_VEC_NUM 8
 #define HWI_TC053_PRIO_MAX     6 /* PLIC logical priorities 0..6 */
 
-/* 用例简要描述: 高段向量使能屏蔽与优先级读写 */
+/* Summary: HwiEnable/HwiDisable/HwiSetPriority(g_hwiVec[i]); expects OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 i;
     UINT32 prio;
 
-    /* F-Pos: 高段向量 Enable/Disable(只写使能/屏蔽位, 无真实中断源不产生 pending,
-     * 覆盖 HalIrqUnmask LOCIEN0(63-64)/LOCIEN1(66) 与 HalIrqMask(78-79/81)) */
     for (i = 0; i < HWI_TC053_VEC_NUM; i++) {
         ret = LOS_HwiEnable(g_hwiVec[i]);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -58,8 +53,6 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     }
 
-    /* F-Pos/F-Inv: LOCIPRI reg1-8 代表向量逐个 SetPriority, 优先级 0..6 合法档
-     * 逐档验证(覆盖 PlicLocipriRead/Write case1-8, 107-114/129-136) */
     for (i = 0; i < HWI_TC053_PRIO_VEC_NUM; i++) {
         for (prio = 0; prio <= HWI_TC053_PRIO_MAX; prio++) {
             ret = LOS_HwiSetPriority(g_hwiPrioVec[i], (HWI_PRIOR_T)prio);
@@ -67,7 +60,6 @@ static UINT32 Testcase(VOID)
         }
     }
 
-    /* 现场恢复: 高段向量全部 Disable 回写(优先级字段无真实中断源, 无需回写) */
     for (i = 0; i < HWI_TC053_VEC_NUM; i++) {
         ret = LOS_HwiDisable(g_hwiVec[i]);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);

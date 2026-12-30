@@ -37,6 +37,7 @@
 #include "los_task_pri.h"
 #include "los_task.h"  /* OS_TASK_MAGIC_WORD */
 
+/* Summary: API; expects ret & TCB_VERIFY_ERR_STACK_R. */
 static UINT32 TestCase(VOID)
 {
     UINT32 intSave;

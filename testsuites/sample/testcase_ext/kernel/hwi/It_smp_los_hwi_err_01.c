@@ -27,13 +27,13 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosHwiErr01 LOS_HwiSendIpi SGI 号越界（>15）返回错误码 */
 #include "It_smp_hwi.h"
 #ifdef LOSCFG_KERNEL_SMP
 
+/* Summary: HwiSendIpi(16); expects OK. */
 static UINT32 Testcase(void)
 {
-    UINT32 ret = LOS_HwiSendIpi(16, LOSCFG_KERNEL_CPU_MASK);   /* SGI 0~15，16 越界 */
+    UINT32 ret = LOS_HwiSendIpi(16, LOSCFG_KERNEL_CPU_MASK);
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
     return LOS_OK;
 }

@@ -35,6 +35,7 @@
 
 #define LOOP_NUM 2
 
+/* Summary: LOS_MemAlloc and LOS_MemFree of the first node, then LOS_MemAlloc again; expects the node reused. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

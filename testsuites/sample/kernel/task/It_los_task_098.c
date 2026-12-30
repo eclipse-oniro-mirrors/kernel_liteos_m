@@ -69,6 +69,7 @@ EXIT:
     return;
 }
 
+/* Summary: TaskCreateOnly/TaskResume/TaskJoin; expects LOS_OK, 0, TSK_NOT_CREATED, g_testCount 0..2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

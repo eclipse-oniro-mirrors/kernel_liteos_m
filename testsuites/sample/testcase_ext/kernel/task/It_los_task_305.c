@@ -33,7 +33,7 @@
 #include "It_los_task.h"
 
 
-/* 用例简要描述: LOS_TaskInfoMonitor 无参只读 */
+/* Summary: TaskInfoMonitor; expects OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

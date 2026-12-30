@@ -53,6 +53,7 @@ static BOOL TestKeyLinkIsEmpty(const ShellCB *shellCB, CmdKeyLink *cmdKeyLink)
     return isEmpty;
 }
 
+/* Summary: OsShellInit/OsGetShellCb/OsShellCmdPush; expects OK, shellCB!=NULL=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -126,12 +127,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell029
- * @tc.desc     验证命令历史链表: OsShellCmdPush(持锁)写入后链表非空;
- *              ShellGetInputBuf 按 FIFO 取出字符串内容匹配且节点由测试释放;
- *              链表空后 ShellGetInputBuf 返回 NULL
- */
 VOID ItLosShell029(VOID)
 {
     TEST_ADD_CASE("ItLosShell029", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

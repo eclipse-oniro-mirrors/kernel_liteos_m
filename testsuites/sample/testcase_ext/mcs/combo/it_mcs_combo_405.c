@@ -81,6 +81,7 @@ static VOID C5TrigTask(UINT32 arg)
     g_c5TrigFails = (UINT32)fails;
 }
 
+/* Summary: mica_rpc_register_handler/mica_rpc_call(C5Handler); expects OK, g_c5PingOk=C5_PING_N. */
 static UINT32 Testcase(VOID)
 {
     TSK_INIT_PARAM_S p = {0};
@@ -105,7 +106,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tid, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 本任务: 正向 PING，与反向 call 交错 */
+    /* this task: forward PING, interleaved with reverse calls */
     for (i = 0; i < C5_PING_N; i++) {
         rl = 0;
         ret = mica_rpc_call(RPC_FUNC_PING, req, 4, resp, sizeof(resp), &rl, 8000);

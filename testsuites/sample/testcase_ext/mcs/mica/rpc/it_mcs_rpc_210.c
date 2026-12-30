@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_call(RPC_FUNC_PING); expects OK, respLen=lens[i]. */
 static UINT32 Testcase(VOID)
 {
     static const uint32_t lens[] = {446, 447, 448, 449, 450, 900};

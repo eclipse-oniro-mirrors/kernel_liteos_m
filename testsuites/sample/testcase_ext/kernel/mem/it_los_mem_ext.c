@@ -32,7 +32,7 @@
  * LINUX baseline. osTest.c reaches it through the extension entry points when LOSCFG_TEST_SUITE_EXTENSION is set.
  */
 #include "It_los_mem.h"
-#include "los_memory_pri.h" /* OsMemMulPool* 纯链原语(mulpool 外源池隔离 helper) */
+#include "los_memory_pri.h"
 
 VOID ItSuiteLosMemExt(void)
 {
@@ -117,17 +117,17 @@ VOID ItSuiteLosMemExt(void)
     ItLosTick013();
     /* Isolated: a normal case that must be enabled manually to verify. */
     TEST_CASE_ISOLATE(ItLosTick014());
-    ItLosTick015(); /* LOS_SleepTicksGet 安全版(规避问题13的延时态任务删除) */
-    ItLosTick016(); /* OsCpuTick2MS/OsCpuTick2US NULL 拒绝 + 换算契约 */
-    ItLosTick017(); /* LOS_TickTimerRegister 参数校验分支 */
-    ItLosTick018(); /* LOS_Tick2MS 结果超 32 位时饱和返回 UINT32_MAX */
+    ItLosTick015();
+    ItLosTick016();
+    ItLosTick017();
+    ItLosTick018();
     ItLosMem301();
     ItLosMem310(); /* LOS_Membox Alloc/Free lifecycle + StatisticsGet (membox) */
     ItLosMem311(); /* LOS_MemboxClr (membox) */
     ItLosMem312(); /* SLAB_MSK pool via LOS_MemPoolInit (slab extension) */
     ItLosMem313(); /* bestfit_little defensive behaviors (bestfit_little only) */
     ItLosMem314(); /* bestfit_little LOS_MemRealloc boundaries (bestfit_little only) */
-    ItLosMem316(); /* MemInit/PoolInit 校验分支 + Show/Debug 接口(tlsf/bestfit) */
+    ItLosMem316();
 #ifndef __aarch64__
     ItLosMem317(); /* bestfit TaskIdGet/NodeSizeCheck/Mrealloc/Mfree */
 #endif
@@ -140,11 +140,11 @@ VOID ItSuiteLosMemExt(void)
                       (g_poolFlag is irreversible once registered, los_multipool.c:165-184) */
     ItLosMulPool001();
     ItLosMulPool002();
-    ItLosMulPool003(); /* LOS_MulPoolRealloc/LOS_MulPoolFree 分支 */
+    ItLosMulPool003();
 #ifndef __aarch64__
-    ItLosMulPool004(); /* LOS_MulPoolRealloc 跨池拷贝(OsMulPoolCopyToNewNode) */
+    ItLosMulPool004();
 #endif
-    ItLosMulPool005(); /* LOS_MulPoolShrink 有占用池跳过 */
+    ItLosMulPool005();
 #endif
 #if defined(LOSCFG_KERNEL_MEM_SLAB_EXTENTION)
     /* Isolated: a normal case that must be enabled manually to verify. */

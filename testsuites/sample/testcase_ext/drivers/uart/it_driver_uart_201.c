@@ -34,6 +34,7 @@
 #define UART_TEST_PORT 1
 #define UART1_MCR ((volatile uint32_t *)(RK3568_UART1_BASE + 0x10))
 
+/* Summary: memcmp(rxbuf); expects OK/256, total=256. */
 static UINT32 Testcase(VOID)
 {
     uart_attr_t a;
@@ -43,7 +44,7 @@ static UINT32 Testcase(VOID)
 
     a.baudrate = 115200;
     a.data_bits = 8;
-    a.parity = UART_PARITY_EVEN; /* 合法线制 E-1（N 必须 2 停止位） */
+    a.parity = UART_PARITY_EVEN; /* valid line settings E-1 (N requires 2 stop bits) */
     a.stop_bits = 1;
 
     ret = uart_init(UART_TEST_PORT, &a);
@@ -53,7 +54,7 @@ static UINT32 Testcase(VOID)
         txbuf[i] = (uint8_t)(i ^ 0xA5);
     }
 
-    *UART1_MCR |= 0x10; /* MCR 内环开 */
+    *UART1_MCR |= 0x10; /* enable MCR internal loopback */
 
     ret = uart_write(UART_TEST_PORT, txbuf, 256, 5000);
     ICUNIT_GOTO_EQUAL(ret, 256, ret, EXIT);

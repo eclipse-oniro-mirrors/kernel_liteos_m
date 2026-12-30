@@ -28,22 +28,13 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * ItFuzzOsEvflagDeleteTwice: osEventFlagsDelete 二次删除同一 id
- *
- * 【现象】二次 osEventFlagsDelete 同一 id 时适配层对已释放的堆内存指针
- * 再次调用 LOS_MemFree，行为取决于堆块被覆写后的内容。
- * 【根因】基线 osEventFlagsDelete 在 LOS_EventDestroy 失败（含二次删除时
- * 对已释放 CB 的链表判定失败）后仍无条件执行 LOS_MemFree。
- * 【修复方向】LOS_MemFree 以 LOS_EventDestroy 成功为前置，失败时返回
- * 错误码不再触碰该指针。
- * 【看护方式】探针无条件注册常跑，验证失效 id 场景返回错误码不崩溃。
- */
+/* ItFuzzOsEvflagDeleteTwice: osEventFlagsDelete of the same id twice. */
 
 #include "it_cmsis_evflag_fuzz.h"
 
 static void __attribute__((unused)) FzCmsisThreadEntry(void *arg) { (VOID)arg; osDelay(1); }
 
+/* Summary: osEventFlagsDelete(eid); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

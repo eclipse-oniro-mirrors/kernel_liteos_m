@@ -71,6 +71,7 @@ static UINT32 OneBaud(uint32_t baud)
     return (ret == 0) ? LOS_OK : LOS_NOK;
 }
 
+/* Summary: API; expects fails=0. */
 static UINT32 Testcase(VOID)
 {
     uint32_t i;

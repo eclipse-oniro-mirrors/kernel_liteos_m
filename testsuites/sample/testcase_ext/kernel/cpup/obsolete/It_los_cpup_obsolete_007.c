@@ -48,6 +48,7 @@ static VOID ItCpupObsoleteLifeTaskEntry(VOID)
     }
 }
 
+/* Summary: AllTaskCpuUsage(cpupInfo); expects OK, cpupInfo!=NULL. */
 static UINT32 TestCase007(VOID)
 {
     UINT32 ret;

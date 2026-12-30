@@ -32,7 +32,6 @@
 #include "It_los_hpl.h"
 #include "los_hpl_logger_pri.h"
 
-/* 用例简要描述: 全类型参数字节流结构校验——逐格式断言运行时类型编码与压缩字节布局（%d %x %X %u %c %s %f %lf %p %ld %lu %lx %lld %llu %llx 组合、动态宽度精度 %*d %*s %.*f %*.*d、静态宽度精度 flag %5.2f %-10s %#x %010d % d、%% 与空格式、不支持格式已知丢参行为、28/29 参上限、700/727/750 长串边界与自定义串条目布局） */
 
 #define HPL_PROBE_ROW_MAX       48
 #define HPL_PROBE_LONG_STR_700  700
@@ -67,10 +66,6 @@ STATIC HplProbeSeen g_probeSeen[HPL_PROBE_ROW_MAX];
 STATIC UINT64 g_probeAna[HPL_PROBE_ROW_MAX];
 STATIC UINT32 g_probeRowCnt;
 STATIC UINT32 g_probeLast;
-/* 循环重入: 全部探针调用点的 STATIC fmtId 跨轮缓存
- * (los_hpl_c_preprocessor.c OsHplAssistant: 已赋值即跳过静态信息重
- * 注册)——首轮 38 个接受点各产生 1 条 fmt 条目(流内含哨兵格式串),
- * 后续轮静态信息不再进入流; custom 字符串无去重每次直录, 断言不变。 */
 STATIC UINT32 s_hpl015First = 1;
 /* First encoding-expectation violation, recorded by the worker; the test task
  * asserts it after the worker finished (ICUNIT asserts cannot return from the
@@ -291,10 +286,6 @@ STATIC UINT32 TestHplProbeWalk(VOID)
         }
     }
 
-    /* The static info of the new call sites must be present in the stream,
-     * including the three sentinels for the length modifier and the dynamic
-     * width/precision combination. 循环重入: 哨兵 fmt 条目
-     * 首轮=1/后续轮=0(静态信息跨轮缓存), custom 字符串每轮重录恒=1。 */
     ICUNIT_ASSERT_EQUAL(lfFmtFound, s_hpl015First, lfFmtFound);
     ICUNIT_ASSERT_EQUAL(upperXFmtFound, s_hpl015First, upperXFmtFound);
     ICUNIT_ASSERT_EQUAL(starStarFmtFound, s_hpl015First, starStarFmtFound);
@@ -606,6 +597,7 @@ static VOID TaskF15(VOID)
     g_testCount = 1;
 }
 
+/* Summary: HplSetLogRecordHook(TestHplProbeHook); expects OK, g_probeRowCnt=39, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 i;
@@ -679,9 +671,6 @@ static UINT32 TestCase(VOID)
         }
     }
 
-    /* Every accepted call site registered exactly one format entry (the 29
-     * argument probe is rejected before registration). 循环重入
-     * 首轮 >=38 条, 后续轮静态信息跨轮缓存恒为 0。 */
     if (s_hpl015First != 0) {
         ICUNIT_ASSERT_EQUAL((g_hplFmtEntryCnt - fmtBefore) >= (g_probeRowCnt - 1), 1,
                             g_hplFmtEntryCnt - fmtBefore);

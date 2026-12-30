@@ -44,6 +44,7 @@ static VOID __attribute__((unused)) FzTaskJoinEntry(UINT32 arg)
     (VOID)LOS_TaskDelete(LOS_CurTaskIDGet());
 }
 
+/* Summary: EventInit/EventWrite/EventDestroy(&ev) != LOS_OK) co); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

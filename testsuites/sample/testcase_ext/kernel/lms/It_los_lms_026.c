@@ -40,6 +40,7 @@
  *   - LOS_LmsAddrDisableProtect restores region to ACCESSIBLE -> access OK.
  *   - NULL/invalid addrStart >= addrEnd branches return early without crash.
  */
+/* Summary: MemAlloc/MemFree(g_testLmsPool); expects str!=NULL. */
 static UINT32 TestCase(VOID)
 {
     CHAR *str = (CHAR *)LOS_MemAlloc(g_testLmsPool, INDEX_MAX);

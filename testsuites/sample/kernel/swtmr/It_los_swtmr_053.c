@@ -42,6 +42,7 @@ static VOID Case1(UINTPTR arg)
     g_testCount++;
     return;
 }
+/* Summary: LOS_SwtmrCreate(1t, once, aligned) + delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

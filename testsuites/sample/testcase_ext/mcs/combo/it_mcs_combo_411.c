@@ -61,11 +61,12 @@ static VOID C11DownTask(UINT32 arg)
                 break;
             }
         }
-        LOS_TaskDelay(2); /* 稍拉开下行帧间隔，让回调与 ping 响应真正交错 */
+        LOS_TaskDelay(2); /* space the downlink frames so the callback really interleaves with ping replies */
     }
     g_c11DownFails = (UINT32)fails;
 }
 
+/* Summary: mica_umt_register_rcv_cb/mica_rpc_call/mica_umt_unregister_rcv_cb; expects OK, g_c11PingOk=C11_PING_N. */
 static UINT32 Testcase(VOID)
 {
     TSK_INIT_PARAM_S p = {0};
@@ -90,7 +91,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tid, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT_CB);
 
-    /* 本任务: PING 流（响应与 umt 下行帧同由接收线程分派） */
+    /* this task: PING stream (replies and umt downlink frames are dispatched by the same receive thread) */
     for (i = 0; i < C11_PING_N; i++) {
         rl = 0;
         ret = mica_rpc_call(RPC_FUNC_PING, req, 4, resp, sizeof(resp), &rl, 8000);

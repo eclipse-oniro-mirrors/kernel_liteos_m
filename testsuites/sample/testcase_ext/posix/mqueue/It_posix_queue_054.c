@@ -28,25 +28,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixQueue054
- * 用例描述: unlink 置 flag 后同名队列打开被拒
- *
- * 覆盖目标:
- *   lib/posix/src/mqueue.c:
- *     mq_unlink   :474-477  有引用时 unlink → -1/EINTR 且置 unlinkflag=TRUE
- *     DoMqueueOpen :239-240  unlinkflag=TRUE 的队列再 open(无 O_CREAT) → -1/EINVAL
- *
- * 断言口径:
- *   mq_open(O_CREAT|O_RDWR) 成功后:
- *   - mq_unlink(同名) == -1 且 errno==EINTR(引用存在, 仅置删除标记)
- *   - mq_open(同名, O_RDWR 无 O_CREAT) == (mqd_t)-1 且 errno==EINVAL(标记生效)
- *   收尾: mq_close(最后引用) 触发真实删除(无等待者)返回 0, 资源回收
- */
 
-/* 用例简要描述: unlink 后同名队列打开被拒 */
 #include "It_posix_queue.h"
 
+/* Summary: mq_open/mq_unlink/mq_close(mqname); expects OK/-1, mqdes!=(mqd_t)-1. */
 static UINT32 Testcase(VOID)
 {
     CHAR mqname[MQUEUE_STANDARD_NAME_LENGTH] = "";
@@ -60,19 +45,16 @@ static UINT32 Testcase(VOID)
     mqdes = mq_open(mqname, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR, NULL);
     ICUNIT_GOTO_NOT_EQUAL(mqdes, (mqd_t)-1, (UINTPTR)mqdes, EXIT1);
 
-    /* 有引用 unlink: 置 unlinkflag, 返回 EINTR */
     errno = 0;
     ret = mq_unlink(mqname);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, EINTR, errno, EXIT);
 
-    /* unlinkflag 已置: 同名再 open(无 O_CREAT)被拒 */
     errno = 0;
     mqd_t mqdes2 = mq_open(mqname, O_RDWR);
     ICUNIT_GOTO_EQUAL(mqdes2, (mqd_t)-1, (UINTPTR)mqdes2, EXIT);
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT);
 
-    /* 最后引用关闭触发真实删除(无等待者) */
     ret = mq_close(mqdes);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT1);
     return LOS_OK;

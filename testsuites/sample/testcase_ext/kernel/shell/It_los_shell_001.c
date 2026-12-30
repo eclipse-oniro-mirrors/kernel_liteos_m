@@ -32,6 +32,7 @@
 
 #ifdef LOSCFG_SHELL_DMESG
 
+/* Summary: DmesgRead(readSink); expects OK, readRet=0. */
 static UINT32 Testcase(VOID)
 {
     static CHAR dmesgBuf[1024];

@@ -38,11 +38,12 @@ VOID ItSuiteLosPm(VOID)
     ItLosPm003();
 #ifdef LOSCFG_KERNEL_TICK_PERIODIC
 #else
-    /* tickless 板(仿真板) 不执行 ItLosPm006: 前一次 suspend 的恢复补偿会把更近的到期点推到过去,
-     * 下一次 suspend 只按最小响应周期(0.75ms, 不足 1 tick)停表, 不满足本用例
-     * "编程周期在 [1 tick, 100 tick] 内"的契约(实测两轮中一轮失败于 Errline:230) */
+    /* ItLosPm006 is skipped on the tickless emulator board: the compensation applied after the previous
+     * suspend can push the next expiry into the past, so the next suspend stops the timer for only the
+     * minimum response period (0.75 ms, less than a tick), which violates the contract that the programmed
+     * period lies within [1 tick, 100 tick]. */
 #endif
-    /* BUG_21(resleak 批次): PM 唤醒锁全局计数打满后新锁节点插入不回滚泄漏,
-     * 修复前隔离(红灯暴露用例, 断言修复后契约) */
+    /* Wake-lock leak: a new node is not rolled back once the global lock count is full; the case is
+     * isolated with TEST_CASE_ISOLATE and asserts the post-fix contract. */
 }
 

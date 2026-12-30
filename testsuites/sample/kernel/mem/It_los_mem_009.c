@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemAlloc/LOS_MemFree loop freeing the previous node; expects the next allocation to reuse it. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

@@ -44,6 +44,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_mutexattr_init/pthread_mutex_init/pthread_mutex_lock/pthread_create(&mta); expects OK. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutexattr_t mta;

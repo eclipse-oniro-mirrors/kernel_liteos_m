@@ -32,27 +32,22 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace019
- * @tc.desc      信号量/互斥锁/事件占用期删除帧行为。
- * @tc.coverage branch: los_sem/los_event 埋点在 OUT 标签后无条件、los_mux 埋点在锁前、EVENT_CREATE NULL 前埋点
- */
 
 static UINT32 Scn019SemHelper(UINT32 arg)
 {
     (VOID)arg;
-    (VOID)LOS_SemPend(g_traceSem[2], 100); /* 100: 挂入等待(占用期) */
+    (VOID)LOS_SemPend(g_traceSem[2], 100);
     (VOID)LOS_SemPost(g_traceSem[1]);
-    LOS_TaskDelay(200); /* 200: 停车, 由清理段删除 */
+    LOS_TaskDelay(200);
     return 0;
 }
 
 static UINT32 Scn019MuxHelper(UINT32 arg)
 {
     (VOID)arg;
-    (VOID)LOS_MuxPend(g_traceMux, LOS_WAIT_FOREVER); /* 获得持锁 */
-    (VOID)LOS_SemPend(g_traceSem[0], 100); /* 100: 持锁阻塞等待释放指令 */
-    (VOID)LOS_MuxPost(g_traceMux); /* 归还 */
+    (VOID)LOS_MuxPend(g_traceMux, LOS_WAIT_FOREVER);
+    (VOID)LOS_SemPend(g_traceSem[0], 100);
+    (VOID)LOS_MuxPost(g_traceMux);
     (VOID)LOS_SemPost(g_traceSem[1]);
     LOS_TaskDelay(200);
     return 0;
@@ -61,7 +56,7 @@ static UINT32 Scn019MuxHelper(UINT32 arg)
 static UINT32 Scn019EventHelper(UINT32 arg)
 {
     (VOID)arg;
-    (VOID)LOS_EventRead(&g_traceEvent, 0x1, LOS_WAITMODE_OR, 100); /* 100: 挂入等待 */
+    (VOID)LOS_EventRead(&g_traceEvent, 0x1, LOS_WAITMODE_OR, 100);
     (VOID)LOS_SemPost(g_traceSem[1]);
     LOS_TaskDelay(200);
     return 0;
@@ -78,6 +73,7 @@ static UINT32 Scn019SpawnHelper(TSK_ENTRY_FUNC entry, const CHAR *name)
     return tid;
 }
 
+/* Summary: TraceStop/TraceRecordGet; expects OK/SEM_PENDED/EVENT_SHOULD_NOT_D/..., tidA!=(UINT32)-1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -92,80 +88,71 @@ static UINT32 Testcase(VOID)
 
     (VOID)memset_s(&g_traceEvent, sizeof(EVENT_CB_S), 0, sizeof(EVENT_CB_S));
 
-    /* 步骤1: 预备握手信号量(归一前, 其帧不进审计窗) */
     ret = LOS_SemCreate(0, &g_traceSem[1]);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_SemCreate(0, &g_traceSem[0]);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 步骤2: 归一 */
     ret = TraceScnSessionBegin(TRACE_SEM_FLAG | TRACE_MUX_FLAG | TRACE_EVENT_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤3: 信号量段——占用期删除失败帧(ret==PENDED) + 成功帧(ret==LOS_OK) */
     ret = LOS_SemCreate(0, &g_traceSem[2]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     tidA = Scn019SpawnHelper((TSK_ENTRY_FUNC)Scn019SemHelper, "scn019s");
     ICUNIT_GOTO_NOT_EQUAL(tidA, (UINT32)-1, tidA, EXIT);
-    LOS_TaskDelay(1); /* 1: 让辅助任务运行挂入等待 */
+    LOS_TaskDelay(1);
     ret = LOS_SemDelete(g_traceSem[2]);
-    ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SEM_PENDED, ret, EXIT); /* 有等待者删除失败 */
-    ret = LOS_SemPost(g_traceSem[2]); /* 唤醒等待者 */
+    ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SEM_PENDED, ret, EXIT);
+    ret = LOS_SemPost(g_traceSem[2]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_SemPend(g_traceSem[1], 50); /* 50: 等辅助任务退出临界区 */
+    ret = LOS_SemPend(g_traceSem[1], 50);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SemDelete(g_traceSem[2]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤4: 互斥锁段——持锁删除失败帧(count!=0) + 成功帧(count==0) */
     ret = LOS_MuxCreate(&g_traceMux);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     tidB = Scn019SpawnHelper((TSK_ENTRY_FUNC)Scn019MuxHelper, "scn019m");
     ICUNIT_GOTO_NOT_EQUAL(tidB, (UINT32)-1, tidB, EXIT);
-    LOS_TaskDelay(1); /* 1: 让辅助任务获锁并持锁阻塞 */
+    LOS_TaskDelay(1);
     ret = LOS_MuxDelete(g_traceMux);
-    ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT); /* 持锁删除失败 */
-    ret = LOS_SemPost(g_traceSem[0]); /* 指令释放 */
+    ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_SemPost(g_traceSem[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SemPend(g_traceSem[1], 50);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_MuxDelete(g_traceMux);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤5: 事件段——有等待者销毁失败帧(ret==SHOULD_NOT_DESTROYED) + 成功帧;
-     * EventInit(NULL) 产 identity==0 的 EVENT_CREATE 帧(埋点在 NULL 检查前, 六族唯一); Destroy(NULL) 不产帧 */
     ret = LOS_EventInit(&g_traceEvent);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     tidC = Scn019SpawnHelper((TSK_ENTRY_FUNC)Scn019EventHelper, "scn019e");
     ICUNIT_GOTO_NOT_EQUAL(tidC, (UINT32)-1, tidC, EXIT);
-    LOS_TaskDelay(1); /* 1: 让辅助任务挂入事件等待 */
+    LOS_TaskDelay(1);
     ret = LOS_EventDestroy(&g_traceEvent);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_EVENT_SHOULD_NOT_DESTROYED, ret, EXIT);
-    ret = LOS_EventWrite(&g_traceEvent, 0x1); /* 唤醒等待者 */
+    ret = LOS_EventWrite(&g_traceEvent, 0x1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SemPend(g_traceSem[1], 50);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_EventInit(NULL);
-    ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT); /* NULL 失败创建(产 identity==0 帧) */
+    ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_EventDestroy(NULL);
-    ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT); /* NULL 删除不产帧 */
+    ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_EventDestroy(&g_traceEvent);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤6: Stop 后遍历(按 identity 过滤审计) */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 6-1 三族 CREATE 各 1(EVENT 排除 identity==0 的失败创建帧) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_CREATE, g_traceSem[2]), 1, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MUX_CREATE, g_traceMux), 1, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_CREATE, (UINTPTR)&g_traceEvent), 1, 0, EXIT);
-    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_CREATE, (UINTPTR)NULL), 1, 0, EXIT); /* NULL 帧恰 1 */
+    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_CREATE, (UINTPTR)NULL), 1, 0, EXIT);
 
-    /* 6-2 SEM_DELETE(S1) 2 帧: 失败 ret==PENDED + 成功 ret==LOS_OK */
     idx = TraceScnIndex(frames, frameCnt, SEM_DELETE, g_traceSem[2], 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], LOS_ERRNO_SEM_PENDED, frames[idx].params[0], EXIT);
@@ -173,7 +160,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], LOS_OK, frames[idx].params[0], EXIT);
 
-    /* 6-3 MUX_DELETE(M1) 2 帧: 失败 count!=0(持锁) + 成功 count==0 */
     idx = TraceScnIndex(frames, frameCnt, MUX_DELETE, g_traceMux, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(frames[idx].params[1], 0, frames[idx].params[1], EXIT);
@@ -181,8 +167,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], 0, frames[idx].params[1], EXIT);
 
-    /* 6-4 EVENT_DELETE(E1) 2 帧: 失败 ret==SHOULD_NOT_DESTROYED + 成功 ret==LOS_OK;
-     * EVENT_DELETE identity==0 不存在(Destroy(NULL) 无帧) */
     idx = TraceScnIndex(frames, frameCnt, EVENT_DELETE, (UINTPTR)&g_traceEvent, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], LOS_ERRNO_EVENT_SHOULD_NOT_DESTROYED, frames[idx].params[0], EXIT);
@@ -191,7 +175,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], LOS_OK, frames[idx].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_DELETE, (UINTPTR)NULL), 0, 0, EXIT);
 
-    /* 6-5 配对: 有效 CREATE==有效 DELETE==1(SEM ret 口径/EVENT ret 口径/MUX count==0 口径) */
     for (i = 0; i < frameCnt; i++) {
         if ((frames[i].eventType == SEM_DELETE) && (frames[i].identity == g_traceSem[2]) &&
             (frames[i].params[0] == LOS_OK)) {
@@ -200,7 +183,6 @@ static UINT32 Testcase(VOID)
     }
     ICUNIT_GOTO_NOT_EQUAL(i, frameCnt, i, EXIT);
 
-    /* 6-6 使用类帧存在(identity 过滤) */
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SEM_PEND, g_traceSem[2], 0), -1, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SEM_POST, g_traceSem[2], 0), -1, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, MUX_PEND, g_traceMux, 0), -1, 0, EXIT);

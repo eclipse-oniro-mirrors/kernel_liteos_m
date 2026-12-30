@@ -30,7 +30,7 @@
 #include "los_ld_elflib.h"
 #include "It_los_dynload.h"
 
-/* Test LOS_ObjLoad on objbasic.o (THM_CALL/JUMP24/ABS32) and objmovwt.o (MOVW/MOVT). */
+/* Summary: FindSymByName(handle); expects OK/90/14/..., handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

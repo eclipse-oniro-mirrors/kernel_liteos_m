@@ -49,6 +49,7 @@ static BOOL IpcSemApiTestSuiteTearDown(void)
     return TRUE;
 }
 
+/* @brief Tests testSemInit0100. */
 LITE_TEST_CASE(IpcSemApiTestSuite, testSemInit0100, Function | MediumTest | Level2)
 {
     int ret;
@@ -67,6 +68,7 @@ LITE_TEST_CASE(IpcSemApiTestSuite, testSemInit0100, Function | MediumTest | Leve
     return 0;
 }
 
+/* @brief Tests testSemPost0100. */
 LITE_TEST_CASE(IpcSemApiTestSuite, testSemPost0100, Function | MediumTest | Level2)
 {
     int ret;
@@ -89,6 +91,7 @@ LITE_TEST_CASE(IpcSemApiTestSuite, testSemPost0100, Function | MediumTest | Leve
     return 0;
 }
 
+/* @brief Tests testSemWait0100. */
 LITE_TEST_CASE(IpcSemApiTestSuite, testSemWait0100, Function | MediumTest | Level2)
 {
     int ret;
@@ -126,6 +129,7 @@ void *ThreadChat(void *arg)
     return NULL;
 }
 
+/* @brief Tests testThreadChat0100. */
 LITE_TEST_CASE(IpcSemApiTestSuite, testThreadChat0100, Function | MediumTest | Level3)
 {
     pthread_t tid;
@@ -212,6 +216,7 @@ void *ThreadNThreadWait2(void *arg)
     return NULL;
 }
 
+/* @brief Tests testThreadChat0400. */
 LITE_TEST_CASE(IpcSemApiTestSuite, testThreadChat0400, Function | MediumTest | Level4)
 {
     pthread_t tid1;
@@ -303,6 +308,7 @@ EXIT:
     return LOS_NOK;
 }
 
+/* @brief Tests testSemInitAbnormal0200. */
 LITE_TEST_CASE(IpcSemApiTestSuite, testSemInitAbnormal0200, Function | MediumTest | Level3)
 {
     int ret;
@@ -328,6 +334,7 @@ LITE_TEST_CASE(IpcSemApiTestSuite, testSemInitAbnormal0200, Function | MediumTes
     return 0;
 }
 
+/* @brief Tests testSemPostAbnormal. */
 LITE_TEST_CASE(IpcSemApiTestSuite, testSemPostAbnormal, Function | MediumTest | Level3)
 {
     int ret;
@@ -344,6 +351,7 @@ LITE_TEST_CASE(IpcSemApiTestSuite, testSemPostAbnormal, Function | MediumTest | 
     return 0;
 }
 
+/* @brief Tests testSemTimedWaitAbnormalA. */
 LITE_TEST_CASE(IpcSemApiTestSuite, testSemTimedWaitAbnormalA, Function | MediumTest | Level3)
 {
     int ret;
@@ -365,6 +373,7 @@ LITE_TEST_CASE(IpcSemApiTestSuite, testSemTimedWaitAbnormalA, Function | MediumT
     return 0;
 }
 
+/* @brief Tests testSemTimedWaitAbnormalB. */
 LITE_TEST_CASE(IpcSemApiTestSuite, testSemTimedWaitAbnormalB, Function | MediumTest | Level3)
 {
     int ret;

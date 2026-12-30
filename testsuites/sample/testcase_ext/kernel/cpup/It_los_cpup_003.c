@@ -48,6 +48,7 @@ static VOID ItCpupSampleTaskEntry(VOID)
     }
 }
 
+/* Summary: CpupReset; expects OK, busyCpup=LOS_CPUP_PRECISION . */
 static UINT32 TestCase003(VOID)
 {
     UINT32 ret;

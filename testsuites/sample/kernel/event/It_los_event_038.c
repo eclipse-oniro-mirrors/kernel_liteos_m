@@ -97,6 +97,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead on two events from two tasks and an interrupt handler that writes both; expects count 7. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -30,8 +30,7 @@
 
 #include "It_los_mem.h"
 
-/* ItLosTick006: LOS_GetCpuCycle 正常路径(hi/lo 合成值在读窗内) + NULL 入参不崩溃 */
-/* 用例简要描述: LOS_GetCpuCycle 合成值落在读窗内+三组 NULL 不崩溃 */
+/* Summary: GetCpuCycle(&hi); expects 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 hi = 0;
@@ -40,7 +39,6 @@ static UINT32 TestCase(VOID)
     UINT64 c2;
     UINT64 combined;
 
-    /* F-Pos: 合法入参,hi/lo 合成 64 位 cycle,应落在前后两次 LOS_SysCycleGet 读窗内 */
     c1 = LOS_SysCycleGet();
     LOS_GetCpuCycle(&hi, &lo);
     c2 = LOS_SysCycleGet();
@@ -50,13 +48,10 @@ static UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL((combined <= c2), 1, (UINT32)combined);
     ICUNIT_ASSERT_EQUAL((combined > 0), 1, (UINT32)combined);
 
-    /* F-Inv: NULL highCnt,早返不崩溃(void 返回,无错误码) */
     LOS_GetCpuCycle(NULL, &lo);
 
-    /* F-Inv: NULL lowCnt,早返不崩溃 */
     LOS_GetCpuCycle(&hi, NULL);
 
-    /* F-Inv: 双 NULL,早返不崩溃 */
     LOS_GetCpuCycle(NULL, NULL);
 
     return LOS_OK;

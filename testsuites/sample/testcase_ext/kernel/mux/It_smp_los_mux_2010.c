@@ -53,6 +53,7 @@ EXIT:
     return;
 }
 
+/* Summary: MuxCreate/MuxPend/MuxPost/MuxDelete(&g_mutexkernelTest); expects OK, g_testCount 1..3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

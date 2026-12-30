@@ -30,11 +30,7 @@
 #include "it_los_hwi.h"
 
 
-/* 用例简要描述: 锁定态 GICD 访问 fault 注入(T2/A1 板级专项)。
- * 必须为测试序列最后一个用例: 注入的 Translation Fault 经 GICD-locked
- * 分类器打印专属提示后走既有异常流程, AMP slave 按 ExcSlavePoweroff
- * 自陷 CPU_OFF, 测试框架随之终止(设计行为)。通过证据 = 串口出现
- * "GICD access blocked" 提示 + 异常 dump, 不以 iCunit 计数回报。 */
+/* Summary: GicdMmuDisable; expects OK/TRUE. */
 static UINT32 Testcase(VOID)
 {
     volatile UINT32 *gicdCtl = (volatile UINT32 *)(UINTPTR)GICD_BASE;
@@ -45,12 +41,10 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(LOS_GicdMmuIsLocked(), TRUE, FALSE, EXIT);
 
-    /* fault 注入: 锁定态读 GICD_CTLR -> Translation Fault(ESR.EC=0x25)
-     * -> los_fault.c GICD 分类器专属提示 -> 异常 dump -> CPU_OFF。 */
     val = *gicdCtl;
-    (VOID)val; /* 不可达: fault 不返回 */
+    (VOID)val;
 
-    return LOS_OK; /* 不可达 */
+    return LOS_OK;
 EXIT:
     (VOID)LOS_GicdMmuEnable();
     return LOS_OK;

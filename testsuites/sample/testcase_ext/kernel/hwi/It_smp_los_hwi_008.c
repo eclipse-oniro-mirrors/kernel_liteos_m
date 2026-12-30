@@ -66,6 +66,7 @@ static VOID TaskF01(void)
     return;
 }
 
+/* Summary: HwiSetAffinity (from a helper task)(HWI_NUM_TEST); expects OK, g_ret!=0, g_testCount 1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

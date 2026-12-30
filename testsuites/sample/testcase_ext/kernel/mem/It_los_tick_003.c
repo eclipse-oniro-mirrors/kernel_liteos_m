@@ -31,8 +31,7 @@
 
 #include "It_los_mem.h"
 
-/* ItLosTick003: LOS_Tick2MS 正常路径 + 与 LOS_MS2Tick 往返一致 */
-/* 用例简要描述: LOS_Tick2MS 转换与 round-trip 可逆 */
+/* Summary: Tick2MS(0); expects ms=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ms;
@@ -47,7 +46,6 @@ static UINT32 TestCase(VOID)
     ms = LOS_Tick2MS(LOSCFG_BASE_CORE_TICK_PER_SECOND);
     ICUNIT_ASSERT_EQUAL(ms, 1000, ms);
 
-    /* F-Pos: 往返一致 LOS_MS2Tick(LOS_Tick2MS(N)) == N(N=100 tick,精确可逆) */
     expect = LOSCFG_BASE_CORE_TICK_PER_SECOND;
     tick = LOS_MS2Tick(LOS_Tick2MS(expect));
     ICUNIT_ASSERT_EQUAL(tick, expect, tick);

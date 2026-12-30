@@ -28,25 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixRwlock079
- * 用例描述: 读写锁过期绝对超时返回
- *
- * 覆盖目标:
- *   lib/posix/src/pthread_rwlock.c:
- *     pthread_rwlock_timedwrlock :232-233  OsRwlockMutexLock(过期 ts)失败透传
- *     pthread_rwlock_timedrdlock :333-334  同上
- *     (OsRwlockMutexLock → pthread_mutex_timedlock: timeoutNs<=0 → ETIMEDOUT
- *      先于内部临界区尝试, 判定确定, 不依赖竞态)
- *
- * 断言口径:
- *   子任务持写锁期间, 主任务以已过期绝对超时(now-1s)调用:
- *   - pthread_rwlock_timedrdlock == ETIMEDOUT
- *   - pthread_rwlock_timedwrlock == ETIMEDOUT
- *   (主任务非锁持有者, 不触发 EDEADLK 属主检查)
- */
 
-/* 用例简要描述: 读写锁过期绝对超时返回 */
 #include "It_posix_rwlock.h"
 #include <time.h>
 #ifdef LOSCFG_KERNEL_SMP
@@ -68,7 +50,6 @@ static VOID *Rwlock079Writer(VOID *arg)
     (VOID)arg;
     g_rwlock079WrRet = pthread_rwlock_wrlock(&g_rwl079);
     g_rwlock079Holding = 1;
-    /* 持写锁直到主任务完成过期超时探测 */
     UINT32 i;
     for (i = 0; i < 100; i++) { /* 100: poll bound */
         if (g_rwlock079Release == 1) {
@@ -84,6 +65,7 @@ static VOID *Rwlock079Writer(VOID *arg)
     return NULL;
 }
 
+/* Summary: LOS_pthread_rwlock_init/pthread_create; expects OK/ETIMEDOUT, g_rwlock079Holding=1. */
 static UINT32 Testcase(VOID)
 {
     pthread_t writer;
@@ -119,7 +101,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(g_rwlock079Holding, 1, g_rwlock079Holding, EXIT_JOIN);
     ICUNIT_GOTO_EQUAL(g_rwlock079WrRet, 0, g_rwlock079WrRet, EXIT_JOIN);
 
-    /* 已过期绝对超时(now-1s): 两种定时锁均立即 ETIMEDOUT */
     (VOID)clock_gettime(CLOCK_REALTIME, &now);
     tsPast.tv_sec = now.tv_sec - 1; /* 1: second behind */
     tsPast.tv_nsec = now.tv_nsec;

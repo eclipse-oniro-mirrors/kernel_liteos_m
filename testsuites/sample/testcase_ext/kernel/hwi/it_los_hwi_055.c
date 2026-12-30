@@ -39,8 +39,7 @@
 #define HWI_GICD_MMU_DELAY_TICK 40
 #define HWI_GICD_MMU_MIN_TICK   20
 
-/* 用例简要描述: GICD 锁定期间中断投递独立性(T5) - tick(PPI30)走 GICR/ICC
- * 投递不经 GICD 软件访问, 锁定 20 tick 期间计数持续增长。 */
+/* Summary: GicdMmuEnable; expects OK/TRUE. */
 static UINT32 Testcase(VOID)
 {
     UINT64 tickBefore;
@@ -54,7 +53,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(LOS_GicdMmuIsLocked(), TRUE, FALSE, EXIT);
 
-    /* 锁定期等待: tick 中断持续投递(任务被正常调度延时) */
     LOS_TaskDelay(HWI_GICD_MMU_DELAY_TICK);
 
     ret = LOS_GicdMmuEnable();
@@ -62,8 +60,6 @@ static UINT32 Testcase(VOID)
 
     tickAfter = LOS_TickCountGet();
     tickDelta = tickAfter - tickBefore;
-    /* F-Pos: 余量法 - 睡 40 tick 断言 >= 20: 容忍上游 tick 相位缺失(最多差 1~2),
-     * 同时若投递真停(tickDelta~0)必然失败, 判定目标(锁定期间中断持续投递)不变 */
     ICUNIT_GOTO_EQUAL((tickDelta >= (UINT64)HWI_GICD_MMU_MIN_TICK), TRUE, FALSE, EXIT);
 
     return LOS_OK;
@@ -95,6 +91,5 @@ EXIT:
  */
 VOID ItLosHwi055(VOID)
 {
-    /* 锁定期间中断投递独立性 */
     TEST_ADD_CASE("ItLosHwi055", Testcase, TEST_LOS, TEST_FN_KERNEL_IRQ, TEST_LEVEL1, TEST_FUNCTION);
 }

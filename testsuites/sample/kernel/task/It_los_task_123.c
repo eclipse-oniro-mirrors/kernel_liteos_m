@@ -37,6 +37,7 @@ static VOID *TaskDeatchf01(void *argument)
     return NULL;
 }
 
+/* Summary: TaskCreate/TaskDetach/TaskDelete; expects LOS_OK, 0, TSK_NOT_CREATED, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

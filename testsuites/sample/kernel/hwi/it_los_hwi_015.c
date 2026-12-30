@@ -59,6 +59,7 @@ EXIT:
     return;
 }
 
+/* Summary: Interrupt handler that creates a task which then deletes itself; expects g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

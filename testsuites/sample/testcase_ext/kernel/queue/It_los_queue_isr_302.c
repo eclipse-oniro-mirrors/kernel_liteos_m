@@ -43,11 +43,10 @@ static VOID HwiF01(VOID)
 
     TestHwiClear(HWI_NUM_TEST);
     (VOID)memset_s(readBuff, QUEUE_BASE_MSGSIZE, 0, QUEUE_BASE_MSGSIZE);
-    /* 空队列 + NO_WAIT 语义 -> ISEMPTY */
     g_ret302 = LOS_QueueReadCopyIsr(g_queueId302, readBuff, &msgSize);
 }
 
-/* 用例简要描述: LOS_QueueReadCopyIsr 空队 ISR 读 ISEMPTY */
+/* Summary: QueueCreate/QueueDelete("Q_I302"); expects OK, g_ret302=LOS_ERRNO_QUEUE_ISE. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -67,7 +66,6 @@ static UINT32 Testcase(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    /* F-Inv: 空队 ISR 内读 -> ISEMPTY */
     ICUNIT_GOTO_EQUAL(g_ret302, LOS_ERRNO_QUEUE_ISEMPTY, g_ret302, EXIT1);
 
 EXIT1:

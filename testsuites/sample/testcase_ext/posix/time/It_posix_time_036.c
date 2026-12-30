@@ -34,6 +34,7 @@
 
 extern long timezone;
 
+/* Summary: gmtime64_r(NULL); expects NULL, ret64=(time64_t)-1. */
 static UINT32 Testcase(VOID)
 {
     time64_t timeVal = 0;

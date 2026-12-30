@@ -75,6 +75,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID02);
 }
 
+/* Summary: LOS_EventRead (AND 0x11, timeout 0) in a task that creates a writer task; expects g_testCount 5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

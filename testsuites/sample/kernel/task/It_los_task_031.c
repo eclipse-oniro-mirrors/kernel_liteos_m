@@ -54,6 +54,7 @@ EXIT:
     return;
 }
 
+/* Summary: TaskCreate/TaskSuspend/TaskResume; expects LOS_OK, TSK_ALREADY_SUSPEN, g_testCount 1..2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

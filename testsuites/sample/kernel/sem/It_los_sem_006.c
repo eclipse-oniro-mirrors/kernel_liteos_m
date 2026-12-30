@@ -33,6 +33,7 @@
 #include "It_los_sem.h"
 
 
+/* Summary: LOS_SemPost on semaphores of count 0 and IT_SEM_COUNT_MAX; expects LOS_OK then LOS_ERRNO_SEM_OVERFLOW. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

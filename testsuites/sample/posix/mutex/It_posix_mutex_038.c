@@ -73,6 +73,7 @@ static void *TaskF01(void *parm)
     return (void *)(LOS_OK);
 }
 
+/* Summary: pthread_create/pthread_join/pthread_mutex_destroy(&threads[i]); expects OK, g_value=(THREAD_NUM) * LOOPS. */
 static UINT32 Testcase(VOID)
 {
     int i, rc;

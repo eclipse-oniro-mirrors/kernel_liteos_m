@@ -32,10 +32,9 @@
 
 #ifdef LOSCFG_KERNEL_MEM_TLSF
 
-/* 池外对齐野指针(仅参与 OsMemAddrValidCheck 的范围比较, 不被解引用) */
 #define MEM_TC321_FOREIGN_ADDR   0xC0000000U
 
-/* 用例简要描述: prev越界free返回NOK不崩溃可恢复 */
+/* Summary: MemAlloc/MemFree/OsMemAddrValidCheck/MemIntegrityCheck(g_memPool); expects OK/LOS_NOK, p1!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -49,32 +48,25 @@ static UINT32 TestCase(VOID)
 
     MemInit();
 
-    /* F-State: 相邻两块 p1/p2 */
     p1 = LOS_MemAlloc(g_memPool, 0x20);
     ICUNIT_GOTO_NOT_EQUAL(p1, NULL, 0, EXIT);
     p2 = LOS_MemAlloc(g_memPool, 0x20);
     ICUNIT_GOTO_NOT_EQUAL(p2, NULL, 0, EXIT);
 
-    /* free p1 使其成为空闲节点(保留在空闲链上) */
     ret = LOS_MemFree(g_memPool, p1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* ---- fuzz: 保存 -> 破坏 p1 空闲节点头 ptr.prev 为池外对齐地址 ---- */
     node1 = (struct TestMemNodeHead *)((UINTPTR)p1 - sizeof(struct TestMemNodeHead));
     prevBackup = node1->ptr.prev;
     corrupted = 1;
     node1->ptr.prev = (struct TestMemNodeHead *)MEM_TC321_FOREIGN_ADDR;
 
-    /* free 相邻后继 p2: OsMemCheckUsedNode 校验前驱(p1, 空闲)时
-     * OsMemIsNodeValid -> OsMemAddrValidCheck(ptr.prev 越界) 返回 FALSE(1112),
-     * OsMemFree 打印后返回 LOS_NOK, 不 panic(1176-1178) */
     ret = LOS_MemFree(g_memPool, p2);
-    if (ret == LOS_OK) { /* 防御: 非预期成功则避免 EXIT 双重释放(须在断言前置空) */
+    if (ret == LOS_OK) {
         p2 = NULL;
     }
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 
-    /* ---- 恢复 -> 断言功能正常 ---- */
     node1->ptr.prev = prevBackup;
     corrupted = 0;
 
@@ -90,7 +82,6 @@ static UINT32 TestCase(VOID)
 
 EXIT:
     if (corrupted == 1) {
-        /* 破坏态下断言失败跳转至此: 先恢复原值再返回, 保证池不被污染 */
         node1->ptr.prev = prevBackup;
     }
     if (p2 != NULL) {

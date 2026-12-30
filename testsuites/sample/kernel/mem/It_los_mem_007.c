@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemAlloc, LOS_MemFree, LOS_MemAlloc; expects the freed node to be reused at the same address. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

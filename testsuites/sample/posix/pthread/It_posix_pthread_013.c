@@ -90,6 +90,7 @@ EXIT:
     pthread_cond_signal(&g_pthreadCondTest1);
     return NULL;
 }
+/* Summary: pthread_mutex_init/pthread_cond_init/pthread_attr_init(&g_pthreadMutexTes); expects OK. */
 static UINT32 Testcase(VOID)
 {
     int i;

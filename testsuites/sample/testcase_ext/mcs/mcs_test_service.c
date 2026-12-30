@@ -28,19 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * mcs_test_service.c — 从核测试调度服务（2026-11-09 新架构）
- *
- * 形态：标准 mica 服务（照 rpc_service 模式）——独立 rpmsg 端点
- * （rpmsg-mcs-test）+ receiver 线程回调收命令 + 服务线程（调度执行）。
- * 注册：mica_create_all_services 挂载（LOSCFG_TEST_MCS_SUITE 守卫）。
- *
- * 调度：命令查 g_mcs_modules 二级表，数组元素=用例包装函数
- * （ItMcsXxx：TEST_ADD_CASE->ICunitAddCase 边登记边执行，串口打
- * Passed/Failed）。RUN_MODULE/RUN_ALL 逐例循环，每例间查 STOP 标志。
- * 应答：受理 ACK；本轮完成 DONE（带 total/failed 汇总）。
- * 不与本文件之外的用例执行路径并发（调度模式下 mcs 用例不随 boot 跑批）。
- */
 #include <errno.h>
 #include <stdbool.h>
 #include <string.h>
@@ -54,24 +41,20 @@
 #include "los_typedef.h"
 #include "iCunit.h"
 
-/* ── rpmsg 端点（receiver 线程回调分发）────────────────────── */
 static struct rpmsg_endpoint g_test_ept;
 static volatile int g_test_ept_ready;
 static volatile int g_test_service_up;
 
-/* ── 命令邮箱（rx 回调 -> 调度线程）───────────────────────── */
 static volatile uint32_t g_cmd_seq;
-static volatile uint8_t g_cmd;            /* 待执行命令（0=空） */
+static volatile uint8_t g_cmd;
 static char g_cmd_module[12];
 static volatile uint32_t g_cmd_index;
-static volatile int g_stop_req;           /* STOP：当前用例后停 */
+static volatile int g_stop_req;
 static volatile int g_state;              /* MCS_TEST_ST_* */
 
-/* iCunit 汇总计数（testsuites/src/iCunit.c 全局，extern 读本轮增量） */
 extern iUINT32 iCunit_Case_Cnt;
 extern iUINT32 iCunit_Case_FailedCnt;
 
-/* 发应答帧（阻塞发到 host 端点） */
 static int test_rsp_send(struct rpmsg_endpoint *ept, uint8_t rsp_cmd,
                          uint32_t seq, int32_t status,
                          uint32_t total, uint32_t failed)
@@ -88,7 +71,6 @@ static int test_rsp_send(struct rpmsg_endpoint *ept, uint8_t rsp_cmd,
     return rpmsg_send(ept, &m, sizeof(m));
 }
 
-/* 执行一批用例（from..to 为模块内序号或跨表 NULL 起） */
 static void sched_exec(struct mcs_test_msg *cmd)
 {
     const mcs_module_t *mod = NULL;
@@ -113,7 +95,7 @@ static void sched_exec(struct mcs_test_msg *cmd)
         }
     } else if (cmd->cmd == MCS_TEST_CMD_RUN_ALL) {
         begin = 0;
-        end = -1; /* 跨模块循环，mod 每轮查表 */
+        end = -1;
     } else {
         return;
     }
@@ -124,9 +106,6 @@ static void sched_exec(struct mcs_test_msg *cmd)
 
     g_state = MCS_TEST_ST_RUNNING;
     if (cmd->cmd == MCS_TEST_CMD_RUN_ALL) {
-        /* 逐模块独立作用域（模拟 sequential dispatch 调用栈形态
-         * ——单循环直跑实测后段 master TX 耗尽；让拍/kick/时长均无效，
-         * 唯函数调用栈形态差异。变量 j 隔离每模块迭代域。） */
         int mi;
         for (mi = 0; mi < g_mcs_module_count && !g_stop_req; mi++) {
             const mcs_module_t *m = g_mcs_modules[mi];
@@ -153,7 +132,6 @@ static void sched_exec(struct mcs_test_msg *cmd)
     test_rsp_send(&g_test_ept, MCS_TEST_RSP_ACK(cmd->cmd), cmd->seq, 0, total, failed);
 }
 
-/* ── receiver 线程回调（收命令帧）──────────────────────────── */
 static int test_rx_callback(struct rpmsg_endpoint *ept, void *data,
                             size_t len, uint32_t src, void *priv)
 {
@@ -164,7 +142,7 @@ static int test_rx_callback(struct rpmsg_endpoint *ept, void *data,
         return 0;
     }
     if (m->cmd & MCS_TEST_RSP) {
-        return 0; /* 从核只收命令，应答帧忽略 */
+        return 0;
     }
 
     switch (m->cmd) {
@@ -202,7 +180,6 @@ static int test_rx_callback(struct rpmsg_endpoint *ept, void *data,
     return 0;
 }
 
-/* ── 服务线程（端点 + 调度循环）────────────────────────────── */
 static void *test_service_thread(void *arg)
 {
     struct rpmsg_device *rdev;
@@ -225,9 +202,8 @@ static void *test_service_thread(void *arg)
     g_test_service_up = 1;
     dprintf("[mcstest] service up on %s\n", MCS_TEST_EPT_NAME);
 
-    /* 调度循环：等命令邮箱 -> 执行 -> （应答在 sched_exec 内发） */
     for (;;) {
-        LOS_TaskDelay(500); /* 1s 让拍（20 tick 实测不够） */ /* 40ms 轮询邮箱（轻量；无需中断驱动） */
+        LOS_TaskDelay(500);
         if (g_cmd == 0) {
             continue;
         }
@@ -269,11 +245,6 @@ int mcs_test_init_service(void)
     return ret;
 }
 
-/* ── 模块表（原 mcs_modules.c 并入）── */
-/*
- * mcs_modules.c — 从核调度模块表（纯引用：模块结构在各 <mod>_cases.c 自拼）
- * 加用例只改模块文件（extern+数组行）；新增模块目录才需在此加 2 行。
- */
 
 
 
@@ -296,7 +267,6 @@ const mcs_module_t *const g_mcs_modules[] = {
     &mcs_module_combo,
 };
 #else
-/* 宏关时占位：find 恒 NULL，服务安全空转 */
 static const mcs_module_t mcs_module_none = { NULL, NULL, 0 };
 const mcs_module_t *const g_mcs_modules[] = { &mcs_module_none };
 #endif

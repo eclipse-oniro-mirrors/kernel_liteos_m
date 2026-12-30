@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint003: --out 零参数一键测试 (it003 产物为 005/006/008/013 后继用例输入)."""
+'ItFootprint003: one-shot --out run with no other arguments (its output feeds cases 005/006/008/013).'
 import os
 
 from os_test import (QOUT, TEST_FN_TESTTOOL_FOOTPRINT, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, mk,
@@ -39,14 +39,14 @@ def test_case():
     o = r.stdout
     tri = all(os.path.exists(f"{d}/rpt/{f}") for f in ("report.md", "footprint.xlsx", "summary.json"))
     checks = [("rc", "0", str(r.returncode), r.returncode == 0),
-              ("inputs 两行(config 带 auto-converted)", "2 行", str(o.count("inputs:")) + " 行含 " + str("auto-converted" in o),
+              ('inputs has two lines (config with auto-converted)', '2 lines', str(o.count("inputs:")) + ' lines contain ' + str("auto-converted" in o),
                "auto-converted from config.h" in o),
-              ("probe 回显 16 values measured", "在位", "在位" if "16 values measured" in o else "缺失",
+              ('probe echoes 16 values measured', 'present', 'present' if "16 values measured" in o else 'missing',
                "16 values measured" in o),
-              ("RAM 构成+合计三行", "在位", "在位" if ("RAM 构成" in o and "RAM 合计" in o) else "缺失",
-               "RAM 构成" in o and "RAM 合计" in o),
-              ("report written 末行", "在位", "在位" if "report written" in o else "缺失", "report written" in o),
-              ("三件套产物", "在位", "在位" if tri else "缺失", tri)]
+              ('RAM composition plus total: three lines', 'present', 'present' if ('RAM \u6784\u6210' in o and 'RAM \u5408\u8ba1' in o) else 'missing',
+               'RAM \u6784\u6210' in o and 'RAM \u5408\u8ba1' in o),
+              ('last line of report written', 'present', 'present' if "report written" in o else 'missing', "report written" in o),
+              ('three artifacts', 'present', 'present' if tri else 'missing', tri)]
     open(f"{d}/stdout.txt", "w").write(o + r.stderr)
     record("ItFootprint003", checks)
 

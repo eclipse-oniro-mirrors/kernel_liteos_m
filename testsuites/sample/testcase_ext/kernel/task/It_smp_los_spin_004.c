@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosSpin004 LOS_SpinLockSave 持锁期间本核中断被屏蔽 */
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -40,6 +39,7 @@ static VOID HwiF04(UINT32 arg)
     g_isrCnt = g_isrCnt + 1;
 }
 
+/* Summary: SpinUnlockRestore(&g_spinLock); expects OK, g_isrCnt=0. */
 static UINT32 Testcase(void)
 {
     UINT32 ret, intSave;
@@ -55,17 +55,16 @@ static UINT32 Testcase(void)
 #endif
 
     LOS_SpinLockSave(&g_spinLock, &intSave);
-    TestHwiTrigger(HWI_NUM_TEST);      /* 持锁+关中断期间触发：ISR 不得进入 */
+    TestHwiTrigger(HWI_NUM_TEST);
     if (g_isrCnt != 0) {
-        /* 失败也走清理（GOTO 模式）：持锁期间 ISR 进入即为屏蔽失效 */
         LOS_SpinUnlockRestore(&g_spinLock, intSave);
         TestHwiDelete(HWI_NUM_TEST);
         ICUNIT_ASSERT_EQUAL(g_isrCnt, 0, g_isrCnt);
         return LOS_OK;
     }
     LOS_SpinUnlockRestore(&g_spinLock, intSave);
-    TestHwiTrigger(HWI_NUM_TEST);      /* 恢复后触发：ISR 进入 */
-    TestHwiDelete(HWI_NUM_TEST);       /* 先清理再断言（防残留连锁） */
+    TestHwiTrigger(HWI_NUM_TEST);
+    TestHwiDelete(HWI_NUM_TEST);
     ICUNIT_ASSERT_EQUAL(g_isrCnt, 2, g_isrCnt);
     return LOS_OK;
 }

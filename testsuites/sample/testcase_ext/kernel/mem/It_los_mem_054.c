@@ -34,6 +34,7 @@
 
 #if defined(LOSCFG_KERNEL_MEM_BESTFIT) && !defined(LOSCFG_KERNEL_MEM_SLAB_EXTENTION)
 
+/* Summary: MemFreeBlksGet/MemUsedBlksGet/MemAlloc/MemFree(g_memPool); expects OK/LOS_NOK, freeBlkBefore!=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

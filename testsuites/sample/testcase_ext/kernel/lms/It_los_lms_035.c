@@ -31,11 +31,6 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
-/* 用例简要描述: 仅用对外接口(LOS_MemAlloc/Free 释放序列)覆盖 LMS 释放标记
- * 钩子的节点合并路径 —— 多种释放顺序构造相邻空闲块的前向/后向合并, 被合并
- * 吸收的节点头被分配器清零, 后续释放的释放标记钩子按"后继节点首字节是否
- * 为 0"决定是否将后继节点头一并标记 AFTERFREE; 大块分配-释放-再切分再
- * 全释放, 构造更多合并拓扑; 全程堆保持一致, 最后反初始化恢复现场。 */
 
 #define LMS035_POOL_SIZE 2048
 #define LMS035_ALLOC_SIZE 32
@@ -44,6 +39,7 @@
 
 static UINT64 g_lms035Pool[LMS035_POOL_SIZE / sizeof(UINT64)];
 
+/* Summary: MemDeInit/MemInit/MemAlloc/MemFree(g_lms035Pool); expects OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -62,27 +58,22 @@ static UINT32 TestCase(VOID)
         ICUNIT_GOTO_NOT_EQUAL((UINTPTR)mem[i], (UINTPTR)NULL, (UINTPTR)mem[i], EXIT);
     }
 
-    /* 顺序 1: 先释放 C 再释放 B —— B 的后继为已释放节点 */
     ret = LOS_MemFree(g_lms035Pool, mem[2]); /* mem[2]: C */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_MemFree(g_lms035Pool, mem[1]); /* mem[1]: B */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 顺序 2: 先释放 B 再释放 A —— A 与空闲 B 合并 */
     ret = LOS_MemFree(g_lms035Pool, mem[4]); /* mem[4]: E */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_MemFree(g_lms035Pool, mem[3]); /* mem[3]: D 与 E 相邻合并 */
+    ret = LOS_MemFree(g_lms035Pool, mem[3]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 顺序 3: 释放 A 触发与后方空闲区合并 */
     ret = LOS_MemFree(g_lms035Pool, mem[0]); /* mem[0]: A */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 顺序 4: 释放 F 触发与前向空闲区合并 */
     ret = LOS_MemFree(g_lms035Pool, mem[5]); /* mem[5]: F */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 大块分配-释放-再切分: 构造"清零节点区域被重新切分"的合并拓扑 */
     big = (UINT8 *)LOS_MemAlloc(g_lms035Pool, LMS035_BIG_SIZE);
     ICUNIT_GOTO_NOT_EQUAL((UINTPTR)big, (UINTPTR)NULL, (UINTPTR)big, EXIT);
     ret = LOS_MemFree(g_lms035Pool, big);

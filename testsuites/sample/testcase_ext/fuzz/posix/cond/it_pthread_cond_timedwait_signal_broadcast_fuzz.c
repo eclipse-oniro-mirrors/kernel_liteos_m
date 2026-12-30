@@ -36,6 +36,7 @@
 static void *FzPosixThreadEntry(void *arg) __attribute__((unused));
 static void *FzPosixThreadEntry(void *arg) { (VOID)arg; return NULL; }
 
+/* Summary: pthread_cond_signal(&c); (VOID)pthread); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

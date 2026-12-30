@@ -32,17 +32,15 @@
 #include "osTest.h"
 #include "It_los_sem.h"
 
-/* 用例简要描述: LOS_BinarySemCreate count=2 越界 OVERFLOW/NULL 句柄 PTR_NULL */
+/* Summary: BinarySemCreate(2); expects SEM_OVERFLOW/SEM_PTR_NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 semHandle;
 
-    /* F-Inv: count=2 超过二值上限 OS_SEM_BINARY_MAX_COUNT(1), OsSemCreate count>maxCount 早返 */
     ret = LOS_BinarySemCreate(2, &semHandle);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SEM_OVERFLOW, ret);
 
-    /* F-Inv: 输出句柄 NULL */
     ret = LOS_BinarySemCreate(1, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SEM_PTR_NULL, ret);
 

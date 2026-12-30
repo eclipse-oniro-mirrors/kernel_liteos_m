@@ -29,6 +29,7 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetSend/NetStart/NetStop(&cfg); expects OK/-5/-90. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;
@@ -46,23 +47,23 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     (void)memset_s(frame, sizeof(frame), 0xAA, sizeof(frame));
 
-    /* 非 RUNNING → -EIO */
+    /* not RUNNING: -EIO */
     ret = NetSend(dev, frame, 64);
     ICUNIT_GOTO_EQUAL(ret, -5, ret, EXIT);
 
     ret = NetStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* len=13（<14，len 越界）→ -EMSGSIZE（NULL 才 -EINVAL，
-     * len 越界统一 -EMSGSIZE；实测与契约一致，首轮断言误写 -22 已修正） */
+    /* len=13 (below 14): -EMSGSIZE (only NULL gives -EINVAL; a length violation is
+     * always -EMSGSIZE, as measured) */
     ret = NetSend(dev, frame, 13);
     ICUNIT_GOTO_EQUAL(ret, -90, ret, EXIT);
 
-    /* len=1515（>1514）→ -EMSGSIZE */
+    /* len=1515 (above 1514): -EMSGSIZE */
     ret = NetSend(dev, frame, 1515);
     ICUNIT_GOTO_EQUAL(ret, -90, ret, EXIT);
 
-    /* 对照: len=64 → 0 */
+    /* control: len=64 returns 0 */
     ret = NetSend(dev, frame, 64);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 

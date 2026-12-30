@@ -30,6 +30,7 @@
 /* ItDriverCan205: POLL rx mode: loopback without any IRQ deliveries */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanGetStats(&cfg); expects OK, rx.id=0x201. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

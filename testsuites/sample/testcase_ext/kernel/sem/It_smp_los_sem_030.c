@@ -80,6 +80,7 @@ static VOID TaskF01(UINT32 index)
     TestDumpCpuid();
     return;
 }
+/* Summary: SemCreate/SemDelete(0); expects OK, 1=0, g_testCount 3. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

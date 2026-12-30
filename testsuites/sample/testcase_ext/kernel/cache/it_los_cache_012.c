@@ -28,19 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItLosCache012
- * 用例描述: 缓存失效操作数据安全契约 + 全序列回归
- *
- * 验证 flush(回写+失效)/clean(回写)/invalidate(纯失效) 对脏数据的安全语义:
- *   - flush/clean 回写脏行到 SRAM, 失效后读回应得新值;
- *   - invalidate-by-VA/Addr 头尾非对齐时先 clean 邻居行, 失效后读回应得新值。
- *
- * 注意: ArchDCacheInvalidate() 全量纯失效(DCIV 不回写)会无差别丢弃所有脏 DCache
- * 行, 包括任务栈帧(ra/s0 保存值)。在任务运行中调用会踩坏栈导致崩溃, 故 A 段
- * 改为按地址失效, 不调全量 invalidate; F 段全量三连用 ArchDCacheFlush()(回写+
- * 失效, 安全)替代 ArchDCacheInvalidate()。
- */
 
 #include "it_los_cache.h"
 #include "los_printf.h"
@@ -53,12 +40,12 @@ static volatile UINT32 g_cache78ProbeB = CACHE78_OLD;
 static volatile UINT32 g_cache78ProbeC = CACHE78_OLD;
 static volatile UINT32 g_cache78ProbeD = CACHE78_OLD;
 
+/* Summary: cache flush, clean and invalidate over a static global variable; expects defects = 0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 readBack;
     UINT32 defects = 0;
 
-    /* 规范调用: 改尺寸前先退使能并双清, 使能后再清(同 ItLosCache001 序列) */
     ArchICacheDisable();
     ArchICacheFlush();
     ArchDCacheFlush();
@@ -66,9 +53,8 @@ static UINT32 TestCase(VOID)
     ArchICacheFlush();
     (VOID)ArchDCacheEnable(CACHE_32KB);
 
-    /* --- A: 按地址失效(原全量 invalidate 在任务运行中不安全, 改 by-VA) --- */
-    ArchDCacheFlush();                    /* 缓存清空(干净) */
-    g_cache78ProbeA = CACHE78_NEW;        /* 唯一脏行: 本探针变量 */
+    ArchDCacheFlush();
+    g_cache78ProbeA = CACHE78_NEW;
     ArchDCacheInvByVa((UINTPTR)&g_cache78ProbeA, sizeof(g_cache78ProbeA));
     readBack = g_cache78ProbeA;
     dprintf("[cache78]A inv-by-va: read 0x%08x(expect 0x%08x) %s\n",
@@ -77,7 +63,6 @@ static UINT32 TestCase(VOID)
         defects++;
     }
 
-    /* --- B: 按虚地址失效 --- */
     ArchDCacheFlush();
     g_cache78ProbeB = CACHE78_NEW;
     ArchDCacheInvByVa((UINTPTR)&g_cache78ProbeB, sizeof(g_cache78ProbeB));
@@ -88,7 +73,6 @@ static UINT32 TestCase(VOID)
         defects++;
     }
 
-    /* --- C: 按物理地址失效 --- */
     ArchDCacheFlush();
     g_cache78ProbeC = CACHE78_NEW;
     ArchDCacheInvByAddr((UINTPTR)&g_cache78ProbeC, (UINTPTR)&g_cache78ProbeC + sizeof(g_cache78ProbeC));
@@ -99,10 +83,9 @@ static UINT32 TestCase(VOID)
         defects++;
     }
 
-    /* --- D: 全量清+失效(回写后失效, 安全) --- */
     ArchDCacheFlush();
     g_cache78ProbeD = CACHE78_NEW;
-    ArchDCacheFlush();                    /* clean+inv: 应回写后失效 */
+    ArchDCacheFlush();
     readBack = g_cache78ProbeD;
     dprintf("[cache78]D flush-all: read 0x%08x(expect 0x%08x) %s\n",
             readBack, CACHE78_NEW, (readBack == CACHE78_NEW) ? "OK" : "WRITE-LOST");
@@ -112,20 +95,13 @@ static UINT32 TestCase(VOID)
 
     dprintf("[cache78] total write-lost ops: %u/4\n", defects);
 
-    /* --- F: 全序列复刻循环(回归, 千次放大) ---
-     * 逐条复刻 ItLosCache011 用例体(Enable/预取/缓冲/ByVa/ByAddr/
-     * 全量 flush), 循环 1000 遍验证稳定性。
-     * 注意1: 不调 ArchDCacheInvalidate()(全量纯失效), 改用 ArchDCacheFlush()
-     * (回写+失效) 避免踩坏任务栈。
-     * 注意2: fbuf 用 static(全局变量), 避免 ArchDCacheInvByVa/InvByAddr 的
-     * 对齐扩展范围覆盖栈帧脏行(ra/s0)导致栈损坏。 */
     dprintf("[cache78]F seq-loop: enter (1000 passes)...\n");
     {
         static volatile UINT32 fbuf[32];
         UINT32 it, k;
         for (it = 0; it < 1000U; it++) {
             (VOID)ArchICacheEnable(CACHE_32KB);
-            ArchICacheFlush(); /* 规范: 每次使能后清 ICache */
+            ArchICacheFlush();
             (VOID)ArchDCacheEnable(CACHE_32KB);
             (VOID)ArchICachePrefetchEnable(CACHE_PREF_4_LINES);
             (VOID)ArchDCachePrefetchEnable(CACHE_PREF_4_LINES, CACHE_PREF_4_LINES);

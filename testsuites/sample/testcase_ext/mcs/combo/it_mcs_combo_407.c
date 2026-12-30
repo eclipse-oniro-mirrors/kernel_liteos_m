@@ -67,6 +67,7 @@ static VOID C7NetTask(UINT32 arg)
     g_c7NetBusy = busy;
 }
 
+/* Summary: NetInit/NetStart/NetGetStats/NetStop(&cfg); expects OK, g_c7PingOk=C7_PING_N. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;
@@ -101,7 +102,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tid, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT_DRV);
 
-    /* 本任务: PING 流 */
+    /* this task: PING stream */
     for (i = 0; i < C7_PING_N; i++) {
         rl = 0;
         ret = mica_rpc_call(RPC_FUNC_PING, req, 4, resp, sizeof(resp), &rl, 8000);

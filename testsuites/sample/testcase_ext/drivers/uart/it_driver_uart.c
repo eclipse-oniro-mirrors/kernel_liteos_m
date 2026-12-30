@@ -31,16 +31,10 @@
 
 VOID ItDriverUartSuite(VOID)
 {
-    // ItDriverUart001();   /* 临时屏蔽：已知失败（Init/Deinit/Attr 断言），后续单独调 */
-    // ItDriverUart002();   /* 临时屏蔽：已知失败（Init/Deinit/Attr 断言），后续单独调 */
-    // ItDriverUart003();   /* 临时屏蔽：已知失败（Init/Deinit/Attr 断言），后续单独调 */
+    /* ItDriverUart001 to ItDriverUart003 are not run yet: known failures in the Init/Deinit/Attr assertions. */
     ItDriverUart004();
     ItDriverUart005();
     ItDriverUart006();
-    // ItDriverUart201();   /* 临时屏蔽：UartScn 族（202=0x4b0 在案），后续单独调 */
-    // ItDriverUart202();   /* 临时屏蔽：UartScn 族（202=0x4b0 在案），后续单独调 */
-    // ItDriverUart203();   /* 临时屏蔽：UartScn 族（202=0x4b0 在案），后续单独调 */
-    // ItDriverUart204();   /* 临时屏蔽：UartScn 族（202=0x4b0 在案），后续单独调 */
-    // ItDriverUart301();   /* 临时屏蔽：StressUart 族，后续单独调 */
-    // ItDriverUart302();   /* 临时屏蔽：StressUart 族，后续单独调 */
+    /* ItDriverUart201 to ItDriverUart204 (UartScn family; 202 is tracked as 0x4b0) are tuned separately. */
+    /* ItDriverUart301 and ItDriverUart302 (StressUart family) are tuned separately. */
 }

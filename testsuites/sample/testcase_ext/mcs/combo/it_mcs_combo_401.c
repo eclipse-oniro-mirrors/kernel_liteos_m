@@ -52,14 +52,15 @@ static VOID C1PingTask(UINT32 arg)
             g_c1PingFail++;
             dprintf("[Combo01] ping#%d ret=%d\n", i, ret);
             if (g_c1PingFail >= 5) {
-                break; /* rpc 断路熔断——硬跑 200×8s 只会拖垮等待侧 */
+                break; /* rpc circuit breaker: running all 200 x 8 s would starve the waiter */
             }
         }
     }
 }
 
-static UINT32 g_c1Tid = LOS_ERRNO_TSK_ID_INVALID; /* EXIT 路径强制回收（防僵尸占 rpc 信号量） */
+static UINT32 g_c1Tid = LOS_ERRNO_TSK_ID_INVALID; /* force the reclaim on the EXIT path (a zombie would hold the rpc semaphore) */
 
+/* Summary: mica_service_is_ready/mica_rpc_get_diag/mica_tty_send(MICA_SERVICE_TTY);); expects OK/1, fails=0. */
 static UINT32 Testcase(VOID)
 {
     struct mica_rpc_diag d0, d1;
@@ -72,7 +73,7 @@ static UINT32 Testcase(VOID)
     for (i = 0; i < 64; i++) {
         msg[i] = 'a' + (i % 26);
     }
-    /* PRECONDITION: tty 就绪（未就绪期 send 返 0=丢帧，与 tty 用例同修） */
+    /* PRECONDITION: tty is ready (before that, send returns 0 and the frame is dropped, as in the tty cases) */
     {
         int wait;
         for (wait = 0; wait < 100 && !mica_service_is_ready(MICA_SERVICE_TTY); wait++) {
@@ -91,7 +92,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     g_c1Tid = tid;
 
-    /* 本任务: tty 流量 */
+    /* this task: tty traffic */
     for (i = 0; i < C1_TTY_N; i++) {
         ret = mica_tty_send(msg, 64);
         if (ret != 64) {
@@ -102,19 +103,20 @@ static UINT32 Testcase(VOID)
             }
         }
     }
-    /* 等 ping 任务收尾（必须等任务函数自然退出后再删——强删一个
-     * 正持有 rpc 单飞行锁的任务=锁永久丢失，下一例 np_connect/mica_rpc_call
-     * 挂死在 sem_wait。等待上界=熔断后剩余帧数×单帧超时+余量） */
+    /* Wait for the ping task to finish: only after its function returned may it be deleted. Force-deleting a
+     * task that holds the rpc single-flight lock loses the lock for good, and the next np_connect or
+     * mica_rpc_call hangs in sem_wait. The upper bound is the remaining frames after the breaker times their
+     * per-frame timeout, plus margin. */
     {
         UINT32 done_target = C1_PING_N;
-        for (i = 0; i < 6000; i++) { /* 最长 60s（含 5 败熔断+余量） */
+        for (i = 0; i < 6000; i++) { /* up to 60 s (5 failures to trip the breaker, plus margin) */
             if (g_c1PingOk + g_c1PingFail >= done_target ||
                 g_c1PingFail >= 5) {
                 break;
             }
             LOS_TaskDelay(10);
         }
-        LOS_TaskDelay(100); /* 收尾余量：最后一帧应答/任务函数 return 路径 */
+        LOS_TaskDelay(100); /* closing margin: the last frame's reply and the task's return path */
     }
     mica_rpc_get_diag(&d1);
     dprintf("[Combo01] ttyFails=%d pingOk=%u/%d pingFail=%u dTx=%u dRx=%u dTo=%u dDrop=%u\n",
@@ -125,17 +127,18 @@ static UINT32 Testcase(VOID)
     g_c1Tid = LOS_ERRNO_TSK_ID_INVALID;
     ICUNIT_GOTO_EQUAL(fails, 0, fails, EXIT);
     ICUNIT_GOTO_EQUAL(g_c1PingOk, C1_PING_N, (int)g_c1PingOk, EXIT);
-    /* tx/rx 增量断言取下限：主核 liveness 线程每 2s 注入 3 帧（2 ping + 1 stat，
-     * mcs_test_server.c liveness_thread）属环境噪声；timeout/drop 必须为 0 */
+    /* Assert the tx/rx deltas against a lower bound: the host liveness thread injects 3 frames every 2 s
+     * (2 ping and 1 stat, see mcs_test_server.c liveness_thread), which is environment noise; timeout and
+     * drop must be 0. */
     ICUNIT_GOTO_EQUAL((d1.tx_cnt - d0.tx_cnt) >= C1_PING_N, 1, (int)(d1.tx_cnt - d0.tx_cnt), EXIT);
     ICUNIT_GOTO_EQUAL((d1.rx_cnt - d0.rx_cnt) >= C1_PING_N, 1, (int)(d1.rx_cnt - d0.rx_cnt), EXIT);
     ICUNIT_GOTO_EQUAL(d1.timeout_cnt - d0.timeout_cnt, 0, (int)(d1.timeout_cnt - d0.timeout_cnt), EXIT);
     ICUNIT_GOTO_EQUAL(d1.drop_cnt - d0.drop_cnt, 0, (int)(d1.drop_cnt - d0.drop_cnt), EXIT);
     return LOS_OK;
 EXIT:
-    /* 断言失败提前退出：等 ping 任务收尾（最多 8.5s——单次 rpc_call 超时上界）
-     * 再删任务，保证 rpc 单飞行信号量已归还；防僵尸持锁挂死下一例（实测 3 轮
-     * 换用例同位置挂的根因） */
+    /* On an assertion failure leave early: wait for the ping task to finish (at most 8.5 s, the single
+     * rpc_call timeout bound) before deleting it, so the rpc single-flight semaphore is back; a zombie
+     * holding the lock hangs the next case. */
     if (g_c1Tid != LOS_ERRNO_TSK_ID_INVALID) {
         UINT32 w;
         for (w = 0; w < 850; w++) {

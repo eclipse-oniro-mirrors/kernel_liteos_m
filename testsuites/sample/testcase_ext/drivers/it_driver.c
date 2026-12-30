@@ -28,7 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* it_driver.c — 让渡驱动域总聚合（ItDriverSuite；osTest 挂 TestKernel 前调用） */
+/* it_driver.c - aggregation of the concession driver domain (ItDriverSuite, called by osTest before TestKernel) */
 #include "can/it_driver_can.h"
 #include "ge/it_driver_net.h"
 #include "uart/it_driver_uart.h"

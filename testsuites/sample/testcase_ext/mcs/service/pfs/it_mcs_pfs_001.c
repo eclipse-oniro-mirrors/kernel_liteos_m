@@ -29,15 +29,14 @@
  */
 #include "it_mcs.h"
 
-/* 用例简要描述: ItMcsPfs001 pfs 入参无效族：空路径超长路径不存在句柄双重关闭 */
+/* Summary: API; expects OK/1, fd >= 0=1. */
 static UINT32 Testcase(VOID)
 {
-    char longPath[301]; /* "/mnt/" + 295*'a' = 300 字符，超从核 PFS_PATH_MAX(256) */
+    char longPath[301];
     int64_t pos;
     int fd = -1;
     int ret;
 
-    /* path=NULL：从核侧 -EINVAL */
     ret = pfs_open(NULL, 2, 0); /* O_RDWR */
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
@@ -45,15 +44,12 @@ static UINT32 Testcase(VOID)
     longPath[sizeof(longPath) - 1] = '\0';
     (void)memcpy(longPath, "/mnt/", 5);
 
-    /* 超长路径：从核侧 -ENAMETOOLONG */
     ret = pfs_open(longPath, 64 | 2, 0644); /* O_CREAT|O_RDWR */
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* 不存在句柄：主核 EBADF 转回 */
     ret = pfs_close(-1);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* 合法建 → close → 双重 close */
     fd = pfs_open("/mnt/pfs_t9", 64 | 2, 0644);
     ICUNIT_GOTO_EQUAL(fd >= 0, 1, fd, EXIT);
     ret = pfs_close(fd);
@@ -62,7 +58,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
     fd = -1;
 
-    pos = pfs_lseek(999999, 0, 0); /* 不存在的大 fd */
+    pos = pfs_lseek(999999, 0, 0);
     ICUNIT_GOTO_EQUAL((pos < 0), 1, (int)pos, EXIT);
 
     ret = pfs_unlink("/mnt/pfs_t9");
@@ -70,7 +66,7 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 EXIT:
     if (fd >= 0) {
-        (void)pfs_close(fd); /* best-effort：可能已关，忽略返回值 */
+        (void)pfs_close(fd);
     }
     (void)pfs_unlink("/mnt/pfs_t9");
     return LOS_NOK;

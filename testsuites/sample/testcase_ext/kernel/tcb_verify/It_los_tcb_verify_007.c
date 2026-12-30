@@ -36,6 +36,7 @@
 #include "tcb_verify.h"
 #include "los_task_pri.h"
 
+/* Summary: OsCurrTaskGet; expects cur!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 intSave;

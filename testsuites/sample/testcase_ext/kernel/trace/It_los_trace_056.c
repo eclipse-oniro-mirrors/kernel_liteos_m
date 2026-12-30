@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace056
- * @tc.desc      用户埋点旅程基础：N 个用户事件可读且字段正确。
- * @tc.coverage scenario: LOS_TRACE_EASY 帧 eventType/identity/params/paramCount/curTask 逐字段正确
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -51,26 +47,22 @@ static UINT32 Testcase(VOID)
 
     txTid = LOS_CurTaskIDGet();
 
-    /* 步骤1: 归一(显式 USER 掩码)+清窗 */
     ret = TraceScnSessionBegin(TRACE_USER_DEFAULT_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 任务上下文连发 5 个用户事件(不同 TYPE, 各 3 参) */
-    for (i = 1; i <= 5; i++) { /* 5: 事件数, TYPE=1..5 */
+    for (i = 1; i <= 5; i++) {
         LOS_TRACE_EASY(i, txTid + i * 0x100, 0xA0 + i, 0xB0 + i, 0xC0 + i);
     }
 
-    /* 步骤3: Stop→dump→遍历 */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 步骤4: 断言 */
     for (i = 0; i < frameCnt; i++) {
         if (frames[i].eventType >= TRACE_USER_DEFAULT_FLAG) {
             userCnt++;
         }
     }
-    ICUNIT_GOTO_EQUAL(userCnt, 5, userCnt, EXIT); /* 用户帧恰 5 条 */
+    ICUNIT_GOTO_EQUAL(userCnt, 5, userCnt, EXIT);
 
     for (i = 1; i <= 5; i++) {
         idx = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | i, txTid + i * 0x100, 0);
@@ -81,9 +73,9 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[idx].curTask),
                           txTid,
                           TRACE_SCN_TID_OF(frames[idx].curTask),
-                          EXIT  /* 任务上下文归属 */);
+                          EXIT );
 #if (LOSCFG_TRACE_FRAME_CORE_MSG == 1)
-        ICUNIT_GOTO_EQUAL((UINT32)frames[idx].core.paramCount, 3, frames[idx].core.paramCount, EXIT); /* 3 参 */
+        ICUNIT_GOTO_EQUAL((UINT32)frames[idx].core.paramCount, 3, frames[idx].core.paramCount, EXIT);
 #endif
     }
 

@@ -32,21 +32,16 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace064
- * @tc.desc      双核亲和任务与用户事件的逐帧核归属。
- * @tc.coverage branch: OsTraceEnqueue CORE_MSG(cpuId=ArchCurrCpuid 入队时刻取值, los_trace.c:143)
- */
 
 static UINT32 Scn064FireA(UINT32 arg)
 {
     UINT32 i;
     (VOID)arg;
-    for (i = 0; i < 30; i++) { /* 30: 每族事件数 */
+    for (i = 0; i < 30; i++) {
         LOS_TRACE_EASY(0x7, 0xA000 + i, i);
     }
     g_traceFlag[0]++;
-    LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
@@ -55,15 +50,16 @@ static UINT32 Scn064FireB(UINT32 arg)
 {
     UINT32 i;
     (VOID)arg;
-    for (i = 0; i < 30; i++) { /* 30: 每族事件数 */
+    for (i = 0; i < 30; i++) {
         LOS_TRACE_EASY(0x7, 0xB000 + i, i);
     }
     g_traceFlag[0]++;
-    LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
+    LOS_TaskDelay(100);
     return 0;
 }
 #endif
 
+/* Summary: TRACE_EASY (from a helper task); expects OK/total/TRUE/..., frames!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -81,11 +77,9 @@ static UINT32 Testcase(VOID)
 
     g_traceFlag[0] = 0;
 
-    /* 步骤1: 归一化会话(SEM 掩码: EASY 恒过且内核族帧/Start 基线帧全滤) */
     ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 创建发射任务(优先级 24 高于本任务 25, 创建即抢占起跑) */
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn064FireA;
     taskParam.usTaskPrio = TASK_PRIO_TEST - 1;
     taskParam.pcName = "scn064A";
@@ -105,17 +99,15 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 #endif
 
-    /* 有界等双发射完成(tick 上界自保护, C2) */
     startTick = LOS_TickCountGet();
     while ((g_traceFlag[0] < ((TRACE_SCN_SMP_DUALCORE != 0) ? 2 : 1)) &&
-           ((LOS_TickCountGet() - startTick) < 50)) { /* 50: tick 上界 */
+           ((LOS_TickCountGet() - startTick) < 50)) {
     }
 
-    /* 步骤3: Stop 封窗(同步 flush lite 环)→dump→遍历 */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    total = (TRACE_SCN_SMP_DUALCORE != 0) ? 60 : 30; /* 60: 双族 30+30; 单核退化 30 */
+    total = (TRACE_SCN_SMP_DUALCORE != 0) ? 60 : 30;
     ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), total, total, EXIT);
     for (i = 0; i < frameCnt; i++) {
         UINT32 idLow;
@@ -139,7 +131,7 @@ static UINT32 Testcase(VOID)
             ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[i].curTask), bTid, TRACE_SCN_TID_OF(frames[i].curTask), EXIT);
 #endif
         } else {
-            ICUNIT_GOTO_EQUAL(0, 1, 0, EXIT); /* 窗内不允许族外帧 */
+            ICUNIT_GOTO_EQUAL(0, 1, 0, EXIT);
         }
     }
     ICUNIT_GOTO_EQUAL(cntA, 30, cntA, EXIT);

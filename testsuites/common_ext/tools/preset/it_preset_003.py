@@ -26,15 +26,14 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItPreset003: 三挡位 managed 符号值一致性测试.
+"""ItPreset003: consistency of the managed symbol values across the three tiers.
 
-内联参考表比对(原 check_preset_values.py 承载体已删除,
-语义保留: 逐 config PASS/DEV/FAIL 计数 + 已登记偏差注册表).
+Compared against an inline reference table (the former check_preset_values.py carrier was removed; the semantics are kept: per-config PASS/DEV/FAIL counts plus the registered deviation list).
 """
 from os_test import (OUT, TEST_FN_BUILDTOOL_RAMPRESET, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, kload,
                      mkcase, record, test_add_case, tri)
 
-T72 = [  # (符号, TINY, SMALL, STANDARD)  tri: 0/2; int: 数值; None: 该挡无 preset default
+T72 = [
     ("KERNEL_BACKTRACE", 0, 0, 2), ("KERNEL_CPUP", 0, 0, 2), ("PLATFORM_EXC", 0, 0, 0),
     ("BASE_CORE_TSK_LIMIT", 1, 6, 16), ("BASE_CORE_TSK_MIN_STACK_SIZE", 128, 256, 512),
     ("BASE_CORE_TSK_IDLE_STACK_SIZE", 128, 512, 512), ("BASE_CORE_TSK_SWTMR_STACK_SIZE", 0, 512, 512),
@@ -78,11 +77,11 @@ def test_case():
 
             def is_dev(sym, board, tier, actual):
                 if sym in ("KERNEL_MEM_SLAB_EXTENTION", "MEM_TASK_STAT") and tier == "standard":
-                    return "§8.2 MEM choice=TLSF 致不可见"
+                    return '8.2 MEM choice=TLSF makes it invisible'
                 if sym == "KERNEL_BACKTRACE" and board == "ws63" and tier in ("tiny", "small"):
-                    return "MEM_LEAKCHECK select 穿透偏差"
+                    return 'MEM_LEAKCHECK select pass-through deviation'
                 if sym == "KERNEL_SIGNAL" and board == "ws63":
-                    return "ARCH_ARM_CORTEX_M 架构门控, riscv 板不可见"
+                    return 'ARCH_ARM_CORTEX_M architecture gate, invisible on the riscv board'
                 return None
             for sym, tv, sv, stv in T72:
                 exp = (tv, sv, stv)[TIER_IDX[tier] - 1]
@@ -103,7 +102,7 @@ def test_case():
                     continue
                 reason = is_dev(sym, board, tier, actual)
                 if reason:
-                    dev(sym, f"{reason}, 期望{exp} 实际{actual}")
+                    dev(sym, f"{reason}, expected{exp} actual{actual}")
                 else:
                     nfail += 1
                     lines.append(f"  FAIL {sym}: expect={exp} actual={actual}")
@@ -114,9 +113,9 @@ def test_case():
                 if act == 2:
                     npass += 1
                 elif (board == "qemu" and tier == "standard" and tri(k, "KERNEL_MEM_TLSF") == 2):
-                    dev("MEM choice", "§8.2 实证 tlsf(期望口径待确认)")
+                    dev("MEM choice", '8.2 evidence: tlsf (expected scope to be confirmed)')
                 elif board == "ws63" and tri(k, "KERNEL_MEM_BESTFIT") == 2:
-                    dev("MEM choice", "vendor 显式 LOSCFG_KERNEL_MEM_BESTFIT=y 经 D10 保留")
+                    dev("MEM choice", 'vendor explicit LOSCFG_KERNEL_MEM_BESTFIT=y kept by D10')
                 else:
                     nfail += 1
                     lines.append(f"  FAIL MEM choice: expect={expm} actual={others}")
@@ -125,14 +124,14 @@ def test_case():
                 if tri(k, expm) == 2:
                     npass += 1
                 elif board == "ws63" and tri(k, "MUTEX_WAITMODE_PRIO") == 2:
-                    dev("MUTEX_WAITMODE", "vendor 显式 PRIO 经 D10 保留, 期望 FIFO")
+                    dev("MUTEX_WAITMODE", 'vendor explicit PRIO kept by D10, expected FIFO')
                 else:
                     nfail += 1
             lines.append(f"[{board}_{tier}] PASS={npass} DEV={ndev} FAIL={nfail}")
             total_pass += npass; total_dev += ndev; total_fail += nfail
     open(f"{d}/raw_output.txt", "w").write("\n".join(lines) + "\n")
-    checks = [("六配置执行", "FAIL=0", f"FAIL={total_fail}", total_fail == 0),
-              ("登记偏差项数(缺陷①/穿透/§8.2/D10)", ">0", f"{total_dev} 项", total_dev > 0)]
+    checks = [('six configurations executed', "FAIL=0", f"FAIL={total_fail}", total_fail == 0),
+              ('registered deviations (defect 1, pass-through, 8.2, D10)', ">0", f"{total_dev} items", total_dev > 0)]
     record("ItPreset003", checks)
 
 

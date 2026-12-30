@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace050
- * @tc.desc      环绕后标记事件取证有效性（LOS_TRACE_EASY）。
- * @tc.coverage scenario: EASY 标记在任意非零 mask 下恒可见 + 环绕只覆盖最旧
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -52,26 +48,21 @@ static UINT32 Testcase(VOID)
 
     testTid = LOS_CurTaskIDGet();
 
-    /* 步骤1: 归一(保持默认 mask——EASY 恒可见口径) */
     ret = TraceScnSessionBegin(TRACE_DEFAULT_MASK);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     cap = (head->totalLen - head->frameOffset) / head->frameSize;
 
-    /* 步骤2: 灌入 cap/2 噪声→标记→再灌入 cap/2 噪声(总灌入>cap 必环绕, 标记居中必在窗内)
-     * 噪声直接注入紧密循环不让出——事件总量 51+微噪声 << lite 环 256, Stop 同步 flush 落环,
-     * 消除 packer 每 tick 空转噪声对环绕边界的扰动, 设计"标记后灌入<cap 即必存活"口径可精确判定 */
-    half = cap / 2; /* 2: 半窗噪声 */
+    half = cap / 2;
     for (i = 0; i < half; i++) {
-        LOS_TRACE(TASK_DELAY, testTid, 1); /* 1: 噪声(可控可数) */
+        LOS_TRACE(TASK_DELAY, testTid, 1);
     }
-    LOS_TRACE_EASY(0x5, 0x5A5A, 0x5A5A5A5A); /* 0x5: 标记 A(低 4 位型值) */
+    LOS_TRACE_EASY(0x5, 0x5A5A, 0x5A5A5A5A);
     for (i = 0; i < half; i++) {
         LOS_TRACE(TASK_DELAY, testTid, 1);
     }
 
-    /* 步骤3: Stop 后遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -79,8 +70,8 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
     idxMark = TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x5, 0x5A5A, 0);
-    ICUNIT_GOTO_NOT_EQUAL(idxMark, -1, idxMark, EXIT); /* 标记仍在窗内(未被错误覆盖) */
-    ICUNIT_GOTO_EQUAL(frames[idxMark].params[0], 0x5A5A5A5A, frames[idxMark].params[0], EXIT); /* 回读无损坏 */
+    ICUNIT_GOTO_NOT_EQUAL(idxMark, -1, idxMark, EXIT);
+    ICUNIT_GOTO_EQUAL(frames[idxMark].params[0], 0x5A5A5A5A, frames[idxMark].params[0], EXIT);
 
 EXIT:
     TraceScnSessionEnd();

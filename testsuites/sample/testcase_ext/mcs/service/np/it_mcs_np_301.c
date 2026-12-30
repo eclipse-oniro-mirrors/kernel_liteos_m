@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: memcmp(rxb); expects OK, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t addr[IT_NP_SOCKADDR_LEN];

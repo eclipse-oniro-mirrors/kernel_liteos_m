@@ -30,7 +30,7 @@
 #include "los_ld_elflib.h"
 #include "It_los_dynload.h"
 
-/* 用例简要描述: PathAdd 路径注册校验与裸名解析生效 */
+/* Summary: SoLoad("basic.so"); expects OK/LOS_NOK, handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     CHAR longPath[PATH_MAX + 4];
@@ -38,19 +38,16 @@ STATIC UINT32 TestCase(VOID)
     INT32 ret;
     UINT32 idx;
 
-    /* NULL 与空串被拒绝 */
     ret = LOS_PathAdd(NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
     ret = LOS_PathAdd((CHAR *)"");
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
-    /* 重复路径被拒绝（套件已注册 DSO_PATH，尾部斜杠归一化后仍视为重复） */
     ret = LOS_PathAdd((CHAR *)DSO_PATH);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
     ret = LOS_PathAdd((CHAR *)DSO_PATH "///");
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
-    /* 超长路径（长度不小于 PATH_MAX）被拒绝 */
     for (idx = 0; idx < sizeof(longPath) - 1; idx++) {
         longPath[idx] = 'a';
     }
@@ -58,18 +55,15 @@ STATIC UINT32 TestCase(VOID)
     ret = LOS_PathAdd(longPath);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
-    /* 新路径注册成功 */
     ret = LOS_PathAdd((CHAR *)"/littlefs");
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 裸名经已注册搜索路径解析并加载成功 */
     handle = LOS_SoLoad("basic.so");
     ICUNIT_GOTO_NOT_EQUAL(handle, NULL, handle, EXIT);
     ret = LOS_ModuleUnload(handle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     handle = NULL;
 
-    /* 恢复套件状态：销毁清空路径表（含本用例注册项）→ 重注册搜索路径 → 重建加载器（ResLeak 中性） */
     LOS_LdDestroy();
     (VOID)LOS_PathAdd((CHAR *)DSO_PATH);
     handle = LOS_SoLoad(DSO_FULL_PATH("basic.so"));

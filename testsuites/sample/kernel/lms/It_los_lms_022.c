@@ -39,17 +39,17 @@ static UINT32 TestCase022Impl(VOID *pool)
 
     memmove_s(p, INDEX_MAX, 0, INDEX_MAX + 1);
     PRINTK("p[0] = %d\n", p[0]);
-    memmove_s(p, INDEX_MAX + 1, 0, INDEX_MAX + 1); /* trigger overflow — corrupts sandbox only */
+    memmove_s(p, INDEX_MAX + 1, 0, INDEX_MAX + 1); /* trigger overflow - corrupts sandbox only */
 
     return LOS_OK;
 }
 
+/* Summary: LMS check of memmove_s with a count larger than the destination; expects LMS to report the overflow. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase022Impl, 2 * PAGE_SIZE);
 }
 
-/* LmsTestMemmove_sOverflow */
 VOID ItLosLms022(void)
 {
     TEST_ADD_CASE("ItLosLms022", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

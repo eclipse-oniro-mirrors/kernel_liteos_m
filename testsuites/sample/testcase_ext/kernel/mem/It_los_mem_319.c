@@ -32,7 +32,7 @@
 
 #ifdef LOSCFG_KERNEL_MEM_TLSF
 
-/* 用例简要描述: 链中删中节点合并及小桶空闲打印 */
+/* Summary: MemAlloc/MemFree/MemFreeNodeShow/MemIntegrityCheck(g_memPool); expects OK, p[i]!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -47,14 +47,11 @@ static UINT32 TestCase(VOID)
 
     MemInit();
 
-    /* F-State: 同尺寸 5 连续分配 p1..p5(相邻) */
     for (i = 0; i < 5; i++) {
         p[i] = LOS_MemAlloc(g_memPool, size);
         ICUNIT_GOTO_NOT_EQUAL(p[i], NULL, 0, EXIT);
     }
 
-    /* free p3 -> 链[p3]; free p1 -> 链[p1,p3]; free p5 -> 链[p5,p1,p3]
-     * 每次释放成功立即置空: 后续任一断言失败走 EXIT 清理时防重复释放 */
     ret = LOS_MemFree(g_memPool, p[2]); /* p3 */
     if (ret == LOS_OK) {
         p[2] = NULL;
@@ -71,22 +68,18 @@ static UINT32 TestCase(VOID)
     }
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* free p2: 合并前块 p1 时从链表中部删除 p1(非链表头且带后继 p3),
-     * 覆盖 tlsf OsMemListDelete 的 node->next->prev = node->prev 分支(755) */
     ret = LOS_MemFree(g_memPool, p[1]); /* p2 */
     if (ret == LOS_OK) {
         p[1] = NULL;
     }
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    ret = LOS_MemFree(g_memPool, p[3]); /* p4, 回收剩余占用 */
+    ret = LOS_MemFree(g_memPool, p[3]);
     if (ret == LOS_OK) {
         p[3] = NULL;
     }
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 孤立小空闲块后 FreeNodeShow, 覆盖小桶(index<OS_MEM_SMALL_BUCKET_COUNT)
-     * 空闲节点尺寸打印分支(tlsf 1932): A/B/C 各 0x20, free B 被 A/C 隔离成 0x30 小空闲块 */
     a = LOS_MemAlloc(g_memPool, size);
     ICUNIT_GOTO_NOT_EQUAL(a, NULL, 0, EXIT);
     b = LOS_MemAlloc(g_memPool, size);
@@ -108,7 +101,6 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     c = NULL;
 
-    /* 收尾: 池完整性校验 */
     ret = LOS_MemIntegrityCheck(g_memPool);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 

@@ -77,6 +77,7 @@ static VOID TaskF02(VOID)
     return;
 }
 
+/* Summary: EventInit/EventWrite/EventDestroy(&g_pevent); expects OK/1, g_testCount 2..4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid;

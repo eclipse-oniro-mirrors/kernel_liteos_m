@@ -30,6 +30,7 @@
 /* ItDriverCan214: CanGetBusState in loopback + SILENT_LB work mode init/start/stop */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanGetBusState/CanStop(&cfg); expects OK, info.rxErrCnt=0. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

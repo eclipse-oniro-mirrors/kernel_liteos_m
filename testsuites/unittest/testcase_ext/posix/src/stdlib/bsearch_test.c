@@ -28,9 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* bsearch/labs 直测用例：二分查找命中矩阵（首/中/末/不命中/空表）+
- * labs 负值/边界。覆盖 musl porting stdlib/bsearch.c（有实现 0 专测）
- * 与 abs/llabs 边界。bsearch 场景参考 musl libc-test 风格（命中三位置+边界）。 */
 
 #include <stdlib.h>
 #include <string.h>
@@ -71,13 +68,7 @@ static int IntCmp(const void *a, const void *b)
     return *(const int *)a - *(const int *)b;
 }
 
-/* *
- * @tc.number    : TEST_BSEARCH_HIT_001
- * @tc.name      : bsearch hit matrix (first/middle/last/odd-even sizes)
- * @tc.desc      : [C- SOFTWARE -0200]
- * 命中矩阵：首元素/中间/末元素命中（奇数与偶数长度表各一组），
- * 返回指针指向正确元素。
- */
+/* @brief Tests testBsearchHit001. */
 LITE_TEST_CASE(PosixBsearchFuncTestSuite, testBsearchHit001, Function | MediumTest | Level1)
 {
     static const int oddTbl[] = { 1, 3, 5, 7, 9, 11, 13 };
@@ -85,7 +76,6 @@ LITE_TEST_CASE(PosixBsearchFuncTestSuite, testBsearchHit001, Function | MediumTe
     int key;
     const int *r;
 
-    /* 奇数表 7 元素：首/中/末 */
     key = 1;
     r = (const int *)bsearch(&key, oddTbl, 7, sizeof(int), IntCmp);
     ICUNIT_ASSERT_NOT_EQUAL(r, NULL, 0);
@@ -101,7 +91,6 @@ LITE_TEST_CASE(PosixBsearchFuncTestSuite, testBsearchHit001, Function | MediumTe
     ICUNIT_ASSERT_NOT_EQUAL(r, NULL, 0);
     ICUNIT_ASSERT_EQUAL(*r, 13, *r);
 
-    /* 偶数表 6 元素：命中中间偏左/偏右 */
     key = 6;
     r = (const int *)bsearch(&key, evenTbl, 6, sizeof(int), IntCmp);
     ICUNIT_ASSERT_NOT_EQUAL(r, NULL, 0);
@@ -114,12 +103,7 @@ LITE_TEST_CASE(PosixBsearchFuncTestSuite, testBsearchHit001, Function | MediumTe
     return 0;
 }
 
-/* *
- * @tc.number    : TEST_BSEARCH_MISS_001
- * @tc.name      : bsearch miss/empty/single boundary
- * @tc.desc      : [C- SOFTWARE -0200]
- * 不命中（小于全域/大于全域/落在间隙）、单元素表、空表（nmemb=0）。
- */
+/* @brief Tests testBsearchMiss001. */
 LITE_TEST_CASE(PosixBsearchFuncTestSuite, testBsearchMiss001, Function | MediumTest | Level1)
 {
     static const int tbl[] = { 10, 20, 30, 40 };
@@ -127,22 +111,18 @@ LITE_TEST_CASE(PosixBsearchFuncTestSuite, testBsearchMiss001, Function | MediumT
     int key;
     const int *r;
 
-    /* 小于全域 */
     key = 5;
     r = (const int *)bsearch(&key, tbl, 4, sizeof(int), IntCmp);
     ICUNIT_ASSERT_EQUAL(r, NULL, 0);
 
-    /* 大于全域 */
     key = 99;
     r = (const int *)bsearch(&key, tbl, 4, sizeof(int), IntCmp);
     ICUNIT_ASSERT_EQUAL(r, NULL, 0);
 
-    /* 落在间隙（15 在 10 与 20 之间） */
     key = 15;
     r = (const int *)bsearch(&key, tbl, 4, sizeof(int), IntCmp);
     ICUNIT_ASSERT_EQUAL(r, NULL, 0);
 
-    /* 单元素表命中/不命中 */
     key = 42;
     r = (const int *)bsearch(&key, one, 1, sizeof(int), IntCmp);
     ICUNIT_ASSERT_NOT_EQUAL(r, NULL, 0);
@@ -152,7 +132,6 @@ LITE_TEST_CASE(PosixBsearchFuncTestSuite, testBsearchMiss001, Function | MediumT
     r = (const int *)bsearch(&key, one, 1, sizeof(int), IntCmp);
     ICUNIT_ASSERT_EQUAL(r, NULL, 0);
 
-    /* 空表 */
     key = 1;
     r = (const int *)bsearch(&key, tbl, 0, sizeof(int), IntCmp);
     ICUNIT_ASSERT_EQUAL(r, NULL, 0);

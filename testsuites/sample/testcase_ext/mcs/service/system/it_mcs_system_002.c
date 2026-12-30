@@ -29,7 +29,7 @@
  */
 #include "it_mcs.h"
 
-/* 用例简要描述: ItMcsSystem002 np_system 命令落盘与 pfs_read 回读组合验证 */
+/* Summary: system() with output redirected to a file on the slave core via pfs; expects OK and a valid fd. */
 static UINT32 Testcase(VOID)
 {
     uint8_t buf[64];
@@ -37,12 +37,11 @@ static UINT32 Testcase(VOID)
     int ret;
 
     (void)memset(buf, 0, sizeof(buf));
-    /* 主核 system() 执行重定向落盘，从核经 pfs 路径回读校验 */
     ret = np_system("echo proxysvc_ok > /mnt/np_sys_t1.txt");
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     fd = pfs_open("/mnt/np_sys_t1.txt", 0, 0); /* O_RDONLY */
     ICUNIT_GOTO_EQUAL(fd >= 0, 1, fd, EXIT);
-    ret = pfs_read(fd, buf, sizeof(buf) - 1); /* 留 1B 保 NUL 终止供 strstr 检索 */
+    ret = pfs_read(fd, buf, sizeof(buf) - 1);
     ICUNIT_GOTO_EQUAL(ret > 0, 1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(strstr((const char *)buf, "proxysvc_ok") != NULL, 1, ret, EXIT);
     ret = pfs_close(fd);
@@ -51,7 +50,6 @@ static UINT32 Testcase(VOID)
     ret = pfs_unlink("/mnt/np_sys_t1.txt");
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* cmd=NULL：从核侧 -EINVAL */
     ret = np_system(NULL);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
     return LOS_OK;

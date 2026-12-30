@@ -38,17 +38,17 @@ static UINT32 TestCase020Impl(VOID *pool)
     ICUNIT_ASSERT_NOT_EQUAL(p, NULL, 0);
     (void)memset_s(p, INDEX_MAX, 0, INDEX_MAX + 1);
     PRINTK("p[0] = %d\n", p[0]);
-    (void)memset_s(p, INDEX_MAX + 1, 0, INDEX_MAX + 1); /* trigger overflow — corrupts sandbox only */
+    (void)memset_s(p, INDEX_MAX + 1, 0, INDEX_MAX + 1); /* trigger overflow - corrupts sandbox only */
 
     return LOS_OK;
 }
 
+/* Summary: LMS check of a memset_s overflow; expects LMS to report the error. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase020Impl, 2 * PAGE_SIZE);
 }
 
-/* LmsTestMemset_sOverflow */
 VOID ItLosLms020(void)
 {
     TEST_ADD_CASE("ItLosLms020", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

@@ -47,6 +47,7 @@ static VOID Task01(VOID)
     g_testCount++;
 }
 
+/* Summary: MuxCreate/MuxPend/MuxPost/MuxDelete(&g_mutexTest1); expects OK, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

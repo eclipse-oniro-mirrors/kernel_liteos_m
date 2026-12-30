@@ -32,6 +32,7 @@
 #include "it_los_exc.h"
 
 #if (LOSCFG_BACKTRACE_TYPE != 0)
+/* Summary: TaskBackTrace(curId); expects curId!=LOS_ERRNO_TSK_ID_INVA. */
 static UINT32 Testcase(VOID)
 {
     UINT32 curId = LOS_CurTaskIDGet();

@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemFree of a valid pointer, then of the same pointer again; expects LOS_OK then LOS_NOK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

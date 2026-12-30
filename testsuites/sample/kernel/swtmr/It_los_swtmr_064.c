@@ -55,6 +55,7 @@ EXIT:
     g_testCount = 0;
     return;
 }
+/* Summary: LOS_SwtmrCreate(TIMER_LOS_EXt, once, aligned) + start/delete; expects LOS_OK, g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -80,7 +81,6 @@ ret = LOS_SWTMR_CREATE(TIMER_LOS_EXPIRATION3, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_AL
 
     ret = LOS_TaskDelay(15); // 15, set delay time.
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT1);
-    // 2, Here, assert that g_testCount is equal to this .
     ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT1);
 
     TestHwiDelete(HWI_NUM_TEST);

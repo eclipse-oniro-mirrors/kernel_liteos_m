@@ -28,23 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPthread038
- * 用例描述: 清理缓冲 push/pop 正常流(不经 pthread_exit)
- *
- * 覆盖目标:
- *   lib/posix/src/pthread.c:
- *     pthread_cleanup_pop_inner :91-99(整函数, 现有用例 027 只测了 push+exit,
- *     pop 永不执行——pop 从未被覆盖)
- *       :92  弹出 cancelbuf 链头
- *       :93-96 execute!=0 且 routine!=NULL 时执行 handler
- *
- * 断言口径(在 pthread 上下文内执行, 非 pthread 上下文 __pthread_self 不可用):
- *   - push + pop(0): handler 不执行, 计数不变
- *   - push + pop(1): handler 恰执行一次且收到压栈参数
- */
 
-/* 用例简要描述: 清理缓冲压栈弹栈正常流程 */
 #include "It_posix_pthread.h"
 #ifdef LOSCFG_KERNEL_SMP
 #include <sched.h>
@@ -67,17 +51,16 @@ static VOID Pthread038Handler(VOID *arg)
 static VOID *Pthread038Thread(VOID *arg)
 {
     (VOID)arg;
-    /* push 后直接 pop(0): 弹出不执行 handler */
     pthread_cleanup_push(Pthread038Handler, PTHREAD038_ARG0);
     pthread_cleanup_pop(0);
 
-    /* push 后 pop(1): 弹出并执行 handler */
     pthread_cleanup_push(Pthread038Handler, PTHREAD038_ARG1);
     pthread_cleanup_pop(1);
 
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_join(&thread); expects OK/(UINTPTR, g_pthread038Count=1. */
 static UINT32 Testcase(VOID)
 {
     pthread_t thread;
@@ -99,7 +82,6 @@ static UINT32 Testcase(VOID)
     ret = pthread_join(thread, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* pop(0) 不执行 + pop(1) 执行一次: 恰为 1 次, 参数为第二次压栈值 */
     ICUNIT_ASSERT_EQUAL(g_pthread038Count, 1, g_pthread038Count);
     ICUNIT_ASSERT_EQUAL((UINTPTR)g_pthread038LastArg, (UINTPTR)PTHREAD038_ARG1,
                         (UINTPTR)g_pthread038LastArg);

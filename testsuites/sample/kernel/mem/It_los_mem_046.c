@@ -37,11 +37,12 @@
 #define TC_POOL_SIZE_2   0x400
 #define TC_GAP_SIZE 0x10
 
-// simulate two non-continuous memory regions
+    // Two non-continuous memory regions.
 STATIC UINT8 g_memPool_TC46_01[TC_POOL_SIZE_1];
 STATIC UINT8 g_memGap_TC46[TC_GAP_SIZE];
 STATIC UINT8 g_memPool_TC46_02[TC_POOL_SIZE_2];
 
+/* Summary: LOS_MemRegionsAdd joining two non-continuous regions; expects LOS_NOK when freeing the gap node. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -51,13 +52,12 @@ static UINT32 TestCase(VOID)
         {g_memPool_TC46_02, TC_POOL_SIZE_2}
     };
 
-    // Initialize the LOS_MemRegionsAdd
     ret = LOS_MemRegionsAdd(m_aucSysMem0, memRegions, sizeof(memRegions) / sizeof(memRegions[0]));
     if (ret != LOS_OK) {
         return ret;
     }
 
-    // p points to the start address of the gap node between g_memPool_TC46_01 and g_memPool_TC46_02
+    // p is the gap node between the two pools.
     p = g_memPool_TC46_01 + TC_POOL_SIZE_1;
     (void)memset_s(g_memGap_TC46, TC_GAP_SIZE, 1, TC_GAP_SIZE);
 

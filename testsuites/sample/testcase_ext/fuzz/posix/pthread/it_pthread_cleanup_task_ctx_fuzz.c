@@ -28,21 +28,12 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * ItFuzzPthreadCleanupTaskCtx: pthread_cleanup_push/pop 于非 pthread 任务上下文调用
- *
- * 【现象】LOS 任务（非 pthread）上下文调用 pthread_cleanup_push 触发 Load
- * access fault（the board：mepc=pthread_cleanup_push_inner+0x14, mtval=0x28）。
- * 【根因】lib/posix/src/pthread.c:75 __pthread_self() 直接强转
- * OsCurrTaskGet()->arg 为 PthreadData* 无校验，cleanup_push_inner 解引用
- * self->cancelbuf（偏移 0x28）——非 pthread 任务 arg 为 NULL → NULL+0x28
- * 野读；同文件其余 API 均有 IsPthread 防护唯此遗漏（问题 39）。
- * 【修复方向】cleanup_push/pop_inner 入口加 IsPthread 检查。
- */
+/* ItFuzzPthreadCleanupTaskCtx: pthread_cleanup_push/pop called from a non-pthread task. */
 #include "it_posix_pthread_fuzz.h"
 
 static VOID FzCleanupProbe(VOID *arg) { (VOID)arg; }
 
+/* Summary: pthread_cleanup_push/pthread_cleanup_pop(FzCleanupProbe); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

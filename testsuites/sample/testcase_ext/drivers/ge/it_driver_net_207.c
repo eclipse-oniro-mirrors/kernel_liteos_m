@@ -30,6 +30,7 @@
 /* ItDriverNet207: NET_MODE_POLL: send/recv without any IRQ */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetSend/NetRecv(&cfg); expects OK/NET_EAGAIN, st.txAccepted=1. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

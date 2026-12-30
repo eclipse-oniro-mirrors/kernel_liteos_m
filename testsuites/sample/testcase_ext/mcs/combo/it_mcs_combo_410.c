@@ -105,6 +105,7 @@ static VOID C10TcpTask(UINT32 arg)
     }
 }
 
+/* Summary: NetInit/NetStart/NetGetStats/NetStop(&cfg); expects OK, g_c10NetFails=0. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

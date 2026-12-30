@@ -32,11 +32,6 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace012
- * @tc.desc      会话边界：停止静默与多会话恢复。
- * @tc.coverage branch: los_trace.c LOS_TraceStop g_enableTrace 门控 + 重启会话
- */
 
 static UINT32 Scn012TaskD(UINT32 arg)
 {
@@ -46,10 +41,11 @@ static UINT32 Scn012TaskD(UINT32 arg)
     } else {
         g_traceFlag[1] = 1;
     }
-    LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
+/* Summary: TraceStop/TraceRecordGet/TraceStart/OsTraceIsEnable; expects OK/validCnt/TRUE, head!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -66,11 +62,9 @@ static UINT32 Testcase(VOID)
     g_traceFlag[0] = 0;
     g_traceFlag[1] = 0;
 
-    /* 步骤1: 归一化会话(当前 STARTED) */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 取基线: S0 最大 eventCount(本窗 Reset 后仅 Start 无帧, base 兜底 0) */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -85,19 +79,16 @@ static UINT32 Testcase(VOID)
     }
     validCnt = TraceScnCountValid(frames, frameCnt);
 
-    /* 步骤2: 停止态负载——D1 真实抢占执行后停车(调度照常, 记录关闭) */
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn012TaskD;
-    taskParam.usTaskPrio = TASK_PRIO_TEST - 5; /* 5: D1 抢占本任务 */
+    taskParam.usTaskPrio = TASK_PRIO_TEST - 5;
     taskParam.pcName = "scn012D1";
     taskParam.uwStackSize = TASK_STACK_SIZE_TEST;
     taskParam.uwResved = LOS_TASK_STATUS_DETACHED;
     taskParam.uwArg = 1;
     ret = LOS_TaskCreate(&d1Tid, &taskParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* D1 抢占执行置标志后停车, 本任务恢复 */
-    LOS_TraceStop(); /* 二次 Stop: no-op 分支(已 STOPPED) */
+    LOS_TraceStop();
 
-    /* 步骤3: 断言 D1 静默 */
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
@@ -106,20 +97,17 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TASK_RESUME, d1Tid), 0, d1Tid, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TASK_SWITCH, d1Tid), 0, d1Tid, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TASK_DELAY, d1Tid), 0, d1Tid, EXIT);
-    ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), validCnt, 0, EXIT); /* 停止期间零新帧 */
+    ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), validCnt, 0, EXIT);
 
-    /* 步骤4: 重开会话——D2 同构负载 */
     ret = LOS_TraceStart();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(OsTraceIsEnable(), TRUE, 0, EXIT);
     taskParam.pcName = "scn012D2";
     taskParam.uwArg = 0;
-    ret = LOS_TaskCreate(&d2Tid, &taskParam); /* arg=0 置 g_d2 */
+    ret = LOS_TaskCreate(&d2Tid, &taskParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* D2 抢占执行置标志后停车, 本任务恢复 */
     LOS_TraceStop();
 
-    /* 步骤5: 断言 D2 完整新会话帧链, 且 D1 帧仍不存在 */
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
@@ -137,7 +125,6 @@ static UINT32 Testcase(VOID)
 #endif
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TASK_CREATE, d1Tid), 0, d1Tid, EXIT);
 
-    /* 步骤6: 用户侧对账——两次负载行为均真实发生 */
     ICUNIT_GOTO_EQUAL(g_traceFlag[0], 1, g_traceFlag[0], EXIT);
     ICUNIT_GOTO_EQUAL(g_traceFlag[1], 1, g_traceFlag[1], EXIT);
 

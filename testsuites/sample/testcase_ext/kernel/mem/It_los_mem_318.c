@@ -32,12 +32,9 @@
 
 #ifdef LOSCFG_KERNEL_MEM_TLSF
 #ifdef LOSCFG_MEM_LEAKCHECK
-/* 用例简要描述: NULL池入参早退打印不崩溃 */
+/* Summary: MemUsedNodeShow(NULL); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
-    /* F-Inv: LOS_MemUsedNodeShow 入口无 NULL 预检, NULL 池直达
-     * OsAllMemNodeDoHandle 的 pool==NULL 打印早退分支(tlsf los_memory.c:238-239),
-     * 仅打印 "input param is NULL" 后安全返回, 无崩溃无资源操作 */
     LOS_MemUsedNodeShow(NULL);
 
     return LOS_OK;

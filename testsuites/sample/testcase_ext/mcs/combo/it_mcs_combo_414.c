@@ -245,6 +245,7 @@ static VOID C14UartTask(UINT32 arg)
     g_c14UartFails = (UINT32)fails;
 }
 
+/* Summary: mica_umt_register_rcv_cb/mica_rpc_call/mica_umt_unregister_rcv_cb; expects OK, g_c14PingOk=C14_PING_N. */
 static UINT32 Testcase(VOID)
 {
     canConfig ccfg;
@@ -325,7 +326,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT_DRV3);
     created++;
 
-    /* 本任务: 第 7 路 PING */
+    /* this task: the seventh PING stream */
     for (i = 0; i < C14_PING_N; i++) {
         rl = 0;
         ret = mica_rpc_call(RPC_FUNC_PING, req, 4, resp, sizeof(resp), &rl, 8000);
@@ -337,7 +338,7 @@ static UINT32 Testcase(VOID)
         }
         LOS_TaskDelay(5);
     }
-    /* 等六路收尾 */
+    /* wait for the six to finish */
     for (i = 0; i < 12000; i++) {
         if (g_c14TtyFails != 0xFFFFFFFF && g_c14DownFails != 0xFFFFFFFF &&
             g_c14CanFails != 0xFFFFFFFF && g_c14NetFails != 0xFFFFFFFF &&

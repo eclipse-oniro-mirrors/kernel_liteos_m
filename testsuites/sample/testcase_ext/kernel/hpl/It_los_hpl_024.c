@@ -51,6 +51,7 @@ static VOID TaskF24b(VOID)
     g_testCount = 2;
 }
 
+/* Summary: API; expects OK/1, ckNow=ckBefore, g_testCount 1..2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

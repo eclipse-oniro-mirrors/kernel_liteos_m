@@ -30,6 +30,7 @@
 /* ItDriverCan215: stop/restart round trip: two full cycles on one device */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanStop(&cfg); expects OK, rx.id=0x400 + cycle. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

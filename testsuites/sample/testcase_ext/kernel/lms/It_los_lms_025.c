@@ -52,6 +52,7 @@ static VOID LmsTestErrHook(UINTPTR p, UINT32 size, UINT32 errMod)
     g_lmsErrHookLastErrMod = errMod;
 }
 
+/* Summary: MemAlloc/MemFree(g_testLmsPool); expects OK, g_lms!=NULL. */
 static UINT32 TestCase(VOID)
 {
     /* 1. Idempotency: a redundant OsLmsInit must not break g_lms. */

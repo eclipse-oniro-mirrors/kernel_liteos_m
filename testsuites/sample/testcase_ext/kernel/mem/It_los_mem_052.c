@@ -35,6 +35,7 @@
 
 #ifdef LOSCFG_MEM_LEAKCHECK
 
+/* Summary: MemAlloc/MemUsedNodeShow/MemFree(g_memPool); expects p[0]!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 size;

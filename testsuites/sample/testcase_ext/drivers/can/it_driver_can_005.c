@@ -29,13 +29,14 @@
  */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanStop state machine with NULL and repeated calls; expects OK or -EINVAL. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;
     canDevice *dev = NULL;
     int ret;
 
-    /* 未 Init 状态：CanStart(NULL) → -EINVAL（canDevice 前向声明不可栈造） */
+    /* before Init: CanStart(NULL) returns -EINVAL (canDevice is only forward-declared, so no stack object) */
     ret = CanStart(NULL);
     dprintf("[ApiCanState01] start(NULL) ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
@@ -48,22 +49,22 @@ static UINT32 Testcase(VOID)
     ret = CanInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* READY → Start = 0 */
+    /* READY -> Start = 0 */
     ret = CanStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* RUNNING → Start 幂等 = 0 */
+    /* RUNNING: Start is idempotent and returns 0 */
     ret = CanStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* Stop → 0；再 Stop（READY→STOPPED 释放语义）→ 0 */
+    /* Stop returns 0; a second Stop (READY to STOPPED release) returns 0 */
     ret = CanStop(dev, 100000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = CanStop(dev, 100000);
     dprintf("[ApiCanState01] double stop ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* STOPPED → 再 Start（保留配置免 Init）= 0（015 语义） */
+    /* STOPPED: Start again without Init keeps the configuration and returns 0 (as in case 015) */
     ret = CanStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     (void)CanStop(dev, 100000);

@@ -40,11 +40,11 @@
 static const struct MountOps g_tc023Mops = {0};
 static const struct FileOps g_tc023Fops = {0};
 
+/* Summary: FsRegister("vfat"); expects -1, errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
 
-    /* 正向注册会向系统内存池分配且无注销接口(重入必失败/资源泄漏), 仅保留负向断言 */
     errno = 0;
     ret = LOS_FsRegister("vfat", &g_tc023Mops, &g_tc023Fops, NULL);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);

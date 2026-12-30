@@ -35,47 +35,8 @@
 #if defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_MEM_MUL_MODULE)
 
 
-/*
- * testcasename: bestfit 多模块内存计量 API（LOS_MemMalloc/MallocAlign/Mfree/Mrealloc/MusedGet）功能与边界验证
- * testcasecode: ItLosMem057
- * level:        LEVEL1
- * type:         FUNCTION
- *
- * precond（预置条件）
- *   1. g_testCount = 0
- *   2. defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_MEM_MUL_MODULE)（仅 bestfit+多模块下编译/注册）
- *   3. 静态数组 g_memTcPoolA 已用 LOS_MemPoolInit(attr=0) 初始化（不使能 slab）
- *   4. 模块 A(moduleId=0) 与模块 B(moduleId=1) 起始用量均为 0
- *
- * step（测试步骤）
- *   1. LOS_MemMusedGet(modA) 取基线
- *   2. LOS_MemMalloc(g_memTcPoolA, 0x100, modA)
- *   3. LOS_MemMallocAlign(g_memTcPoolA, 0x40, 32, modB)
- *   4. LOS_MemMalloc(g_memTcPoolA, 0x80, modA) 后 LOS_MemMrealloc(g_memTcPoolA, p1, 0x200, modA)（扩容）
- *   5. LOS_MemMrealloc(g_memTcPoolA, newPtr, 0x40, modA)（缩容）
- *   6. LOS_MemMfree(g_memTcPoolA, p, modA)
- *   7. LOS_MemMfree(g_memTcPoolA, newPtr, modA) 与 LOS_MemMfree(g_memTcPoolA, pa, modB)
- *   8. LOS_MemMalloc(g_memTcPoolA, 0x40, MEM_MODULE_MAX + 1) 与 LOS_MemMusedGet(MEM_MODULE_MAX + 1)（边界：非法 moduleId）
- *   9. LOS_MemMfree(g_memTcPoolA, NULL, modA)（边界：NULL 指针）
- *  10. LOS_MemMrealloc(g_memTcPoolA, NULL, 0x40, modA) 后 LOS_MemMfree(g_memTcPoolA, p2, modA)（边界：NULL 等价 malloc）
- *
- * exp（预期结果）
- *   1. modA 用量 == 0
- *   2. 返回 != NULL；modA 用量较基线增加；modB 用量 == 0
- *   3. 返回 != NULL；地址 32 字节对齐；modB 用量 > 0
- *   4. Mrealloc 返回 != NULL；modA 用量较扩容前增加
- *   5. 返回 != NULL；modA 用量较缩容前不增加（<=）
- *   6. 返回 LOS_OK；modA 用量较释放前减少
- *   7. 两次 Mfree 均返回 LOS_OK；modA、modB 用量均回到 0
- *   8. Malloc 返回 NULL；MusedGet 返回 OS_NULL_INT
- *   9. 返回 LOS_NOK
- *  10. Mrealloc 返回 != NULL（等价 malloc）；modA 用量增加；Mfree 返回 LOS_OK
- *
- * rstenv（环境清理）
- *   1. EXIT 标签执行 LOS_MemDeInit(g_memTcPoolA) 反初始化池
- *   2. 成功路径已释放 p/p1/pa/newPtr/p2，无跨用例节点泄漏
- */
 
+/* Summary: MemPoolInit/MemMusedGet/MemMalloc(attr=0) so slab is); expects OK/1/OS_NULL_INT/..., p!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -108,12 +69,6 @@ static UINT32 TestCase(VOID)
     usedModABase = LOS_MemMusedGet(modA);
     usedModBBase = LOS_MemMusedGet(modB);
 
-    /* 循环重入: 实测轮 1 结束后全局模块计数器残留小额负漂移(UINT32
-     * 回绕成 0xFFFFFFxx), 轮 2 首个 Malloc 计数断言(usedAfter > usedBefore)因回
-     * 绕误杀(Errline 120), 轮 3 起自愈。模块 0/1 仅本用例族使用(Mem326 只断言
-     * 返回码), 入口归零恢复文档前置条件("模块 A/B 起始用量为 0")。计数器逐轮
-     * 固定 -96 漂移(实测 0xFFFFFFA0)属内核 M-API 记账不对称候选, 已另立
-     * LITEOSTEST-143 跟进。 */
     {
         extern UINT32 g_moduleMemUsedSize[MEM_MODULE_MAX + 1];
         g_moduleMemUsedSize[modA] = 0;
@@ -132,9 +87,6 @@ static UINT32 TestCase(VOID)
     usedAfter = LOS_MemMusedGet(modA);
     ICUNIT_GOTO_EQUAL((usedAfter > usedBefore), 1, 0, EXIT);
 
-    /* Module B should be unchanged (no alloc to modB yet). MEM_MUL_MODULE 计数
-     * 为跨池全局共享, 循环模式下 idle 异步回收其他池的 tagged 节点会令计数下
-     * 行——等值断言天然 flaky, 放宽为单边"未增长"(真实跨模块串账仍会被抓)。 */
     ICUNIT_GOTO_EQUAL((LOS_MemMusedGet(modB) <= usedModBBase), 1, 0, EXIT);
 
     /* --- LOS_MemMallocAlign --- */
@@ -153,7 +105,7 @@ static UINT32 TestCase(VOID)
 
     newPtr = LOS_MemMrealloc(g_memTcPoolA, p1, 0x200, modA);
     ICUNIT_GOTO_NOT_EQUAL(newPtr, NULL, 0, EXIT);
-    p1 = NULL; /* 已被 Mrealloc 接管, 防 EXIT 路径双重释放 */
+    p1 = NULL;
 
     usedAfter = LOS_MemMusedGet(modA);
     ICUNIT_GOTO_EQUAL((usedAfter > usedBefore), 1, 0, EXIT);
@@ -184,9 +136,6 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     pa = NULL;
 
-    /* All module usage should be back to baseline (global counter, not zero).
-     * 同上: 全局计数器受异步回收干扰, 等值改单边——本用例自身分配已全部归还,
-     * 计数不高于基线即为干净; 高于基线才是真泄漏。 */
     ICUNIT_GOTO_EQUAL((LOS_MemMusedGet(modA) <= usedModABase), 1, 0, EXIT);
     ICUNIT_GOTO_EQUAL((LOS_MemMusedGet(modB) <= usedModBBase), 1, 0, EXIT);
 
@@ -211,9 +160,6 @@ static UINT32 TestCase(VOID)
     p2 = NULL;
 
 EXIT:
-    /* 循环重入卫生: 失败路径早退曾跳过全部释放, 泄漏节点滞留静态
-     * 池并令模块计数残留(轮 2 失败泄漏的 +0x110 计数即轮 3"自愈"假象来源)。
-     * 出口统一归还(各点成功释放后已置 NULL, 无双重释放风险)。 */
     if (p != NULL) {
         (VOID)LOS_MemMfree(g_memTcPoolA, p, modA);
     }

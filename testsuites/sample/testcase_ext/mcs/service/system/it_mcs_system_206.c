@@ -32,6 +32,7 @@
  * the slave with a data abort (see the issue record, It_McsSvc010). */
 #include "it_mcs.h"
 
+/* Summary: mica_send_data(buf); expects -22. */
 static UINT32 Testcase(VOID)
 {
     uint8_t buf[16];

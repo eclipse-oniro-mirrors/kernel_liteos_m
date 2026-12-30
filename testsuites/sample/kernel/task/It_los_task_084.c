@@ -117,6 +117,7 @@ static VOID HwiF01(VOID)
     TestHwiDelete(HWI_NUM_TEST);
 }
 
+/* Summary: TaskDelay (from a helper task)(2); expects LOS_OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 loop;

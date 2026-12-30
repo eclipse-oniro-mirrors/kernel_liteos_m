@@ -39,6 +39,7 @@ static void SumtCb(const void *data, int data_len, void *priv)
     }
 }
 
+/* Summary: mica_umt_register_rcv_cb/mica_rpc_call/mica_umt_unregister_rcv_cb(SumtCb); expects OK, fails=0. */
 static UINT32 Testcase(VOID)
 {
     uint32_t rl = 0;
@@ -49,8 +50,6 @@ static UINT32 Testcase(VOID)
     ret = mica_umt_register_rcv_cb(SumtCb, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 200 次触发主核 0x304 下行帧 → 回调计数（纯下行压力，不混用 send_data
-     * 避免 vring buffer 池双向竞争耗尽——第一版 cbCnt=100/200 即此因） */
     for (i = 0; i < 200; i++) {
         ret = mica_rpc_call(RPC_FUNC_E2E_UMT_DOWN, NULL, 0, r, sizeof(r), &rl, 5000);
         if (ret != 0) {
@@ -61,7 +60,6 @@ static UINT32 Testcase(VOID)
             }
         }
     }
-    /* 等回调收尾 */
     for (i = 0; i < 50 && g_sumtCnt < 200; i++) {
         LOS_TaskDelay(10);
     }

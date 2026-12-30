@@ -29,6 +29,7 @@
  */
 #include "It_posix_queue.h"
 
+/* Summary: snprintf_s(mqname); expects OK/-1, errno=ENOENT. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

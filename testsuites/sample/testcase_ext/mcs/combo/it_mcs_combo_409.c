@@ -144,6 +144,7 @@ static VOID C9UartTask(UINT32 arg)
     g_c9UartFails = (UINT32)fails;
 }
 
+/* Summary: CanInit/CanStart/CanGetStats/CanStop(&ccfg); expects OK, g_c9CanFails=0. */
 static UINT32 Testcase(VOID)
 {
     canConfig ccfg;
@@ -204,7 +205,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tidUart, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT_DRV3);
 
-    /* 主任务等待三路收尾 */
+    /* the main task waits for the three to finish */
     for (i = 0; i < 9000; i++) {
         if (g_c9CanFails != 0xFFFFFFFF && g_c9NetFails != 0xFFFFFFFF &&
             g_c9UartFails != 0xFFFFFFFF) {

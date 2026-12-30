@@ -53,6 +53,7 @@ static void TaskF01(UINT32 i)
     }
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskIdsmp[i); expects OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

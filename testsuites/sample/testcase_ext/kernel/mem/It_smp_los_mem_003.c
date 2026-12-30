@@ -28,7 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: ItSmpLosMem003 membox 双核并发（独立 g_memboxSpin）  */
 #include "osTest.h"
 #include "It_los_mem.h"
 #include "los_memory.h"
@@ -36,7 +35,6 @@
 #ifdef LOSCFG_KERNEL_SMP
 
 #define SMP_MEM_ROUNDS 300
-/* membox 双核并发（独立 g_memboxSpin） */
 #define SMP_BOX_BLKS 64
 #define SMP_BOX_BLK_SIZE 32
 static UINT8 g_smpBoxPool[SMP_BOX_BLKS * SMP_BOX_BLK_SIZE] __attribute__((aligned(8)));
@@ -55,6 +53,7 @@ static void MemF03(void)
     LOS_AtomicInc((Atomic *)&g_done3);
 }
 
+/* Summary: MemboxInit/MemboxAlloc/MemboxFree(g_smpBoxPool); expects OK, g_done3=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S t;

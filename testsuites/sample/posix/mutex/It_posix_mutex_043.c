@@ -71,6 +71,7 @@ static VOID *TaskF03(void *arg)
     return NULL;
 }
 
+/* Summary: pthread_mutex_init/pthread_create/pthread_mutex_destroy(&g_mutex079); expects OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

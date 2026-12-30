@@ -71,7 +71,5 @@ void ItSuitePosixUnittest(void)
 #if (defined(LOSCFG_SUPPORT_LITTLEFS) || defined(LOSCFG_SUPPORT_FATFS))
     PosixFsFuncTest();
 #endif
-    /* PosixFsYaffsTest 已移至 osTest.c 全套件末尾执行：其专用池自 Ensure 起
-     * 常驻到复位，放在 ItSuitePosixUnittest 内会饿死其后 CMSIS/XTS 的线程栈分配。 */
 }
 

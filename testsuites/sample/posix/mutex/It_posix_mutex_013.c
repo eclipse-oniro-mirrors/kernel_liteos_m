@@ -49,6 +49,7 @@ struct _scenar_028  g_scenarii028[] = {
 
 #define NSCENAR (sizeof(g_scenarii028) / sizeof(g_scenarii028[0]))
 
+/* Summary: pthread_mutexattr_init/pthread_mutex_init/pthread_mutex_destroy(&ma[i]); expects OK. */
 static UINT32 Testcase(VOID)
 {
     int ret;

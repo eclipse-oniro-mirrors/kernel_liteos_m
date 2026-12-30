@@ -30,6 +30,7 @@
 /* ItDriverCan207: CAN FD: FDF+BRS frame (data phase bitrate) round-trip */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanStop(&cfg); expects OK, rx.flags=(uint8_t)(CAN_FRAME. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

@@ -61,6 +61,7 @@ static VOID HwiF01(VOID)
     g_testCount++;
 }
 
+/* Summary: LOS_HwiCreate on three IRQ numbers with counting handlers; expects g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

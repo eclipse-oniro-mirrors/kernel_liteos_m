@@ -26,14 +26,14 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage016: 物理单板真实镜像测试 (W12, RISC-V, 数值以当前基线为准)."""
+'ItStackusage016: real image on the physical board (W12, RISC-V; values follow the current baseline).'
 from os_test import (TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, WASM,
                      have_real_images, load_json, mk, record, run, skip, test_add_case)
 
 
 def test_case():
     if not have_real_images():
-        skip("ItStackusage016", "缺 artifacts/ws63_baseline(先跑板级阶段)")
+        skip("ItStackusage016", 'missing artifacts/ws63_baseline (run the board stage first)')
         return
     d = mk("ItStackusage016")
     r = run(["--asm", WASM, "-j"])
@@ -41,9 +41,9 @@ def test_case():
     top = max((v for k, v in j.items() if k != "Interrupt"),
               key=lambda v: v["MaxCost"], default={})
     checks = [("rc=0", "0", str(r.returncode), r.returncode == 0),
-              ("架构识别 riscv", "riscv", "riscv" if "Architecture: riscv" in r.stderr else "其他",
+              ('architecture detected as riscv', "riscv", "riscv" if "Architecture: riscv" in r.stderr else 'other',
                "Architecture: riscv" in r.stderr),
-              ("统计 total=5471", "5471", "在" if "total num = 5471" in r.stdout else "无",
+              ('statistics total=5471', "5471", 'present' if "total num = 5471" in r.stdout else 'none',
                "total num = 5471" in r.stdout),
               ("TOP1 testOsMemMemcpy002 Max=6512", "testOsMemMemcpy002/6512",
                f"{top.get('FuncName')}/{top.get('MaxCost')}",

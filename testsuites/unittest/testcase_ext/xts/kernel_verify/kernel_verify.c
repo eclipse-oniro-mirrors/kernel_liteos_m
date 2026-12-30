@@ -69,7 +69,6 @@ static inline uintptr_t KV_INT_DISABLE(void)
     return state;
 }
 
-/* Restore interrupt state saved by KV_INT_DISABLE (re-enables if previously enabled). */
 static inline void KV_INT_RESTORE(uintptr_t state)
 {
 #if defined(__riscv)

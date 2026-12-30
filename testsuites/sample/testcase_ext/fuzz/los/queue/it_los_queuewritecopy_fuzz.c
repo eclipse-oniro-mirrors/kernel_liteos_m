@@ -44,6 +44,7 @@ static VOID __attribute__((unused)) FzTaskJoinEntry(UINT32 arg)
     (VOID)LOS_TaskDelete(LOS_CurTaskIDGet());
 }
 
+/* @brief Tests this case. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

@@ -62,6 +62,7 @@ static int Handler009B(uint32_t func_id, const void *req, uint32_t req_len,
     return 0;
 }
 
+/* Summary: mica_rpc_register_handler/mica_rpc_call(Handler009A); expects OK, g_rpc009CntA=1. */
 static UINT32 Testcase(VOID)
 {
     struct {
@@ -87,7 +88,6 @@ static UINT32 Testcase(VOID)
     (void)memset_s(&tr, sizeof(tr), 0, sizeof(tr));
     ret = mica_rpc_call(RPC_FUNC_E2E_TRIGGER, "T2", 2, &tr, sizeof(tr), &trLen, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    /* 单 handler 覆盖语义: A 不再被调用，仅 B */
     ICUNIT_GOTO_EQUAL(g_rpc009CntA, 1, g_rpc009CntA, EXIT);
     ICUNIT_GOTO_EQUAL(g_rpc009CntB, 1, g_rpc009CntB, EXIT);
     return LOS_OK;

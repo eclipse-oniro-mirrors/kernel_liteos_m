@@ -28,22 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * Description: yaffs POSIX 对外接口精简核心用例（testsuites/iCunit 框架）。
- *
- * 本套件覆盖：
- *   open/close、read/write、lseek、stat/lstat/fstat、mkdir/rmdir/readdir、
- *   rename、unlink/remove/access、fsync/ftruncate、pread/pwrite/readv/writev、
- *   statfs。
- *
- * 挂载：TestYaffsVolumeEnsure()（kernel_test.h 声明）。testsuits 产品由板级
- * 强符号 nand_yaffs_test_backend.c 挂真实 NAND /boot 单卷；弱默认语义为
- * "卷已由启动流程挂载"。挂载失败时整域跳过（避免对未挂载路径连锁失败）。
- *
- * errno 口径：VFS/适配器层已证实的契约直接断言 errno（见 vfs_fs.c/
- * vfs_yaffs2.c）；yaffs 库内部行为待板确认的项只断言失败（ret == -1）
- * 并打印实际 errno，便于首轮板测后收紧。
- */
 /* musl dirent.h exposes DT_REG/DT_DIR only under _GNU_SOURCE/_BSD_SOURCE
  * (dirent.h:40-49); this suite asserts readdir d_type. */
 #define _GNU_SOURCE
@@ -62,10 +46,8 @@
 #include <sys/uio.h>
 
 #include <securec.h>
-#include "los_memory.h" /* [loop-fix diag] YRC_SNAP 水位探针: LOS_MemTotalUsedGet/m_aucSysMem0 */
+#include "los_memory.h"
 
-/* 挂载点：testsuits 产品由 TestYaffsVolumeEnsure 挂载（nand_init.c /boot，
- * 51 块 6.5MB）。与 littlefs 套件的 TEST_ROOT=/littlefs 互不干扰。 */
 #define YAFFS_TEST_ROOT          "/boot"
 
 #define YAFFS_FILE0              YAFFS_TEST_ROOT"/yaffs_api_f0"
@@ -90,11 +72,10 @@
 
 #define YAFFS_MODE               0666
 #define YAFFS_RW_LEN             512
-#define YAFFS_CHUNK_LEN          (16U * 1024U)   /* 16KB 分段，R5 教训同款 */
-#define YAFFS_CROSS_TOTAL        (160U * 1024U)  /* 10 段，跨多个 128KB erase 块 */
+#define YAFFS_CHUNK_LEN          (16U * 1024U)
+#define YAFFS_CROSS_TOTAL        (160U * 1024U)
 #define YAFFS_EREASE_SIZE        (128U * 1024U)  /* DS35M1GA erase block */
 
-/* 静态缓冲：共用一块 16KB（先写后读复用），避免大栈数组与 .bss 膨胀 */
 static unsigned char g_ytWbuf[YAFFS_CHUNK_LEN];
 static unsigned char g_ytRbuf[YAFFS_CHUNK_LEN];
 
@@ -109,7 +90,6 @@ static void YaffsFillPattern(unsigned char *buf, unsigned int len, unsigned char
     }
 }
 
-/* 建文件并写入 len 字节 pattern（seed），返回 fd（<0 失败） */
 static int YaffsMakeFile(const char *path, unsigned int len, unsigned char seed)
 {
     int fd;
@@ -126,7 +106,6 @@ static int YaffsMakeFile(const char *path, unsigned int len, unsigned char seed)
     return fd;
 }
 
-/* 套件级清理：删除本套件全部测试文件/目录（best-effort，失败不打断） */
 static void YaffsCleanupAll(void)
 {
     static const char *const files[] = {
@@ -150,7 +129,7 @@ static void YaffsCleanupAll(void)
 
 /* ============================ G2 open/close ============================ */
 
-/* TC-YFF-001 O_CREAT|O_RDWR|O_TRUNC 新建；st_size=0；close 成功 */
+/* @brief Tests testYaffsOpenCreateClose. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenCreateClose, Function | MediumTest | Level1)
 {
     int fd;
@@ -172,7 +151,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenCreateClose, Function | Med
     return 0;
 }
 
-/* TC-YFF-002 O_CREAT|O_EXCL 对已存在文件失败；原文件内容不破坏 */
+/* @brief Tests testYaffsOpenExclExist. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenExclExist, Function | MediumTest | Level1)
 {
     int fd;
@@ -195,7 +174,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenExclExist, Function | Mediu
     return 0;
 }
 
-/* TC-YFF-003 O_RDONLY 打开不存在文件：-1 且 errno=ENOENT */
+/* @brief Tests testYaffsOpenRdonlyNoent. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenRdonlyNoent, Function | MediumTest | Level1)
 {
     int fd;
@@ -208,7 +187,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenRdonlyNoent, Function | Med
     return 0;
 }
 
-/* TC-YFF-004 open(NULL)/open("") 失败 */
+/* @brief Tests testYaffsOpenBadPath. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenBadPath, Function | MediumTest | Level1)
 {
     int fd;
@@ -223,9 +202,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenBadPath, Function | MediumT
     return 0;
 }
 
-/* TC-YFF-005 open 挂载点（目录）：板测证实 yaffs direct 允许
- * open 挂载点目录并返回有效 fd（与 POSIX open(2) 的 EISDIR 语义不同），
- * 按实际行为记录，并验证 close 回收 */
+/* @brief Tests testYaffsOpenDir. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenDir, Function | MediumTest | Level1)
 {
     int fd;
@@ -237,7 +214,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenDir, Function | MediumTest 
     return 0;
 }
 
-/* TC-YFF-006 同文件双 fd：fd1 写后 fd2 lseek(0) 可读到 */
+/* @brief Tests testYaffsOpenDualFd. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenDualFd, Function | MediumTest | Level1)
 {
     int fd1;
@@ -265,7 +242,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsOpenDualFd, Function | MediumTe
     return 0;
 }
 
-/* TC-YFF-007 双 close 第二次失败；close 后 read/write 失败 */
+/* @brief Tests testYaffsCloseTwice. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsCloseTwice, Function | MediumTest | Level1)
 {
     int fd;
@@ -293,7 +270,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsCloseTwice, Function | MediumTe
 
 /* ============================ G3 read/write ============================ */
 
-/* TC-YFF-008 512B pattern 写→读回比对 */
+/* @brief Tests testYaffsRwPattern. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwPattern, Function | MediumTest | Level1)
 {
     int fd;
@@ -316,7 +293,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwPattern, Function | MediumTes
     return 0;
 }
 
-/* TC-YFF-009 0 长度 write/read 均返回 0 */
+/* @brief Tests testYaffsRwZeroLen. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwZeroLen, Function | MediumTest | Level1)
 {
     int fd;
@@ -325,7 +302,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwZeroLen, Function | MediumTes
     (void)remove(YAFFS_FILE0);
     fd = open(YAFFS_FILE0, O_CREAT | O_RDWR | O_TRUNC, YAFFS_MODE);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
-    /* POSIX: 0 长度读写均为成功的空操作 */
     n = write(fd, g_ytWbuf, 0);
     ICUNIT_ASSERT_EQUAL((int)n, 0, (int)n);
     n = read(fd, g_ytRbuf, 0);
@@ -335,7 +311,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwZeroLen, Function | MediumTes
     return 0;
 }
 
-/* TC-YFF-010 read/write 的 NULL buf → -1（EFAULT，VFS 层契约） */
+/* @brief Tests testYaffsRwNullBuf. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwNullBuf, Function | MediumTest | Level1)
 {
     int fd;
@@ -358,7 +334,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwNullBuf, Function | MediumTes
     return 0;
 }
 
-/* TC-YFF-011 越尾读返回 0；EOF 后再读仍 0 */
+/* @brief Tests testYaffsRwEof. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwEof, Function | MediumTest | Level1)
 {
     int fd;
@@ -368,7 +344,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwEof, Function | MediumTest | 
     fd = YaffsMakeFile(YAFFS_FILE0, YAFFS_RW_LEN, 0x44);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
 
-    n = read(fd, g_ytRbuf, YAFFS_RW_LEN); /* 已读到尾（YaffsMakeFile 后偏移在尾） */
+    n = read(fd, g_ytRbuf, YAFFS_RW_LEN);
     ICUNIT_ASSERT_EQUAL((int)n, 0, (int)n);
     n = read(fd, g_ytRbuf, 16);
     ICUNIT_ASSERT_EQUAL((int)n, 0, (int)n);
@@ -377,7 +353,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwEof, Function | MediumTest | 
     return 0;
 }
 
-/* TC-YFF-012 O_APPEND 两段写：st_size 累加、读回拼接一致 */
+/* @brief Tests testYaffsRwAppend. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwAppend, Function | MediumTest | Level1)
 {
     int fd;
@@ -410,7 +386,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwAppend, Function | MediumTest
     return 0;
 }
 
-/* TC-YFF-013 16KB×10 分段写 160KB（跨 erase 块）逐段读回 */
+/* @brief Tests testYaffsRwCrossBlock. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwCrossBlock, Function | MediumTest | Level1)
 {
     int fd;
@@ -450,7 +426,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwCrossBlock, Function | Medium
 
 /* ============================ G4 lseek ============================ */
 
-/* TC-YFF-014 SEEK_SET/CUR/END 定位 + lseek(fd,0,SEEK_CUR) 作 tell */
+/* @brief Tests testYaffsLseekModes. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLseekModes, Function | MediumTest | Level1)
 {
     int fd;
@@ -476,7 +452,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLseekModes, Function | MediumTe
     return 0;
 }
 
-/* TC-YFF-015 负偏移定位失败（yaffs errno 待板确认，只断失败） */
+/* @brief Tests testYaffsLseekNegative. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLseekNegative, Function | MediumTest | Level1)
 {
     int fd;
@@ -496,7 +472,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLseekNegative, Function | Mediu
     return 0;
 }
 
-/* TC-YFF-016 超尾 lseek 成功且读 0；SEEK_END 负偏移读尾数据 */
+/* @brief Tests testYaffsLseekBeyond. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLseekBeyond, Function | MediumTest | Level1)
 {
     int fd;
@@ -523,7 +499,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLseekBeyond, Function | MediumT
     return 0;
 }
 
-/* TC-YFF-017 稀疏写：超尾定位后写洞，读回洞=0、数据正确 */
+/* @brief Tests testYaffsSparseHole. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsSparseHole, Function | MediumTest | Level1)
 {
     int fd;
@@ -536,7 +512,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsSparseHole, Function | MediumTe
     fd = open(YAFFS_FILE_SPARSE, O_CREAT | O_RDWR | O_TRUNC, YAFFS_MODE);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
 
-    /* 文件 16B 前导 + 1KB 洞 + 16B 尾数据 */
     YaffsFillPattern(g_ytWbuf, 16, 0x99);
     ICUNIT_ASSERT_EQUAL((int)write(fd, g_ytWbuf, 16), 16, errno);
     ICUNIT_ASSERT_EQUAL((int)lseek(fd, 1024, SEEK_CUR), 1040, (int)errno);
@@ -576,7 +551,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsSparseHole, Function | MediumTe
 
 /* ============================ G5 stat/lstat/fstat ============================ */
 
-/* TC-YFF-018 stat 文件：S_IFREG、st_size 一致 */
+/* @brief Tests testYaffsStatFile. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatFile, Function | MediumTest | Level1)
 {
     int fd;
@@ -595,7 +570,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatFile, Function | MediumTest
     return 0;
 }
 
-/* TC-YFF-019 stat 目录：S_IFDIR（挂载点与子目录） */
+/* @brief Tests testYaffsStatDir. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatDir, Function | MediumTest | Level1)
 {
     struct stat st;
@@ -611,7 +586,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatDir, Function | MediumTest 
     return 0;
 }
 
-/* TC-YFF-020 stat 不存在 → ENOENT；stat(NULL) → 失败 */
+/* @brief Tests testYaffsStatNoent. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatNoent, Function | MediumTest | Level1)
 {
     struct stat st;
@@ -626,7 +601,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatNoent, Function | MediumTes
     return 0;
 }
 
-/* TC-YFF-021 fstat 与 stat 一致；lstat 等价 stat */
+/* @brief Tests testYaffsFstatLstat. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFstatLstat, Function | MediumTest | Level1)
 {
     int fd;
@@ -650,7 +625,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFstatLstat, Function | MediumTe
     return 0;
 }
 
-/* TC-YFF-022 stat 挂载点根成功（S_IFDIR），作为卷挂载哨兵 */
+/* @brief Tests testYaffsStatMountRoot. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatMountRoot, Function | MediumTest | Level1)
 {
     struct stat st;
@@ -660,9 +635,8 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatMountRoot, Function | Mediu
     return 0;
 }
 
-/* ============================ G6 目录 ============================ */
 
-/* TC-YFF-023 mkdir/rmdir 正常对 */
+/* @brief Tests testYaffsMkdirRmdir. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsMkdirRmdir, Function | MediumTest | Level1)
 {
     (void)rmdir(YAFFS_DIR0);
@@ -673,7 +647,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsMkdirRmdir, Function | MediumTe
     return 0;
 }
 
-/* TC-YFF-024 mkdir 已存在 → 失败（EEXIST，宽松） */
+/* @brief Tests testYaffsMkdirExist. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsMkdirExist, Function | MediumTest | Level1)
 {
     (void)rmdir(YAFFS_DIR0);
@@ -684,7 +658,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsMkdirExist, Function | MediumTe
     return 0;
 }
 
-/* TC-YFF-025 mkdir 缺父目录 → ENOENT */
+/* @brief Tests testYaffsMkdirNoParent. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsMkdirNoParent, Function | MediumTest | Level1)
 {
     (void)rmdir(YAFFS_DIR0);
@@ -695,7 +669,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsMkdirNoParent, Function | Mediu
     return 0;
 }
 
-/* TC-YFF-026 rmdir 非空目录失败（ENOTEMPTY/EEXIST 待板确认，只断失败） */
+/* @brief Tests testYaffsRmdirNonEmpty. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRmdirNonEmpty, Function | MediumTest | Level1)
 {
     int fd;
@@ -714,7 +688,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRmdirNonEmpty, Function | Mediu
     return 0;
 }
 
-/* TC-YFF-027 rmdir 挂载点根失败 */
+/* @brief Tests testYaffsRmdirRoot. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRmdirRoot, Function | MediumTest | Level1)
 {
     errno = 0;
@@ -722,7 +696,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRmdirRoot, Function | MediumTes
     return 0;
 }
 
-/* TC-YFF-028 遍历计数：5 文件+2 目录全部可见，d_type 正确（"." ".." 跳过） */
+/* @brief Tests testYaffsReaddirCount. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | MediumTest | Level1)
 {
     DIR *dir;
@@ -732,9 +706,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
     int i;
     int total = 0;
 
-    /* [loop-fix diag] r2+ 每轮固定 +36B 泄漏的分步定位: 水位快照,
-     * 跳变点即泄漏步(探针, 定位后移除)。printf 仅可穿戴SoC编译此文件(yaffs 门控),
-     * 无物理单板链接问题。 */
 #define YRC_SNAP(tag) printf("[YRCLk] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))
     YRC_SNAP("entry");
     for (i = 0; i < 5; i++) {
@@ -747,9 +718,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
                          "%s/yaffs_api_n%d", YAFFS_TEST_ROOT, i);
         fd = YaffsMakeFile(path, 32, (unsigned char)i);
         ICUNIT_ASSERT_NOT_EQUAL(fd, -1, errno);
-        /* [loop-fix r8] fd 卫生: 原实现丢弃 YaffsMakeFile 返回的 fd 不关闭,
-         * 每轮泄漏 5 个 fd 槽(VFS g_files 静态表, 168h 循环必耗尽致级联
-         * EMFILE)。文件内容已落盘, readdir 仅需目录项, 创建后立即关闭。 */
         ICUNIT_ASSERT_EQUAL(close(fd), 0, errno);
     }
     (void)rmdir(YAFFS_DIR0);
@@ -804,7 +772,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsReaddirCount, Function | Medium
     return 0;
 }
 
-/* TC-YFF-029 空目录 readdir 立即 NULL；closedir 后再 readdir 失败 */
+/* @brief Tests testYaffsDirEmptyEof. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsDirEmptyEof, Function | MediumTest | Level1)
 {
     DIR *dir;
@@ -817,7 +785,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsDirEmptyEof, Function | MediumT
     ICUNIT_ASSERT_NOT_EQUAL(dir, NULL, 0);
     ent = readdir(dir);
     if (ent != NULL) {
-        /* yaffs 可能返回 "."；跳过一次后再读应为 NULL（空目录） */
         if ((strcmp(ent->d_name, ".") == 0) || (strcmp(ent->d_name, "..") == 0)) {
             ent = readdir(dir);
         }
@@ -828,12 +795,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsDirEmptyEof, Function | MediumT
     return 0;
 }
 
-/* TC-YFF-030 closedir 双调用失败（EBADF，宽松） */
-/* 板测：liteos_m VFS closedir 后即回收 DIR 对象，重复
- * closedir 是未定义行为（首轮板测在此挂死触发 WDT 复位），不可测；
- * 本用例改为验证"关闭后可重新打开同一目录"的资源回收正确性 */
-/* 用例简要描述: yaffs 二次 closedir(越约探针)
- */
+/* @brief Tests testYaffsClosedirTwice. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsClosedirTwice, Function | MediumTest | Level1)
 {
     DIR *dir;
@@ -851,7 +813,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsClosedirTwice, Function | Mediu
     return 0;
 }
 
-/* TC-YFF-031 255 字节文件名建删成功；256 失败（宽松）；opendir(NULL) 失败 */
+/* @brief Tests testYaffsLongName. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLongName, Function | MediumTest | Level1)
 {
     char path[512];
@@ -859,10 +821,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLongName, Function | MediumTest
     int fd;
     DIR *dir;
 
-    /* 板测三轮实测：255 失败 → 254 失败 → 255 成功——vendor 库
-     * 长名称失败随 NAND 状态漂移、不可复现，不是稳定的名称长度契约
-     * （statfs 名义 f_namelen=255 同样不可信）。100 字符为唯一硬断言的
-     * 安全端点；255 探测仅 printf 记录 */
     (void)memset_s(name, sizeof(name), 'x', sizeof(name));
     name[100] = '\0';
     (void)memcpy_s(name, 11, "yaffs_api_L", 10);
@@ -877,7 +835,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLongName, Function | MediumTest
     errno = 0;
     fd = open(path, O_CREAT | O_RDWR | O_TRUNC, YAFFS_MODE);
     printf("yaffs long 255: fd=%d errno=%d\n", fd, errno);
-    /* 行为记录型（三轮结果矛盾，见上注）：成功则验证 close/remove 回收 */
     if (fd >= 0) {
         ICUNIT_ASSERT_EQUAL(close(fd), 0, fd);
         ICUNIT_ASSERT_EQUAL(remove(path), 0, errno);
@@ -890,7 +847,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsLongName, Function | MediumTest
 
 /* ============================ G7 rename ============================ */
 
-/* TC-YFF-032 文件改名：旧名消失、新名内容一致 */
+/* @brief Tests testYaffsRenameFile. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRenameFile, Function | MediumTest | Level1)
 {
     int fd;
@@ -920,7 +877,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRenameFile, Function | MediumTe
     return 0;
 }
 
-/* TC-YFF-033 rename 覆盖已存在目标（yaffs 支持覆盖，待板确认，只断成功） */
+/* @brief Tests testYaffsRenameOverwrite. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRenameOverwrite, Function | MediumTest | Level1)
 {
     int fd;
@@ -943,7 +900,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRenameOverwrite, Function | Med
     return 0;
 }
 
-/* TC-YFF-034 空目录改名 */
+/* @brief Tests testYaffsRenameDir. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRenameDir, Function | MediumTest | Level1)
 {
     (void)rmdir(YAFFS_DIR_REN_SRC);
@@ -955,7 +912,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRenameDir, Function | MediumTes
     return 0;
 }
 
-/* TC-YFF-035 rename 不存在源/NULL 目标失败 */
+/* @brief Tests testYaffsRenameBad. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRenameBad, Function | MediumTest | Level1)
 {
     (void)remove(YAFFS_FILE_REN_SRC);
@@ -970,7 +927,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRenameBad, Function | MediumTes
 
 /* ============================ G8 unlink/remove/access ============================ */
 
-/* TC-YFF-036 unlink 文件后 stat → ENOENT */
+/* @brief Tests testYaffsUnlinkFile. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsUnlinkFile, Function | MediumTest | Level1)
 {
     int fd;
@@ -988,7 +945,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsUnlinkFile, Function | MediumTe
     return 0;
 }
 
-/* TC-YFF-037 unlink 不存在/NULL/目录均失败 */
+/* @brief Tests testYaffsUnlinkBad. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsUnlinkBad, Function | MediumTest | Level1)
 {
     (void)remove(YAFFS_FILE0);
@@ -1006,7 +963,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsUnlinkBad, Function | MediumTes
     return 0;
 }
 
-/* TC-YFF-038 remove 文件=unlink；remove 空目录=rmdir（vfs_fs.c:1258 契约） */
+/* @brief Tests testYaffsRemoveBoth. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveBoth, Function | MediumTest | Level1)
 {
     int fd;
@@ -1023,17 +980,13 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveBoth, Function | MediumTe
 
     (void)rmdir(YAFFS_DIR0);
     ICUNIT_ASSERT_EQUAL(mkdir(YAFFS_DIR0, YAFFS_MODE), 0, errno);
-    /* 板测：remove(空目录) 失败（-1，errno 见 printf 行）——VFS remove 的
-     * "-EISDIR → rmdir" 转发在 liteos_m 上失效（unlink 已 POSIX 化为 -1，
-     * vfs_fs.c:1258-1266 比较永假，littlefs 同受影响，存量未修），删目录
-     * 应直接用 rmdir。行为记录，不归因 yaffs */
     ret = remove(YAFFS_DIR0);
     printf("yaffs remove empty dir: ret=%d errno=%d\n", ret, errno);
     ICUNIT_ASSERT_EQUAL(rmdir(YAFFS_DIR0), 0, errno);
     return 0;
 }
 
-/* TC-YFF-039 remove 非空目录失败 */
+/* @brief Tests testYaffsRemoveNonEmpty. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveNonEmpty, Function | MediumTest | Level1)
 {
     int fd;
@@ -1045,22 +998,17 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRemoveNonEmpty, Function | Medi
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
     ICUNIT_ASSERT_EQUAL(close(fd), 0, fd);
 
-    /* 板测：remove(非空目录) 实际返回 0——vendor 库 unlink 目录
-     * 无 ENOTEMPTY 防护（yaffs 标准语义应拒绝），子对象成为孤儿待 GC；
-     * VFS -EISDIR 转发链失效叠加（见 TC-YFF-038 注）。防护语义待库行为
-     * 确认后收紧，此处仅 printf 记录不硬断言 */
     errno = 0;
     ret = remove(YAFFS_DIR0);
     printf("yaffs remove non-empty dir: ret=%d errno=%d\n", ret, errno);
 
-    /* 目录对象可能已被 unlink（父链断裂），清理尽力而为 */
     (void)remove(YAFFS_FILE_IN_DIR);
     (void)remove(YAFFS_DIR0);
     (void)rmdir(YAFFS_DIR0);
     return 0;
 }
 
-/* TC-YFF-040 access：R_OK/W_OK/F_OK 成功；不存在失败（yaffs 文件 0666） */
+/* @brief Tests testYaffsAccess. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsAccess, Function | MediumTest | Level1)
 {
     int fd;
@@ -1085,7 +1033,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsAccess, Function | MediumTest |
 
 /* ============================ G9 fsync/ftruncate ============================ */
 
-/* TC-YFF-041 fsync 正常成功；坏 fd 失败 */
+/* @brief Tests testYaffsFsync. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFsync, Function | MediumTest | Level1)
 {
     int fd;
@@ -1103,7 +1051,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFsync, Function | MediumTest | 
     return 0;
 }
 
-/* TC-YFF-042 ftruncate 缩容：st_size 变化、尾数据丢弃 */
+/* @brief Tests testYaffsFtruncateShrink. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateShrink, Function | MediumTest | Level1)
 {
     int fd;
@@ -1131,7 +1079,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateShrink, Function | Med
     return 0;
 }
 
-/* TC-YFF-043 ftruncate 扩容：新增区域读 0（yaffs 行为待板确认，只断 size） */
+/* @brief Tests testYaffsFtruncateGrow. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateGrow, Function | MediumTest | Level1)
 {
     int fd;
@@ -1151,7 +1099,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateGrow, Function | Mediu
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
     n = read(fd, g_ytRbuf, 512);
     ICUNIT_ASSERT_EQUAL((int)n, 512, (int)n);
-    /* 头 64B pattern 不变 */
     YaffsFillPattern(g_ytWbuf, 64, 0xD2);
     ICUNIT_ASSERT_EQUAL(memcmp(g_ytRbuf, g_ytWbuf, 64), 0, errno);
     ICUNIT_ASSERT_EQUAL(close(fd), 0, fd);
@@ -1160,7 +1107,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateGrow, Function | Mediu
     return 0;
 }
 
-/* TC-YFF-044 ftruncate 负长度/只读 fd/坏 fd 失败, 截零成功 */
+/* @brief Tests testYaffsFtruncateBad. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateBad, Function | MediumTest | Level1)
 {
     int fd;
@@ -1170,7 +1117,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateBad, Function | Medium
     fd = YaffsMakeFile(YAFFS_FILE0, 64, 0xD3);
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
 
-    /* 截零(length=0)为 POSIX 合法参数, yaffs 适配层已实现 truncate: 成功 */
     errno = 0;
     ICUNIT_ASSERT_EQUAL(ftruncate(fd, 0), 0, errno);
     errno = 0;
@@ -1183,7 +1129,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateBad, Function | Medium
     ICUNIT_ASSERT_EQUAL(ftruncate(rd, 32), -1, errno);
     ICUNIT_ASSERT_EQUAL(close(rd), 0, rd);
 
-    /* 用范围内已 close 的真实 fd（rd）测 EBADF：越界 fd 行为不可移植 */
     errno = 0;
     ICUNIT_ASSERT_EQUAL(ftruncate(rd, 32), -1, errno);
     (void)remove(YAFFS_FILE0);
@@ -1192,7 +1137,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsFtruncateBad, Function | Medium
 
 /* ============================ G10 pread/pwrite/readv/writev ============================ */
 
-/* TC-YFF-045 pread 定点读不影响文件偏移 */
+/* @brief Tests testYaffsPreadOffset. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsPreadOffset, Function | MediumTest | Level1)
 {
     int fd;
@@ -1209,7 +1154,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsPreadOffset, Function | MediumT
     off = lseek(fd, 0, SEEK_CUR);
     ICUNIT_ASSERT_EQUAL((int)off, 32, (int)off);
 
-    /* 内容校验：256 偏移的 16B 与 pattern 一致 */
     YaffsFillPattern(g_ytWbuf, YAFFS_RW_LEN, 0xE1);
     ICUNIT_ASSERT_EQUAL(memcmp(g_ytRbuf, g_ytWbuf + 256, 16), 0, errno);
 
@@ -1218,7 +1162,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsPreadOffset, Function | MediumT
     return 0;
 }
 
-/* TC-YFF-046 pwrite 定点写、原偏移不变；NULL buf 失败 */
+/* @brief Tests testYaffsPwriteOffset. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsPwriteOffset, Function | MediumTest | Level1)
 {
     int fd;
@@ -1248,7 +1192,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsPwriteOffset, Function | Medium
     return 0;
 }
 
-/* TC-YFF-047 writev 3 段聚合写 → readv 3 段拆读，内容一致 */
+/* @brief Tests testYaffsRwv. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwv, Function | MediumTest | Level1)
 {
     int fd;
@@ -1289,7 +1233,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwv, Function | MediumTest | Le
     return 0;
 }
 
-/* TC-YFF-048 readv/writev 非法参数失败（不崩溃） */
+/* @brief Tests testYaffsRwvBad. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwvBad, Function | MediumTest | Level1)
 {
     int fd;
@@ -1301,14 +1245,14 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwvBad, Function | MediumTest |
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
 
     iov[0].iov_base = g_ytWbuf;
-    iov[0].iov_len = 0; /* 总长 0 是合法空操作, 返回 0 */
+    iov[0].iov_len = 0;
     errno = 0;
     n = readv(fd, iov, 1);
     ICUNIT_ASSERT_EQUAL((int)n, 0, (int)n);
     ICUNIT_ASSERT_EQUAL(errno, 0, errno);
 
     errno = 0;
-    n = readv(fd, NULL, 0); /* iovcnt<=0 → VFS 拒绝 */
+    n = readv(fd, NULL, 0);
     ICUNIT_ASSERT_EQUAL((int)n, -1, (int)n);
 
     ICUNIT_ASSERT_EQUAL(close(fd), 0, fd);
@@ -1318,7 +1262,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsRwvBad, Function | MediumTest |
 
 /* ============================ G11 statfs ============================ */
 
-/* TC-YFF-049 statfs(/boot) 成功，f_bsize=2048（chunk 契约 vfs_yaffs2.c:441-448） */
+/* @brief Tests testYaffsStatfsBasic. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatfsBasic, Function | MediumTest | Level1)
 {
     struct statfs st;
@@ -1330,8 +1274,7 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatfsBasic, Function | MediumT
     return 0;
 }
 
-/* TC-YFF-050 容量语义：f_bsize*f_blocks 在期望容量 [50%,100%] 区间
- * /boot 期望 51 块 × 128KB = 6672KB；yaffs 以 chunk 计数（含保留开销） */
+/* @brief Tests testYaffsStatfsCapacity. */
 LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatfsCapacity, Function | MediumTest | Level1)
 {
     struct statfs st;
@@ -1347,7 +1290,6 @@ LITE_TEST_CASE(PosixYaffsFuncTestSuite, testYaffsStatfsCapacity, Function | Medi
     return 0;
 }
 
-/* ============================ 套件入口 ============================ */
 
 static void PosixYaffsOpenTest(void)
 {
@@ -1441,7 +1383,6 @@ static void PosixYaffsStatfsTest(void)
 
 void PosixFsYaffsTest(void)
 {
-    /* 挂载失败（无 NAND/池不足/格式化兜底失败）→ 整域跳过 */
     if (TestYaffsVolumeEnsure() != 0) {
         printf("PosixFsYaffsTest: yaffs volume unavailable, skip\n");
         return;
@@ -1458,7 +1399,6 @@ void PosixFsYaffsTest(void)
     PosixYaffsPioTest();
     PosixYaffsStatfsTest();
 
-    /* 套件级清理：确保测试文件/目录不残留（best-effort） */
     YaffsCleanupAll();
     (void)TestYaffsVolumeRelease();
     return;

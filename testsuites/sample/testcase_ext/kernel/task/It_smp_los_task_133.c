@@ -61,6 +61,7 @@ static void SwtmrF01(UINT32 arg)
     return;
 }
 
+/* Summary: SwtmrDelete(swTmrID); expects OK/SWTMR_ID_INVALID, g_testCount 1. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

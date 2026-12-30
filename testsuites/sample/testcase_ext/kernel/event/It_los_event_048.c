@@ -31,8 +31,6 @@
 #include "osTest.h"
 #include "It_los_event.h"
 
-/* EventCondRead 声明被死宏 LOSCFG_COMPAT_POSIX 门控, 按工程先例(It_los_event_044.c)在用例内
- * extern 声明; 说明详见 It_los_event_045.c。 */
 extern UINT32 EventCondRead(PEVENT_CB_S eventCB, UINT32 *timeout);
 extern UINT32 LOS_EventCondWrite(PEVENT_CB_S eventCB);
 
@@ -55,7 +53,7 @@ static VOID TaskF048(VOID)
     return;
 }
 
-/* 用例简要描述: EventCondRead 永久等待被 LOS_EventCondWrite 唤醒:返回 LOS_OK 且超时值保持 LOS_WAIT_FOREVER */
+/* Summary: EventInit/EventCondWrite/EventDestroy(&g_pevent); expects OK, g_condRet048=LOS_OK, g_testCount 1..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -88,7 +86,6 @@ static UINT32 Testcase(VOID)
 
     ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT);
     ICUNIT_GOTO_EQUAL(g_condRet048, LOS_OK, g_condRet048, EXIT);
-    /* 永久等待不走耗时扣减, 超时值原样保持 */
     ICUNIT_GOTO_EQUAL(g_condRemain048, LOS_WAIT_FOREVER, g_condRemain048, EXIT);
 
     ret = LOS_EventDestroy(&g_pevent);

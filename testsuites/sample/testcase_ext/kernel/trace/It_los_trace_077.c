@@ -32,11 +32,6 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace077
- * @tc.desc      在线模式 TraceAgent 发起核亲和（T7，编译门控行）。
- * @tc.coverage branch: OsCreateTraceAgentTask usCpuAffiMask=发起核(los_trace.c:317-318)
- */
 
 #if (LOSCFG_TRACE_CONTROL_AGENT == 1)
 static BOOL Scn077NameIsTraceAgent(const CHAR *name)
@@ -44,7 +39,7 @@ static BOOL Scn077NameIsTraceAgent(const CHAR *name)
     static const CHAR agentName[] = "TraceAgent";
     UINT32 i;
 
-    for (i = 0; i < sizeof(agentName) - 1; i++) { /* 10: "TraceAgent" 长度(不含结尾) */
+    for (i = 0; i < sizeof(agentName) - 1; i++) {
         if (name[i] != agentName[i]) {
             return FALSE;
         }
@@ -53,6 +48,7 @@ static BOOL Scn077NameIsTraceAgent(const CHAR *name)
 }
 #endif
 
+/* Summary: TRACE_EASY/TraceStop/TraceRecordGet/TraceStart(0x7); expects OK/TRUE, agentTid!=(UINT32)-1. */
 static UINT32 Testcase(VOID)
 {
 #if (LOSCFG_TRACE_CONTROL_AGENT == 1)
@@ -64,7 +60,6 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
 
-    /* 步骤1: 扫描任务表定位 TraceAgent */
     for (tid = 0; tid < LOSCFG_BASE_CORE_TSK_LIMIT; tid++) {
         TSK_INFO_S taskInfo = {0};
         if (LOS_TaskInfoGet(tid, &taskInfo) != LOS_OK) {
@@ -77,12 +72,10 @@ static UINT32 Testcase(VOID)
     }
     ICUNIT_GOTO_NOT_EQUAL(agentTid, (UINT32)-1, agentTid, EXIT);
 
-    /* Agent 亲和掩码必须单 bit(pinned 发起核不迁移) */
     affi = LOS_TaskCpuAffiGet(agentTid);
     ICUNIT_GOTO_NOT_EQUAL(affi, 0, affi, EXIT);
-    ICUNIT_GOTO_EQUAL((affi & (affi - 1)), 0, affi, EXIT); /* 单 bit 判定 */
+    ICUNIT_GOTO_EQUAL((affi & (affi - 1)), 0, affi, EXIT);
 
-    /* 基本会话冒烟(在线模式链路可用) */
     ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     LOS_TRACE_EASY(0x7, 0xF001);
@@ -97,7 +90,6 @@ EXIT:
     TraceScnSessionEnd();
     return LOS_OK;
 #else
-    /* 步骤2: 离线模式(仿真板现行)注册面回归 */
     ICUNIT_ASSERT_EQUAL(LOS_TraceStart(), LOS_OK, LOS_OK);
     ICUNIT_ASSERT_EQUAL(OsTraceIsEnable(), TRUE, 0);
 

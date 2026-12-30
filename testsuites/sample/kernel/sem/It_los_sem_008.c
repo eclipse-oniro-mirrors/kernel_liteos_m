@@ -33,6 +33,7 @@
 #include "It_los_sem.h"
 
 
+/* Summary: LOS_SemCreate up to LOSCFG_BASE_IPC_SEM_LIMIT; expects LOS_ERRNO_SEM_ALL_BUSY for one more. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

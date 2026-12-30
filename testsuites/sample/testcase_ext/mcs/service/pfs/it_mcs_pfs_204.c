@@ -29,10 +29,10 @@
  */
 #include "it_mcs.h"
 
-/* 用例简要描述: ItMcsPfs204 pfs 4096 字节分片写入读回数据全等 */
+/* Summary: memcmp(rbuf); expects OK/4096, fd >= 0=1. */
 static UINT32 Testcase(VOID)
 {
-    static uint8_t wbuf[4096]; /* 大缓冲放静态区，避免测试任务栈溢出 */
+    static uint8_t wbuf[4096];
     static uint8_t rbuf[4096];
     int64_t pos;
     int fd = -1;
@@ -46,12 +46,10 @@ static UINT32 Testcase(VOID)
 
     fd = pfs_open("/mnt/pfs_t4", 64 | 2, 0644); /* O_CREAT|O_RDWR */
     ICUNIT_GOTO_EQUAL(fd >= 0, 1, fd, EXIT);
-    /* RPC_MAX_PAYLOAD=448：4096B 写在从核侧按 440B/片分片转发，应累计写满 */
     ret = pfs_write(fd, wbuf, sizeof(wbuf));
     ICUNIT_GOTO_EQUAL(ret, 4096, ret, EXIT);
     pos = pfs_lseek(fd, 0, 0); /* SEEK_SET */
     ICUNIT_GOTO_EQUAL(pos, 0, (int)pos, EXIT);
-    /* 读回走 resp 分片重组，应一次拿满 4096B */
     ret = pfs_read(fd, rbuf, sizeof(rbuf));
     ICUNIT_GOTO_EQUAL(ret, 4096, ret, EXIT);
     ret = memcmp(rbuf, wbuf, sizeof(rbuf));

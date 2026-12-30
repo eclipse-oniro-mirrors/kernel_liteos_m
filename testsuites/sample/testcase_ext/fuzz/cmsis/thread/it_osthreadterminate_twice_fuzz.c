@@ -28,21 +28,13 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * ItFuzzOsThreadTerminateTwice: osThreadTerminate 已终止线程
- *
- * 【现象】对已终止线程再次 osThreadTerminate 触发野 id 解引用（arm）。
- * 【根因】thread_id 即 LosTaskCB 指针；任务终止后 TCB 已回收（可能已被新任务复用），
- * osThreadTerminate 直接 pstTaskCB->taskId 取 taskId 去 LOS_TaskDelete，
- * 无任务状态校验 —— 野读 taskId，甚至可能误删复用该 TCB 的新任务。
- * 【修复方向】适配层校验 TCB 处于非 UNUSED/已终止状态后再取 taskId。
- * 【看护方式】探针无条件注册常跑，验证失效 id 场景返回错误码不崩溃。
- */
+/* ItFuzzOsThreadTerminateTwice: osThreadTerminate on an already terminated thread. */
 
 #include "it_cmsis_thread_fuzz.h"
 
 static void __attribute__((unused)) FzCmsisThreadEntry(void *arg) { (VOID)arg; osDelay(1); }
 
+/* Summary: osThreadTerminate(tid); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

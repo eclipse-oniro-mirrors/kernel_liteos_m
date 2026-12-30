@@ -42,6 +42,7 @@ static int TaskDeatchf01(UINT32 argument)
     return 0;
 }
 
+/* Summary: TaskCreate/TaskJoin/TaskDelay; expects LOS_OK, 0, TSK_IS_DETACHED, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

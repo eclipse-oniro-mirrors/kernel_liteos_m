@@ -43,7 +43,7 @@ VOID ItDriverCanSuite(VOID)
     ItDriverCan205();
     ItDriverCan206();
     ItDriverCan207();
-    // ItDriverCan208();   /* 临时屏蔽：-11 EAGAIN 已知问题（Can008），跑全量后再解 */
+    /* ItDriverCan208 is not run yet: -11 EAGAIN is a known issue (see Can008). */
     ItDriverCan209();
     ItDriverCan210();
     ItDriverCan211();
@@ -57,8 +57,5 @@ VOID ItDriverCanSuite(VOID)
     ItDriverCan219();
     ItDriverCan220();
     ItDriverCan221();
-    // ItDriverCan301();   /* 临时屏蔽：压力族（StressCan，含 303 丢帧复现），后续单独调 */
-    // ItDriverCan302();   /* 临时屏蔽：压力族（StressCan，含 303 丢帧复现），后续单独调 */
-    // ItDriverCan303();   /* 临时屏蔽：压力族（StressCan，含 303 丢帧复现），后续单独调 */
-    // ItDriverCan304();   /* 临时屏蔽：压力族（StressCan，含 303 丢帧复现），后续单独调 */
+    /* ItDriverCan301 to ItDriverCan304 (StressCan stress family, incl. the 303 frame-loss case) are tuned separately. */
 }

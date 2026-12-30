@@ -28,24 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPipe011
- * 用例描述: 无限 poll 阻塞被写端数据唤醒
- *
- * 覆盖目标:
- *   lib/posix/src/poll.c:
- *     WaitSemTime :93        timeout==0 参数 → LOS_WAIT_FOREVER 无限等待
- *     PollTimedWait :178-179 timeout<0 → WaitSemTime(0) 挂起, 被写唤醒后 QueryFds 返回 1
- *
- * 断言口径:
- *   主任务 poll(读端, POLLIN, -1) 挂起 → 写者任务写入 8 字节 →
- *   poll 返回 1 且 revents 含 POLLIN
- *
- * 同步: 写者置 g_testCount=1 后让出 2 tick 确保主任务已挂入 poll 等待队列,
- *       唤醒依赖 PollNotify 的 sem post, 不依赖时序硬同步(参照 094 模式)。
- */
 
-/* 用例简要描述: 无限 poll 被写端数据唤醒 */
 #include "It_posix_io.h"
 #include <poll.h>
 #include <pthread.h>
@@ -63,19 +46,18 @@ static VOID *Pipe011Writer(VOID *arg)
     UINT32 i;
 
     (VOID)arg;
-    /* 等主任务就绪标志(主任务置位后立即进入 poll) */
     for (i = 0; i < 100; i++) { /* 100: poll bound */
         if (g_testCount == 1) {
             break;
         }
         LOS_TaskDelay(1);
     }
-    /* 让出 2 tick 确保主任务已真正挂入 poll 等待队列 */
     LOS_TaskDelay(2);
     (VOID)write(g_pipe011Fds[1], buf, sizeof(buf));
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_join(&writer); expects OK/1/POLLIN. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
@@ -100,7 +82,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_CLOSE);
 
     g_testCount = 1;
-    /* 无限 poll: timeout=-1 → WaitSemTime(0)=LOS_WAIT_FOREVER, 无事件则挂起 */
     (VOID)memset_s(&pfd, sizeof(pfd), 0, sizeof(pfd));
     pfd.fd = g_pipe011Fds[0];
     pfd.events = POLLIN;

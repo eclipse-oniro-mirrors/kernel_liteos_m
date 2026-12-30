@@ -32,32 +32,33 @@
 
 #define UART_TEST_PORT 1
 
+/* Summary: write(timeout=0) ret=%d\); expects OK/256/-3. */
 static UINT32 Testcase(VOID)
 {
     uart_attr_t a;
     static uint8_t buf[256];
     int32_t ret;
 
-    a.baudrate = 1200; /* 256B@1200 ≈ 2.1s 在途 */
+    a.baudrate = 1200; /* 256 bytes at 1200 baud take about 2.1 s */
     a.data_bits = 8;
-    a.parity = UART_PARITY_EVEN; /* 合法线制 E-1（N 必须 2 停止位） */
+    a.parity = UART_PARITY_EVEN; /* valid line settings E-1 (N requires 2 stop bits) */
     a.stop_bits = 1;
 
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 发起长写（不等待完成——write 自身阻塞至完成？设计书：timeout 预算覆盖全流程。
-     * 用 timeout=0 写（仅接纳不排空）——TX 在 ring 里排空中，立即 set_attr 应 BUSY */
+    /* Start a long write with timeout=0 (accept only, no draining): TX is still draining from the ring, so a
+     * set_attr right away should return BUSY. */
     ret = uart_write(UART_TEST_PORT, buf, 256, 0);
     dprintf("[UartScn04] write(timeout=0) ret=%d\n", ret);
-    ICUNIT_GOTO_EQUAL(ret, 256, ret, EXIT); /* 接纳成功 */
+    ICUNIT_GOTO_EQUAL(ret, 256, ret, EXIT); /* accepted */
 
-    /* 立即 set_attr → -3 BUSY（256B@1200 仍在途） */
+    /* set_attr at once: -3 BUSY (the 256 bytes at 1200 baud are still in flight) */
     ret = uart_set_attr(UART_TEST_PORT, 9600, UART_PARITY_EVEN, 1);
     dprintf("[UartScn04] set_attr during TX ret=%d (expect -3)\n", ret);
     ICUNIT_GOTO_EQUAL(ret, -3, ret, EXIT);
 
-    /* flush 排空后 → 0 */
+    /* after a flush drains the line: 0 */
     ret = uart_tx_flush(UART_TEST_PORT);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = uart_set_attr(UART_TEST_PORT, 9600, UART_PARITY_EVEN, 1);

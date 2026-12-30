@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: clock_getres(CLOCK_REALTIME); expects OK, tp.tv_sec=0. */
 static UINT32 Testcase(VOID)
 {
     struct timespec tp = {0, 0};

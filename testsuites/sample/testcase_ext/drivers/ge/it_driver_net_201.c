@@ -30,6 +30,7 @@
 /* ItDriverNet201: NetInit/Start/Send/GetStats/Stop basic flow */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetGetLinkInfo/NetSend(&cfg); expects OK, st.txAccepted=1. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

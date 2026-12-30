@@ -33,6 +33,7 @@
 #include "It_los_sem.h"
 
 
+/* Summary: LOS_SemPost after LOS_SemDelete; expects LOS_ERRNO_SEM_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

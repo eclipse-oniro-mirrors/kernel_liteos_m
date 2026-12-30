@@ -57,6 +57,7 @@ static VOID FzMuxHolderEntry(UINT32 arg)
     (VOID)LOS_TaskDelete(LOS_CurTaskIDGet());
 }
 
+/* Summary: MuxCreate/MuxPend/MuxPost/MuxDelete(&h) != LOS_OK) con); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

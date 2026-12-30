@@ -80,6 +80,7 @@ static VOID HwiNestLow(VOID)
     return;
 }
 
+/* Summary: HwiCreate/HwiEnable(HWI_NUM_TEST2); expects OK, g_nestLowDepth=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

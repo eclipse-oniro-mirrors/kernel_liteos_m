@@ -30,45 +30,33 @@
 
 #include "It_los_shell.h"
 
-/* 用例简要描述: LOS_LkPrint（shell LK 对外接口）输出路径：1) level <= 默认 trace 级别
- * （TRACE_DEFAULT=TRACE_ERROR=2）→ OsLkDefaultFunc 主路径 → LkDprintf 控制台输出；
- * 2) level > trace 级别且 <= dmesg 级别 → DMESG 记录路径 → DmesgPrintf（需
- * LOSCFG_SHELL_DMESG）。抬高的 dmesg 级别经 EXIT 统一恢复，异常路径不留痕。 */
 
 #if defined(LOSCFG_SHELL_LK)
 
+/* Summary: LkPrint(TRACE_ERROR); expects OK. */
 static UINT32 Testcase(VOID)
 {
 #ifdef LOSCFG_SHELL_DMESG
     UINT32 ret;
 #endif
 
-    /* F-Pos: level=TRACE_ERROR(2) <= 默认 trace 级别(2) -> LkDprintf 主输出路径
-     *（含级别前缀打印分支：level!=COMMON 且 0<level<DEBUG）。 */
     LOS_LkPrint(TRACE_ERROR, "ItLosShell009", __LINE__, "lk error path %d\n", 1);
 
-    /* F-Pos: level=TRACE_EMG(0) <= trace 级别且命中"无前缀"分支（level==EMG 跳过前缀）-> LkDprintf。 */
     LOS_LkPrint(TRACE_EMG, "ItLosShell009", __LINE__, "lk emg path %d\n", 2);
 
 #ifndef LOSCFG_SHELL_DMESG
-    /* 无 DMESG 的板：无长驻现场（trace 级别未被本用例修改），直接返回。 */
     return LOS_OK;
 #else
-    /* shell init 将 trace/dmesg 级别均设为 TRACE_DEFAULT(2)，不存在同时满足
-     * ">trace 且 <=dmesg" 的 level。先用公共 API 抬高 dmesg 级别再触发记录路径。 */
     ret = LOS_DmesgLvSet(TRACE_DEBUG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: level=TRACE_WARN(3) > trace(2) 且 <= dmesg(5) -> OsLogCycleRecord + DmesgPrintf。 */
     LOS_LkPrint(TRACE_WARN, "ItLosShell009", __LINE__, "dmesg record path %d\n", 3);
 
-    /* F-Pos: level=TRACE_DEBUG(5) > trace(2) 且 <= dmesg(5) -> 亦走 DmesgPrintf（无前缀边界）。 */
     LOS_LkPrint(TRACE_DEBUG, "ItLosShell009", __LINE__, "dmesg debug path %d\n", 4);
 
     return LOS_OK;
 
 EXIT:
-    /* 异常路径同样恢复 dmesg 默认打印级别（TRACE_ERROR == shell_lk.c 私有 TRACE_DEFAULT），不留痕。 */
     (VOID)LOS_DmesgLvSet(TRACE_ERROR);
     return LOS_OK;
 #endif

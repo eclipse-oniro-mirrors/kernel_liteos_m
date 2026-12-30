@@ -64,6 +64,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate for TEST_HWI_COUNT consecutive IRQ numbers from HWI_NUM_INT0; expects that many runs. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -72,7 +73,6 @@ static UINT32 Testcase(VOID)
 
     g_testCount = 0;
 
-    /* Creates 3 interrupts in a row with interrupt number */
     for (g_uwIndex = 0; g_uwIndex < 3; g_uwIndex++) {
         ret = LOS_HwiCreate(HWI_NUM_INT0 + g_uwIndex, hwiPrio, mode, (HWI_PROC_FUNC)HwiF01, NULL);
 #ifdef LOSCFG_KERNEL_SMP
@@ -82,9 +82,7 @@ static UINT32 Testcase(VOID)
         TestHwiTrigger(HWI_NUM_INT0 + g_uwIndex);
     }
 
-    /* Create interrupt starting at interrupt number HWI_NUM_INT0 + 4. */
     for (g_uwIndex = 4; g_uwIndex < TEST_MAX_NUMBER_HWI; g_uwIndex++) {
-        /* if interrupt number is not HWI_NUM_INT0 + 5 */
         if (g_uwIndex != 5) {
             ret = LOS_HwiCreate(HWI_NUM_INT0 + g_uwIndex, hwiPrio, mode, (HWI_PROC_FUNC)HwiF01, NULL);
 #ifdef LOSCFG_KERNEL_SMP

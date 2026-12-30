@@ -48,6 +48,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: LOS_EventRead (AND 0x11) in a task, released step by step by three LOS_EventWrite calls; expects count 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

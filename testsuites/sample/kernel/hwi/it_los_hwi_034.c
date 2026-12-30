@@ -41,6 +41,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate with a counting handler, triggered five times; expects g_testCount 5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

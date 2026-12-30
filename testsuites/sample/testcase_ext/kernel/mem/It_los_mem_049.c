@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: MemFreeNodeShow/MemAlloc/MemFree(g_memPool); expects OK/LOS_NOK, p[i]!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

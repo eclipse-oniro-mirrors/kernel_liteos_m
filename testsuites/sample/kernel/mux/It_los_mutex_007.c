@@ -71,6 +71,7 @@ static VOID TaskF02(void)
     g_testCount++;
 }
 
+/* Summary: MuxCreate/MuxDelete(&g_mutexTest); expects LOS_OK, TSK_NOT_CREATED, g_testCount 5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

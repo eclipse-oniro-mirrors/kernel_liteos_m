@@ -30,6 +30,7 @@
 /* ItDriverCan212: remote transmission request (RTR, classic) round-trip */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanStop(&cfg); expects OK, rx.flags=CAN_FRAME_RTR. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

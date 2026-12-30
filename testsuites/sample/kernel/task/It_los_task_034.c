@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: TaskSuspend/TaskResume(0xFFFFFFFF); expects TSK_ID_INVALID. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

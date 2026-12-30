@@ -31,12 +31,10 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
-/* 用例简要描述: 在足量静态缓冲区上有界调用 strcat/strncat, 走 LMS libc 包装的
- * 正常路径（影子检查通过、无任何越界）, 覆盖 strcat/strncat 函数入口与
- * strncat 的截断/提前遇 NUL 两个循环出口。 */
 
 static CHAR g_lms031Buf[128];
 
+/* Summary: strncat(g_lms031Buf); expects (UINTPTR)g_lms031Buf, len=9. */
 static UINT32 TestCase(VOID)
 {
     UINT32 i;

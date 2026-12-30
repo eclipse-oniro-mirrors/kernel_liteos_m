@@ -29,13 +29,14 @@
  */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanStop(&cfg); expects OK/-22. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;
     canDevice *dev = NULL;
     int ret;
 
-    /* fdEnable=1 + dataBitrate=800k（数据段 100M/800k=125 无偶 brp 解）→ -EINVAL */
+    /* fdEnable=1 with dataBitrate=800k (100 MHz / 800 kbit/s = 125 has no even brp solution): -EINVAL */
     (void)memset_s(&cfg, sizeof(cfg), 0, sizeof(cfg));
     cfg.portId = CAN_PORT_CAN1_RK3568;
     cfg.mode = CAN_MODE_POLL;
@@ -47,7 +48,7 @@ static UINT32 Testcase(VOID)
     dprintf("[CanScn05] fd dataTiming unreachable ret=%d (expect -22)\n", ret);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 无副作用证明：紧接正常配置（fdEnable=1 + 合法 dataBitrate 2M）→ Init==0 */
+    /* no side effects: a valid configuration right after it (fdEnable=1, dataBitrate 2M) initializes with 0 */
     cfg.dataBitrate = 2000000;
     ret = CanInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

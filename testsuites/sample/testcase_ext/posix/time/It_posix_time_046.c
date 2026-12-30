@@ -28,66 +28,38 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixTime046
- * 用例描述: 时区串格式归一化与拒绝矩阵
- *
- * 覆盖目标:
- *   lib/posix/src/tzdst.c:
- *     TimezoneFormat :102-103  缺省 +/- 号(第 4 位是数字) → 插入 '+'
- *     TimezoneFormat :116      单位分钟高位补 '0'
- *     TimezoneFormat :129      单位秒高位补 '0'
- *     settimezone    :162      buff==NULL → ERROR
- *     settimezone    :172      拷贝超长(>15) memcpy_s 失败 → ERROR
- *     settimezone    :176      TimezoneFormat FALSE → ERROR
- *   (034 只测了 "XXX+8"/"CST-8" 两种完全形态)
- *
- * 断言口径(时区全局量 timezone, 西正取负):
- *   - settimezone("UTC8")        → timezone == -28800(补 '+' + 时钟补零)
- *   - settimezone("UTC+8:5")     → timezone == -29100(分钟补零)
- *   - settimezone("UTC+8:00:5")  → timezone == -28805(秒补零)
- *   - NULL / 16 字节超长 / "UTC+x" → 拒绝且 timezone 保持不变
- *   - EXIT: 恢复原 timezone 值
- */
 
-/* 用例简要描述: 时区串格式归一化与拒绝矩阵 */
 #include "It_posix_time.h"
 #include "tzdst.h"
 
 extern long timezone;
 
+/* Summary: API; expects (INT64)-28800/(INT64)-29100/... */
 static UINT32 Testcase(VOID)
 {
     long tzSave = timezone;
     long tzBefore;
 
-    /* 1. 缺省符号: "UTC8" → 补 '+' → "UTC+08:00:00" → -28800 */
     settimezone("UTC8");
     ICUNIT_GOTO_EQUAL((INT64)timezone, (INT64)-28800, (INT64)timezone, EXIT);
 
-    /* 2. 单位分钟补零: "UTC+8:5" → "UTC+08:05:00" → -(8*3600+5*60) */
     settimezone("UTC+8:5");
     ICUNIT_GOTO_EQUAL((INT64)timezone, (INT64)-29100, (INT64)timezone, EXIT);
 
-    /* 3. 单位秒补零: "UTC+8:00:5" → "UTC+08:00:05" → -(8*3600+5) */
     settimezone("UTC+8:00:5");
     ICUNIT_GOTO_EQUAL((INT64)timezone, (INT64)-28805, (INT64)timezone, EXIT);
 
-    /* 4. NULL 拒绝且不改变当前值(:162) */
     tzBefore = timezone;
     settimezone(NULL);
     ICUNIT_GOTO_EQUAL((INT64)timezone, (INT64)tzBefore, (INT64)timezone, EXIT);
 
-    /* 5. 超长拒绝(16 字节 > 标准 15, memcpy_s 失败, :172) */
     settimezone("aaaaaaaaaaaaaaaa"); /* 16: overlong */
     ICUNIT_GOTO_EQUAL((INT64)timezone, (INT64)tzBefore, (INT64)timezone, EXIT);
 
-    /* 6. 格式错误拒绝("UTC+x": 符号后非数字, :176) */
     settimezone("UTC+x");
     ICUNIT_GOTO_EQUAL((INT64)timezone, (INT64)tzBefore, (INT64)timezone, EXIT);
 
 EXIT:
-    /* 恢复原时区(公开 POSIX 数据符号, 秒级精确恢复) */
     timezone = tzSave;
     return LOS_OK;
 }

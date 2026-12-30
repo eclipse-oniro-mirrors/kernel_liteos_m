@@ -34,6 +34,7 @@
 
 #ifdef LOSCFG_BASE_IPC_RWSEM
 
+/* Summary: RwsemPendWrite/RwsemPostWrite/RwsemCreate; expects OK/RWSEM_INVALID/RWSEM_INVALID_STAT. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -53,7 +54,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemCreate(&rwsemHandle);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* PostWrite on a rwsem with no write lock held → INVALID_STATUS */
+    /* PostWrite on a rwsem with no write lock held -> INVALID_STATUS */
     ret = LOS_RwsemPostWrite(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_INVALID_STATUS, ret, EXIT);
 

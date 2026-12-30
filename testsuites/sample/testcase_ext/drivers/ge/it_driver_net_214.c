@@ -29,6 +29,7 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetGetLinkInfo/NetStop(&cfg); expects OK, i1.valid=1. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;
@@ -47,7 +48,7 @@ static UINT32 Testcase(VOID)
     ret = NetStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 连续两次采样：均成功、valid==1、关键状态一致（防锁存双读的稳定性） */
+    /* two consecutive samples: both succeed, valid == 1 and the key status fields agree */
     ret = NetGetLinkInfo(dev, &i1);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = NetGetLinkInfo(dev, &i2);

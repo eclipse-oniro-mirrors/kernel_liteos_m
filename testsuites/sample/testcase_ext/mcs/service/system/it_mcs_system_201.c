@@ -30,6 +30,7 @@
 /* ItMcsSystem201: all mica services ready (rpc/tty/umt) */
 #include "it_mcs.h"
 
+/* Summary: mica_service_is_ready(MICA_SERVICE_RPC); expects 1. */
 static UINT32 Testcase(VOID)
 {
     int ret;

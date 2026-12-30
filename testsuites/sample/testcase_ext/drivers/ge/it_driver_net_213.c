@@ -29,6 +29,7 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetStop/NetGetLinkInfo(&cfg); expects OK, info.valid=1. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;
@@ -44,13 +45,13 @@ static UINT32 Testcase(VOID)
     cfg.speedMbps = 100;
     cfg.fullDuplex = 1;
 
-    /* 初始 Init+Start */
+    /* initial Init + Start */
     ret = NetInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = NetStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* re-Init ×2 轮：Stop → Init → Start，每轮链路快照 valid+up */
+    /* two re-Init rounds (Stop, Init, Start); each round the link snapshot is valid and up */
     for (round = 1; round <= 2; round++) {
         ret = NetStop(dev, 100000);
         ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

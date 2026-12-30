@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_tty_send/mica_tty_printf(msg); expects 1, ret=(int)(sizeof(msg) - 1). */
 static UINT32 Testcase(VOID)
 {
     uint8_t msg[] = "E2E-TTY-011-mark\n";

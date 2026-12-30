@@ -30,6 +30,7 @@
 /* ItDriverCan204: raw bit timing (useRawTiming) loopback */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanStop(&cfg); expects OK, rx.id=0x456. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

@@ -51,6 +51,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID02);
 }
 
+/* Summary: TaskCreate/TaskJoin/TaskDelete(&g_testTaskID01, &task1); expects LOS_OK, g_testCount 2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

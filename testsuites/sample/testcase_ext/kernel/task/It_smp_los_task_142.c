@@ -50,6 +50,7 @@ static void TaskF01(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: TaskLock/TaskCreate/TaskUnlock/TaskDelete; expects OK, g_testCount 0..1. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

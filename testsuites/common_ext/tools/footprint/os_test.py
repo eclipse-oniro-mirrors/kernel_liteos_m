@@ -26,18 +26,17 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""footprint 模块共享测试设施 (ICUNIT osTest.h/osTest.c 载体的 python 镜像).
+"""Shared test facilities for the footprint module (a Python mirror of the ICUNIT osTest.h/osTest.c).
 
-供 it_footprint_nnn.py 用例文件与套件 it_footprint.py 统一引用:
-from os_test import *   (等效 ICUNIT 用例的 #include "osTest.h")
+Used by the it_footprint_nnn.py case files and the it_footprint.py suite:
+from os_test import *   (equivalent to #include "osTest.h" in an ICUNIT case)
 
-iCunit 镜像 (对齐 testsuites/include/iCunit.h + src/iCunit.c):
-  - test_add_case(name, casefunc, layer, module, level, type)   用例自注册
-  - icunit_run()   逐用例计时执行, 板端同款 [Passed]/[Failed]/[SlowCase] 输出
-  - Case Cost Time TOP 10 耗时排行, 每用例耗时在日志中可搜索
-  - 失败行格式: [Failed]-<name>-<layer>-<module>-<level>-<type>-[Errline: N RetCode:0xM]
-    (Errline = 用例内 record() 调用行号; RetCode = 首个失败检查项序号; 异常 = 0x0EF00001)
-"""
+iCunit mirror (aligned with testsuites/include/iCunit.h and src/iCunit.c):
+  - test_add_case(name, casefunc, layer, module, level, type)   self-registration of a case
+  - icunit_run()   runs the cases with timing and prints the board-style [Passed]/[Failed]/[SlowCase] lines
+  - Case Cost Time TOP 10 ranking; each case's duration is searchable in the log
+  - failure line: [Failed]-<name>-<layer>-<module>-<level>-<type>-[Errline: N RetCode:0xM]
+    (Errline = the line of the record() call in the case; RetCode = the index of the first failed check; an exception = 0x0EF00001)"""
 import json
 import os
 import re
@@ -59,7 +58,6 @@ WOUT = f"{ROOT}/testresult/artifacts/ws63_baseline"
 ARMCC = "/home/liteos/compiler/gcc-arm-none-eabi-10.3-2021.10/bin/arm-none-eabi-gcc"
 RVPATH = f"{ROOT}/device/soc/hisilicon/ws63v100/sdk/tools/bin/compiler/riscv/cc_riscv32_musl_100/cc_riscv32_musl_fp/bin"
 
-# ---- iCunit 镜像常量 (对应 icunit_layer_def.h / icunit_module_def.h / icunit_level_def.h / icunit_type_def.h) ----
 TEST_LOS = "TEST_LOS"
 TEST_FN_TESTTOOL_FOOTPRINT = "TEST_FN_TESTTOOL_FOOTPRINT"
 TEST_LEVEL0 = "TEST_LEVEL0"
@@ -70,11 +68,11 @@ ICUNIT_CASE_TIME_TOP_N = 10
 ICUNIT_CASE_TIME_SLOW_US = 1000000
 ICUNIT_FAIL_LOG_MAX = 50
 
-ICUNIT_CASE_ARRAY = []   # 镜像 iCunit_CaseArray: (name, func, layer, module, level, type)
-_RESULTS = {}            # name -> True(过)/False(败)/None(skip)
+ICUNIT_CASE_ARRAY = []
+_RESULTS = {}
 _ERRINFO = {}            # name -> (errLine, retCode)
-_SKIPINFO = {}           # name -> skip 原因
-_TIME_TOP = []           # [(costUs, name)] 镜像 g_caseTimeTop
+_SKIPINFO = {}
+_TIME_TOP = []
 
 
 def log(m):
@@ -82,7 +80,7 @@ def log(m):
 
 
 def have_replay_inputs():
-    """板级阶段产物 + fx 夹具在位性(缺失时套件整体 SKIP, 不计 FAIL)."""
+    'Presence of the board-stage artifacts and the fx fixtures (the whole suite is skipped, not failed, when they are missing).'
     return (os.path.isfile(f"{QOUT}/OHOS_Image.map") and
             os.path.isfile(f"{QOUT}/toolchain.ninja") and
             os.path.isfile(f"{OUT}/fx/full.config"))
@@ -105,13 +103,13 @@ def icunit_add_case(name, casefunc, testcase_layer, testcase_module, testcase_le
 
 
 def test_add_case(name, casefunc, testcase_layer, testcase_module, testcase_level, testcase_type):
-    """镜像 iCunit.h TEST_ADD_CASE: 用例自注册, 由 icunit_run 统一执行."""
+    'Mirror of the iCunit.h TEST_ADD_CASE: a case registers itself and icunit_run executes them.'
     uw_ret = icunit_add_case(name, casefunc, testcase_layer, testcase_module, testcase_level, testcase_type)
     assert uw_ret == ICUNIT_SUCCESS, uw_ret
 
 
 def _module_num(module):
-    """镜像 icunit_module_def.h 枚举序(Executed Model_Num 口径), 失败回退 -1."""
+    'Mirror of the icunit_module_def.h enumeration order (the Executed Model_Num convention); falls back to -1 on failure.'
     try:
         src = open(f"{KLM}/testsuites/include/icunit_module_def.h").read()
         return re.findall(r"ICUNIT_MOD\((\w+)\)", src).index(module)
@@ -122,12 +120,12 @@ def _module_num(module):
 def record(case, checks):
     d = f"{OUT}/{case}"
     os.makedirs(d, exist_ok=True)
-    lines = [f"# {case} replay result", "", "| 检查项 | 预期 | 实际 | 判定 |", "|---|---|---|---|"]
+    lines = [f"# {case} replay result", "", '| Check | Expected | Actual | Verdict |', "|---|---|---|---|"]
     allok = True
     for name, exp, act, ok in checks:
         lines.append(f"| {name} | {exp} | {act} | {'PASS' if ok else 'FAIL'} |")
         allok = allok and ok
-    lines.append(f"\n结论: {'符合预期' if allok else '存在偏差(见上行)'}")
+    lines.append(f"\nConclusion: {'as expected' if allok else 'deviation (see above)'}")
     open(f"{d}/result.md", "w").write("\n".join(lines) + "\n")
     _RESULTS[case] = allok
     if not allok:
@@ -140,11 +138,11 @@ def skip(case, reason):
     _SKIPINFO[case] = reason
     d = f"{OUT}/{case}"
     os.makedirs(d, exist_ok=True)
-    open(f"{d}/result.md", "w").write(f"# {case} replay result\n\n结论: SKIP ({reason})\n")
+    open(f"{d}/result.md", "w").write(f"# {case} replay result\n\nConclusion: SKIP ({reason})\n")
 
 
 def icunit_run(only=None):
-    """镜像 ICunitRunF + ICunitPrintReport: 板端同款逐用例输出与耗时排行, 返回失败数."""
+    'Mirror of ICunitRunF and ICunitPrintReport: board-style per-case output and duration ranking; returns the failure count.'
     pass_cnt = fail_cnt = skip_cnt = 0
     fail_logs = []
     del _TIME_TOP[:]

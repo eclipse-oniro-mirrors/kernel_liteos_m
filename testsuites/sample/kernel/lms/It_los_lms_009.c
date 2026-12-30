@@ -32,6 +32,7 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
+/* Summary: LMS check of LOS_MemRealloc growing beyond the freed neighbouring block; expects non-NULL pointers. */
 static UINT32 TestCase(VOID)
 {
     UINT32 size = 20; /* mem size 20 */
@@ -73,7 +74,6 @@ EXIT:
     return LOS_OK;
 }
 
-/* LmsTestReallocTest5 */
 VOID ItLosLms009(void)
 {
     TEST_ADD_CASE("ItLosLms009", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

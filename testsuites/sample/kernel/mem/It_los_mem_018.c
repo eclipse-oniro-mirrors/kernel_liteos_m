@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemRealloc to shrink blocks in a loop; expects the same address and room for a new block. */
 static UINT32 TestCase(VOID)
 {
     UINT32 size = 0x500;

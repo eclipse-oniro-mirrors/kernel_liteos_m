@@ -30,15 +30,13 @@
 
 #include "It_los_mem.h"
 
-/* dlink 头检查分支要求 LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK(bestfit 1073-1118) */
 #if defined(LOSCFG_KERNEL_MEM_BESTFIT) && defined(LOSCFG_BASE_MEM_NODE_INTEGRITY_CHECK)
 
 #define MEM_TC329_POOL_SIZE     0x1000
-/* 池外对齐野指针(仅参与 OsMemPoolDlinkcheck 的范围比较, 不被解引用) */
 #define MEM_TC329_FOREIGN_ADDR  0xC0000000U
 
 
-/* 用例简要描述: dlink头破坏后完整性检查仅打印不崩 */
+/* Summary: MemPoolInit/MemIntegrityCheck/MemAlloc/MemFree(g_memTcPoolA); expects OK, ptr!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -52,29 +50,22 @@ static UINT32 TestCase(VOID)
     ret = LOS_MemPoolInit(g_memTcPoolA, MEM_TC329_POOL_SIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* dlink 头数组位于 pool + sizeof(LosMemPoolInfo)(bestfit OS_MEM_HEAD_ADDR);
-     * 破坏 listHead[0].pstPrev 为池外对齐地址 */
     dlink = (LosMultipleDlinkHead *)(VOID *)((UINTPTR)g_memTcPoolA + sizeof(TestMemPoolInfoBF));
     list0 = &dlink->listHead[0];
 
-    /* ---- fuzz: 保存 -> 破坏 -> 断言安全失败(仅打印) ---- */
     prevBackup = list0->pstPrev;
     corrupted = 1;
     list0->pstPrev = (LOS_DL_LIST *)MEM_TC329_FOREIGN_ADDR;
 
-    /* LOS_MemIntegrityCheck -> OsMemPoolHeadInfoPrint -> OsMemPoolDlinkcheck 失败
-     * 仅打印 dlink 头信息(bestfit 1106-1118), 节点遍历不受影响, 返回 LOS_OK */
     ret = LOS_MemIntegrityCheck(g_memTcPoolA);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* ---- 恢复 -> 断言功能正常 ---- */
     list0->pstPrev = prevBackup;
     corrupted = 0;
 
     ret = LOS_MemIntegrityCheck(g_memTcPoolA);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 池可继续 alloc/free */
     size = 0x40;
     ptr = LOS_MemAlloc(g_memTcPoolA, size);
     ICUNIT_GOTO_NOT_EQUAL(ptr, NULL, 0, EXIT);
@@ -87,7 +78,6 @@ static UINT32 TestCase(VOID)
 
 EXIT:
     if (corrupted == 1) {
-        /* 破坏态下断言失败跳转至此: 先恢复原值再返回, 保证池不被污染 */
         list0->pstPrev = prevBackup;
     }
     if (ptr != NULL) {

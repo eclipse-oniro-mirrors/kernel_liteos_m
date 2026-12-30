@@ -38,6 +38,7 @@
 extern VOID LOS_MemBadNodeShow(VOID *pool);
 #endif
 
+/* Summary: LOS_MemCheckLevelGet/MemCheckLevelSet; expects OK/MEMCHECK_WRONG_LEV/1/..., checkLevel=LOS_MEM_CHECK_LEV. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

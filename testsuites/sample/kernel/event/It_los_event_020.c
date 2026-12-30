@@ -75,6 +75,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventRead (OR 0x11, 100-tick timeout), released by LOS_EventWrite(0x11) from another task; expects 5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

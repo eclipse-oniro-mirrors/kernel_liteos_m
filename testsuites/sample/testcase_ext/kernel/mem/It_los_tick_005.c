@@ -31,21 +31,17 @@
 
 #include "It_los_mem.h"
 
-/* ItLosTick005: LOS_SysCycleGet 单调非减 + 非零 */
-/* 用例简要描述: LOS_SysCycleGet 首读>0 且 UDelay 后严格单调 */
+/* Summary: SysCycleGet; expects 1. */
 static UINT32 TestCase(VOID)
 {
     UINT64 c1;
     UINT64 c2;
 
-    /* F-Pos: 首次读取 > 0(系统已运行,cycle 计数非零) */
     c1 = LOS_SysCycleGet();
     ICUNIT_ASSERT_EQUAL((c1 > 0), 1, (UINT32)c1);
 
-    /* UDelay 1ms 确保时间推进 */
     LOS_UDelay(1000);
 
-    /* F-Pos: 二次读取单调,经 1ms 延迟 c2 严格大于 c1 */
     c2 = LOS_SysCycleGet();
     ICUNIT_ASSERT_EQUAL((c2 > c1), 1, (UINT32)(c2 - c1));
 

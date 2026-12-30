@@ -36,7 +36,7 @@
 #include "It_los_cppsupport.h"
 
 /* ItLosCppsupport001: NO_SCATTER executes every .init_array entry once, in
- * table order, and returns LOS_OK. Uses a synthetic array — LOS_CppSystemInit
+ * table order, and returns LOS_OK. Uses a synthetic array - LOS_CppSystemInit
  * takes caller-supplied bounds, so the walk is unit-testable without touching
  * the real constructor table. */
 
@@ -60,6 +60,7 @@ static VOID CppStep3(VOID)
     g_cppStep3 = ++g_cppOrder;
 }
 
+/* Summary: CppSystemInit((UINTPTR); expects OK, g_cppStep1=1. */
 static UINT32 TestCase(VOID)
 {
     UINTPTR array[3];

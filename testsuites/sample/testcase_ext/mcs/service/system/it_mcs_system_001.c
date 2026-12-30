@@ -29,11 +29,11 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_service_is_ready((enum mica_service); expects 1. */
 static UINT32 Testcase(VOID)
 {
     int ret;
 
-    /* type 越界族: -1 / MAX / 超范围（实测记录行为，不崩溃为底线） */
     ret = mica_service_is_ready((enum mica_service_type)-1);
     dprintf("[ApiSvc01] type=-1 ret=%d\n", ret);
 
@@ -43,7 +43,6 @@ static UINT32 Testcase(VOID)
     ret = mica_service_is_ready((enum mica_service_type)99);
     dprintf("[ApiSvc01] type=99 ret=%d\n", ret);
 
-    /* 对照: 合法三类型均为 0/1 二值 */
     ret = mica_service_is_ready(MICA_SERVICE_RPC);
     ICUNIT_GOTO_EQUAL((ret == 0 || ret == 1), 1, ret, EXIT);
     ret = mica_service_is_ready(MICA_SERVICE_TTY);

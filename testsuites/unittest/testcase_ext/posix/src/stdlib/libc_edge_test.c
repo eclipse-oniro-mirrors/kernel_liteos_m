@@ -28,9 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* libc 边缘路径覆盖率补口用例：locale 版 ctype/string 本体函数、MB_CUR_MAX 底层、
- * h_errno 定位、printf 八/十六进制格式化、pow 特殊值快捷与下溢处理、strtod 十六进制
- * 浮点扫描、strftime 周数/年天转换、stdout 写路径与 fseek seek 回调。 */
+/* libc edge paths: the locale variants of the ctype/string functions and the MB_CUR_MAX internals. */
 
 #include <stdio.h>
 #include <string.h>
@@ -53,7 +51,6 @@
 #define LIBC_EDGE_ROOT "/littlefs"
 #endif
 
-/* musl 内部/hidden 符号静态链接可见，显式声明避免隐式声明告警 */
 typedef void *libc_locale_t_dummy;
 extern int __isalnum_l(int, void *);
 extern int __isxdigit_l(int, void *);
@@ -91,18 +88,10 @@ static BOOL PosixLibcEdgeFuncTestSuiteTearDown(void)
     return TRUE;
 }
 
-/* *
- * @tc.number    : TEST_LIBC_EDGE_LOCALE_BODY_001
- * @tc.name      : locale-suffix ctype/string function bodies with C locale
- * @tc.desc      : [C- SOFTWARE -0200]
- * 覆盖 ctype/isalnum.c:__isalnum_l、isxdigit.c:__isxdigit_l、tolower.c:__tolower_l、
- * toupper.c:__toupper_l 与 string/strcasecmp.c:__strcasecmp_l 的本体函数
- * （isalnum_l 等是对它们的 weak_alias，别名与本体在 gcov 中合并计数）。
- */
+/* @brief Tests testLibcEdgeLocaleBody001. */
 LITE_TEST_CASE(PosixLibcEdgeFuncTestSuite, testLibcEdgeLocaleBody001, Function | MediumTest | Level1)
 {
     int ret;
-    /* 内核态固定 C/UTF-8 locale，locale_t 传 NULL */
     ret = __isalnum_l('a', NULL);
     ICUNIT_ASSERT_EQUAL(ret, 1, ret);
     ret = __isalnum_l('8', NULL);
@@ -119,7 +108,6 @@ LITE_TEST_CASE(PosixLibcEdgeFuncTestSuite, testLibcEdgeLocaleBody001, Function |
     ICUNIT_ASSERT_EQUAL(ret, 'a', ret);
     ret = __toupper_l('z', NULL);
     ICUNIT_ASSERT_EQUAL(ret, 'Z', ret);
-    /* 非 alphabetic 输入原样返回 */
     ret = __tolower_l('5', NULL);
     ICUNIT_ASSERT_EQUAL(ret, '5', ret);
 
@@ -130,12 +118,7 @@ LITE_TEST_CASE(PosixLibcEdgeFuncTestSuite, testLibcEdgeLocaleBody001, Function |
     return 0;
 }
 
-/* *
- * @tc.number    : TEST_LIBC_EDGE_HERRNO_001
- * @tc.name      : __h_errno_location provides per-thread h_errno storage
- * @tc.desc      : [C- SOFTWARE -0200]
- * 覆盖 network/h_errno.c：h_errno 宏经 __h_errno_location 定位存储，可写可读回。
- */
+/* @brief Tests testLibcEdgeHerrno001. */
 LITE_TEST_CASE(PosixLibcEdgeFuncTestSuite, testLibcEdgeHerrno001, Function | MediumTest | Level1)
 {
     int *loc = __h_errno_location();
@@ -146,34 +129,19 @@ LITE_TEST_CASE(PosixLibcEdgeFuncTestSuite, testLibcEdgeHerrno001, Function | Med
     return 0;
 }
 
-/* *
- * @tc.number    : TEST_LIBC_EDGE_POW_OVERFLOW_001
- * @tc.name      : pow exponent overflow path returns inf/0 via specialcase
- * @tc.desc      : [C- SOFTWARE -0200]
- * 覆盖 math/pow.c 的 specialcase 分支（指数调整顶格 abstop==0 时按位重排返回）：
- * 结果上溢返回 inf（并连带 __math_oflow 语义），下溢返回 0。
- */
+/* @brief Tests testLibcEdgePowOverflow001. */
 LITE_TEST_CASE(PosixLibcEdgeFuncTestSuite, testLibcEdgePowOverflow001, Function | MediumTest | Level1)
 {
-    /* 上溢：1e308^2 超出 double 范围 */
     double ret = pow(1e308, 2.0);
     ICUNIT_ASSERT_EQUAL(ret == INFINITY, 1, 0);
-    /* 2^1024 顶格上溢 */
     ret = pow(2.0, 1024.0);
     ICUNIT_ASSERT_EQUAL(ret == INFINITY, 1, 0);
-    /* 下溢：2^-1200 远低于最小次正规数，归零 */
     ret = pow(2.0, -1200.0);
     ICUNIT_ASSERT_EQUAL(ret == 0.0, 1, 0);
     return 0;
 }
 
-/* *
- * @tc.number    : TEST_LIBC_EDGE_STRTOD_HEX_001
- * @tc.name      : strtod scans hexadecimal floating literals via hexfloat
- * @tc.desc      : [C- SOFTWARE -0200]
- * 覆盖 internal/floatscan.c 的 hexfloat 十六进制浮点扫描分支（0x 前缀、
- * p 阶码、小数位）与 "0x" 无数字的截断停止。
- */
+/* @brief Tests testLibcEdgeStrtodHex001. */
 LITE_TEST_CASE(PosixLibcEdgeFuncTestSuite, testLibcEdgeStrtodHex001, Function | MediumTest | Level1)
 {
     char *end = NULL;
@@ -187,7 +155,6 @@ LITE_TEST_CASE(PosixLibcEdgeFuncTestSuite, testLibcEdgeStrtodHex001, Function | 
     ret = strtod("0x.8p1", &end);
     ICUNIT_ASSERT_EQUAL(ret, 1.0, 0); /* 0.5 * 2 */
 
-    /* "0x" 后无数字：解析停止于 x 之后，返回 0 */
     errno = 0;
     ret = strtod("0xg", &end);
     ICUNIT_ASSERT_EQUAL(ret, 0.0, 0);

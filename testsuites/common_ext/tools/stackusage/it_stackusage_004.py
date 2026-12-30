@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage004: config.ini 间接调用补全闭环测试 (W4, D6/D7 幂等)."""
+'ItStackusage004: indirect-call completion from config.ini (W4, D6/D7 idempotence).'
 import hashlib
 import os
 import shutil
@@ -51,17 +51,17 @@ def test_case():
     md5_1 = hashlib.md5(open(cfg, "rb").read()).hexdigest()
     run(["--asm", f"{FX}/arm_syn.asm", "-j"])
     md5_2 = hashlib.md5(open(cfg, "rb").read()).hexdigest()
-    checks = [("首跑空桩成对", "2 对", "在" if ok_stub else "无", ok_stub),
-              ("补全后告警清零", "0", str(r2.stdout.count("Miss_funcptr")),
+    checks = [('first run: empty stubs come in pairs', '2 pairs', 'present' if ok_stub else 'none', ok_stub),
+              ('warnings cleared after completion', "0", str(r2.stdout.count("Miss_funcptr")),
                r2.stdout.count("Miss_funcptr") == 0),
               ("FuncG Max=24(8+16)", "24", str(m.get("FuncG", [{}])[0].get("MaxCost")),
                m.get("FuncG", [{}])[0].get("MaxCost") == 24),
               ("FuncH Max=28(4+max(8,24))", "28", str(m.get("FuncH", [{}])[0].get("MaxCost")),
                m.get("FuncH", [{}])[0].get("MaxCost") == 28),
-              ("同名双实例全展开", "['0x700', '0x800']",
+              ('same-name instances fully expanded', "['0x700', '0x800']",
                str(sorted(m.get("FuncH", [{}])[0].get("Called", []))),
                sorted(m.get("FuncH", [{}])[0].get("Called", [])) == ["0x700", "0x800"]),
-              ("config md5 幂等", "一致", "一致" if md5_1 == md5_2 else "漂移", md5_1 == md5_2)]
+              ('config md5 idempotent', 'consistent', 'consistent' if md5_1 == md5_2 else 'drift', md5_1 == md5_2)]
     record("ItStackusage004", checks)
 
 

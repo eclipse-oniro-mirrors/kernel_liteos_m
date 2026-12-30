@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test symbol not found for reloc, it's upto shared library */
+/* Summary: LOS_SoLoad of DSOs referencing an undefined variable or function; expects NULL for both. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

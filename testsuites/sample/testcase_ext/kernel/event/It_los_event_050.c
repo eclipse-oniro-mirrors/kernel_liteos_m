@@ -31,29 +31,24 @@
 #include "osTest.h"
 #include "It_los_event.h"
 
-/* 用例简要描述: LOS_EventPoll/LOS_EventClear 负参分支:NULL 指针/零事件掩码/非法模式 分别返回对应错误码 */
+/* Summary: ERRNO_EVENT_PTR_NULL/EventPoll/EventClear; expects EVENT_PTR_NULL/EVENT_EVENTMASK_IN/..., eventId=0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 eventId = 0;
 
-    /* F-Inv: LOS_EventPoll NULL 指针 -> LOS_ERRNO_EVENT_PTR_NULL (los_event.c:211) */
     ret = LOS_EventPoll(NULL, 0x1, LOS_WAITMODE_OR);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_EVENT_PTR_NULL, ret);
 
-    /* F-Inv: LOS_EventPoll 零事件掩码 -> LOS_ERRNO_EVENT_EVENTMASK_INVALID */
     ret = LOS_EventPoll(&eventId, 0, LOS_WAITMODE_OR);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_EVENT_EVENTMASK_INVALID, ret);
 
-    /* F-Inv: LOS_EventPoll 非法模式(OR/AND 同时置位) -> LOS_ERRNO_EVENT_FLAGS_INVALID */
     ret = LOS_EventPoll(&eventId, 0x1, LOS_WAITMODE_OR | LOS_WAITMODE_AND);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_EVENT_FLAGS_INVALID, ret);
 
-    /* F-Inv: LOS_EventClear NULL 控制块 -> LOS_ERRNO_EVENT_PTR_NULL (los_event.c:274) */
     ret = LOS_EventClear(NULL, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_EVENT_PTR_NULL, ret);
 
-    /* F-Pos: 上述拒绝调用均未改动传入的 eventId */
     ICUNIT_ASSERT_EQUAL(eventId, 0, eventId);
     return LOS_OK;
 }

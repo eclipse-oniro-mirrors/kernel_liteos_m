@@ -30,7 +30,7 @@
 #include "los_ld_elflib.h"
 #include "It_los_dynload.h"
 
-/* Test the dep_a.so -> dep_b.so DT_NEEDED chain (implicit load, recursive unload). */
+/* Summary: SoLoad(DSO_FULL_PATH("dep); expects OK/3001/1001, handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

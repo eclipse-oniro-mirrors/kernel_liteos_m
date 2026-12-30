@@ -28,23 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPthread042
- * 用例描述: PTHREAD_COND_INITIALIZER 静态条件变量懒初始化等待
- *
- * 覆盖目标:
- *   lib/posix/src/pthread_cond.c:
- *     pthread_cond_timedwait :284-285  CondInitCheck(零值静态 cond) →
- *                               pthread_cond_init 懒初始化(未覆盖; wait 版 327-332 已覆盖)
- *
- * 断言口径:
- *   静态零值 cond(PTHREAD_COND_INITIALIZER) + 静态锁 mutex:
- *   - 子线程持锁后直接 pthread_cond_timedwait(2s 超时) → 懒创建成功进入等待
- *   - 主任务 signal 唤醒 → timedwait 返回 0(短超时内被唤醒)
- *   - 收尾 cond/mutex destroy 均返回 0
- */
 
-/* 用例简要描述: 静态条件变量懒初始化等待 */
 #include "It_posix_pthread.h"
 #include <time.h>
 #ifdef LOSCFG_KERNEL_SMP
@@ -76,22 +60,19 @@ static VOID *Pthread042Waiter(VOID *arg)
     ts.tv_nsec = now.tv_nsec;
 
     g_pthread042Ready = 1;
-    /* 静态零值 cond 懒初始化: :284-285 CondInitCheck → init → 挂入等待 */
     g_pthread042WaitRet = pthread_cond_timedwait(&g_cond042, &g_mux042, &ts);
     g_pthread042Done = 1;
     g_pthread042UnlockRet = pthread_mutex_unlock(&g_mux042);
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_cond_signal/pthread_join(&waiter); expects OK, g_pthread042Ready=1. */
 static UINT32 Testcase(VOID)
 {
     pthread_t waiter;
     INT32 ret;
     UINT32 i;
 
-    /* 循环重入: 静态 g_cond042/g_mux042 跨轮残留"已销毁"标记, 轮 2
-     * 收尾 pthread_cond_destroy 返回 EINVAL(22, 实测 Errline 131)。入口重置为
-     * PTHREAD_*_INITIALIZER(零值), 恢复首轮懒初始化条件。 */
     (VOID)memset(&g_cond042, 0, sizeof(g_cond042));
     (VOID)memset(&g_mux042, 0, sizeof(g_mux042));
 
@@ -110,7 +91,6 @@ static UINT32 Testcase(VOID)
 #endif
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 等待者就绪(持锁并即将进入 timedwait) */
     for (i = 0; i < 100; i++) { /* 100: poll bound */
         if (g_pthread042Ready == 1) {
             break;
@@ -118,7 +98,6 @@ static UINT32 Testcase(VOID)
         LOS_TaskDelay(1);
     }
     ICUNIT_GOTO_EQUAL(g_pthread042Ready, 1, g_pthread042Ready, EXIT_JOIN);
-    /* ready 置位与真正挂入 cond 等待队列之间的调度空隙, 再让出 2 tick */
     LOS_TaskDelay(2);
 
     ret = pthread_cond_signal(&g_cond042);
@@ -127,11 +106,9 @@ static UINT32 Testcase(VOID)
     ret = pthread_join(waiter, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 短超时(2s)内被 signal 唤醒: 返回 0 而非 ETIMEDOUT */
     ICUNIT_GOTO_EQUAL(g_pthread042WaitRet, 0, g_pthread042WaitRet, EXIT);
     ICUNIT_GOTO_EQUAL(g_pthread042UnlockRet, 0, g_pthread042UnlockRet, EXIT);
 
-    /* 懒初始化产物回收 */
     ret = pthread_cond_destroy(&g_cond042);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = pthread_mutex_destroy(&g_mux042);

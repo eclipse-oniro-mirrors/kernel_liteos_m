@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: localtime(&timeVal); expects result!=NULL. */
 static UINT32 Testcase(VOID)
 {
     time_t timeVal = 0;

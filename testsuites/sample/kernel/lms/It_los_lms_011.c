@@ -32,6 +32,7 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
+/* Summary: LMS check of use after LOS_MemFree; expects LMS to report the invalid access. */
 static UINT32 TestCase(VOID)
 {
     UINT32 i;
@@ -48,7 +49,6 @@ static UINT32 TestCase(VOID)
     return LOS_OK;
 }
 
-/* LmsTestUseAfterFree */
 VOID ItLosLms011(void)
 {
     TEST_ADD_CASE("ItLosLms011", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

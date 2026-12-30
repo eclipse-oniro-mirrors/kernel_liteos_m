@@ -61,6 +61,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: Two tasks pend with different timeouts; expects a timed LOS_SemPend to time out, g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

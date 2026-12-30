@@ -52,6 +52,7 @@ static VOID TaskF01(void)
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 }
 
+/* Summary: TaskCreate/TaskSuspend/TaskResume/TaskDelete(&g_testTaskID01); expects OK, g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

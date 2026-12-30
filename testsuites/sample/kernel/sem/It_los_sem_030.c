@@ -81,6 +81,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: Tasks suspend, post and resume each other around a semaphore and an IRQ; expects g_testCount 5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -41,7 +41,7 @@ static VOID *Task311(VOID *arg)
     return NULL;
 }
 
-/* 用例简要描述: 老方式 stackAddr：LOS_TaskCreate 创建 JOINABLE 用户栈任务（原版 It_los_task_129 移植） */
+/* Summary: TaskCreate/TaskJoin/TaskDelete; expects OK/TSK_NOT_CREATED, osTaskInitParam.stackAddr!=0, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

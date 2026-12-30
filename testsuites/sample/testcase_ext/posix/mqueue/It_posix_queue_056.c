@@ -28,30 +28,13 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixQueue056
- * 用例描述: 调度锁下定时收发被拒返回
- *
- * 覆盖目标:
- *   lib/posix/src/mqueue.c:
- *     MapMqErrno :71-73  default 分支(QUEUE_PEND_IN_LOCK 未映射) → errno=EINVAL
- *     mq_timedsend/mq_timedreceive 经 LOS_QueueWriteCopy/LOS_QueueReadCopy 在
- *     调度锁内 pend 失败 → 走 default 映射返回 EINVAL
- *
- * 断言口径:
- *   maxmsg=1 消息队列, 发送 1 条占满后:
- *   - LOS_TaskLock 内 mq_timedsend(满队列, 有效未来超时) == -1 且 errno==EINVAL
- *   - 接收清空后, LOS_TaskLock 内 mq_timedreceive(空队列, 有效未来超时) == -1
- *     且 errno==EINVAL
- *   - 解锁后收发恢复正常
- */
 
-/* 用例简要描述: 调度锁下定时收发被拒返回 */
 #include "It_posix_queue.h"
 #include <time.h>
 
 #define MQ056_MSG_LEN 8 /* 8: message size */
 
+/* Summary: mq_open/mq_send/mq_timedsend/mq_receive(mqname); expects OK/-1/MQ056_MSG_LEN, mqdes!=(mqd_t)-1. */
 static UINT32 Testcase(VOID)
 {
     CHAR mqname[MQUEUE_STANDARD_NAME_LENGTH] = "";
@@ -72,16 +55,13 @@ static UINT32 Testcase(VOID)
     mqdes = mq_open(mqname, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR, &attr);
     ICUNIT_GOTO_NOT_EQUAL(mqdes, (mqd_t)-1, (UINTPTR)mqdes, EXIT1);
 
-    /* 有效未来超时(+1s): 保证进入 pend 路径而非 NO_WAIT */
     (VOID)clock_gettime(CLOCK_REALTIME, &now);
     ts.tv_sec = now.tv_sec + 1;
     ts.tv_nsec = now.tv_nsec;
 
-    /* 发送 1 条占满(maxmsg=1) */
     ret = mq_send(mqdes, msg, MQ056_MSG_LEN, 0);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 调度锁内满发: QUEUE_PEND_IN_LOCK → MapMqErrno default → EINVAL */
     LOS_TaskLock();
     errno = 0;
     ret = mq_timedsend(mqdes, msg, MQ056_MSG_LEN, 0, &ts);
@@ -89,11 +69,9 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT_UNLOCK);
     LOS_TaskUnlock();
 
-    /* 正常接收清空 */
     ret = mq_receive(mqdes, rbuf, MQ056_MSG_LEN, NULL);
     ICUNIT_GOTO_EQUAL(ret, MQ056_MSG_LEN, ret, EXIT);
 
-    /* 调度锁内空收: 同走 default 映射 EINVAL */
     LOS_TaskLock();
     errno = 0;
     ret = mq_timedreceive(mqdes, rbuf, MQ056_MSG_LEN, NULL, &ts);
@@ -101,7 +79,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT_UNLOCK);
     LOS_TaskUnlock();
 
-    /* 解锁后恢复正常收发 */
     ret = mq_send(mqdes, msg, MQ056_MSG_LEN, 0);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = mq_receive(mqdes, rbuf, MQ056_MSG_LEN, NULL);

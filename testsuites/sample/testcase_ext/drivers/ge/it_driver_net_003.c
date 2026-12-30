@@ -29,6 +29,7 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetRecv/NetStart/NetStop(&cfg); expects OK/-5/-11. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;
@@ -46,19 +47,19 @@ static UINT32 Testcase(VOID)
     ret = NetInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 非 RUNNING → -EIO（状态检查优先于 capacity 检查，实测顺序入册） */
+    /* not RUNNING: -EIO (the state check precedes the capacity check) */
     ret = NetRecv(dev, buf, sizeof(buf), &len);
     ICUNIT_GOTO_EQUAL(ret, -5, ret, EXIT);
 
     ret = NetStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* capacity=0 + 空队列 → -EAGAIN（帧容量检查仅在有帧时执行，行为入册） */
+    /* capacity=0 with an empty queue: -EAGAIN (the frame capacity is checked only when frames exist) */
     ret = NetRecv(dev, buf, 0, &len);
     dprintf("[ApiNetRecv01] cap=0(running) ret=%d\n", ret);
-    ICUNIT_GOTO_EQUAL(ret, -11, ret, EXIT); /* 实测: cap=0+空队列走 -EAGAIN 路径 */
+    ICUNIT_GOTO_EQUAL(ret, -11, ret, EXIT); /* measured: cap=0 with an empty queue takes the -EAGAIN path */
 
-    /* RUNNING 空队列 → -EAGAIN */
+    /* RUNNING with an empty queue: -EAGAIN */
     ret = NetRecv(dev, buf, sizeof(buf), &len);
     ICUNIT_GOTO_EQUAL(ret, -11, ret, EXIT);
 

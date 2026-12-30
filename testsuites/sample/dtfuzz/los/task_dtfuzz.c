@@ -100,7 +100,7 @@ static int TaskDeleteOneInput(const uint8_t *data, size_t size)
     if (LOS_TaskCreate(&tid, &param) != LOS_OK) { return 0; }
     UINT32 mId = FuzzGuardTaskId(DtfuzzRdU32(data, size, 0), tid);
     if (mId != tid) {
-        (VOID)LOS_TaskDelete(mId); /* 越界/重定向：只打错误分支或删自建 */
+        (VOID)LOS_TaskDelete(mId); /* out of range or redirected: only the error branch, or delete our own task */
     }
     (VOID)LOS_TaskDelete(tid);
     return 0;
@@ -122,7 +122,7 @@ static int TaskJoinOneInput(const uint8_t *data, size_t size)
     if (LOS_TaskCreate(&tid, &param) != LOS_OK) { return 0; }
     UINT32 mId = FuzzGuardTaskId(DtfuzzRdU32(data, size, 0), tid);
     (VOID)LOS_TaskJoin(mId, &retval);
-    (VOID)LOS_TaskJoin(tid, &retval); /* 兜底回收，防 ZOMBIE 累积 */
+    (VOID)LOS_TaskJoin(tid, &retval); /* safety-net join so no zombie accumulates */
     return 0;
 }
 static const UINT8 kTaskJoinSeed[] = { 0x00, 0, 0, 0 };
@@ -198,7 +198,7 @@ static int TaskResumeOneInput(const uint8_t *data, size_t size)
     UINT32 mId = FuzzGuardTaskId(DtfuzzRdU32(data, size, 0), tid);
     (VOID)LOS_TaskSuspend(tid);
     (VOID)LOS_TaskResume(mId);
-    (VOID)LOS_TaskResume(tid); /* 兜底：确保未挂起再删 */
+    (VOID)LOS_TaskResume(tid); /* safety net: make sure it is not suspended before deleting */
     (VOID)LOS_TaskDelete(tid);
     return 0;
 }

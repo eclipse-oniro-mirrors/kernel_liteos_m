@@ -289,6 +289,7 @@ LITE_TEST_CASE(PosixStdlibStrtolTest, testStdlibStrtol011, Function | MediumTest
 }
 #endif
 
+/* @brief Tests testStdlibStrtol012. */
 LITE_TEST_CASE(PosixStdlibStrtolTest, testStdlibStrtol012, Function | MediumTest | Level1)
 {
     char nPtr[] = "2147483647 -2147483648";

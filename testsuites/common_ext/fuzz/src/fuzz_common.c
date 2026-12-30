@@ -52,7 +52,6 @@
 #include "los_queue_pri.h"
 #include "los_swtmr_pri.h"
 
-/* 内核资源池数组（testsuites 既有惯例：osTest.c 同款 extern） */
 extern LosTaskCB *g_osTaskCBArray;
 extern LosSemCB *g_allSem;
 extern LosQueueCB *g_osAllQueue;
@@ -62,7 +61,6 @@ extern SWTMR_CTRL_S *g_osSwtmrCBArray;
 S_ElementInit g_element[ELEMENT_LEN];
 int g_iteration = 0;
 
-/* ---- 已有资源保护：快照 + 守卫 ---- */
 
 static UINT8 g_taskBusy[LOSCFG_BASE_CORE_TSK_LIMIT];
 static UINT8 g_semBusy[LOSCFG_BASE_IPC_SEM_LIMIT];
@@ -70,7 +68,7 @@ static UINT8 g_queueBusy[LOSCFG_BASE_IPC_QUEUE_LIMIT];
 static UINT8 g_muxBusy[LOSCFG_BASE_IPC_MUX_LIMIT];
 static UINT8 g_swtmrBusy[LOSCFG_BASE_CORE_SWTMR_LIMIT];
 static UINT32 g_guardReady = 0;
-static UINT32 g_guardRedirects = 0;   /* 拦截计数：变异值命中已存在资源被重定向的次数 */
+static UINT32 g_guardRedirects = 0;
 
 void FuzzGuardSnapshot(void)
 {
@@ -94,9 +92,6 @@ void FuzzGuardSnapshot(void)
     g_guardReady = 1;
 }
 
-/* 守卫通用逻辑：变异值命中"快照中已存在资源"则重定向为 ownId；
- * ownId 无效(0xFFFFFFFF)时重定向为必然越界的值（仅打错误分支）。
- * 越界变异值原样保留（安全，走 invalid-arg 错误分支）。 */
 static UINT32 FuzzGuardCommon(UINT32 mutated, UINT32 ownId, UINT32 limit, const UINT8 *busy)
 {
     if (!g_guardReady || mutated >= limit) {
@@ -104,7 +99,7 @@ static UINT32 FuzzGuardCommon(UINT32 mutated, UINT32 ownId, UINT32 limit, const 
     }
     if (busy[mutated] && mutated != ownId) {
         g_guardRedirects++;
-        return (ownId < limit) ? ownId : (limit + 0x10000);   /* own 无效则给越界值 */
+        return (ownId < limit) ? ownId : (limit + 0x10000);
     }
     return mutated;
 }
@@ -150,7 +145,6 @@ void INIT_FuzzEnvironment(void)
     }
     memset(g_element, 0, sizeof(g_element));
     g_iteration = 0;
-    /* 快照系统已占用资源：本用例的变异从此不触碰它们 */
     FuzzGuardSnapshot();
 }
 

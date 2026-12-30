@@ -32,24 +32,16 @@
 #include "It_los_mem.h"
 #include "los_sched.h"
 
-/* 用例简要描述: LOS_SleepTicksGet 直测。语义（los_sched_tick.c）：返回任务延时链与
- * 软件定时器链最近到期对象的最小剩余 tick 数。设计：高优先级辅助任务挂 100 tick
- * 长延时，使任务延时链的最近到期对象可控——采样值应 >0 且不超过辅助任务剩余时长；
- * 主任务睡 20 tick 后剩余同步收紧；与 LOS_TickCountGet 单调一致（实际流逝 >= 睡眠
- * tick 数）；含 LOS_TaskDelay(0)（= TaskYield）边界；收尾正常删除延时态辅助任务。
- * 注：删除延时态任务会触发已知同源现象，注册点以 TEST_CASE_ISOLATE 隔离，
- * 属普通用例，需手动打开才能验证。 */
 
 static volatile UINT32 g_auxDelayFlag132;
 
 static VOID TaskF132(VOID)
 {
     g_auxDelayFlag132 = 1;
-    /* 100 ticks: 长延时，使本任务驻留任务延时链，成为 LOS_SleepTicksGet 的最近到期对象。
-     * 入口返回后由内核 OsTaskEntry 自动自删（DETACHED 属性）。 */
     (VOID)LOS_TaskDelay(100);
 }
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -63,9 +55,6 @@ static UINT32 Testcase(VOID)
     task1.usCpuAffiMask = CPUID_TO_AFFI_MASK(ArchCurrCpuid());
 #endif
 
-    /* F-Pos: 创建高优先级辅助任务，创建后立即抢占运行并挂入 100 tick 延时。
-     * 任务入口返回后由内核 OsTaskEntry 自动调 OsTaskDelete 自删，须显式指定
-     * LOS_TASK_STATUS_DETACHED 保证自删路径回收 TCB/栈资源。 */
     g_auxDelayFlag132 = 0;
     task1.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskF132;
     task1.uwStackSize  = 0x1000; /* 0x1000: aux task stack size */
@@ -74,16 +63,11 @@ static UINT32 Testcase(VOID)
     task1.uwResved     = LOS_TASK_STATUS_DETACHED; /* self-delete on entry return */
     ret = LOS_TaskCreate(&g_testTaskID01, &task1);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-    /* 辅助任务已运行并处于延时态（延时链非空）。 */
     ICUNIT_ASSERT_EQUAL(g_auxDelayFlag132, 1, g_auxDelayFlag132);
 
-    /* F-Pos: 延时链最近到期对象 = 辅助任务（剩余 <= 100 tick），链上存在待到期对象，
-     * 返回值为有效预测：> 0 且 <= 100。 */
     sleepTicks1 = LOS_SleepTicksGet();
     ICUNIT_ASSERT_WITHIN_EQUAL(sleepTicks1, 0, 100, sleepTicks1);
 
-    /* F-Pos: 与 LOS_TickCountGet 单调一致：睡 20 tick，实际流逝 tick 数 >= 20（下界），
-     * 且不超时过多（30 = 20 + 10 容差上界，防异常长睡）。 */
     tickBefore = LOS_TickCountGet();
     ret = LOS_TaskDelay(20); /* sleep 20 ticks */
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
@@ -91,14 +75,9 @@ static UINT32 Testcase(VOID)
     delta = (UINT32)(tickAfter - tickBefore);
     ICUNIT_ASSERT_WITHIN_EQUAL(delta, 20, 30, delta);
 
-    /* F-Pos: 20 tick 流逝后，辅助任务剩余 <= 100 - 20 = 80，采样上界同步收紧。 */
     sleepTicks2 = LOS_SleepTicksGet();
     ICUNIT_ASSERT_WITHIN_EQUAL(sleepTicks2, 0, 80, sleepTicks2);
 
-    /* F-Pos: 延迟 0 tick 边界：LOS_TaskDelay(0) 语义为 LOS_TaskYield，触发调度但不睡眠。
-     * 辅助任务处于延时态（不在就绪队列），就绪队列无可切任务时 Yield 返回
-     * LOS_ERRNO_TSK_YIELD_NOT_ENOUGH_TASK(0x02000210)，否则 LOS_OK，两种均为合法结果
-     * （与 posix 桥接 sched_yield 容忍 NOT_ENOUGH_TASK 的口径一致，sched.c:43-50）。 */
     tickBefore = LOS_TickCountGet();
     ret = LOS_TaskDelay(0);
     ICUNIT_ASSERT_EQUAL((ret == LOS_OK) || (ret == LOS_ERRNO_TSK_YIELD_NOT_ENOUGH_TASK), 1, ret);
@@ -106,11 +85,9 @@ static UINT32 Testcase(VOID)
     delta = (UINT32)(tickAfter - tickBefore);
     ICUNIT_ASSERT_WITHIN_EQUAL(delta, 0, 1, delta);
 
-    /* F-Pos: yield 不睡眠，不影响延时链上的剩余预测（上界仍为 80）。 */
     sleepTicks2 = LOS_SleepTicksGet();
     ICUNIT_ASSERT_WITHIN_EQUAL(sleepTicks2, 0, 80, sleepTicks2);
 
-    /* 清理收尾：正常删除仍处延时态（剩余 <= 80 tick）的辅助任务。 */
     ret = LOS_TaskDelete(g_testTaskID01);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     return LOS_OK;

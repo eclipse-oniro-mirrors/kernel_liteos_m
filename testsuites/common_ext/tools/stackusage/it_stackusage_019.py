@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage019: D9 局部标号过滤测试 (补充 U3)."""
+'ItStackusage019: D9 local-label filtering (U3).'
 from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, funcs,
                      load_json, mk, record, run, test_add_case)
 
@@ -37,7 +37,7 @@ def test_case():
     m = funcs(load_json(d)) if r.returncode == 0 else {}
     e = m.get("FuncL", [{}])[0]
     checks = [("FuncL Max=4", "4", str(e.get("MaxCost")), e.get("MaxCost") == 4),
-              ("局部标号不建调用边 Called=[]", "[]", str(e.get("Called")), e.get("Called") == [])]
+              ('local labels build no call edge, Called=[]', "[]", str(e.get("Called")), e.get("Called") == [])]
     record("ItStackusage019", checks)
 
 

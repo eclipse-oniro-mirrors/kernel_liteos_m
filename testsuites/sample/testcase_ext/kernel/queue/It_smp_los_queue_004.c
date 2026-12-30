@@ -62,6 +62,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: QueueCreate/QueueDelete("Q1"); expects OK/QUEUE_IN_TSKUSE, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

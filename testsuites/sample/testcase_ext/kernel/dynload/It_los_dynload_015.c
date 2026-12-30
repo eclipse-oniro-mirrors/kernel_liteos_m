@@ -44,7 +44,7 @@ extern const UINT8 _binary_ossym_so_end[];
 extern int TestFsVolumeEnsure(void);
 extern int TestFsVolumeRelease(void);
 
-/* 用例简要描述: 资源约束下加载失败与句柄池耗尽 */
+/* Summary: SoLoad(DSO_FULL_PATH("dep); expects OK/3005/TRUE, handleDepB!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handleDepB = NULL;
@@ -61,8 +61,6 @@ STATIC UINT32 TestCase(VOID)
     INT32 ret;
     INT32 idx;
 
-    /* 依赖已加载：先显式加载 dep_b（其 DT_NEEDED basic.so 随链拉起），
-     * 再加载 dep_a 走依赖命中路径（含 dep_b->basic 的递归引用计数） */
     handleDepB = LOS_SoLoad(DSO_FULL_PATH("dep_b.so"));
     ICUNIT_GOTO_NOT_EQUAL(handleDepB, NULL, handleDepB, EXIT);
     handleDepA = LOS_SoLoad(DSO_FULL_PATH("dep_a.so"));
@@ -70,7 +68,6 @@ STATIC UINT32 TestCase(VOID)
     IT_DYNLOAD_WX_ON();
     fnA = (INT32 (*)(INT32))LOS_FindSymByName(handleDepA, "dep_a_func");
     ICUNIT_GOTO_NOT_EQUAL(fnA, NULL, fnA, EXIT);
-    /* dep_b_func(5)==1005, dep_a_func 在其上加 2000（与 ItLosDynload005 的 1001+2000 同源） */
     ret = fnA(5);
     ICUNIT_GOTO_EQUAL(ret, 3005, ret, EXIT);
     ret = LOS_ModuleUnload(handleDepA);
@@ -80,15 +77,12 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     handleDepB = NULL;
 
-    /* 依赖文件缺失：删除 dep_b.so 后加载 dep_a 被拒绝（DT_NEEDED 解析失败） */
     (VOID)unlink(DSO_FULL_PATH("dep_b.so"));
     handleDepA = LOS_SoLoad(DSO_FULL_PATH("dep_a.so"));
     ICUNIT_GOTO_EQUAL(handleDepA, NULL, handleDepA, EXIT);
     handleDepA = NULL;
-    ItLosDynloadPrepareDsos(); /* 恢复被删除的 DSO 文件 */
+    ItLosDynloadPrepareDsos();
 
-    /* 极小内存池上分配失败：加载被拒绝（池从系统堆临时分配，用例内释放，
-     * 避免 .bss 常驻压缩全周程堆预算） */
     LOS_LdDestroy();
     tinyPoolMem = LOS_MemAlloc((VOID *)m_aucSysMem0, DYNLOAD_TINY_POOL_SIZE + 8);
     ICUNIT_GOTO_NOT_EQUAL(tinyPoolMem, NULL, tinyPoolMem, EXIT);
@@ -106,10 +100,8 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     tinyPool = NULL;
     tinyPoolMem = NULL;
-    IT_DYNLOAD_EXEC_POOL_SET(); /* W^X 板：重注册窗口池，句柄池耗尽段的模块统一从窗口加载 */
+    IT_DYNLOAD_EXEC_POOL_SET();
 
-    /* 句柄池耗尽：释放 FS 卷腾出堆后，加载不含 add_basic 的 ossym 与 9 个 basic 副本
-     * （symtbl+ossym+9 = N_MAX_MODULES=11 槽占满），下一个被拒绝 */
     (VOID)TestFsVolumeRelease();
     handleOther = LOS_MemLoad("ossym_mem", strlen("ossym_mem"), (const CHAR *)_binary_ossym_so_start,
                              (UINT32)(_binary_ossym_so_end - _binary_ossym_so_start));
@@ -122,8 +114,6 @@ STATIC UINT32 TestCase(VOID)
     handle = LOS_MemLoad("exhaust9", strlen("exhaust9"), (const CHAR *)_binary_basic_so_start, imgLen);
     ICUNIT_GOTO_EQUAL(handle, NULL, handle, EXIT);
 
-    /* 同名符号跨模块重定义：句柄所属模块无该符号时的全局兜底查找被拒绝
-     * （ossym 无 add_basic，9 个 basic 副本重名 → redefined） */
     symAddr = LOS_FindSymByName(handleOther, (CHAR *)"add_basic");
     ICUNIT_GOTO_EQUAL(symAddr, NULL, symAddr, EXIT);
 
@@ -137,7 +127,6 @@ STATIC UINT32 TestCase(VOID)
         handles[idx] = NULL;
     }
 
-    /* 恢复：重挂 FS 卷并重写 DSO 文件（套件状态不变式） */
     (VOID)TestFsVolumeEnsure();
     ItLosDynloadPrepareDsos();
     (VOID)LOS_PathAdd((CHAR *)DSO_PATH);

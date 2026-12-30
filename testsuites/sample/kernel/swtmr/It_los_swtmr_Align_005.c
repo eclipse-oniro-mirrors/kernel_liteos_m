@@ -40,13 +40,13 @@ static VOID Case1(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(4t, period) + start/delete; expects LOS_OK, g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 swTmrID;
 
     g_testCount = 0;
-    // 4, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_PERIOD, Case1, &swTmrID, 0xffff);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
@@ -55,7 +55,6 @@ static UINT32 Testcase(VOID)
 
     ret = LOS_TaskDelay(13); // 13, set delay time.
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    // 3, Here, assert that g_testCount is equal to this .
     ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT);
 
     ret = LOS_SwtmrDelete(swTmrID);
@@ -63,7 +62,6 @@ static UINT32 Testcase(VOID)
 
     ret = LOS_TaskDelay(12); // 12, set delay time.
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-    // 3, Here, assert that g_testCount is equal to this .
     ICUNIT_ASSERT_EQUAL(g_testCount, 3, g_testCount);
 
     return LOS_OK;

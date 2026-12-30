@@ -28,25 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * host_server.c — mcs 测试 host 主服务（2026-11-09 新架构，替代 v4 mcs_host）
- *
- * 三线程模型：
- *   主服务（本文件）：AF_UNIX socket 监听（板内），收客户端命令行，
- *                    起测试线程（互斥：一次一个）
- *   被动服务线程：np/PF/echo 等从核用例配合服务（host_passive.c，常驻）
- *   测试线程：五步生命周期 create->start->回调->stop->delete；
- *            回调两类：E2e（host_e2e.c）/ 从核用例调度（host_slave.c）
- *
- * 客户端：板上小工具 mcs_cmd（传参一次 -> socket -> 退）。
- * 命令格式（一行文本）：
- *   run <module> <index>    跑从核单用例（1-based）
- *   run <module> all        跑从核模块全部
- *   run all                 从核全部模块
- *   e2e <McsE2eNNN>         跑主核 E2e 用例（阶段 C2 接入）
- *   stop                    停当前执行（先协议 STOP，当前用例后停）
- *   status                  状态
- */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -58,7 +39,7 @@
 #include <signal.h>
 #include "host_slave.h"
 
-/* 段错误现场打印（v4 同款间歇崩溃的定位手段） */
+/* Dump the scene on a segfault (a way to locate the intermittent crash seen in v4) */
 #include <ucontext.h>
 static void on_host_fatal(int sig, siginfo_t *si, void *uc)
 {
@@ -74,12 +55,12 @@ static void on_host_fatal(int sig, siginfo_t *si, void *uc)
 #define HOST_SOCK_PATH "/data/mcs_test.sock"
 #define DEFAULT_FW     "/data/liteos-m.elf"
 
-/* ── 测试线程（单实例互斥）────────────────────────────── */
+/* Test thread (single instance, mutually exclusive) */
 static pthread_t g_test_tid;
 static volatile int g_test_running;
 static volatile int g_test_want_stop;
 
-/* 被杀兜底：cleanup 例程保证 stop+delete（用户要求：执行完和被杀死都要走） */
+/* Killed-case safety net: the cleanup routine guarantees stop and delete on both the normal and the killed path */
 static void test_thread_cleanup(void *arg)
 {
     struct slave_ctx *s = arg;
@@ -89,7 +70,7 @@ static void test_thread_cleanup(void *arg)
 }
 
 struct test_arg {
-    int type;                 /* 0=从核用例调度 1=E2e（C2） */
+    int type;                 /* 0 = slave-core case scheduling, 1 = E2e (C2) */
     char module[12];
     uint32_t index;           /* 0=all */
     int run_all;
@@ -126,7 +107,7 @@ static void *test_thread_fn(void *arg)
     }
     printf("[host] ACK: status=%d\n", msg.status);
 
-    /* 等 DONE：无限等（用例时长不定）；外部 stop 走协议 STOP 帧 */
+    /* Wait for DONE indefinitely (case duration varies); an external stop goes through the protocol STOP frame */
     ret = slave_wait_done(s, &rsp, -1);
     if (ret == 0) {
         printf("[host] DONE: total=%u failed=%u\n", rsp.total, rsp.failed);
@@ -137,7 +118,7 @@ out:
     return NULL;
 }
 
-/* boot-only 线程：拉核即返回（从核固件自跑批；测试结束由串口 Test End 检测） */
+/* boot-only thread: returns as soon as the core is pulled up (the slave-core firmware runs its own batch; the end is detected by the serial Test End) */
 static void *boot_thread_fn(void *arg)
 {
     struct test_arg *a = arg;
@@ -151,13 +132,13 @@ static void *boot_thread_fn(void *arg)
         return NULL;
     }
     printf("[host] slave core up; firmware batch self-running (form A)\n");
-    /* 挂住 ctx 不 teardown：测试期从核在跑；板 reboot 时一并回收 */
+    /* Keep ctx without teardown: the slave core is running during the test; it is reclaimed on board reboot */
     sleep(86400);
     return NULL;
 }
 
-/* ── 被动服务线程（阶段 C2 从 mcs_test_server 移植；先占位）────── */
-extern int host_passive_start(void); /* host_passive.c；无则弱桩 */
+/* Passive service thread (moved here from mcs_test_server in stage C2) */
+extern int host_passive_start(void); /* host_passive.c; a weak stub when absent */
 
 __attribute__((weak)) int host_passive_start(void)
 {
@@ -165,7 +146,6 @@ __attribute__((weak)) int host_passive_start(void)
     return 0;
 }
 
-/* ── 命令解析与调度 ───────────────────────────────────── */
 static void reply(int fd, const char *fmt, ...)
 {
     char buf[256];
@@ -266,12 +246,10 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[i], "-s") == 0 && i + 1 < argc) {
             sock = argv[++i];
         } else if (strcmp(argv[i], "-boot") == 0) {
-            /* 形态 A：裸拉核——从核固件自带批跑测试（ItSuiteDrivers+TestKernel），
-             * 拉起后自动跑至 Test End，无需 host 发调度命令 */
             boot_only = 1;
         }
     }
-    setvbuf(stdout, NULL, _IOLBF, 0); /* nohup 重定向下行缓冲，日志实时 */
+    setvbuf(stdout, NULL, _IOLBF, 0); /* line-buffered so that logs are live under nohup redirection */
     printf("[host] mcs host_server start: fw=%s sock=%s\n", fw, sock);
 
     host_passive_start();
@@ -302,8 +280,7 @@ int main(int argc, char **argv)
             return 1;
         }
         snprintf(a->fw, sizeof(a->fw), "%s", fw);
-        a->type = 2; /* boot-only：测试线程只 create_start（拉核），不发调度命令；
-                      * 从核固件（形态 A）自跑全量批至 Test End */
+        a->type = 2;
         printf("[host] boot-only: pulling slave core, firmware self-tests...\n");
         g_test_running = 1;
         if (pthread_create(&g_test_tid, NULL, boot_thread_fn, a) != 0) {
@@ -321,14 +298,14 @@ int main(int argc, char **argv)
         sa.sa_flags = SA_SIGINFO;
         sigaction(SIGSEGV, &sa, NULL);
         sigaction(SIGABRT, &sa, NULL);
-        sigaction(SIGBUS, &sa, NULL); /* umt mmap 写崩溃为 SIGBUS（signal 7）——
-                                         实测无尸检，补钩 */
+        sigaction(SIGBUS, &sa, NULL); /* a write crash in the umt mmap is SIGBUS (signal 7);
+                                         no post-mortem was printed, so add a hook */
     }
     for (;;) {
         cli = accept(srv, NULL, NULL);
         if (cli < 0) {
             perror("accept (ignored)");
-            sleep(1); /* mica 库内部信号可能打断 accept：不退出，服务常驻 */
+            sleep(1); /* a signal inside the mica library may interrupt accept: do not exit, keep the service resident */
             continue;
         }
         handle_conn(cli, fw);

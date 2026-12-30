@@ -41,6 +41,7 @@ static VOID TaskF012(VOID)
     g_excBlockedFlag = 2;
 }
 
+/* Summary: TaskResRecycle; expects OK, g_excBlockedFlag=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

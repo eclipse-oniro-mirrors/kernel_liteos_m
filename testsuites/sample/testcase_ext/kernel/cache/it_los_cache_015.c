@@ -38,6 +38,7 @@
 
 #include "it_los_cache.h"
 
+/* Summary: Cache; expects buf[i]=0xF1A50000U | i. */
 static UINT32 TestCase(VOID)
 {
     static volatile UINT32 buf[16];

@@ -68,6 +68,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead with OR/AND modes and zero or finite timeouts in a task; expects g_testCount 7. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

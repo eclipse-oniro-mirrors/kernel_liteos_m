@@ -56,6 +56,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_mutexattr_init/pthread_mutexattr_setprotocol/pthread_mutexattr_setprioceiling; expects OK. */
 static UINT32 Testcase(VOID)
 {
     int ret;

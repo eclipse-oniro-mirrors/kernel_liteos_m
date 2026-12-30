@@ -32,40 +32,34 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace029
- * @tc.desc      掩码口径：默认 0x60/十进制陷阱/显式 0x100。
- * @tc.coverage branch: LOS_TraceEventMaskSet(mask & EVENT_MASK) 过滤语义(十进制陷阱具象)
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     VOID *p = NULL;
     UINT32 phase;
 
-    for (phase = 0; phase < 4; phase++) { /* 4: 四个掩码窗口 */
+    for (phase = 0; phase < 4; phase++) {
         OfflineHead *head = NULL;
         TraceEventFrame *frames = NULL;
         UINT32 frameCnt = 0;
 
-        /* 开窗: 依次 默认0x60 / 十进制100 / 显式0x100 / 全模块0x1FF0 */
         if (phase == 0) {
             LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
-        } else if (phase == 1) { /* 1: 十进制陷阱窗 */
-            LOS_TraceEventMaskSet(100); /* 十进制 100=0x64, 经 EVENT_MASK(0xFFFFFFF0)截幅=0x60 不含 MEM */
-        } else if (phase == 2) { /* 2: 显式 MEM 窗 */
+        } else if (phase == 1) {
+            LOS_TraceEventMaskSet(100);
+        } else if (phase == 2) {
             LOS_TraceEventMaskSet(TRACE_MEM_FLAG);
         } else {
-            LOS_TraceEventMaskSet(0x1FF0); /* 全模块掩码 */
+            LOS_TraceEventMaskSet(0x1FF0);
         }
         LOS_TraceStop();
         LOS_TraceReset();
         ret = LOS_TraceStart();
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-        /* 系统池负载: Alloc+Free 一对 */
-        p = LOS_MemAlloc(m_aucSysMem0, 32); /* 32: 系统池小负载 */
+        p = LOS_MemAlloc(m_aucSysMem0, 32);
         ICUNIT_GOTO_NOT_EQUAL((UINTPTR)p, (UINTPTR)NULL, 0, EXIT);
         ret = LOS_MemFree(m_aucSysMem0, p);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -76,11 +70,11 @@ static UINT32 Testcase(VOID)
         frames = TraceScnFrames(head, &frameCnt);
         ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-        if (phase < 2) { /* 2: 前两窗(0x60/十进制 100) MEM 类零帧——含无基线帧 */
+        if (phase < 2) {
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_INFO, TRACE_SCN_ID_ANY), 0, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_ALLOC, TRACE_SCN_ID_ANY), 0, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_FREE, TRACE_SCN_ID_ANY), 0, 0, EXIT);
-        } else { /* 后两窗: 基线恰 1+ALLOC 恰 1+FREE 恰 1(身份==系统池) */
+        } else {
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_INFO, (UINTPTR)m_aucSysMem0), 1, 1, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_ALLOC, (UINTPTR)m_aucSysMem0), 1, 1, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_FREE, (UINTPTR)m_aucSysMem0), 1, 1, EXIT);

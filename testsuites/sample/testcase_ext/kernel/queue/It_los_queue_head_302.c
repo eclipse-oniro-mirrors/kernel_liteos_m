@@ -33,7 +33,7 @@
 #include "osTest.h"
 #include "It_los_queue.h"
 
-/* 用例简要描述: LOS_QueueWriteHeadCopy 满队 ISFULL/越界 ID/NULL buffer */
+/* Summary: QueueCreate/QueueWriteCopy/QueueWriteHeadCopy("Q_H302"); expects OK/QUEUE_ISFULL/QUEUE_INVALID/... */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -43,15 +43,12 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueCreate("Q_H302", 1, &queueID, 0, QUEUE_BASE_MSGSIZE);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 写满(len=1) */
     ret = LOS_QueueWriteCopy(queueID, buff, QUEUE_BASE_MSGSIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 满队头部 Copy 写(NO_WAIT) -> ISFULL(los_queue.c:431) */
     ret = LOS_QueueWriteHeadCopy(queueID, buff, QUEUE_BASE_MSGSIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_QUEUE_ISFULL, ret, EXIT);
 
-    /* F-Inv: 越界 ID -> INVALID(OsQueueWriteParameterCheck: GET_QUEUE_INDEX(queueId) >= LOSCFG_BASE_IPC_QUEUE_LIMIT) */
     ret = LOS_QueueWriteHeadCopy(0xFFFF, buff, QUEUE_BASE_MSGSIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_QUEUE_INVALID, ret, EXIT);
 

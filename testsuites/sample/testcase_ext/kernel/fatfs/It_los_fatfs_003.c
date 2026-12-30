@@ -38,6 +38,7 @@
 #define TC003_DIR_B TC003_DIR_A "/b"
 #define TC003_FILE  TC003_DIR_B "/f.txt"
 
+/* Summary: rmdir(TC003_DIR); expects OK/1/2/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

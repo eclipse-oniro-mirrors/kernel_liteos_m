@@ -41,6 +41,7 @@ static VOID HwiF01(VOID)
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_ERRNO_QUEUE_NOT_CREATE, ret);
 }
 
+/* Summary: QueueCreate/QueueRead/QueueDelete; expects LOS_OK, QUEUE_PARA_ISZERO, QUEUE_NOT_CREATE. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

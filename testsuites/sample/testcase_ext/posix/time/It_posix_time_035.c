@@ -37,6 +37,7 @@
 /* dst_inquire takes a tm_year-style year (years since 1900) */
 #define DST_TEST_YEAR_TM (DST_TEST_YEAR - 1900)
 
+/* Summary: localtime_r(&timeVal); expects OK/-1, tmLocal.tm_isdst=0. */
 static UINT32 Testcase(VOID)
 {
     time_t timeVal = DST_TEST_UTC_TIME;

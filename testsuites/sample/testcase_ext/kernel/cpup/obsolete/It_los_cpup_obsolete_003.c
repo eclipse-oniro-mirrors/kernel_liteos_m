@@ -49,6 +49,7 @@ static VOID ItCpupObsoleteSampleTaskEntry(VOID)
     }
 }
 
+/* Summary: TaskCpuUsage(taskId); expects OK, taskCpup!=0. */
 static UINT32 TestCase003(VOID)
 {
     UINT32 ret;

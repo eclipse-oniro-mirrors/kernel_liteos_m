@@ -37,10 +37,10 @@
 #ifdef LOSCFG_FS_LITTLEFS
 
 #define SHELL047_DIR "/littlefs/"
-#define SHELL047_LONG_NAME_LEN 600 /* 远大于路径长度上限的文件名 */
-#define SHELL047_WC_SRC "tc_cp047_a"    /* 通配符匹配的源文件一 */
-#define SHELL047_WC_SRC2 "tc_cp047_b"   /* 通配符匹配的源文件二 */
-#define SHELL047_WC_DST "tc_cp047_dst"  /* 已存在的目标文件 */
+#define SHELL047_LONG_NAME_LEN 600
+#define SHELL047_WC_SRC "tc_cp047_a"
+#define SHELL047_WC_SRC2 "tc_cp047_b"
+#define SHELL047_WC_DST "tc_cp047_dst"
 #define SHELL047_WC_PATTERN SHELL047_DIR "tc_cp047_*"
 #define SHELL047_FILE_CNT 3
 #define SHELL047_PATH_BUF_LEN (SHELL047_LONG_NAME_LEN + 32)
@@ -56,6 +56,7 @@ static INT32 TestShell047MakeFile(const CHAR *path)
     return 0;
 }
 
+/* Summary: OsShellInit/OsShellCmdDate/OsShellCmdCp; expects OK, makeRet=0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -63,7 +64,7 @@ static UINT32 Testcase(VOID)
     INT32 normRet;
     INT32 dateRet;
     INT32 makeRet;
-    INT32 cpRet = 0; /* 创建文件失败时会跳过拷贝, 这里赋初值保证后面的断言不读到随机值 */
+    INT32 cpRet = 0;
     CHAR *fullpath = NULL;
     CHAR longPath[SHELL047_PATH_BUF_LEN] = {0};
     const CHAR *argvDateR[3] = {"date", "-r", longPath};
@@ -75,20 +76,16 @@ static UINT32 Testcase(VOID)
     ret = OsShellInit();
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 前置: 清掉上次运行的残留 */
     for (loop = 0; loop < SHELL047_FILE_CNT; loop++) {
         (VOID)unlink(files[loop]);
     }
 
-    /* F-Neg: 路径长度超过上限时, 路径规范化失败并返回 ENAMETOOLONG */
     (VOID)strcpy_s(longPath, sizeof(longPath), SHELL047_DIR);
     (VOID)memset_s(longPath + strlen(SHELL047_DIR), SHELL047_LONG_NAME_LEN, 'a', SHELL047_LONG_NAME_LEN);
     normRet = VfsNormalizePath("/", longPath, &fullpath);
 
-    /* F-Neg: date -r 指向超长路径时返回 DATE_ERR */
     dateRet = OsShellCmdDate(3, argvDateR); /* 3:count of parameters */
 
-    /* F-Neg: 通配符匹配到多个源文件而目标是一个已存在的文件时, 拷贝失败 */
     for (loop = 0; loop < SHELL047_FILE_CNT; loop++) {
         makeRet = TestShell047MakeFile(files[loop]);
         ICUNIT_GOTO_EQUAL(makeRet, 0, makeRet, EXIT);
@@ -96,7 +93,6 @@ static UINT32 Testcase(VOID)
     cpRet = OsShellCmdCp(2, argvWc); /* 2:count of parameters */
 
 EXIT:
-    /* 清理: 删除临时文件; 创建文件失败时同样执行, 不把临时文件留给后续用例 */
     for (loop = 0; loop < SHELL047_FILE_CNT; loop++) {
         (VOID)unlink(files[loop]);
     }
@@ -109,12 +105,6 @@ EXIT:
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell047
- * @tc.desc     验证与文件系统相关的参数边界: 路径长度超过上限时路径规范化失败并返回
- *              ENAMETOOLONG; date -r 指向超长路径时返回 DATE_ERR;
- *              通配符匹配到多个源文件而目标已存在时拷贝失败
- */
 VOID ItLosShell047(VOID)
 {
     TEST_ADD_CASE("ItLosShell047", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

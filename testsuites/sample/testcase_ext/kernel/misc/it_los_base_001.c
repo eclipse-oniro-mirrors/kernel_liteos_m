@@ -34,6 +34,7 @@
 #define DELAY_TICKS         10
 #define DELAY_TEST_COUNT    10
 
+/* Summary: Msleep(LOS_Tick2MS(DELAY_); expects delta=DELAY_TICKS - 1. */
 static UINT32 TestCase(VOID)
 {
     UINT64 tickBefore;

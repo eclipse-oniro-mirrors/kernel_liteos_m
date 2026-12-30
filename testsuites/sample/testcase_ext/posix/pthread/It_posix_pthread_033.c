@@ -31,14 +31,13 @@
 
 
 #ifndef _GNU_SOURCE
-#define _GNU_SOURCE 1 /* affinity_np/cpuset 声明受 _GNU_SOURCE 守卫 */
+#define _GNU_SOURCE 1
 #endif
 
 #include "It_posix_pthread.h"
 #include <sched.h>
 
-/* 用例简要描述: pthread_attr_setaffinity/getaffinity_np 单核 no-op 契约 */
-/* 用例简要描述: attr affinity_np 单核 no-op 契约 */
+/* Summary: pthread_attr_init/pthread_attr_setaffinity_np/pthread_attr_getaffinity_np(&a); expects OK. */
 static UINT32 Testcase(VOID)
 {
     pthread_attr_t a;
@@ -51,11 +50,9 @@ static UINT32 Testcase(VOID)
     (VOID)memset_s(&set, sizeof(set), 0, sizeof(set));
     set.__bits[0] = 1; /* cpu0 */
 
-    /* F-Pos: 单核(非 SMP)下 setaffinity_np 为 no-op 恒成功(pthread_attr.c #else 分支) */
     ret = pthread_attr_setaffinity_np(&a, sizeof(cpu_set_t), &set);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* F-Pos: getaffinity_np 同为 no-op 成功 */
     (VOID)memset_s(&set, sizeof(set), 0, sizeof(set));
     ret = pthread_attr_getaffinity_np(&a, sizeof(cpu_set_t), &set);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

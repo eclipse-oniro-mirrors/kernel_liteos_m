@@ -120,6 +120,7 @@ EXIT:
     LOS_SwtmrDelete(g_szId[1]);
     return;
 }
+/* Summary: HwiCreate/HwiSetAffinity/HwiSendIpi/HwiDelete(HWI_NUM_TEST); expects OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret, i;

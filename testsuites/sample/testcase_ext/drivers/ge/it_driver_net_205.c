@@ -30,6 +30,7 @@
 /* ItDriverNet205: NetRecv parameter validation and empty-queue -EAGAIN */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetRecv/NetGetStats(&cfg); expects OK/NET_EINVAL/NET_EAGAIN, st.rxDelivered=0. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

@@ -29,6 +29,7 @@
  */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStop(&cfg); expects OK/-22. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;
@@ -40,24 +41,24 @@ static UINT32 Testcase(VOID)
     cfg.workMode = CAN_WORK_LOOPBACK;
     cfg.bitrate = 500000;
 
-    /* mode 越界（合法 0-2） */
+    /* mode out of range (valid 0-2) */
     cfg.mode = 99;
     ret = CanInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* workMode 越界（合法 0-3） */
+    /* workMode out of range (valid 0-3) */
     cfg.mode = CAN_MODE_POLL;
     cfg.workMode = 99;
     ret = CanInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 时序不可达: 800k@100MHz */
+    /* unreachable bit timing: 800 kbit/s at 100 MHz */
     cfg.workMode = CAN_WORK_LOOPBACK;
     cfg.bitrate = 800000;
     ret = CanInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 对照: 500k 正常 */
+    /* control: 500 kbit/s works */
     cfg.bitrate = 500000;
     ret = CanInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

@@ -30,6 +30,7 @@
 
 #include "It_posix_mutex.h"
 
+/* Summary: pthread_mutex_init/pthread_mutex_destroy(&mutex); expects OK. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutex_t mutex = TEST_MUTEX_INIT;

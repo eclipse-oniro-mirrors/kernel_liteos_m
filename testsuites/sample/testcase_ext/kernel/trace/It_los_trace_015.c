@@ -32,17 +32,13 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace015
- * @tc.desc      全家桶起停旅程配对审计（5 IPC 族）。
- * @tc.coverage branch: queue/sem/mux/event/swtmr 六对象族 CREATE/DELETE/使用帧审计
- */
 
 static VOID Scn015SwtmrHandler(UINTPTR arg)
 {
     (VOID)arg;
 }
 
+/* Summary: LOS_TraceRecordGet and LOS_TraceStop right after a reset (no frames yet); expects OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -60,28 +56,25 @@ static UINT32 Testcase(VOID)
 
     (VOID)memset_s(&eventCb, sizeof(EVENT_CB_S), 0, sizeof(EVENT_CB_S));
 
-    /* 步骤1: 归一(五族 mask 0x1E80) */
     ret = TraceScnSessionBegin(TRACE_QUE_FLAG | TRACE_EVENT_FLAG | TRACE_SEM_FLAG | TRACE_MUX_FLAG | TRACE_SWTMR_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    head = LOS_TraceRecordGet(); /* Reset 后未产帧, 校验空窗 */
+    head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), 0, 0, EXIT);
 
-    /* 步骤2: 创建 5 类对象 */
-    ret = LOS_QueueCreate("scn015q", 2, &queueId, 0, 8); /* 2: 队列长度; 8: 消息尺寸 */
+    ret = LOS_QueueCreate("scn015q", 2, &queueId, 0, 8);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_SemCreate(1, &semId); /* 1: 初值 1 */
+    ret = LOS_SemCreate(1, &semId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_MuxCreate(&muxId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_EventInit(&eventCb);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_SWTMR_CREATE(1000, LOS_SWTMR_MODE_PERIOD, Scn015SwtmrHandler, &swtmrId, 0); /* 1000: 挡住到期 */
+    ret = LOS_SWTMR_CREATE(1000, LOS_SWTMR_MODE_PERIOD, Scn015SwtmrHandler, &swtmrId, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤3: 各一轮典型使用 */
     ret = LOS_QueueWriteCopy(queueId, &readBuf, sizeof(UINT32), LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     readSize = sizeof(UINT32);
@@ -98,13 +91,12 @@ static UINT32 Testcase(VOID)
     ret = LOS_EventWrite(&eventCb, 0x1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_EventRead(&eventCb, 0x1, LOS_WAITMODE_OR, LOS_NO_WAIT);
-    ICUNIT_GOTO_EQUAL(ret, 0x1, ret, EXIT); /* EventRead 返回命中事件位(0x1), 非 LOS_OK */
+    ICUNIT_GOTO_EQUAL(ret, 0x1, ret, EXIT);
     ret = LOS_SwtmrStart(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SwtmrStop(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤4: 全部删除(定时器先 Stop 后 Delete 已完成) */
     ret = LOS_SwtmrDelete(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_EventDestroy(&eventCb);
@@ -116,30 +108,26 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueDelete(queueId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤5: Stop 后按族统计审计 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 5-1 有效帧总数==旅程预算 20(5 create+10 use+5 delete, 防回卷) */
     ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), 20, TraceScnCountValid(frames, frameCnt), EXIT);
 
-    /* 5-2 每族 CREATE==1 且 identity==句柄, 参数抽检 */
     idx = TraceScnIndex(frames, frameCnt, QUEUE_CREATE, queueId, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], 2, frames[idx].params[0], EXIT);        /* len */
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], 8, frames[idx].params[1], EXIT);        /* msgSize */
     idx = TraceScnIndex(frames, frameCnt, SEM_CREATE, semId, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
-    ICUNIT_GOTO_EQUAL(frames[idx].params[1], 1, frames[idx].params[1], EXIT);        /* 初值 1 */
+    ICUNIT_GOTO_EQUAL(frames[idx].params[1], 1, frames[idx].params[1], EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, MUX_CREATE, muxId, 0), -1, 0, EXIT);
     idx = TraceScnIndex(frames, frameCnt, EVENT_CREATE, (UINTPTR)&eventCb, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_CREATE, swtmrId, 0), -1, 0, EXIT);
 
-    /* 5-3 使用类帧齐全+参数抽检(QUEUE_RW 双帧 operateType 写3读0; SEM_PEND count/timeout; SEM_POST type) */
     idx = TraceScnIndex(frames, frameCnt, QUEUE_RW, queueId, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[2], OS_QUEUE_WRITE_TAIL, frames[idx].params[2], EXIT);
@@ -148,7 +136,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idx].params[2], OS_QUEUE_READ_HEAD, frames[idx].params[2], EXIT);
     idx = TraceScnIndex(frames, frameCnt, SEM_PEND, semId, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
-    ICUNIT_GOTO_EQUAL(frames[idx].params[0], 1, frames[idx].params[0], EXIT);        /* pend 前 count */
+    ICUNIT_GOTO_EQUAL(frames[idx].params[0], 1, frames[idx].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[1], LOS_NO_WAIT, frames[idx].params[1], EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SEM_POST, semId, 0), -1, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, MUX_PEND, muxId, 0), -1, 0, EXIT);
@@ -158,7 +146,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_START, swtmrId, 0), -1, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_STOP, swtmrId, 0), -1, 0, EXIT);
 
-    /* 5-4 每族有效 DELETE==1: SEM/EVENT ret==LOS_OK, QUEUE state==USED, MUX count==0 */
     idx = TraceScnIndex(frames, frameCnt, SEM_DELETE, semId, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], LOS_OK, frames[idx].params[0], EXIT);
@@ -170,13 +157,10 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idx].params[0], LOS_USED, frames[idx].params[0], EXIT);
     idx = TraceScnIndex(frames, frameCnt, MUX_DELETE, muxId, 0);
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
-    ICUNIT_GOTO_EQUAL(frames[idx].params[1], 0, frames[idx].params[1], EXIT);        /* 成功删除 count==0 */
-    /* SWTMR_DELETE 帧按入参 id 对账(PR1372 埋点改函数入参, 与 CREATE/START/STOP/EXPIRED 同轴;
-     * 原 id 轮换口径见批次问题记录, 已随上游修复回改) */
+    ICUNIT_GOTO_EQUAL(frames[idx].params[1], 0, frames[idx].params[1], EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_DELETE, swtmrId, 0),
                           -1, 0, EXIT);
 
-    /* 5-5 配对率: 每族 CREATE==有效 DELETE==1(无孤儿) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_CREATE, queueId),
                       TraceScnCount(frames, frameCnt, QUEUE_DELETE, queueId), 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_CREATE, semId),
@@ -187,10 +171,9 @@ static UINT32 Testcase(VOID)
                       TraceScnCount(frames, frameCnt, EVENT_DELETE, (UINTPTR)&eventCb), 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SWTMR_CREATE, swtmrId),
                       TraceScnCount(frames, frameCnt, SWTMR_DELETE, swtmrId),
-                      0, EXIT); /* DELETE 帧为入参 id(PR1372 修复后与 CREATE 同轴) */
+                      0, EXIT);
 
 EXIT:
-    /* 清理(无条件, C1): 任何断言失败也释放全部旅程对象(失败路径曾泄漏 5 项资源) */
     (VOID)LOS_SwtmrDelete(swtmrId);
     (VOID)LOS_EventDestroy(&eventCb);
     (VOID)LOS_MuxDelete(muxId);

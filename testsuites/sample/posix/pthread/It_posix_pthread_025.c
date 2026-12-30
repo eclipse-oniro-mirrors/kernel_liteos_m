@@ -30,6 +30,7 @@
 
 #include "It_posix_pthread.h"
 
+/* Summary: pthread_attr_init/pthread_attr_setscope/pthread_attr_destroy(&attr); expects OK/EINVAL. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

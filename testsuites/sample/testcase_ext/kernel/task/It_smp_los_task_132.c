@@ -68,6 +68,7 @@ static void TaskF02(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: TaskCreate/TaskDelay/TaskYield/TaskDelete(&testTaskIDSmp[i]); expects OK, ret=(OS_TASK_STATUS_RUNNING . */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

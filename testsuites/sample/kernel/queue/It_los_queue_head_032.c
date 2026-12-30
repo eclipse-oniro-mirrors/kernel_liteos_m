@@ -63,6 +63,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: QueueCreate/QueueWriteHead/QueueDelete("Q1", 1, &g_testQueueID0); expects LOS_OK, g_testCount 1..5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

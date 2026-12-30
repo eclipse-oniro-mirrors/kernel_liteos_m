@@ -71,15 +71,6 @@ void IcResumeReport(void)
     }
 }
 
-/* ============================================================================
- * skip 组件：用例屏蔽名单（与包含表 icunit_case_filter.h 相对）。
- * X-macro：每条 ICUNIT_SKIP_ENTRY(name) 展开成 "name",，由 #include 把
- * icunit_case_skip.h 里的屏蔽名表直接喂进数组初始化。
- * 头文件留空 → 数组为 {NULL} → 跳过项数 0 → 无屏蔽。
- * 建议调用序：IcFilterHit → IcResumeHit → IcSkipHit（iCunit.c 的
- * ICunitAddCase 即此序：续跑未达恢复点前 IcResumeHit 已拦下全部用例，
- * 恢复点后本表照常生效）。
- * ========================================================================== */
 #define ICUNIT_SKIP_ENTRY(name) name,
 static const iCHAR *g_skipList[] = {
 #include "icunit_case_skip.h"
@@ -87,13 +78,10 @@ static const iCHAR *g_skipList[] = {
 };
 #undef ICUNIT_SKIP_ENTRY
 
-/* 编译期算出跳过项数（不含 NULL 哨兵）。 */
 #define ICUNIT_SKIP_COUNT (sizeof(g_skipList) / sizeof(g_skipList[0]) - 1)
 
-/* 命中标记，BSS 零初始化；尺寸 = 项数 + 1，保证空表时也为合法数组。 */
 static iUINT32 g_skipMatchedFlag[ICUNIT_SKIP_COUNT + 1];
 
-/* 命中跳过表的用例跳过（遍历但不进入）；表为空时永远放行。 */
 iUINT32 IcSkipHit(const iCHAR *caseName)
 {
     iUINT16 i;
@@ -108,8 +96,6 @@ iUINT32 IcSkipHit(const iCHAR *caseName)
     return TRUE;
 }
 
-/* 跳过表中未命中的条目——三种可能: 名字写错 / 用例未编译进来 /
- * 前置检查已拦下未到达 skip 判定（包含表过滤或续跑点之前）。提示防静默失效。 */
 void IcSkipReport(void)
 {
     iUINT16 i;
@@ -122,9 +108,6 @@ void IcSkipReport(void)
     }
 }
 
-/* X-macro：每条 ICUNIT_FILTER_ENTRY(name) 展开成 "name",，
- * 由 #include 把 icunit_case_filter.h 里的名表直接喂进数组初始化。
- * 头文件留空 → 数组为 {NULL} → 过滤项数 0 → 跑全量。 */
 #define ICUNIT_FILTER_ENTRY(name) name,
 static const iCHAR *g_filterList[] = {
 #include "icunit_case_filter.h"
@@ -132,21 +115,17 @@ static const iCHAR *g_filterList[] = {
 };
 #undef ICUNIT_FILTER_ENTRY
 
-/* 编译期算出过滤项数（不含 NULL 哨兵）。 */
 #define ICUNIT_FILTER_COUNT (sizeof(g_filterList) / sizeof(g_filterList[0]) - 1)
 
-/* 命中标记，BSS 零初始化；尺寸 = 项数 + 1，保证空表时也为合法数组。 */
 static iUINT32 g_filterMatchedFlag[ICUNIT_FILTER_COUNT + 1];
 
 iUINT32 IcFilterHit(const iCHAR *caseName)
 {
     iUINT16 i;
 
-    /* 过滤表为空 → 执行全量 */
     if (ICUNIT_FILTER_COUNT == 0) {
         return TRUE;
     }
-    /* 线性 strcmp：命中即执行，否则跳过（遍历但不进入） */
     for (i = 0; i < (iUINT16)ICUNIT_FILTER_COUNT; i++) {
         if (strcmp(g_filterList[i], caseName) == 0) {
             g_filterMatchedFlag[i] = TRUE;
@@ -167,7 +146,6 @@ void IcFilterReportNotFound(void)
         }
     }
 }
-/* refresh 1792750921 */
 /* refresh */
 /* r */
 /* r2 */

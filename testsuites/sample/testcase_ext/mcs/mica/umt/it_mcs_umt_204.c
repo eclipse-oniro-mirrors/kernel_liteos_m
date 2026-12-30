@@ -27,10 +27,9 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* ItMcsUmt204: 主核 receive_data_from_rtos 闭环（本用例发 → 远程收 → 数据一致）
- * 时序由用例自控（UMT 共享内存先写后读），不依赖从核其他用例配合。 */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_call/mica_send_data(RPC_FUNC_EXEC_UMT_); expects OK, pr->ret < 0=1. */
 static UINT32 Testcase(VOID)
 {
     struct {
@@ -43,13 +42,11 @@ static UINT32 Testcase(VOID)
     uint32_t rl = 0;
     int ret, i;
 
-    /* 空闲超时路径：无数据时 2s 超时负返回 */
     ret = mica_rpc_call(RPC_FUNC_EXEC_UMT_RECV, &idle, sizeof(idle), &recv, sizeof(recv), &rl, 8000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     pr = (struct rpc_exec_umt_recv_resp *)&recv;
     ICUNIT_GOTO_EQUAL(pr->ret < 0, 1, pr->ret, EXIT);
 
-    /* 正常闭环：从核先发 → 命令主核收 → 断言数据一致 */
     for (i = 0; i < (int)sizeof(tx); i++) {
         tx[i] = (uint8_t)(0xA0 + i);
     }

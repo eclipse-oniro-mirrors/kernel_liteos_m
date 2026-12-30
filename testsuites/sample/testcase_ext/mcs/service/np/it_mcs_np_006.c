@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: isolated(bug 20261024_11000); expects 1, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t buf[8] = "apisend";
@@ -46,8 +47,6 @@ static UINT32 Testcase(VOID)
     fd = np_socket(2, 1, 0);
     ICUNIT_GOTO_NOT_EQUAL(fd, -1, fd, EXIT);
 
-    /* [隔离] buf=NULL → 从核 memcpy 读 NULL 崩溃风险
-     * （np_send/np_sendto buf 侧同族无守卫）。修复后恢复。 */
 #if 0
     ret = np_send(fd, NULL, 4, 0);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
@@ -61,12 +60,10 @@ static UINT32 Testcase(VOID)
     dprintf("[ApiNpSend01] len=0 ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret <= 0), 1, ret, EXIT);
 
-    /* np_sendto: addrLen=0（addr=NULL 同 110000 族隔离） */
     ret = np_sendto(fd, buf, 4, 0, addr, 0);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
     dprintf("[ApiNpSend01] sendto addr=NULL isolated (bug 20261024_110000)\n");
 
-    /* flags 非零: 行为记录（透传主核） */
     ret = np_send(fd, buf, 4, 0x1234);
     dprintf("[ApiNpSend01] flags=0x1234 ret=%d (behavior)\n", ret);
 

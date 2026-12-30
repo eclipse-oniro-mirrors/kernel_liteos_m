@@ -32,14 +32,13 @@
 #include "osTest.h"
 #include "It_los_sem.h"
 
-/* 用例简要描述: 信号量防 ABA 行为验证:Delete 尾插+Create 取链头 index 不复用 */
+/* Summary: SemCreate/SemDelete/SemPend(1); expects OK/SEM_INVALID, semId2!=semId1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 semId1;
     UINT32 semId2;
 
-    /* Delete 尾插回收, Create 取链头, 不复用同 index */
     ret = LOS_SemCreate(1, &semId1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -49,10 +48,8 @@ static UINT32 Testcase(VOID)
     ret = LOS_SemCreate(1, &semId2);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 防复用断言: 新句柄 != 旧句柄 */
     ICUNIT_GOTO_NOT_EQUAL(semId2, semId1, semId2, EXIT);
 
-    /* 旧句柄操作应失败(CB 已回收, stat=LOS_UNUSED) */
     ret = LOS_SemPend(semId1, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SEM_INVALID, ret, EXIT);
 

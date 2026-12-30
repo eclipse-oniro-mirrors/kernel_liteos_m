@@ -45,6 +45,7 @@ extern "C" {
  */
 #ifdef LOSCFG_KERNEL_SMP
 
+/* Summary: TaskDelay(10); expects OK, timesliceCount=timesliceCoun. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

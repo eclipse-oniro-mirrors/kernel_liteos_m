@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage013: 单点入口缺失容错测试 (W10+补充 U9)."""
+'ItStackusage013: tolerance for a missing entry point (W10 plus U9).'
 from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, mk,
                      record, run, test_add_case)
 
@@ -35,12 +35,12 @@ def test_case():
     d = mk("ItStackusage013")
     r1 = run(["--asm", f"{FX}/arm_syn.asm", "-sp", "-t", "NoSuchFuncXyz"])
     r2 = run(["--asm", f"{FX}/arm_syn.asm", "-sp", "-t", "FuncA,NoSuchXyz,FuncB", "-out"])
-    checks = [("缺失入口 rc=0 继续分析", "0", str(r1.returncode), r1.returncode == 0),
-              ("stderr 报 not found", "Entry function not found: NoSuchFuncXyz",
-               "在" if "Entry function not found: NoSuchFuncXyz" in r1.stderr else "无",
+    checks = [('missing entry: rc=0 and the analysis continues', "0", str(r1.returncode), r1.returncode == 0),
+              ('stderr reports not found', "Entry function not found: NoSuchFuncXyz",
+               'present' if "Entry function not found: NoSuchFuncXyz" in r1.stderr else 'none',
                "Entry function not found: NoSuchFuncXyz" in r1.stderr),
-              ("混合入口存在项正常出表", "FuncA/FuncB 两行",
-               f"{sum(1 for ln in r2.stdout.splitlines() if ln.startswith(('FuncA ', 'FuncB ')))} 行",
+              ('mixed entries: existing items are listed', 'FuncA/FuncB two rows',
+               f"{sum(1 for ln in r2.stdout.splitlines() if ln.startswith(('FuncA ', 'FuncB ')))} rows",
                sum(1 for ln in r2.stdout.splitlines() if ln.startswith(("FuncA ", "FuncB "))) == 2)]
     record("ItStackusage013", checks)
 

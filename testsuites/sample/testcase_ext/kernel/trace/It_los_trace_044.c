@@ -32,17 +32,13 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace044
- * @tc.desc      SWTMR 周期模式 START→N×EXPIRED→STOP 静默链。
- * @tc.coverage branch: los_swtmr.c START 帧参数=创建参数 + 周期到期重挂 + STOP 后静默
- */
 
 static VOID Scn044SwtmrHandler(UINTPTR arg)
 {
     (VOID)arg;
 }
 
+/* Summary: TraceStop/TraceRecordGet; expects OK/3/TRUE/..., head!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -52,9 +48,8 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
     INT32 idxCreate, idxStart, idxStop;
-    INT32 idxExp[3]; /* 3: N 条 EXPIRED */
+    INT32 idxExp[3];
 
-    /* 步骤1: 归一(0xA0 对齐用户习惯) */
     ret = TraceScnSessionBegin(TRACE_HWI_FLAG | TRACE_SWTMR_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -63,24 +58,20 @@ static UINT32 Testcase(VOID)
     ret = LOS_SwtmrStart(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: N=3 到期窗 */
-    LOS_TaskDelay(3 * 3 + 1); /* 3*3+1: 覆盖 3 次到期 */
+    LOS_TaskDelay(3 * 3 + 1);
 
-    /* 步骤3: 停止+静默窗 */
     ret = LOS_SwtmrStop(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_TaskDelay(3); /* 3: 静默窗 */
+    LOS_TaskDelay(3);
     ret = LOS_SwtmrDelete(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤4: Stop trace 后遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 4-1 CREATE+START 各恰 1, START params==(mode, interval)==创建参数 */
     idxCreate = TraceScnIndex(frames, frameCnt, SWTMR_CREATE, swtmrId, 0);
     idxStart = TraceScnIndex(frames, frameCnt, SWTMR_START, swtmrId, 0);
     ICUNIT_GOTO_NOT_EQUAL(idxCreate, -1, idxCreate, EXIT);
@@ -88,7 +79,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[idxStart].params[0], LOS_SWTMR_MODE_PERIOD, frames[idxStart].params[0], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxStart].params[1], 3, frames[idxStart].params[1], EXIT);
 
-    /* 4-2 EXPIRED 恰 3 条, 每条 hwiActive==1(tick 异常上下文); 相邻间隔≥1 tick 数量级(curTime 非降) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SWTMR_EXPIRED, swtmrId), 3, 3, EXIT);
     for (i = 0; i < 3; i++) {
         idxExp[i] = TraceScnIndex(frames, frameCnt, SWTMR_EXPIRED, swtmrId, i);
@@ -99,7 +89,6 @@ static UINT32 Testcase(VOID)
         }
     }
 
-    /* 4-3 STOP 恰 1 且其后 0 条 EXPIRED(时间窗断言: 停后不再到期); 整链帧序 */
     idxStop = TraceScnIndex(frames, frameCnt, SWTMR_STOP, swtmrId, 0);
     ICUNIT_GOTO_NOT_EQUAL(idxStop, -1, idxStop, EXIT);
     for (i = 0; i < frameCnt; i++) {
@@ -110,7 +99,7 @@ static UINT32 Testcase(VOID)
     }
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxCreate], &frames[idxStart]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxStart], &frames[idxExp[0]]), TRUE, 0, EXIT);
-    ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxExp[2]], &frames[idxStop]), TRUE, 0, EXIT); /* 2: 末条 EXPIRED */
+    ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxExp[2]], &frames[idxStop]), TRUE, 0, EXIT);
 
 EXIT:
     (VOID)LOS_SwtmrDelete(swtmrId);

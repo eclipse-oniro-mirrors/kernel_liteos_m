@@ -44,17 +44,17 @@ static UINT32 TestCase012Impl(VOID *pool)
         PRINTK("str[%2d]=0x%2x ", i, str[i]);
     }
     LOS_MemFree(pool, str);
-    LOS_MemFree(pool, str); /* double free — corrupts sandbox only */
+    LOS_MemFree(pool, str); /* double free - corrupts sandbox only */
 
     return LOS_OK;
 }
 
+/* Summary: LMS check of a double LOS_MemFree; expects LMS to report the error. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase012Impl, 2 * PAGE_SIZE);
 }
 
-/* LmsTestDoubleFree */
 VOID ItLosLms012(void)
 {
     TEST_ADD_CASE("ItLosLms012", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

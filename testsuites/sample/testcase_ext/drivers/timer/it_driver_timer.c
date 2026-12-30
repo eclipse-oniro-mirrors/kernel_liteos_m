@@ -34,7 +34,7 @@ VOID ItDriverTimerSuite(VOID)
     ItDriverTimer201();
     ItDriverTimer202();
     ItDriverTimer203();
-    // ItDriverTimer204();   /* 临时屏蔽：间歇失败 RetCode:0x4，后续单独调 */
+    /* ItDriverTimer204 is not run yet: intermittent failure with RetCode 0x4. */
     ItDriverTimer205();
     ItDriverTimer206();
     ItDriverTimer207();

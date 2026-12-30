@@ -32,6 +32,7 @@
  * and the channel stays silent afterwards */
 #include "it_driver_timer.h"
 
+/* Summary: TimerInit/TimerStart/TimerStop/TimerDeinit(&cfg); expects OK, ctx.count=1. */
 static UINT32 Testcase(VOID)
 {
     timerConfig cfg;

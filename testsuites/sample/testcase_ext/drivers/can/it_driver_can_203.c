@@ -30,6 +30,7 @@
 /* ItDriverCan203: bitrate ladder 125k/250k/500k/1M loopback round-trip */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanStop(&cfg); expects OK, rx.id=0x100 + i. */
 static UINT32 Testcase(VOID)
 {
     static const uint32_t rates[] = {125000, 250000, 500000, 1000000};

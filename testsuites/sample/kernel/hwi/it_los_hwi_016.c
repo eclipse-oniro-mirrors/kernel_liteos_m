@@ -93,6 +93,7 @@ EXIT:
     return;
 }
 
+/* Summary: LOS_TaskCreate of three tasks and LOS_HwiCreate under LOS_TaskLock; expects all to run, g_testCount 5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -28,15 +28,14 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 /*
- * Extension test cases split from It_los_signal.c: ItSuiteLosSignal() calls only cases that are not part of the
  * LINUX baseline. osTest.c reaches it through the extension entry points when LOSCFG_TEST_SUITE_EXTENSION is set.
  */
 #include "It_los_signal.h"
 
 void ItSuiteLosSignalExt(void)
 {
-    ItLosSignal006(); /* SignalMask/SignalWait 防御分支 + 中断上下文拒绝 */
-    ItLosSignal007(); /* 重复同号信号复用链表节点二次投递 */
-    ItLosSignal008(); /* 中断内投递信号后等待走快速路径 */
+    ItLosSignal006();
+    ItLosSignal007();
+    ItLosSignal008();
     ItLosSignal009();
 }

@@ -29,14 +29,12 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: ItSmpLosMem007 并发下池统计一致性  */
 #include "osTest.h"
 #include "It_los_mem.h"
 #include "los_memory.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 #define SMP_MEM_ROUNDS 300
-/* 并发下池统计一致性 */
 static volatile INT32 g_done7 = 0;
 static volatile UINT32 g_err7 = 0;
 
@@ -54,6 +52,7 @@ static void MemF07(void)
     LOS_AtomicInc((Atomic *)&g_done7);
 }
 
+/* Summary: MemAlloc/MemFree/MemInfoGet((VOID *); expects OK, g_done7=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S t;

@@ -51,6 +51,7 @@ static VOID TaskF01(VOID)
     }
 }
 
+/* Summary: TaskCreate/TaskDelay/TaskDelete(&testid); expects OK/TSK_NOT_CREATED. */
 static UINT32 Testcase(VOID)
 {
     TSK_INIT_PARAM_S testTask;

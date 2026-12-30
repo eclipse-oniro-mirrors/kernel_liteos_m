@@ -31,6 +31,7 @@
 
 #include "It_posix_signal.h"
 
+/* Summary: sigismember(&set); expects OK/1. */
 static UINT32 Testcase(void)
 {
     int ret;

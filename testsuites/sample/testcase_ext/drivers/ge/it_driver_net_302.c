@@ -29,6 +29,7 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetStop/NetGetLinkInfo(&cfg); expects fails=0. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;
@@ -61,7 +62,7 @@ static UINT32 Testcase(VOID)
             fails++;
             break;
         }
-        /* 每 5 轮抽查链路 */
+        /* sample the link every 5 rounds */
         if ((i % 5) == 4) {
             ret = NetInit(&cfg, &dev);
             if (ret == 0) {

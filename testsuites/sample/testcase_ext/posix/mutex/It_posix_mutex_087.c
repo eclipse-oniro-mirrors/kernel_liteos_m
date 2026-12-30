@@ -28,27 +28,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixMutex087
- * 用例描述: 非法协议属性锁的操作被拒
- *
- * 覆盖目标:
- *   lib/posix/src/pthread_mutex.c:
- *     CheckMutexAttr :294  attr.protocol > PTHREAD_PRIO_PROTECT → LOS_NOK
- *     OsMuxPreCheck  :316  CheckMutexAttr 失败 → EINVAL(lock/trylock 拒绝)
- *
- * 断言口径:
- *   直接构造 attr.protocol=3(绕过 pthread_mutexattr_setprotocol 的范围校验,
- *   结构体为 musl porting 公开 ABI: {unsigned char protocol; prioceiling; type; reserved}):
- *   - pthread_mutex_init(带该 attr) 返回 0(init 不校验, 仅拷贝属性)
- *   - pthread_mutex_lock == EINVAL(首次加锁走 PreCheck attr 拒绝)
- *   - pthread_mutex_trylock == EINVAL
- *   - destroy 返回 0(init 已创建内核 mux, 必须回收)
- */
 
-/* 用例简要描述: 非法协议属性锁的操作被拒 */
 #include "It_posix_mutex.h"
 
+/* Summary: pthread_mutexattr_init/pthread_mutex_init/pthread_mutex_lock(&attr); expects OK/EINVAL. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutex_t mux;
@@ -58,20 +41,17 @@ static UINT32 Testcase(VOID)
     ret = pthread_mutexattr_init(&attr);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 直接构造非法协议值 3(> PTHREAD_PRIO_PROTECT=2, 绕过 setprotocol 校验) */
     attr.protocol = 3;
 
     ret = pthread_mutex_init(&mux, &attr);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_ATTR);
 
-    /* PreCheck → CheckMutexAttr :294 拒绝 → EINVAL */
     ret = pthread_mutex_lock(&mux);
     ICUNIT_GOTO_EQUAL(ret, EINVAL, ret, EXIT);
 
     ret = pthread_mutex_trylock(&mux);
     ICUNIT_GOTO_EQUAL(ret, EINVAL, ret, EXIT);
 
-    /* mux 已占用内核配额, 必须 destroy 回收 */
     ret = pthread_mutex_destroy(&mux);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_ATTR);
 

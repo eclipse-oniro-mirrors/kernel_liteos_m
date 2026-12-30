@@ -157,19 +157,19 @@ LITE_TEST_CASE(IoStdlibApiTestSuite, testStrtol, Function | MediumTest | Level1)
 
     char nPtr1[] = "2147483647 2147483648 -2147483648 -2147483649";
     ret = strtol(nPtr1, &endPtr, 10); /* 10 common data for test, no special meaning */
-    ICUNIT_ASSERT_EQUAL(ret, 2147483647, ret); /* 2147483647 common data for test, no special meaning */
+    ICUNIT_ASSERT_EQUAL(ret, 2147483647, ret);
     ICUNIT_ASSERT_STRING_EQUAL(endPtr, " 2147483648 -2147483648 -2147483649", endPtr);
 
     ret = strtol(endPtr, &endPtr, 10); /* 10 common data for test, no special meaning */
-    ICUNIT_ASSERT_EQUAL(ret, 2147483647, ret); /* 2147483647 common data for test, no special meaning */
+    ICUNIT_ASSERT_EQUAL(ret, 2147483647, ret);
     ICUNIT_ASSERT_STRING_EQUAL(endPtr, " -2147483648 -2147483649", endPtr);
 
     ret = strtol(endPtr, &endPtr, 10); /* 10 common data for test, no special meaning */
-    ICUNIT_ASSERT_EQUAL(ret, -2147483648, ret); /* -2147483648 common data for test, no special meaning */
+    ICUNIT_ASSERT_EQUAL(ret, -2147483648, ret);
     ICUNIT_ASSERT_STRING_EQUAL(endPtr, " -2147483649", endPtr);
 
     ret = strtol(endPtr, &endPtr, 10); /* 10 common data for test, no special meaning */
-    ICUNIT_ASSERT_EQUAL(ret, -2147483648, ret); /* -2147483648 common data for test, no special meaning */
+    ICUNIT_ASSERT_EQUAL(ret, -2147483648, ret);
     ICUNIT_ASSERT_STRING_EQUAL(endPtr, "", endPtr);
     return 0;
 }

@@ -39,8 +39,6 @@ extern "C" {
 
 #if defined(LOSCFG_SUPPORT_FATFS) && defined(LOSCFG_FS_VFS)
 
-/* FATFS 适配套件: RAM 盘自持接线(注册 g_diskDrv/fdisk/格式化/挂载 /fat),
- * 套件级一次挂载, 用例内 GOTO 清理自身文件; 012/014 自带恢复 */
 VOID ItSuiteFatfs(VOID)
 {
     if (FatTestDiskSetup() == 0) {

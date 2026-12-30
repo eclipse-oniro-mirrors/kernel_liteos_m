@@ -44,7 +44,7 @@ unsigned int g_cppTestMagic = 0;
 
 void CppTestNeverRuns(void *)
 {
-    /* Destructor body — registered via __cxa_atexit, never executed. */
+    /* Destructor body - registered via __cxa_atexit, never executed. */
     g_cppTestMagic = 0xDEADBEEFU;
 }
 } // namespace

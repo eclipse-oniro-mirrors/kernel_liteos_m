@@ -80,6 +80,7 @@ static VOID TaskF02(VOID)
     return;
 }
 
+/* Summary: MuxCreate/MuxPend/MuxPost; expects OK, ret & OS_TASK_STATUS_PEND!=0, g_testCount 2..3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid;

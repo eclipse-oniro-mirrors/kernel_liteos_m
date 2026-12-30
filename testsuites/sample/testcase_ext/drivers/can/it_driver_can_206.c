@@ -30,6 +30,7 @@
 /* ItDriverCan206: CAN FD: FDF frame 64-byte payload round-trip */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanStop(&cfg); expects OK, rx.id=0x301. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

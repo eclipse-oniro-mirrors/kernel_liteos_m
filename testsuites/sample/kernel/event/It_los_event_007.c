@@ -81,6 +81,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead with OR and AND wait modes in a task that writes the events itself; expects count 4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

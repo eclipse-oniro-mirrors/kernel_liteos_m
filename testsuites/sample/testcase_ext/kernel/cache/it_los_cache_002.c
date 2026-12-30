@@ -35,10 +35,11 @@
 
 #include "it_los_cache.h"
 
+/* Summary: Cache; expects OK/LOS_NOK. */
 static UINT32 TestCase(VOID)
 {
     /* Disable DCache before changing size to avoid stale lines. Sequence:
-     * disable DCache → flush DCache → change DCache size → enable DCache.
+     * disable DCache -> flush DCache -> change DCache size -> enable DCache.
      * After each enable, flush DCache to clear stale lines. Restore 4KB. */
     ArchDCacheFlush();
     ArchDCacheDisable();

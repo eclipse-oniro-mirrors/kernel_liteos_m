@@ -33,14 +33,9 @@
 #include "It_los_trace_scn.h"
 
 #if (LOSCFG_KERNEL_SMP == 1)
-#include "los_mp_pri.h" /* LOS_MP_IPI_SCHEDULE: SMP 附加过滤名单成员(los_trace.c:93-94) */
+#include "los_mp_pri.h"
 #endif
 
-/*
- * @tc.name      ItLosTrace066
- * @tc.desc      SMP 噪声过滤集：每核 tick 与调度 IPI 零响应帧、信噪分离。
- * @tc.coverage branch: OsTraceHwiFilter(LOS_MP_IPI_SCHEDULE/OS_TICK_INT_NUM 过滤项)
- */
 
 static VOID Scn066HwiHandler(VOID *parm)
 {
@@ -55,11 +50,12 @@ static UINT32 Scn066WakeupTask(UINT32 arg)
 {
     (VOID)arg;
     g_scn066WakeupCnt++;
-    LOS_TaskDelay(100); /* 100: 停车 */
+    LOS_TaskDelay(100);
     return 0;
 }
 #endif
 
+/* Summary: HwiEnable(HWI_NUM_TEST); expects OK/2/TRUE, frames!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -75,46 +71,41 @@ static UINT32 Testcase(VOID)
     TSK_INIT_PARAM_S taskParam = {0};
 #endif
 
-    /* 步骤1: 归一化(HWI) */
     ret = TraceScnSessionBegin(TRACE_HWI_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 信号面——注册+使能+软触发测试中断 2 次 */
-    ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn066HwiHandler, NULL); /* 2: 中断优先级 */
+    ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn066HwiHandler, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    for (k = 0; k < 2; k++) { /* 2: 触发次数 */
+    for (k = 0; k < 2; k++) {
         TestHwiTrigger(HWI_NUM_TEST);
-        LOS_TaskDelay(1); /* 1: 间隔保逐次入 ISR */
+        LOS_TaskDelay(1);
     }
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
 #if TRACE_SCN_SMP_DUALCORE
-    /* 步骤3: 噪声面——2 轮跨核唤醒制造调度 IPI 流(每轮新建绑核对端任务并立即删除重建) */
-    for (k = 0; k < 2; k++) { /* 2: IPI 轮数 */
+    for (k = 0; k < 2; k++) {
         g_scn066WakeupCnt = 0;
         taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn066WakeupTask;
-        taskParam.usTaskPrio = TASK_PRIO_TEST - 1; /* 24: 高优先级保证唤醒后必然抢占调度 */
+        taskParam.usTaskPrio = TASK_PRIO_TEST - 1;
         taskParam.pcName = "scn066W";
         taskParam.uwStackSize = LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE;
         taskParam.uwResved = LOS_TASK_STATUS_DETACHED;
-        taskParam.usCpuAffiMask = TRACE_SCN_AFFI(1); /* 绑核对端核, 唤醒必发 IPI */
+        taskParam.usCpuAffiMask = TRACE_SCN_AFFI(1);
         ret = LOS_TaskCreate(&wakeTid, &taskParam);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
         startTick = LOS_TickCountGet();
-        while ((g_scn066WakeupCnt < 1) && ((LOS_TickCountGet() - startTick) < 20)) { /* 20: tick 上界 */
+        while ((g_scn066WakeupCnt < 1) && ((LOS_TickCountGet() - startTick) < 20)) {
         }
         (VOID)LOS_TaskDelete(wakeTid);
-        LOS_TaskDelay(1); /* 1: 轮间隔 */
+        LOS_TaskDelay(1);
     }
 #endif
 
-    /* 步骤4: Stop 封窗→遍历 */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 4-1 信号在: 测试中断 IN/OUT 各恰 2(未过滤中断正常入帧, 信噪分离的信) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, vecA), 2, 2, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, vecA), 2, 2, EXIT);
 
@@ -125,14 +116,12 @@ static UINT32 Testcase(VOID)
     }
 
 #if TRACE_SCN_SMP_DUALCORE
-    /* 4-2 噪声不在: 调度/唤醒 IPI 向量的响应帧恰 0 条(SMP 附加过滤名单生效, los_trace.c:93-94) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, LOS_MP_IPI_SCHEDULE), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, LOS_MP_IPI_SCHEDULE), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, LOS_MP_IPI_WAKEUP), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, LOS_MP_IPI_WAKEUP), 0, 0, EXIT);
 #endif
 
-    /* 4-3: 每核 tick 向量零响应帧(tick 的 IN/OUT 帧按默认过滤名单契约被滤除) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, TRACE_SCN_TICK_VEC), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, TRACE_SCN_TICK_VEC), 0, 0, EXIT);
 

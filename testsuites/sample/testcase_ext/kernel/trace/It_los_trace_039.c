@@ -31,13 +31,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace039
- * @tc.desc      mask 0xA0 端到端时序审计旅程（HWI|SWTMR）。
- * @tc.coverage scenario: 中断与定时器全链帧序 CREATE→START→TRIG→IN/OUT→EXPIRED→STOP→DELETE
- */
 
-static VOID Scn039HwiHandler(VOID *parm) /* 对齐 HWI_PROC_FUNC: VOID (*)(VOID *parm) */
+static VOID Scn039HwiHandler(VOID *parm)
 {
     (VOID)parm;
     TestHwiClear(HWI_NUM_TEST); /* the board TIMER1 level-irq: clear raw intr to avoid PLIC claim re-entry storm */
@@ -48,6 +43,7 @@ static VOID Scn039SwtmrHandler(UINTPTR arg)
     (VOID)arg;
 }
 
+/* Summary: SwtmrDelete(swtmrId); expects OK/2/TRUE/..., frames!=NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -56,43 +52,36 @@ static UINT32 Testcase(VOID)
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
-    UINT32 vecId = (UINT32)HWI_NUM_TEST + TRACE_SCN_HWI_VEC_BASE; /* 响应层 identity=vector 槽号 */
+    UINT32 vecId = (UINT32)HWI_NUM_TEST + TRACE_SCN_HWI_VEC_BASE;
 
-    /* 步骤1: 归一(HWI|SWTMR) */
     ret = TraceScnSessionBegin(TRACE_HWI_FLAG | TRACE_SWTMR_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 周期定时器(interval=4 tick) */
     ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_PERIOD, Scn039SwtmrHandler, &swtmrId, 0); /* 4: interval */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SwtmrStart(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤3: 测试中断 */
-    ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn039HwiHandler, NULL); /* 2: 中断优先级 */
+    ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)Scn039HwiHandler, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤4: 软触发×2+N=2 到期窗 */
     TestHwiTrigger(HWI_NUM_TEST);
-    LOS_TaskDelay(1); /* 1: 间隔 */
+    LOS_TaskDelay(1);
     TestHwiTrigger(HWI_NUM_TEST);
-    LOS_TaskDelay(2 * 4 + 2); /* 2*4+2: N=2 到期窗 */
+    LOS_TaskDelay(2 * 4 + 2);
 
-    /* 步骤5: 停止→静默窗→删除 */
     ret = LOS_SwtmrStop(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_TaskDelay(4); /* 4: 静默窗 */
+    LOS_TaskDelay(4);
     ret = LOS_SwtmrDelete(swtmrId);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
-    /* 步骤6: Stop→dump→遍历 */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 6-1 SWTMR 全链: CREATE/START/STOP/DELETE 各恰 1, START params==(mode, interval) */
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_CREATE, swtmrId, 0), -1, 0, EXIT);
     ret = (UINT32)TraceScnIndex(frames, frameCnt, SWTMR_START, swtmrId, 0);
     ICUNIT_GOTO_NOT_EQUAL(ret, (UINT32)-1, ret, EXIT);
@@ -102,19 +91,17 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_STOP, swtmrId, 0), -1, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, SWTMR_DELETE, swtmrId, 0), -1, 0, EXIT);
 
-    /* 6-2 EXPIRED 恰 N=2 条且 STOP 帧后 0 条 */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SWTMR_EXPIRED, swtmrId), 2, 2, EXIT);
     {
         INT32 idxStop = TraceScnIndex(frames, frameCnt, SWTMR_STOP, swtmrId, 0);
         for (i = 0; i < frameCnt; i++) {
             if ((frames[i].eventType == SWTMR_EXPIRED) && (frames[i].identity == swtmrId) &&
                 (TraceScnBefore(&frames[idxStop], &frames[i]) == TRUE)) {
-                ICUNIT_GOTO_EQUAL(0, 1, i, EXIT); /* STOP 帧后不应再有 EXPIRED */
+                ICUNIT_GOTO_EQUAL(0, 1, i, EXIT);
             }
         }
     }
 
-    /* 6-3 HWI API 帧: CREATE(+SHARE)/ENABLE 各恰 1(外部号); TRIGGER 恰 2(hwiActive=0) */
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, HWI_CREATE, HWI_NUM_TEST, 0), -1, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, HWI_CREATE_SHARE, HWI_NUM_TEST, 0), -1, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, HWI_ENABLE, HWI_NUM_TEST, 0), -1, 0, EXIT);
@@ -125,10 +112,6 @@ static UINT32 Testcase(VOID)
         }
     }
 
-    /* 6-4 响应层(旅程级存在性): IN/OUT 各恰 2(vector 槽号)且每对 IN 先于 OUT。
-     * 去重瘦身(检视去重批次): hwiActive 逐帧/对间不交叉/去重等 IN/OUT 深度断言
-     * 与 ItLosTrace040(M=8 配对率专项)同场景重复, 二选一归 040 承载, 本旅程用例只保留
-     * 端到端叙事所需的存在性与基本序 */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, vecId), 2, 2, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, vecId), 2, 2, EXIT);
     {
@@ -139,8 +122,6 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxIn], &frames[idxOut]), TRUE, 0, EXIT);
     }
 
-    /* 6-5 默认过滤降噪: tick 的 IN/OUT 帧==0、TRIGGER 帧==0(按真实 vector 槽号 15 断言——
-     * 不得用 OS_TICK_INT_NUM: 用例 TU 同样只见 0xff 兜底, 断言会空洞通过) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_IN, TRACE_SCN_TICK_VEC), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_RESPONSE_OUT, TRACE_SCN_TICK_VEC), 0, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, HWI_TRIGGER, TRACE_SCN_TICK_VEC), 0, 0, EXIT);

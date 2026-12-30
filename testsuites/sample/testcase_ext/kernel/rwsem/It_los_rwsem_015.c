@@ -55,6 +55,7 @@ static VOID HwiF01(VOID)
     g_testCount++;
 }
 
+/* Summary: RwsemCreate/RwsemDelete(&g_rwsemHandle015); expects OK, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -70,6 +70,7 @@ static VOID *NameThreadFunc(VOID *arg)
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_join(&thread); expects OK, g_nameTestResult=0. */
 static UINT32 Testcase(VOID)
 {
     int ret;

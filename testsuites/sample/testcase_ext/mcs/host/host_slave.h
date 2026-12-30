@@ -29,9 +29,9 @@
  */
 
 /*
- * host_slave.h — host 侧从核测试调度（新架构）
- * mica 客户端生命周期（create/start/stop/delete）+ rpmsg-mcs-test
- * 协议命令帧收发 + 单轮调度执行（等 ACK 受理 + 等 DONE 完成）。
+ * host_slave.h - host side of the slave-core test scheduling.
+ * mica client lifecycle (create/start/stop/delete), rpmsg-mcs-test protocol command frames, and
+ * one round of scheduling (wait for the acceptance ACK, then for DONE).
  */
 #ifndef HOST_SLAVE_H
 #define HOST_SLAVE_H
@@ -50,22 +50,22 @@ struct slave_ctx {
     sem_t ept_ready;
     sem_t ack_ready;
     sem_t done_ready;
-    struct mcs_test_msg ack;   /* 最近 ACK */
-    struct mcs_test_msg done;  /* 最近 DONE */
+    struct mcs_test_msg ack;   /* latest ACK */
+    struct mcs_test_msg done;  /* latest DONE */
     uint32_t last_seq;
 };
 
-/* 生命周期（测试线程五步：create->start->回调->stop->delete） */
+/* Lifetime (the test thread's five steps: create, start, callback, stop, delete) */
 struct slave_ctx *slave_create_start(const char *fw_path, int wait_sec);
-void slave_stop_delete(struct slave_ctx *s);   /* 完成与被杀路径统一走这里 */
+void slave_stop_delete(struct slave_ctx *s);   /* both the normal and the killed path go through here */
 
-/* 命令：发帧并等受理 ACK；返回 0=受理，<0=错误码/超时 */
+/* Command: send a frame and wait for the acceptance ACK; 0 when accepted, <0 for an error code or timeout */
 int slave_cmd_wait_ack(struct slave_ctx *s, struct mcs_test_msg *msg, int timeout_ms);
 
-/* 等 DONE（RUN_* 执行完成汇总）；timeout_ms<0 表示无限等待 */
+/* Wait for DONE (the summary of a finished RUN_*); timeout_ms < 0 waits forever */
 int slave_wait_done(struct slave_ctx *s, struct mcs_test_msg *out, int timeout_ms);
 
-/* 发 STOP 帧（从核在用例间停）；异步不等 DONE */
+/* Send the STOP frame (the slave core stops between cases); asynchronous, does not wait for DONE */
 int slave_send_stop(struct slave_ctx *s);
 
 #endif /* HOST_SLAVE_H */

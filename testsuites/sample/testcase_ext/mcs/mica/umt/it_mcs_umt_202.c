@@ -27,12 +27,12 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* ItMcsUmt202: 主核 UMT register/unregister 语义（NULL 拒绝/重复拒绝/复活） */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_call(RPC_FUNC_EXEC_UMT_); expects OK, ok.ok=1. */
 static UINT32 Testcase(VOID)
 {
-    struct rpc_exec_umt_ctx_create_args ca = {0, 0} /* ped=0: baremetal（主核 MCS_KM_PED_BAREMETAL） */;
+    struct rpc_exec_umt_ctx_create_args ca = {0, 0} ;
     struct rpc_exec_umt_register_args ra = {0};
     struct rpc_exec_umt_ret_resp rr;
     struct rpc_exec_umt_ok_resp ok;
@@ -45,34 +45,28 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(ok.ok, 1, ok.ok, EXIT);
 
-    /* NULL 回调：预期负返回（拒绝） */
     ra.null_cb = 1;
     ret = mica_rpc_call(RPC_FUNC_EXEC_UMT_REGISTER, &ra, sizeof(ra), &rr, sizeof(rr), &rl, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(rr.ret < 0, 1, rr.ret, EXIT);
 
-    /* 正常注册 */
     ra.null_cb = 0;
     ret = mica_rpc_call(RPC_FUNC_EXEC_UMT_REGISTER, &ra, sizeof(ra), &rr, sizeof(rr), &rl, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(rr.ret, 0, rr.ret, EXIT);
 
-    /* 重复注册：预期负返回（-EALREADY 族） */
     ret = mica_rpc_call(RPC_FUNC_EXEC_UMT_REGISTER, &ra, sizeof(ra), &rr, sizeof(rr), &rl, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(rr.ret < 0, 1, rr.ret, EXIT);
 
-    /* 注销 */
     ret = mica_rpc_call(RPC_FUNC_EXEC_UMT_UNREGISTER, NULL, 0, &rr, sizeof(rr), &rl, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(rr.ret, 0, rr.ret, EXIT);
 
-    /* 未注册时注销：预期负返回（错误路径） */
     ret = mica_rpc_call(RPC_FUNC_EXEC_UMT_UNREGISTER, NULL, 0, &rr, sizeof(rr), &rl, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(rr.ret < 0, 1, rr.ret, EXIT);
 
-    /* 注销后再注册（ctx 复活路径） */
     ret = mica_rpc_call(RPC_FUNC_EXEC_UMT_REGISTER, &ra, sizeof(ra), &rr, sizeof(rr), &rl, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(rr.ret, 0, rr.ret, EXIT);

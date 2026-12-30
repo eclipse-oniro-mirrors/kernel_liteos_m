@@ -61,6 +61,7 @@ static void TaskF01(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: TaskCreate/TaskCpuAffiSet/TaskDelete(&g_testid); expects OK, g_testCount 1..2. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

@@ -58,7 +58,6 @@ static VOID Case2(VOID)
     TestHwiClear(HWI_NUM_INT31);
     g_testCount++;
 
-    // 2, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(2, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, Case1, &g_swtmrId1, 0xffff);
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 
@@ -70,6 +69,7 @@ static VOID Case2(VOID)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate + start/delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

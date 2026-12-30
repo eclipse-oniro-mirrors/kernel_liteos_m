@@ -67,6 +67,7 @@ static VOID HwiEoiCleaner(VOID *arg)
     TestHwiClear(HWI_NUM_TEST);
 }
 
+/* Summary: HwiCreate/HwiSetAffinity/HwiDelete; expects OK/(UINTPTR)expectedDevId/(UINTPTR)NULL, g_withArgHit=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

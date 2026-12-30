@@ -30,6 +30,7 @@
 /* ItDriverCan201: CanInit/Start/Send/Recv/Stop basic loopback flow + stats */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanGetStats(&cfg); expects OK, rx.id=0x123. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

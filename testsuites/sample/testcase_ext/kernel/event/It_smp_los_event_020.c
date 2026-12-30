@@ -63,6 +63,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: EventInit/EventRead/EventDestroy(&g_pevent); expects OK/g_pevent.uwEventID, g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

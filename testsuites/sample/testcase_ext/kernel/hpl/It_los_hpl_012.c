@@ -51,6 +51,7 @@ static VOID TaskF12Open(VOID)
     g_testCount = 2;
 }
 
+/* Summary: HplSetLogLevel(HPL_SILENT); expects OK/1, bytesNow=bytesBefore, g_testCount 1..2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

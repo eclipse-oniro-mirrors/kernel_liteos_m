@@ -42,6 +42,7 @@
 
 #if defined(LOSCFG_BASE_CORE_CPUP) && !defined(LOSCFG_OBSOLETE_API)
 
+/* Summary: OsGetIdleTaskId/MemAlloc/AllTaskCpuUsage/HistoryTaskCpuUsage; expects OK, cpupInfo!=NULL. */
 static UINT32 TestCase004(VOID)
 {
     UINT32 ret;

@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosAtomic002 双核同时 CAS 同一初值恰一成功（竞争唯一性） */
 #include "it_los_atomic.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -37,13 +36,13 @@ static volatile INT32 g_loserDone = 0;
 
 static void AtmF02(void)
 {
-    /* 败方（晚到）：值已 1，CAS(1,0) 必失败 */
     if (LOS_AtomicCmpXchg32bits(&g_atmVal, 1, 0)) {
         LOS_AtomicInc((Atomic *)&g_casWin);
     }
     LOS_AtomicInc((Atomic *)&g_loserDone);
 }
 
+/* Summary: AtomicCmpXchg32bits/AtomicInc/AtomicRead(&g_atmVal); expects OK/1, g_casWin=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;
@@ -63,7 +62,6 @@ static UINT32 Testcase(void)
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 胜方（先到）：初值 0，CAS(0,1) 必成功 */
     if (LOS_AtomicCmpXchg32bits(&g_atmVal, 1, 0)) {
         LOS_AtomicInc((Atomic *)&g_casWin);
     }
@@ -71,7 +69,7 @@ static UINT32 Testcase(void)
         UINT64 tEnd = TestTickCountGet() + 50;
         while (g_loserDone == 0 && TestTickCountGet() < tEnd) { }
     }
-    ICUNIT_ASSERT_EQUAL(g_casWin, 1, g_casWin);          /* 恰一胜：胜方成功+败方失败 */
+    ICUNIT_ASSERT_EQUAL(g_casWin, 1, g_casWin);
     ICUNIT_ASSERT_EQUAL(LOS_AtomicRead(&g_atmVal), 1, LOS_AtomicRead(&g_atmVal));
     return LOS_OK;
 }

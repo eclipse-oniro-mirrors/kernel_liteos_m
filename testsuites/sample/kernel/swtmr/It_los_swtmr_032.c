@@ -38,14 +38,12 @@ static VOID Case1(UINTPTR arg)
     UINT32 ret;
     UINT32 index;
 
-    // SWTMR_LOOP_NUM1, set lookup times
     for (index = 0; index < SWTMR_LOOP_NUM1; index++) {
         ret = LOS_EventRead(&g_eventCB0, 0x1111, LOS_WAITMODE_AND | LOS_WAITMODE_CLR, LOS_WAIT_FOREVER);
         ICUNIT_GOTO_EQUAL(ret, 0x1111, ret, EXIT);
     }
 
 EXIT:
-    // 10, Set the number to determine whether the process is as expected.
     g_testCount = 10;
 
     LOS_TaskDelete(g_testTaskID01);
@@ -60,6 +58,7 @@ static VOID Case2(VOID)
 }
 
 
+/* Summary: LOS_SwtmrCreate(1t, period, aligned) + start/delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

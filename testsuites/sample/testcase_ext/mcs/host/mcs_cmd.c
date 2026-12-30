@@ -29,11 +29,11 @@
  */
 
 /*
- * mcs_cmd.c — mcs 测试客户端小工具（2026-11-09 新架构）
- * 用法（板上）：mcs_cmd <命令...>  例：
+ * mcs_cmd.c - small client tool for mcs tests.
+ * Usage (on the board): mcs_cmd <command...>, for example:
  *   mcs_cmd run np 1 / mcs_cmd run np all / mcs_cmd run all
  *   mcs_cmd status / mcs_cmd stop
- * 连 host_server 的 AF_UNIX socket，发一行，读一行应答，退出。
+ * Connects to the AF_UNIX socket of host_server, sends one line, reads one reply line and exits.
  */
 #include <stdio.h>
 #include <stdlib.h>

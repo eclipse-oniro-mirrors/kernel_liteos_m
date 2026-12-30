@@ -37,6 +37,7 @@ static VOID TimerCallback(union sigval sv)
     g_timerExpired = 1;
 }
 
+/* Summary: timer_create/timer_settime/timer_delete(CLOCK_REALTIME); expects OK. */
 static UINT32 Testcase(VOID)
 {
     timer_t timerID;

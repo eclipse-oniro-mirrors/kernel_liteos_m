@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemInit on g_memPool and on a byte buffer of MIN_DLNK_POOL_SIZE + 1000; expects LOS_OK. */
 static UINT32 TestCase(VOID)
 {
     void *pool = NULL;
@@ -42,7 +43,7 @@ static UINT32 TestCase(VOID)
 
     pool = (void *)((UINTPTR)g_memPool + MIN_DLNK_POOL_SIZE - LOS_DLNK_NODE_HEAD_SIZE);
 
-    ret = LOS_MemInit(pool, MIN_DLNK_POOL_SIZE + 1000); // 1000, Initialize the appropriate memory pool space。
+    ret = LOS_MemInit(pool, MIN_DLNK_POOL_SIZE + 1000);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     ret = LOS_MemDeInit(pool);

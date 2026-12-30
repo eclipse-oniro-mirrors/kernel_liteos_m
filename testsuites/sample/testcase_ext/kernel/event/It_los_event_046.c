@@ -31,8 +31,6 @@
 #include "osTest.h"
 #include "It_los_event.h"
 
-/* EventCondRead 声明被死宏 LOSCFG_COMPAT_POSIX 门控, 按工程先例(It_los_event_044.c)在用例内
- * extern 声明; 说明详见 It_los_event_045.c。 */
 extern UINT32 EventCondRead(PEVENT_CB_S eventCB, UINT32 *timeout);
 extern UINT32 LOS_EventCondWrite(PEVENT_CB_S eventCB);
 
@@ -42,9 +40,8 @@ static volatile UINT32 g_condRemain046 = 0xFFFFFFFF;
 static VOID TaskF046(VOID)
 {
     UINT32 ret;
-    UINT32 timeout = 10; /* 10 ticks: 足够长, 保证由 CondWrite 而非超时唤醒 */
+    UINT32 timeout = 10;
 
-    /* 高优先级任务先运行: 置计数后阻塞于条件读 */
     g_testCount = 1;
     ret = EventCondRead(&g_pevent, &timeout);
     g_condRet046 = ret;
@@ -56,7 +53,7 @@ static VOID TaskF046(VOID)
     return;
 }
 
-/* 用例简要描述: EventCondRead 有限超时阻塞后被 LOS_EventCondWrite 唤醒:返回 LOS_OK 且剩余超时按已耗时扣减 */
+/* Summary: EventInit/EventCondWrite/EventDestroy(&g_pevent); expects OK, g_condRet046=LOS_OK, g_testCount 1..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -82,16 +79,13 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_testTaskID01, &task1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 高优任务先于主任务运行: 已进入条件读阻塞(计数==1) */
     ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT);
 
     ret = LOS_EventCondWrite(&g_pevent);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* CondWrite 返回前高优任务已恢复并完成(计数==2); 唤醒非超时 -> LOS_OK */
     ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT);
     ICUNIT_GOTO_EQUAL(g_condRet046, LOS_OK, g_condRet046, EXIT);
-    /* 剩余超时 = 预算 - 已耗时: 未耗尽(>=1)且不超过预算(<=10) */
     ICUNIT_GOTO_WITHIN_EQUAL(g_condRemain046, 1, 10, g_condRemain046, EXIT);
 
     ret = LOS_EventDestroy(&g_pevent);
@@ -99,7 +93,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 
 EXIT:
-    /* 清理(无条件): 先唤醒可能阻塞中的任务, 再删任务/销毁事件 */
     (VOID)LOS_EventCondWrite(&g_pevent);
     (VOID)LOS_TaskDelete(g_testTaskID01);
     (VOID)LOS_EventDestroy(&g_pevent);

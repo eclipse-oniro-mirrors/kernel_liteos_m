@@ -65,6 +65,7 @@ static VOID TaskF02(void)
 }
 
 
+/* Summary: A task pends with a 2000-tick timeout then posts; expects a second task to be woken, count 4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -31,7 +31,6 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-/* 仅仿真板(cortex-m NVIC): it_los_hwi_040 换桩后真驱动 HwiClear 从未执行 */
 #if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
 
 static VOID HwiF052(VOID)
@@ -39,7 +38,7 @@ static VOID HwiF052(VOID)
     g_testCount++;
 }
 
-/* 用例简要描述: 真驱动下HwiClear清pending位成功 */
+/* Summary: HwiCreate/HwiSetAffinity/HwiEnable/HwiTrigger(HWI_NUM_TEST); expects OK, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -47,43 +46,35 @@ static UINT32 Testcase(VOID)
     HWI_PRIOR_T hwiPrio = 3; /* 3, valid priority. */
 
     g_testCount = 0;
-    /* 前置防御: 清理 HWI_NUM_TEST 可能的历史残留 */
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
-    /* F-Pos: 真实 ops 表(不换桩)下创建中断 */
     ret = LOS_HwiCreate(HWI_NUM_TEST, hwiPrio, mode, (HWI_PROC_FUNC)HwiF052, NULL);
     #ifdef LOSCFG_KERNEL_SMP
     (VOID)LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
     #endif
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 使能后软触发 -> Cortex-M pending 位立即派发, ISR 计数一次
-     * (真驱动 HwiPending, arm_nvic.c:72-79) */
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiTrigger(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT); /* compare with the expect value 1 */
 
-    /* F-Pos: 真驱动 LOS_HwiClear 清 ICPR pending 位(arm_nvic.c:86-87) */
     ret = LOS_HwiClear(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 掩蔽后软触发只 pending 不派发, 计数不变 */
     ret = LOS_HwiDisable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiTrigger(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT); /* still 1: masked line */
 
-    /* F-Pos: 真驱动 HwiClear 清掉掩蔽期 pending; 再使能不派发, 计数不变 */
     ret = LOS_HwiClear(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT); /* clear worked: no dispatch on re-enable */
 
-    /* 清理: 掩蔽 + 删除, 无资源残留 */
     ret = LOS_HwiDisable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = TestHwiDelete(HWI_NUM_TEST);

@@ -48,7 +48,7 @@ static int PosixMqOneInput(const uint8_t *data, size_t size)
     (VOID)mq_receive(mq, msg, sizeof(msg), NULL);
     (VOID)mq_close(mq);
     (VOID)mq_unlink(name);
-    if (data[4] & 1) { /* 满队列 → EAGAIN 错误分支 */
+    if (data[4] & 1) { /* full queue: EAGAIN error branch */
         struct mq_attr a2 = {0};
         a2.mq_maxmsg = 1;
         a2.mq_msgsize = 8;

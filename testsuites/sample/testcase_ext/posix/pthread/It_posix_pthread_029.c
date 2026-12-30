@@ -33,6 +33,7 @@
 extern int pthread_attr_setstackaddr(pthread_attr_t *attr, void *stackAddr);
 extern int pthread_attr_getstackaddr(const pthread_attr_t *attr, void **stackAddr);
 
+/* Summary: pthread_attr_init/pthread_attr_setstackaddr; expects OK/EINVAL, stackAddr=stackBuf. */
 static UINT32 Testcase(VOID)
 {
     pthread_attr_t attr;

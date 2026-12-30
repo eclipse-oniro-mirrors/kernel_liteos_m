@@ -30,6 +30,7 @@
 /* ItDriverNet204: NetSend parameter validation: NULL dev/frame, len 5/13/1600 */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetSend/NetStop(&cfg); expects OK/NET_EINVAL/NET_EMSGSIZE. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

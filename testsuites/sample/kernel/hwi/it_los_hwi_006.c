@@ -38,6 +38,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate with an out-of-range interrupt number; expects OS_ERRNO_HWI_NUM_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

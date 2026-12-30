@@ -33,7 +33,7 @@
 #include "It_los_task.h"
 
 
-/* 用例简要描述: LOS_TaskIsScheduled 返回 TRUE(含 IsScheduled 别名) */
+/* Summary: TaskIsScheduled(los_task.h: #defin); expects running=TRUE. */
 static UINT32 TestCase(VOID)
 {
     BOOL running;

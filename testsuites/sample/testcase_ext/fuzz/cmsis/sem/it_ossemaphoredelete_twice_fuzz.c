@@ -28,22 +28,13 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * ItFuzzOsSemDeleteTwice: osSemaphoreDelete 二次删除同一 id
- *
- * 【现象】二次 osSemaphoreDelete 同一 id 触发 use-after-destroy（物理单板），未按
- * CMSIS-RTOS2 语义返回 osErrorResource。
- * 【根因】首次删除后 LosSemCB 已归还未用链表；适配层二次删除时直接
- * ((LosSemCB *)id)->semId 解引用已回收 CB（野读，字段可能已被复用），
- * 对已失效 id 无任何状态校验。
- * 【修复方向】适配层在取 semID 前校验 CB 是否仍处于已分配状态。
- * 【看护方式】探针无条件注册常跑，验证失效 id 场景返回错误码不崩溃。
- */
+/* ItFuzzOsSemDeleteTwice: osSemaphoreDelete of the same id twice. */
 
 #include "it_cmsis_sem_fuzz.h"
 
 static void __attribute__((unused)) FzCmsisThreadEntry(void *arg) { (VOID)arg; osDelay(1); }
 
+/* Summary: osSemaphoreNew/osSemaphoreDelete(2); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

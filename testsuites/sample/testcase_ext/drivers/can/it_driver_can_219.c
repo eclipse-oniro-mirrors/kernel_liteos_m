@@ -29,6 +29,7 @@
  */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanRecv(&cfg); expects OK, drained!=0. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;
@@ -52,7 +53,7 @@ static UINT32 Testcase(VOID)
     f.len = 8;
     (void)memset_s(f.data, sizeof(f.data), 0xAA, 8);
 
-    /* 连发 40 帧（> rdyQ 容量 31）不收 */
+    /* Send 40 frames in a row (more than the rdyQ capacity of 31) without receiving them */
     for (i = 0; i < 40; i++) {
         f.id = 0x200 + i;
         ret = CanSend(dev, &f, 100000);
@@ -63,7 +64,7 @@ static UINT32 Testcase(VOID)
     }
     dprintf("[CanScn03] sent=%u (of 40)\n", i);
 
-    /* 逐帧排空计数 */
+    /* Drain and count frame by frame */
     while (CanRecv(dev, &rx) == 0) {
         drained++;
     }
@@ -73,7 +74,8 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     dprintf("[CanScn03] stats: tx=%u txc=%u rxDel=%u rxDrop=%u\n",
             st.txAccepted, st.txCompleted, st.rxDelivered, st.rxDropped);
-    /* 行为记录（不锁死具体策略）：至少 31 帧送达（容量内），排空==已投递 */
+    /* Record the behaviour without pinning the policy: at least 31 frames (the capacity) are delivered and the
+     * drained count equals the delivered count */
     ICUNIT_GOTO_NOT_EQUAL(drained, 0, (int)drained, EXIT);
     ICUNIT_GOTO_EQUAL(drained, st.rxDelivered, (int)(drained - st.rxDelivered), EXIT);
 

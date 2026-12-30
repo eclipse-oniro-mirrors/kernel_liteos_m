@@ -40,17 +40,17 @@ static UINT32 TestCase021Impl(VOID *pool)
 
     memcpy_s(p, INDEX_MAX, src, INDEX_MAX + 1);
     PRINTK("p[0] = %d\n", p[0]);
-    (void)memcpy_s(p, INDEX_MAX + 1, 0, INDEX_MAX + 1); /* trigger overflow — corrupts sandbox only */
+    (void)memcpy_s(p, INDEX_MAX + 1, 0, INDEX_MAX + 1); /* trigger overflow - corrupts sandbox only */
 
     return LOS_OK;
 }
 
+/* Summary: LMS check of a memcpy_s overflow; expects LMS to report the error. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase021Impl, 2 * PAGE_SIZE);
 }
 
-/* LmsTestMemcpy_sOverflow */
 VOID ItLosLms021(void)
 {
     TEST_ADD_CASE("ItLosLms021", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

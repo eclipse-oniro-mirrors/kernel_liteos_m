@@ -29,7 +29,7 @@
  */
 #include "it_mcs.h"
 
-/* 用例简要描述: ItMcsPfs201 pfs 文件全生命周期：创建写入读回定位状态清理 */
+/* Summary: memcmp(rbuf); expects OK/256/1, fd >= 0=1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t wbuf[256];
@@ -49,7 +49,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(fd >= 0, 1, fd, EXIT);
     ret = pfs_write(fd, wbuf, sizeof(wbuf));
     ICUNIT_GOTO_EQUAL(ret, 256, ret, EXIT);
-    pos = pfs_lseek(fd, 0, 0); /* SEEK_SET 回到文件头 */
+    pos = pfs_lseek(fd, 0, 0);
     ICUNIT_GOTO_EQUAL(pos, 0, (int)pos, EXIT);
     ret = pfs_read(fd, rbuf, sizeof(rbuf));
     ICUNIT_GOTO_EQUAL(ret, 256, ret, EXIT);
@@ -63,7 +63,6 @@ static UINT32 Testcase(VOID)
     fd = -1;
     ret = pfs_unlink("/mnt/pfs_t1");
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    /* 已删除：无 O_CREAT 再 open 应 ENOENT */
     ret = pfs_open("/mnt/pfs_t1", 0, 0); /* O_RDONLY */
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
     return LOS_OK;

@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: API; expects OK/1, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     int fd, ret;
@@ -39,12 +40,10 @@ static UINT32 Testcase(VOID)
     ret = np_close(fd);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 重复 close: 负 errno（-EBADF 类） */
     ret = np_close(fd);
     dprintf("[Np009] double close ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* 已关 fd 发送: 负 errno */
     {
         uint8_t buf[4] = "x";
 

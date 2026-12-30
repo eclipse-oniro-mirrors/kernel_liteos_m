@@ -29,6 +29,7 @@
  */
 #include "It_posix_queue.h"
 
+/* Summary: mq_close((mqd_t); expects OK, errno=EBADF. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

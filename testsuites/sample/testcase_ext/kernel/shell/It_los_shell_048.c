@@ -34,14 +34,14 @@
 #ifdef LOSCFG_SHELL_DMESG
 
 #define SHELL048_BUF_SIZE 2048
-#define SHELL048_LOG_SIZE (SHELL048_BUF_SIZE - sizeof(DmesgInfo)) /* 实际日志缓冲区大小, 控制结构体占用了开头的空间 */
-#define SHELL048_HEAD_POS 100 /* 先写入并读出的长度, 使读写指针停在第 100 字节 */
-#define SHELL048_CTRL_LEN 1900 /* 对照场景的第二条记录, 未读日志的末尾不到缓冲区末尾 */
-#define SHELL048_NEW_LEN 50    /* 未读日志全部读出之后新写入的记录长度 */
-#define SHELL048_RECORD_FAIL (-2) /* 新记录被拒绝的标记, 区别于读失败的 -1 */
+#define SHELL048_LOG_SIZE (SHELL048_BUF_SIZE - sizeof(DmesgInfo))
+#define SHELL048_HEAD_POS 100
+#define SHELL048_CTRL_LEN 1900
+#define SHELL048_NEW_LEN 50
+#define SHELL048_RECORD_FAIL (-2)
 
 static CHAR g_dmesg048Buf[SHELL048_BUF_SIZE];
-static CHAR g_dmesg048Data[SHELL048_LOG_SIZE]; /* 记录数据的源缓冲, 不短于最长的一条记录 */
+static CHAR g_dmesg048Data[SHELL048_LOG_SIZE];
 static CHAR g_dmesg048Read[SHELL048_LOG_SIZE];
 
 static INT32 TestShell048Record(UINT32 len)
@@ -49,7 +49,6 @@ static INT32 TestShell048Record(UINT32 len)
     return OsLogMemcpyRecord(g_dmesg048Data, len);
 }
 
-/* 未读日志全部读出后, 再写入并读出一条新记录; 返回新记录的读出长度 */
 static INT32 TestShell048DrainThenRecord(UINT32 secondLen, UINT32 readLen)
 {
     (VOID)LOS_DmesgClear();
@@ -63,6 +62,7 @@ static INT32 TestShell048DrainThenRecord(UINT32 secondLen, UINT32 readLen)
     return LOS_DmesgRead(g_dmesg048Read, SHELL048_NEW_LEN);
 }
 
+/* Summary: OsShellInit; expects OK, ctrlRet=SHELL048_NEW_LEN. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -77,17 +77,13 @@ static UINT32 Testcase(VOID)
     ret = LOS_DmesgMemSet(g_dmesg048Buf, sizeof(g_dmesg048Buf));
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: 对照场景, 未读日志的末尾不到缓冲区末尾, 全部读出后新日志仍可记录和读出 */
     ctrlRet = TestShell048DrainThenRecord(SHELL048_CTRL_LEN, SHELL048_CTRL_LEN);
 
-    /* F-Pos: 未读日志恰好写到缓冲区末尾, 全部读出后新日志仍可记录和读出 */
     endRet = TestShell048DrainThenRecord(SHELL048_LOG_SIZE - SHELL048_HEAD_POS, SHELL048_LOG_SIZE);
 
-    /* F-Pos: 重新申请缓冲区后状态恢复, 新日志可记录 */
     resizeRet = LOS_DmesgMemSet(NULL, KERNEL_LOG_BUF_SIZE);
     recAfterResize = TestShell048Record(SHELL048_NEW_LEN);
 
-    /* 清理: 清空并恢复默认大小的缓冲区 */
     (VOID)LOS_DmesgClear();
     (VOID)LOS_DmesgMemSet(NULL, KERNEL_LOG_BUF_SIZE);
     (VOID)LOS_DmesgClear();
@@ -100,11 +96,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell048
- * @tc.desc     验证未读日志全部读出后 dmesg 继续工作: 未读日志的末尾不到缓冲区末尾, 或恰好写到
- *              缓冲区末尾, 两种情况下全部读出后新日志都可记录并读出; 重新申请缓冲区后状态恢复
- */
 VOID ItLosShell048(VOID)
 {
     TEST_ADD_CASE("ItLosShell048", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

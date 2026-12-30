@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosAtomic001 跨核并发自增零丢失（volatile 丢更新破坏路径的原子解法实证） */
 #include "it_los_atomic.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -41,6 +40,7 @@ static void AtmF01(void)
     }
 }
 
+/* Summary: AtomicRead(&g_atmVal); expects OK/2000. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;
@@ -57,7 +57,7 @@ static UINT32 Testcase(void)
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    AtmF01();   /* 本核同量并发 */
+    AtmF01();
     {
         UINT64 tEnd = TestTickCountGet() + 50;
         while (TestTickCountGet() < tEnd) { }

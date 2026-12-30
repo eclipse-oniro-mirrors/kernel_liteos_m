@@ -30,6 +30,7 @@
 /* ItMcsSystem202: mica_tty_printf returns a positive character count */
 #include "it_mcs.h"
 
+/* Summary: mica_tty_printf("[mcs-svc] tty pri); expects ret > 0=1. */
 static UINT32 Testcase(VOID)
 {
     int ret;

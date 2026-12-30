@@ -34,12 +34,13 @@
 
 #if (LOSCFG_MEM_MUL_REGIONS == 1)
 
-// simulate two non-continuous memory regions
+    // Two non-continuous memory regions.
 STATIC UINT8 g_memGap_TC47_Gap1[0x10];
 STATIC UINT8 g_memPool_TC47_01[0x1000];
 STATIC UINT8 g_memGap_TC47_Gap2[0x10];
 STATIC UINT8 g_memPool_TC47_02[0x400];
 
+/* Summary: LOS_MemRegionsAdd with a NULL pool; expects LOS_NOK, then allocations from the joined pool to work. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -51,13 +52,12 @@ static UINT32 TestCase(VOID)
             {g_memPool_TC47_02, 0x400}
         };
 
-    // Initialize the LOS_MemRegionsAdd
     ret = LOS_MemRegionsAdd(NULL, memRegions, sizeof(memRegions) / sizeof(memRegions[0]));
     if (ret != LOS_OK) {
         return ret;
     }
 
-    // p points to the start address of the gap node between g_memPool_TC47_01 and g_memPool_TC47_02
+    // p is the gap node between the two pools.
     p = g_memPool_TC47_01 + 0x1000;
     ret = LOS_MemFree((void *)&g_memPool_TC47_01, p);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);

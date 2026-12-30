@@ -28,8 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: 周期 tick 板 PM tickless 停表链契约——LOS_PmSuspend 后
- * timerStart 计数 >= 1 且编程周期在一个 tick 以上(dummy 节点回调模拟, CPU 不真正休眠) */
 
 #include "osTest.h"
 #include "It_los_pm.h"
@@ -43,17 +41,17 @@ extern "C" {
 #endif /* __cplusplus */
 
 #define PM006_TIMER_FREQ 1000000 /* 1MHz: 100 tick(1s@100Hz) = 1e6 cycles */
-#define PM006_AUX_TICKS  100     /* 辅助任务自挂 tick 数, 界定最近到期上界 */
+#define PM006_AUX_TICKS  100
 #define PM006_MIN_CYCLES (PM006_TIMER_FREQ / LOSCFG_BASE_CORE_TICK_PER_SECOND) /* 1 tick */
 #define PM006_MAX_CYCLES \
     ((UINT64)PM006_AUX_TICKS * PM006_TIMER_FREQ / LOSCFG_BASE_CORE_TICK_PER_SECOND)
 
-static UINT32 g_auxTid006 = 0; /* 记录辅助任务 ID 供失败清理 */
+static UINT32 g_auxTid006 = 0;
 static volatile UINT32 g_auxDone006 = 0;
 
 static VOID PmAuxDelay006(VOID)
 {
-    (VOID)LOS_TaskDelay(PM006_AUX_TICKS); /* 界定最近到期对象: 全程 <= 100 tick */
+    (VOID)LOS_TaskDelay(PM006_AUX_TICKS);
     g_auxDone006 = 1;
 }
 
@@ -129,7 +127,7 @@ static UINT32 g_tickLockCnt006 = 0;
 static UINT32 g_tickUnlockCnt006 = 0;
 static UINT32 g_timerStartCnt006 = 0;
 static UINT32 g_timerStopCnt006 = 0;
-static UINT64 g_period006 = 0; /* timerStart 实际编程周期(修复后契约的判定输入) */
+static UINT64 g_period006 = 0;
 
 static VOID PmTickLock006(VOID)
 {
@@ -158,7 +156,7 @@ static VOID PmTimerStop006(VOID)
 
 static UINT64 PmTimerCycleGet006(VOID)
 {
-    return 1000; /* 睡眠周期读数(恢复链 OsPmTickTimerStart 用), 与 005 同构 */
+    return 1000;
 }
 
 static LosPmTickTimer g_tickTimer006 = {
@@ -170,6 +168,7 @@ static LosPmTickTimer g_tickTimer006 = {
     .tickUnlock = PmTickUnlock006,
 };
 
+/* Summary: PmRegister/PmModeSet/PmSuspend/PmUnregister(LOS_PM_TYPE_DEVICE); expects OK, g_timerStartCnt006!=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -187,7 +186,6 @@ static UINT32 TestCase(VOID)
     g_auxDone006 = 0;
     g_auxTid006 = 0;
 
-    /* 前置: device + 全字段 sysctrl + LIGHT 模式(与 005 同构, dummy 不真睡) */
     ret = LOS_PmRegister(LOS_PM_TYPE_DEVICE, &g_device006);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     oldDevice = &g_device006;
@@ -197,8 +195,6 @@ static UINT32 TestCase(VOID)
     ret = LOS_PmModeSet(LOS_SYS_LIGHT_SLEEP);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 前置: 高优先级辅助任务自挂 100 tick, 保证最近到期对象存在且有界
-     * (空链时 next-expire 为无效值, 会使 realSleepTime 回绕) */
     (VOID)memset_s(&auxParam, sizeof(TSK_INIT_PARAM_S), 0, sizeof(TSK_INIT_PARAM_S));
     auxParam.pfnTaskEntry = (TSK_ENTRY_FUNC)PmAuxDelay006;
     auxParam.usTaskPrio = 10;
@@ -210,27 +206,19 @@ static UINT32 TestCase(VOID)
     ret = LOS_TaskCreate(&g_auxTid006, &auxParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 前置: 注册 PM tick timer(1MHz), timerStart 回调记录实际编程周期 */
     ret = LOS_PmRegister(LOS_PM_TYPE_TICK_TIMER, &g_tickTimer006);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     oldTimer = &g_tickTimer006;
 
-    /* 触发: 连续 3 次 suspend(µs 级间隔, 辅助任务全程挂起, 最近到期有界);
-     * 修复前(BUG_12)周期 tick 板恒走 sleepCycle==0 FALSE 分支, 停表链不执行 */
     for (suspendLoop = 0; suspendLoop < 3; suspendLoop++) {
         ret = LOS_PmSuspend(1);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     }
 
-    /* 契约(修复后): 停表链至少执行一次且编程周期在 [1 tick, 100 tick] 内
-     * —— 修复前 sleepCycle 恒 0(timerStart 计数 0)或垃圾短周期(< 1 tick),
-     * 以下断言红灯即为暴露信号 */
     ICUNIT_GOTO_NOT_EQUAL(g_timerStartCnt006, 0, g_timerStartCnt006, EXIT);
     ICUNIT_GOTO_EQUAL(g_period006 >= PM006_MIN_CYCLES, TRUE, g_period006, EXIT);
     ICUNIT_GOTO_EQUAL(g_period006 <= PM006_MAX_CYCLES, TRUE, g_period006, EXIT);
 
-    /* 后置: 辅助任务有界等待自然退出(成功路径同样必须等待, 否则其 8KB 栈以
-     * "泄漏"形态泄入后续用例的内存窗口; 延时态删除被问题13禁止) */
     if (g_auxTid006 != 0) {
         suspendLoop = 0;
         while ((g_auxDone006 == 0) && (suspendLoop < PM006_AUX_TICKS * 4)) {
@@ -243,7 +231,6 @@ static UINT32 TestCase(VOID)
     return LOS_OK;
 
 EXIT:
-    /* 失败清理: 恢复默认状态, 不泄漏注册节点; 辅助任务有界等待自然退出 */
     (VOID)LOS_PmModeSet(LOS_SYS_NORMAL_SLEEP);
     if (oldTimer != NULL) {
         (VOID)LOS_PmUnregister(LOS_PM_TYPE_TICK_TIMER, oldTimer);
@@ -285,7 +272,7 @@ EXIT:
  * @par TestCase_Automated
  * true
  * @par TestCase_Remark
- * CPU never really sleeps: all sysctrl callbacks are test dummies. BUG_12 regression guard.
+ * CPU never really sleeps: all sysctrl callbacks are test dummies. Regression guard, isolated with TEST_CASE_ISOLATE.
  */
 
 VOID ItLosPm006(VOID)

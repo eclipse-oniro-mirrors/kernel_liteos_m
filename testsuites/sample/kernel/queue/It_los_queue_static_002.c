@@ -34,6 +34,7 @@
 #define QUEUW_INVALID_VALUE 1025
 
 #if defined(LOSCFG_QUEUE_STATIC_ALLOCATION)
+/* Summary: QueueCreateStatic/QueueWrite/QueueRead; expects LOS_OK, QUEUE_PARA_ISZERO, QUEUE_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

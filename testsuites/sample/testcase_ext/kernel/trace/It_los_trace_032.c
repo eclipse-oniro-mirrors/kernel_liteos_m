@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace032
- * @tc.desc      WriteHead 插队与 Copy/非 Copy 混合流。
- * @tc.coverage branch: los_queue.c 六入口→operateType 映射(1/3)与 Copy/非 Copy 帧区分
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -45,11 +41,11 @@ static UINT32 Testcase(VOID)
     static UINT32 msgM1 = 0xB1;
     static UINT32 msgM2 = 0xB2;
     static UINT32 msgM0 = 0xB0;
-    static UINT32 msgM3 = 0xB3; /* 非 Copy 指针族: 队列节点存该地址值 */
+    static UINT32 msgM3 = 0xB3;
     UINT32 readVal = 0;
     UINT32 readSize = sizeof(UINT32);
     UINT32 i;
-    UINT32 writeSeq[4]; /* 4: 写帧物理下标按 seq 序 */
+    UINT32 writeSeq[4];
     UINT32 writeCnt = 0;
     UINT32 readCnt = 0;
     OfflineHead *head = NULL;
@@ -57,23 +53,20 @@ static UINT32 Testcase(VOID)
     UINT32 frameCnt = 0;
     INT32 idx;
 
-    /* 步骤1: 归一(QUE) */
     ret = TraceScnSessionBegin(TRACE_QUE_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 混合写流(4 写: Copy×2+插队 Copy×1+指针族 Write×1) */
     ret = LOS_QueueCreate("scn032q", 4, &queueId, 0, 8); /* 4: len; 8: msgSize */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueWriteCopy(queueId, &msgM1, sizeof(UINT32), 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueWriteCopy(queueId, &msgM2, sizeof(UINT32), 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_QueueWriteHeadCopy(queueId, &msgM0, 6, 0); /* 插队(长度 6 与 Copy 写帧可区分) */
+    ret = LOS_QueueWriteHeadCopy(queueId, &msgM0, 6, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_QueueWrite(queueId, &msgM3, sizeof(UINT32 *), 0); /* 非 Copy 指针写 */
+    ret = LOS_QueueWrite(queueId, &msgM3, sizeof(UINT32 *), 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤3: ReadCopy×4——首读==插队消息, 末读解引用==M3 */
     ret = LOS_QueueReadCopy(queueId, &readVal, &readSize, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(readVal, msgM0, readVal, EXIT);
@@ -85,22 +78,18 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(readVal, msgM2, readVal, EXIT);
     ret = LOS_QueueReadCopy(queueId, &readVal, &readSize, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* 指针族契约: 节点存地址值本身 → Copy 读回==写入地址, 解引用==M3 内容 */
     ICUNIT_GOTO_EQUAL(readVal, (UINT32)&msgM3, readVal, EXIT);
     ICUNIT_GOTO_EQUAL(*(UINT32 *)(UINTPTR)readVal, msgM3, *(UINT32 *)(UINTPTR)readVal, EXIT);
 
-    /* 步骤4: Stop 后遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 4-1 RW 帧恰 8 条(identity==qid): 写 4 读 4 */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_RW, queueId), 8, 8, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, QUEUE_CREATE, queueId, 0), -1, 0, EXIT);
 
-    /* 4-2 写帧 operateType 按 seq 序 [3,3,1,3]; 读帧 4 条全 0 */
     for (i = 0; i < frameCnt; i++) {
         if ((frames[i].eventType != QUEUE_RW) || (frames[i].identity != queueId)) {
             continue;
@@ -120,7 +109,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(frames[writeSeq[2]].params[2], OS_QUEUE_WRITE_HEAD, frames[writeSeq[2]].params[2], EXIT);
     ICUNIT_GOTO_EQUAL(frames[writeSeq[3]].params[2], OS_QUEUE_WRITE_TAIL, frames[writeSeq[3]].params[2], EXIT);
 
-    /* 4-3 插队帧 seq 早于首条读帧(首读读出==M0 队头插队消息——插队语义在帧序上的投影) */
     idx = -1;
     for (i = 0; i < frameCnt; i++) {
         if ((frames[i].eventType == QUEUE_RW) && (frames[i].identity == queueId) &&
@@ -132,8 +120,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[writeSeq[2]], &frames[idx]), TRUE, 0, EXIT);
 
-    /* 4-4 Copy/非 Copy 帧区分: 非 Copy 写帧(第 4 条) params[1]==sizeof(CHAR*)==4(los_queue.c:559);
-     * Copy 写帧 params[1]==实际长度(4/4/6) */
     ICUNIT_GOTO_EQUAL(frames[writeSeq[3]].params[1], sizeof(UINT32 *), frames[writeSeq[3]].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[writeSeq[0]].params[1], sizeof(UINT32), frames[writeSeq[0]].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[writeSeq[1]].params[1], sizeof(UINT32), frames[writeSeq[1]].params[1], EXIT);

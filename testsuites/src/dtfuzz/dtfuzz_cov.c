@@ -24,24 +24,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * dtfuzz_cov.c -- GCC -fsanitize-coverage=trace-pc coverage runtime.
- *
- * 插桩侧（kernel/base 等被测模块）每个基本块入口被 GCC 注入
- * __sanitizer_cov_trace_pc 调用。本文件实现该回调并维护 AFL 式反馈：
- *   - g_runStamp[idx] = 当前世代号  → 本次 exec 触达的边（免 memset：
- *     世代号递增即逻辑清空，u16 回绕时才物理清一次）
- *   - g_virgin[idx]               → 历史累计触达过的边
- *   - 新边 = 本次触达 && 历史未见  → 引擎据此保留变异输入进语料库
- *
- * 约束（铁律）：
- *   - 回调会在中断上下文被触发（被测模块含 tick/调度路径），实现必须
- *     无锁、IRQ 安全：仅做一次乘法哈希 + u16 幂等存储，无读改写竞争。
- *   - 回调内禁止调用任何被插桩函数（否则无限递归）：本文件与引擎
- *     其余部分均不施加 trace-pc 插桩（BUILD.gn 仅对 kernel/base 施加）。
- *   - 哈希用 Knuth 乘法散列把 PC 均匀摊到 8192 槽，碰撞按 AFL 惯例
- *     容忍（少量边混叠不影响反馈方向）。
- */
 
 #include "dtfuzz.h"
 #include <string.h>
@@ -51,7 +33,6 @@ static uint8_t  g_virgin[DTFUZZ_MAP_SIZE];   /* cumulative seen edges */
 static uint16_t g_generation;                /* 0 reserved = never stamped */
 static uint32_t g_totalEdges;
 
-/* GCC trace-pc 插桩回调：caller PC = 被插桩基本块地址 */
 void __sanitizer_cov_trace_pc(void)
 {
     uint32_t pc = (uint32_t)(uintptr_t)__builtin_return_address(0);
@@ -62,7 +43,7 @@ void __sanitizer_cov_trace_pc(void)
 void DtfuzzCovBeginExec(void)
 {
     g_generation++;
-    if (g_generation == 0) { /* u16 回绕：物理清空，世代从 1 重启 */
+    if (g_generation == 0) {
         (void)memset(g_runStamp, 0, sizeof(g_runStamp));
         g_generation = 1;
     }

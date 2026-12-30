@@ -56,6 +56,7 @@ static VOID Exc004ExcHook(UINT32 type, EXC_CONTEXT_TYPE *context)
     PRINTF("[EXC-TEST004] exc hook entered, type=%u\n", type);
 }
 
+/* Summary: ExcInfoRegHook/ExcRegHook((UINTPTR); expects the calls to behave as documented. */
 static UINT32 Testcase(VOID)
 {
     LOS_ExcInfoRegHook((UINTPTR)0x12340000, sizeof(g_exc004Buf), g_exc004Buf, Exc004DumpHook);

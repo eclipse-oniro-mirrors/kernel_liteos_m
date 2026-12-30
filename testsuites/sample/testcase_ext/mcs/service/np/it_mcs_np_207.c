@@ -31,6 +31,7 @@
  * PRECONDITION: the master netproxy worker is running. */
 #include "it_mcs.h"
 
+/* Summary: API; expects -11, fd >= 0=1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t buf[64];

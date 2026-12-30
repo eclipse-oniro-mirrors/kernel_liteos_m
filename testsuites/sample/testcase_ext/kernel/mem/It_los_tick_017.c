@@ -38,20 +38,6 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: LOS_TickTimerRegister(los_tick.h 对外接口)参数校验分支直测。
- * 系统 tick 定时器在内核启动时已初始化(g_sysTimerIsInit=TRUE), 因此:
- * 1) F-Inv: timer=NULL 且 tickHandler=NULL → LOS_ERRNO_SYS_PTR_NULL;
- * 2) F-Inv: timer->freq=0 → LOS_ERRNO_SYS_CLOCK_INVALID(TickTimerCheck);
- * 3) F-Inv: timer->freq < LOSCFG_BASE_CORE_TICK_PER_SECOND → CLOCK_INVALID;
- * 4) F-Inv: timer->irqNum > LOSCFG_PLATFORM_HWI_LIMIT → LOS_ERRNO_TICK_CFG_INVALID;
- * 5) F-Inv: timer->periodMax=0 → TICK_CFG_INVALID;
- * 6) F-Inv: timer->init/reload/lock/unlock/getCycle 任一为 NULL → LOS_ERRNO_SYS_HOOK_IS_NULL;
- * 7) F-Inv: 结构合法的 timer → g_sysTimerIsInit → LOS_ERRNO_SYS_TIMER_IS_RUNNING
- *    (在 TickTimerCheck 内被拒, 不会替换系统 tick 定时器, 安全);
- * 8) F-Inv: timer=NULL 且 tickHandler!=NULL → 同样因已初始化返回 IS_RUNNING,
- *    不会修改系统 tickHandler, 安全。
- * 所有分支均在修改 g_sysTickTimer 之前返回, 不影响系统 tick 运行。
- * 覆盖目标: los_tick.c LOS_TickTimerRegister + TickTimerCheck 校验分支。 */
 
 static UINT32 DummyInitTC017(HWI_PROC_FUNC tickHandler)
 {
@@ -87,19 +73,18 @@ static VOID DummyTickHandlerTC017(VOID)
     return;
 }
 
+/* Summary: TickTimerRegister(NULL); expects SYS_PTR_NULL/SYS_CLOCK_INVALID/... */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
     ArchTickTimer timer;
 
-    /* 1 F-Inv: 双 NULL 入参 */
     ret = LOS_TickTimerRegister(NULL, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_PTR_NULL, ret);
 
-    /* 构造结构完整的基准 timer, 逐项破坏一个字段验证校验分支 */
     (VOID)memset_s(&timer, sizeof(ArchTickTimer), 0, sizeof(ArchTickTimer));
-    timer.freq = LOSCFG_BASE_CORE_TICK_PER_SECOND * 10; /* 合法: > tick/s */
-    timer.irqNum = 1;                                   /* 合法 irq */
+    timer.freq = LOSCFG_BASE_CORE_TICK_PER_SECOND * 10;
+    timer.irqNum = 1;
     timer.periodMax = 0xFFFFFFFF;
     timer.init = DummyInitTC017;
     timer.getCycle = DummyGetCycleTC017;
@@ -114,16 +99,15 @@ static UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_CLOCK_INVALID, ret);
 
     /* 3 F-Inv: freq < tick/s */
-    timer.freq = LOSCFG_BASE_CORE_TICK_PER_SECOND / 2; /* 仿真板/物理单板 tick/s >= 2, 结果非 0 */
+    timer.freq = LOSCFG_BASE_CORE_TICK_PER_SECOND / 2;
     if (timer.freq == 0) {
-        timer.freq = 0; /* 若 tick/s == 1 则 freq/2 == 0 已由分支 2 覆盖, 保持 0 */
+        timer.freq = 0;
     }
     if (timer.freq != 0) {
         ret = LOS_TickTimerRegister(&timer, NULL);
         ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_CLOCK_INVALID, ret);
     }
 
-    /* 4 F-Inv: irqNum 越界 */
     timer.freq = LOSCFG_BASE_CORE_TICK_PER_SECOND * 10;
     timer.irqNum = (INT32)LOSCFG_PLATFORM_HWI_LIMIT + 1;
     ret = LOS_TickTimerRegister(&timer, NULL);
@@ -135,7 +119,6 @@ static UINT32 TestCase(VOID)
     ret = LOS_TickTimerRegister(&timer, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_TICK_CFG_INVALID, ret);
 
-    /* 6 F-Inv: 钩子函数缺失(逐个置 NULL, 每次一个) */
     timer.periodMax = 0xFFFFFFFF;
     timer.init = NULL;
     ret = LOS_TickTimerRegister(&timer, NULL);
@@ -161,12 +144,10 @@ static UINT32 TestCase(VOID)
     ret = LOS_TickTimerRegister(&timer, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_HOOK_IS_NULL, ret);
 
-    /* 7 F-Pos: 结构合法的 timer → 系统已初始化 → IS_RUNNING(不会替换系统 tick) */
     timer.getCycle = DummyGetCycleTC017;
     ret = LOS_TickTimerRegister(&timer, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_TIMER_IS_RUNNING, ret);
 
-    /* 8 F-Pos: timer=NULL + handler → 已初始化 → IS_RUNNING(不会改写系统 tickHandler) */
     ret = LOS_TickTimerRegister(NULL, (HWI_PROC_FUNC)DummyTickHandlerTC017);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_TIMER_IS_RUNNING, ret);
 

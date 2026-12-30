@@ -85,6 +85,7 @@ static VOID TaskF01(UINT32 index)
     return;
 }
 
+/* Summary: EventInit/EventDestroy(&g_pevent); expects OK, 1=0. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

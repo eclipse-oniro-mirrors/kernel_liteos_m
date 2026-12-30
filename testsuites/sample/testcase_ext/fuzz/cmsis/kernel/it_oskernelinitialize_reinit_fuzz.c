@@ -28,22 +28,13 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * ItFuzzOsKernelReinit: osKernelInitialize 于内核 Running 态重入
- *
- * 【现象】内核 Running 态下调用 osKernelInitialize 触发 LMS 非法写（arm）。
- * 【根因】g_kernelState 状态 guard 失效，Running 态重入仍会再次执行 LOS_KernelInit
- * —— 重新初始化内存池/调度链表等使用中的全局结构。
- * 【修复方向】修正 g_kernelState guard，非 Inactive 态返回 osError；修复后与 BUG_01
- * 一并恢复。
- * 本用例恢复编译执行，作为回归看护用例常跑。
- * 【关联】同源: 本文件 BUG_01(ItLosTestCmsisKernel008)
- */
+/* ItFuzzOsKernelReinit: osKernelInitialize called again while the kernel is running. */
 
 #include "it_cmsis_kernel_fuzz.h"
 
 static void __attribute__((unused)) FzCmsisThreadEntry(void *arg) { (VOID)arg; osDelay(1); }
 
+/* Summary: osKernelInitialize; expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

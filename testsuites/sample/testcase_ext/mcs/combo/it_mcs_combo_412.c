@@ -66,6 +66,7 @@ static VOID C12DownTask(UINT32 arg)
     g_c12DownFails = (UINT32)fails;
 }
 
+/* Summary: mica_umt_register_rcv_cb/mica_tty_send/mica_umt_unregister_rcv_cb(C12UmtCb); expects OK, g_c12TtyFails=0. */
 static UINT32 Testcase(VOID)
 {
     TSK_INIT_PARAM_S p = {0};
@@ -91,7 +92,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tid, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT_CB);
 
-    /* 本任务: tty 流 */
+    /* this task: tty stream */
     for (i = 0; i < C12_TTY_N; i++) {
         ret = mica_tty_send(msg, 64);
         if (ret != 64) {

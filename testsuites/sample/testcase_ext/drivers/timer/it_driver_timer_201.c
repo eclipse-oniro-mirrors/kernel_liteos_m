@@ -32,6 +32,7 @@
  * 10 x 10ms expiries land with a matching callback counter */
 #include "it_driver_timer.h"
 
+/* Summary: TimerInit/TimerStart/TimerStop/TimerDeinit(&cfg); expects OK, ctx.count=10. */
 static UINT32 Testcase(VOID)
 {
     timerConfig cfg;

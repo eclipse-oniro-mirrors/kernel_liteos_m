@@ -39,6 +39,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: TaskLock/TaskCreate/TaskDelete/TaskUnlock; expects LOS_OK, TSK_TCB_UNAVAILABL, g_testCount 0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

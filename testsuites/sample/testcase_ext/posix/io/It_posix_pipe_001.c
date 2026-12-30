@@ -32,6 +32,7 @@
 
 #define PIPE_TEST_BUF_LEN 32
 
+/* Summary: close(fds[0]); expects OK/(ssize_t)strlen(writeBuf)/writeBuf. */
 static UINT32 Testcase(VOID)
 {
     int fds[2];

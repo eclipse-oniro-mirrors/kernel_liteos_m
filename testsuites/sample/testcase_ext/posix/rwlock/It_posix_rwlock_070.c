@@ -56,6 +56,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_rwlock_init/pthread_attr_init/pthread_attr_setschedparam(&g_rwl070); expects OK/ETIMEDOUT. */
 static UINT32 Testcase(void)
 {
     int ret;

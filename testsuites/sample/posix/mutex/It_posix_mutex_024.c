@@ -40,6 +40,7 @@ static VOID *TaskF01(void *argument)
     return NULL;
 }
 
+/* Summary: pthread_mutexattr_init/pthread_mutex_init/pthread_mutex_trylock/pthread_create(&mta); expects OK/EBUSY. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutexattr_t mta;

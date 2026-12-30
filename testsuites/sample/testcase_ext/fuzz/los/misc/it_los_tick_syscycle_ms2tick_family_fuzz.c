@@ -39,6 +39,7 @@ static VOID __attribute__((unused)) FzTaskEntry(UINT32 arg)
     for (;;) { LOS_TaskDelay(10 + (arg & 0xF)); }
 }
 
+/* Summary: TickCountGet/Tick2MS/MS2Tick(); (VOID)LOS_SysCy); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

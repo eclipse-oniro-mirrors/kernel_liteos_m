@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_call(RPC_FUNC_PING); expects OK, respLen=8. */
 static UINT32 Testcase(VOID)
 {
     uint8_t req[8] = "cap8byte";
@@ -36,7 +37,6 @@ static UINT32 Testcase(VOID)
     uint32_t respLen = 0;
     int ret;
 
-    /* PING 回显 8B: cap 恰好 == 响应长（8） */
     respLen = 0;
     (void)memset_s(resp, sizeof(resp), 0, sizeof(resp));
     ret = mica_rpc_call(RPC_FUNC_PING, req, 8, resp, 8, &respLen, 5000);
@@ -44,13 +44,11 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(respLen, 8, respLen, EXIT);
 
-    /* cap 比响应小 1（7）: 截断语义（实测记录 respLen 与返回） */
     respLen = 0;
     (void)memset_s(resp, sizeof(resp), 0, sizeof(resp));
     ret = mica_rpc_call(RPC_FUNC_PING, req, 8, resp, 7, &respLen, 5000);
     dprintf("[ApiRpcCall03] cap=7 ret=%d respLen=%u (truncation)\n", ret, respLen);
 
-    /* cap 超大（64）: 正常 */
     respLen = 0;
     ret = mica_rpc_call(RPC_FUNC_PING, req, 8, resp, sizeof(resp), &respLen, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

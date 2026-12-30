@@ -42,6 +42,7 @@
 
 #if defined(LOSCFG_BASE_CORE_CPUP) && defined(LOSCFG_OBSOLETE_API)
 
+/* Summary: OsGetIdleTaskId/SysCpuUsage/TaskCpuUsage; expects idleTaskId=0. */
 static UINT32 TestCase002(VOID)
 {
     UINT32 sysCpup;

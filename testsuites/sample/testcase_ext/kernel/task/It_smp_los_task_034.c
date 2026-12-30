@@ -56,6 +56,7 @@ static void TaskF02Preempt(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: TaskCreate/TaskDelete(&testTaskIDSmp[i]); expects OK, ret + 1=LOS_OK + 1. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

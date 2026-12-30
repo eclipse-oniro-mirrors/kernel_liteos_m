@@ -27,9 +27,9 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* ItMcsUmt203: 主核 send_data_to_rtos 正常 32B + 零长行为 */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_call(RPC_FUNC_EXEC_UMT_); expects OK, rr.ret=0. */
 static UINT32 Testcase(VOID)
 {
     struct {
@@ -50,7 +50,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(rr.ret, 0, rr.ret, EXIT);
 
-    /* 零长——行为记录（不 crash 即可） */
     sa.h.len = 0;
     ret = mica_rpc_call(RPC_FUNC_EXEC_UMT_SEND, &sa, sizeof(sa.h), &rr, sizeof(rr), &rl, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

@@ -32,29 +32,25 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace034
- * @tc.desc      事件同步通道：EVENT_WRITE→READ 唤醒对账。
- * @tc.coverage scenario: READ 帧(阻塞前)先于 WRITE 帧, 唤醒者事件先于被唤醒者恢复后的帧
- */
 
 static UINT32 Scn034Consumer(UINT32 arg)
 {
     UINT32 ret;
     (VOID)arg;
     ret = LOS_EventRead(&g_traceEvent, 0x1, LOS_WAITMODE_OR, LOS_WAIT_FOREVER);
-    if (ret != 0x1) { /* 读后匹配位清除(OR 模式), 返回命中事件 */
+    if (ret != 0x1) {
         return LOS_NOK;
     }
-    g_traceFlag[0] = 1; /* 1: 第一轮完成 */
+    g_traceFlag[0] = 1;
     ret = LOS_EventRead(&g_traceEvent, 0x2, LOS_WAITMODE_OR, LOS_WAIT_FOREVER);
-    if (ret != 0x2) { /* 2: 第二轮特征位 */
+    if (ret != 0x2) {
         return LOS_NOK;
     }
-    g_traceFlag[0] = 2; /* 2: 两轮完成 */
+    g_traceFlag[0] = 2;
     return LOS_SemPost(g_traceSem[0]);
 }
 
+/* Summary: TraceStop/TraceRecordGet; expects OK/frameCnt/&frames[idxW1])/..., g_traceFlag[0]=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -71,33 +67,27 @@ static UINT32 Testcase(VOID)
     ret = LOS_SemCreate(0, &g_traceSem[0]);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 步骤1: 归一(EVENT) */
     ret = TraceScnSessionBegin(TRACE_EVENT_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 初始化事件+创建消费者(高优先级先阻塞) */
     ret = LOS_EventInit(&g_traceEvent);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = TraceScnTaskCreate("scn034C", (TSK_ENTRY_FUNC)Scn034Consumer, (TASK_PRIO_TEST - 5),
                              (TASK_STACK_SIZE_TEST), &consTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* 消费者阻塞于第一轮 EventRead(0x1), 主控恢复 */
 
-    /* 步骤3: 两轮通知 */
     ret = LOS_EventWrite(&g_traceEvent, 0x1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    /* 消费者命中第一轮, 置 round=1 后阻塞于第二轮 Read(0x2) */
-    while ((g_traceFlag[0] < 1) && (roundCnt < 100000)) { /* 有界等消费者进入第二轮 */
+    while ((g_traceFlag[0] < 1) && (roundCnt < 100000)) {
         roundCnt++;
     }
     ICUNIT_GOTO_EQUAL(g_traceFlag[0], 1, g_traceFlag[0], EXIT);
     ret = LOS_EventWrite(&g_traceEvent, 0x2);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_SemPend(g_traceSem[0], 50); /* 50: 等消费者完成 */
+    ret = LOS_SemPend(g_traceSem[0], 50);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_traceFlag[0], 2, g_traceFlag[0], EXIT);
 
-    /* 步骤4: Clear+Stop 后遍历 */
     ret = LOS_EventClear(&g_traceEvent, 0xFFFFFFFF);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     LOS_TraceStop();
@@ -106,13 +96,11 @@ static UINT32 Testcase(VOID)
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 4-1 帧计数: CREATE/READ/WRITE/CLEAR 各 1/2/2/1, identity 全==&ev */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_CREATE, (UINTPTR)&g_traceEvent), 1, 1, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_READ, (UINTPTR)&g_traceEvent), 2, 2, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_WRITE, (UINTPTR)&g_traceEvent), 2, 2, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_CLEAR, (UINTPTR)&g_traceEvent), 1, 1, EXIT);
 
-    /* 4-2 因果链 R1<W1<R2<W2(READ 帧先于 WRITE 帧=阻塞前记录; W2 后消费者恢复) */
     idxR1 = TraceScnIndex(frames, frameCnt, EVENT_READ, (UINTPTR)&g_traceEvent, 0);
     idxW1 = TraceScnIndex(frames, frameCnt, EVENT_WRITE, (UINTPTR)&g_traceEvent, 0);
     idxR2 = TraceScnIndex(frames, frameCnt, EVENT_READ, (UINTPTR)&g_traceEvent, 1);
@@ -125,7 +113,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxW1], &frames[idxR2]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxR2], &frames[idxW2]), TRUE, 0, EXIT);
 
-    /* 4-3 参数抽检: W 帧params[1]==events(0x1/0x2); R 帧 params[1]==mask */
     ICUNIT_GOTO_EQUAL(frames[idxW1].params[1], 0x1, frames[idxW1].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxW2].params[1], 0x2, frames[idxW2].params[1], EXIT);
     ICUNIT_GOTO_EQUAL(frames[idxR1].params[1], 0x1, frames[idxR1].params[1], EXIT);

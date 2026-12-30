@@ -47,6 +47,7 @@ static VOID *PthreadF01(VOID *num)
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_join/pthread_detach(&newTh); expects OK. */
 static UINT32 Testcase(VOID)
 {
     pthread_t newTh;

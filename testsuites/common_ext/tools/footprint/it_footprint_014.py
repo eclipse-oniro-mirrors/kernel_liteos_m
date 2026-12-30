@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint014: 物理单板与双工具链发现测试 (rpt_path 为 ItFootprint023 的比对输入)."""
+'ItFootprint014: physical board and dual-toolchain discovery (rpt_path is the comparison input of ItFootprint023).'
 import json
 import os
 
@@ -48,10 +48,10 @@ def test_case():
     act = {k: j1.get(k) for k in exp}
     exact = act["stack"] == exp["stack"] and act["overhead"] == exp["overhead"]
     close = all(abs((act.get(k) or 0) - v) <= 300 for k, v in exp.items())
-    checks = [("PATH 发现 rc+probe", "rc=0 probe 完成", f"rc={r1.returncode}", ok1),
-              ("源树发现 rc+probe(空 PATH)", "rc=0 probe 完成", f"rc={r2.returncode}", ok2),
-              ("两路径 totals 一致", "一致", "一致" if same else "不一致", same),
-              ("基线值(stack/overhead 精确, static/dyn 树演进±300 内)", str(exp), str(act), exact and close)]
+    checks = [('PATH discovery rc + probe', 'rc=0, probe done', f"rc={r1.returncode}", ok1),
+              ('source-tree discovery rc + probe (empty PATH)', 'rc=0, probe done', f"rc={r2.returncode}", ok2),
+              ('totals agree between the two paths', 'consistent', 'consistent' if same else 'inconsistent', same),
+              ('baseline values (stack/overhead exact, static/dyn within +/-300 as the tree evolves)', str(exp), str(act), exact and close)]
     open(f"{d}/stdout_path.txt", "w").write(r1.stdout)
     open(f"{d}/stdout_srctree.txt", "w").write(r2.stdout)
     record("ItFootprint014", checks)

@@ -39,7 +39,7 @@
 #define MEM_TC322_STRIDE        (16 + 4) /* slab item = blkSz(16) + block node head(4) */
 
 
-/* 用例简要描述: 跨32bit字位图连续33次分配全成功 */
+/* Summary: MemAllocAlign/MemInit/MemAlloc/MemFree(LOSCFG_SYS_HEAP_AD); expects OK/MEM_TC322_STRIDE, pool!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -49,12 +49,9 @@ static UINT32 TestCase(VOID)
     VOID *ptr[MEM_TC322_BLK_CNT] = {NULL};
     VOID *pool = NULL;
 
-    /* 大池动态申请(64 对齐, 与原静态 aligned(64) 语义一致), 避免常驻 .bss
-     * 挤占 SRAM 预算(覆盖率构建下 gcov 计数器已占用大量 .bss) */
     pool = LOS_MemAllocAlign(LOSCFG_SYS_HEAP_ADDR, MEM_TC322_POOL_SIZE, 64);
     ICUNIT_GOTO_NOT_EQUAL(pool, NULL, 0, EXIT);
 
-    /* F-Pos 前置: cfg[0]=1024(默认 512) -> class0(blkSz=16) blkCnt=64=2 个 32bit 位图字 */
     for (i = 0; i < SLAB_MEM_COUNT; i++) {
         cfg[i] = SLAB_MEM_ALLOCATOR_SIZE;
     }
@@ -64,21 +61,16 @@ static UINT32 TestCase(VOID)
     ret = LOS_MemInit(pool, MEM_TC322_POOL_SIZE);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 连续 33 次 16B 分配, 第 33 次跳过已满的 word0 命中
-     * OsAtomicBitsetFindClearAndSet 的跨字 continue 分支(los_slab.c:85) */
     for (i = 0; i < MEM_TC322_BLK_CNT; i++) {
         ptr[i] = LOS_MemAlloc(pool, 16);
         ICUNIT_GOTO_NOT_EQUAL(ptr[i], NULL, i, EXIT);
     }
 
-    /* 地址步进断言: 同字内从高位向低位按 itemSz=20 步进 */
     for (i = 1; i < 32; i++) {
         ICUNIT_GOTO_EQUAL((UINTPTR)ptr[i - 1] - (UINTPTR)ptr[i], MEM_TC322_STRIDE, i, EXIT);
     }
-    /* 第 33 次落在 word1 的最高位, 与首个分配(word0 最高位)相差 20*32 */
     ICUNIT_GOTO_EQUAL((UINTPTR)ptr[32] - (UINTPTR)ptr[0], MEM_TC322_STRIDE * 32, 32, EXIT);
 
-    /* 触碰数据后全部释放成功 */
     for (i = 0; i < MEM_TC322_BLK_CNT; i++) {
         (VOID)memset_s(ptr[i], 16, 0x5A, 16);
     }
@@ -103,7 +95,6 @@ EXIT:
         (VOID)LOS_MemFree(LOSCFG_SYS_HEAP_ADDR, pool);
         pool = NULL;
     }
-    /* D1: 出口恢复编译默认 cfg(OsSlabMemInit 末尾 OsSlabSizeReset 亦会复位) */
     for (i = 0; i < SLAB_MEM_COUNT; i++) {
         cfgDefault[i] = SLAB_MEM_ALLOCATOR_SIZE;
     }

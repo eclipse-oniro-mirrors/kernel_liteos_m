@@ -27,10 +27,10 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosSpin006 LOS_SpinHeld 持锁状态查询 */
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
+/* Summary: SpinHeld(&lock); expects FALSE/TRUE. */
 static UINT32 Testcase(void)
 {
     SPIN_LOCK_S lock;

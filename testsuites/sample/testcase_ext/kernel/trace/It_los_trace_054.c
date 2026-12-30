@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace054
- * @tc.desc      崩溃邻域取证（边界用户故事）。
- * @tc.coverage scenario: 故障标记序列紧急封窗后邻域完整在窗, dump 可重复读取
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -51,36 +47,30 @@ static UINT32 Testcase(VOID)
 
     testTid = LOS_CurTaskIDGet();
 
-    /* 步骤1: 归一(默认 mask, 用户默认配置视角) */
     ret = TraceScnSessionBegin(TRACE_DEFAULT_MASK);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     cap = (head->totalLen - head->frameOffset) / head->frameSize;
 
-    /* 步骤2: 灌入接近环绕的负载(cap−5 条, 紧密循环) */
-    for (i = 0; i < cap - 5; i++) { /* cap-5: 预留标记位 */
-        LOS_TRACE(TASK_DELAY, testTid, 1); /* 1: 直接注入负载 */
+    for (i = 0; i < cap - 5; i++) {
+        LOS_TRACE(TASK_DELAY, testTid, 1);
     }
 
-    /* 步骤3: 故障标记序列×3 */
-    for (i = 0; i < 3; i++) { /* 3: 标记条数 */
-        LOS_TRACE_EASY(0xF1, 0xDEAD); /* 0xF1: 故障标记(低 4 位型值 0x1) */
+    for (i = 0; i < 3; i++) {
+        LOS_TRACE_EASY(0xF1, 0xDEAD);
     }
 
-    /* 步骤4: 紧急封窗(模拟故障停摆: 此后零事件写入) */
     LOS_TraceStop();
 
-    /* 步骤5: 遍历(取证) */
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
-    /* 5-1 3 条标记全部在窗且 eventCount 连续递增(邻域完整) */
     markCnt = TraceScnCount(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x1, 0xDEAD);
     ICUNIT_GOTO_EQUAL(markCnt, 3, markCnt, EXIT);
     {
-        UINT32 order[3]; /* 3: 标记物理下标 */
+        UINT32 order[3];
         UINT32 k;
         UINT32 hits = 0;
         for (i = 0; (i < frameCnt) && (hits < 3); i++) {
@@ -89,11 +79,10 @@ static UINT32 Testcase(VOID)
                 order[hits++] = i;
             }
         }
-        for (k = 1; k < hits; k++) { /* 1: 相邻标记序 */
+        for (k = 1; k < hits; k++) {
             ICUNIT_GOTO_EQUAL(frames[order[k]].eventCount - frames[order[k - 1]].eventCount, 1, k, EXIT);
         }
     }
-    /* 5-2 标记前邻域帧在窗(最后一条标记前存在负载帧, 邻域未丢失) */
     {
         UINT32 hasLoadBefore = 0;
         INT32 lastMark = -1;
@@ -113,7 +102,6 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(hasLoadBefore, 1, hasLoadBefore, EXIT);
     }
 
-    /* 步骤6: 再次 dump/遍历(取证可重复读取, 数据一致) */
     LOS_TraceRecordDump(FALSE);
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);

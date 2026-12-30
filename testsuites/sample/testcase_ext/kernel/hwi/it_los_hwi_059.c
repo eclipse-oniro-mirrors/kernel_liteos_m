@@ -31,7 +31,6 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
-/* 仅在 LOSCFG_HWI_ENABLE_ON_CREATE 打开时编入; 仿真板(cortex-m NVIC): create 后不做显式使能直接软触发即派发 */
 #if defined(LOSCFG_HWI_ENABLE_ON_CREATE) && defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
 
 static VOID HwiF059(VOID)
@@ -39,7 +38,7 @@ static VOID HwiF059(VOID)
     g_testCount++;
 }
 
-/* 用例简要描述: LOSCFG_HWI_ENABLE_ON_CREATE 打开时, create 后未显式使能, 软触发即派发 */
+/* Summary: HwiClear/HwiCreate/HwiSetAffinity/HwiTrigger(HWI_NUM_TEST); expects OK, g_testCount 0..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -47,11 +46,9 @@ static UINT32 Testcase(VOID)
     HWI_PRIOR_T hwiPrio = 3; /* 3, valid priority. */
 
     g_testCount = 0;
-    /* 前置防御: 清理 HWI_NUM_TEST 可能的历史残留(pending 位 + 登记项) */
     (VOID)LOS_HwiClear(HWI_NUM_TEST);
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
-    /* F-Pos: create 后不做显式使能, 无残留派发 */
     ret = LOS_HwiCreate(HWI_NUM_TEST, hwiPrio, mode, (HWI_PROC_FUNC)HwiF059, NULL);
     #ifdef LOSCFG_KERNEL_SMP
     (VOID)LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
@@ -59,12 +56,10 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_testCount, 0, g_testCount, EXIT);
 
-    /* F-Pos: 开关打开, create 内已解屏蔽, 软触发立即派发, ISR 计数一次 */
     ret = LOS_HwiTrigger(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT);
 
-    /* F-Pos: create 已使能, 其后显式 Disable/Enable 仍生效: 掩蔽期触发只 pending, 使能后派发 */
     ret = LOS_HwiDisable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiTrigger(HWI_NUM_TEST);
@@ -74,7 +69,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); /* pending dispatched on enable */
 
-    /* 清理: 掩蔽 + 删除, 无资源残留 */
     ret = LOS_HwiDisable(HWI_NUM_TEST);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = TestHwiDelete(HWI_NUM_TEST);

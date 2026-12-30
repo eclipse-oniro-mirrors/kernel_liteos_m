@@ -30,26 +30,19 @@
 
 #include "It_los_mem.h"
 
-/*
- *用例简要描述: LOS_Tick2MS 结果超出 32 位时饱和返回 UINT32_MAX(不回绕)。
- * TICK_PER_SECOND >= 1000 时结果不会超出 32 位, 该板型不注册。
- */
 #if (LOSCFG_BASE_CORE_TICK_PER_SECOND < OS_SYS_MS_PER_SECOND)
+/* Summary: Tick2MS((UINT32); expects ms=(UINT32)(maxTicks * OS_SY. */
 static UINT32 TestCase(VOID)
 {
-    /* 不触发饱和的最大入参 */
     UINT64 maxTicks = ((UINT64)UINT32_MAX * LOSCFG_BASE_CORE_TICK_PER_SECOND) / OS_SYS_MS_PER_SECOND;
     UINT32 ms;
 
-    /* F-Pos: 边界值按公式换算 */
     ms = LOS_Tick2MS((UINT32)maxTicks);
     ICUNIT_ASSERT_EQUAL(ms, (UINT32)(maxTicks * OS_SYS_MS_PER_SECOND / LOSCFG_BASE_CORE_TICK_PER_SECOND), ms);
 
-    /* F-Pos: 边界值 + 1 -> 饱和 */
     ms = LOS_Tick2MS((UINT32)maxTicks + 1);
     ICUNIT_ASSERT_EQUAL(ms, UINT32_MAX, ms);
 
-    /* F-Pos: 最大入参 -> 饱和 */
     ms = LOS_Tick2MS(UINT32_MAX);
     ICUNIT_ASSERT_EQUAL(ms, UINT32_MAX, ms);
 

@@ -63,6 +63,7 @@ static void TaskF01(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: LOS_TaskCreate/TaskSuspend; expects OK/TSK_NOT_SUSPENDED/TSK_NOT_CREATED, g_testCount 1..2. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;
@@ -89,7 +90,7 @@ static UINT32 Testcase(void)
 
     ret = LOS_TaskSuspend(g_testTaskID01);
     /* SMP semantics (both references' KERNEL code agree): suspending a task
-     * RUNNING on another core defers via SIGNAL_SUSPEND and returns LOS_OK —
+     * RUNNING on another core defers via SIGNAL_SUSPEND and returns LOS_OK -
      * liteos_a OsTaskSuspendCheckOnRun (los_task.c:757-763, "ASYNCHRONIZED")
      * and our branch. The stale LOCKED expectation contradicts
      * the reference kernels; the case's own comment admits the async

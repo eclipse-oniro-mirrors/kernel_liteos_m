@@ -54,6 +54,7 @@ static VOID SwtmrF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate called from a periodic software timer callback; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

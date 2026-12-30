@@ -29,18 +29,17 @@
  */
 #include "it_mcs.h"
 
+/* Summary: isolated(bug 20261024_11000); expects OK/1, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t addr[16] = {0};
     uint8_t dummy[16];
     int fd, ret;
 
-    /* 构造合法 sockaddr（不连接，仅入参检查用） */
     addr[0] = 2; /* AF_INET */
     addr[2] = 0x0a; addr[3] = 0x00; /* port 2560 */
     addr[4] = 10; addr[5] = 0; addr[6] = 0; addr[7] = 1; /* 10.0.0.1 */
 
-    /* fd 非法族 */
     ret = np_connect(-1, addr, 16);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
     (void)memset_s(dummy, sizeof(dummy), 0, sizeof(dummy));
@@ -48,11 +47,9 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(fd, -1, fd, EXIT);
     ret = np_close(fd);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    ret = np_connect(fd, addr, 16); /* 已关 fd */
+    ret = np_connect(fd, addr, 16);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* [隔离] addr=NULL → 从核 memcpy 读 NULL 崩溃
-     * （np_connect addr 侧无守卫族）。修复后恢复。 */
     fd = np_socket(2, 1, 0);
     ICUNIT_GOTO_NOT_EQUAL(fd, -1, fd, EXIT);
 #if 0
@@ -65,9 +62,6 @@ static UINT32 Testcase(VOID)
     ret = np_connect(fd, addr, 0);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 #if 0
-    /* [隔离] addrLen=128 → 从核 data abort 崩溃
-     * （np_connect 无 addrLen 上限校验，越界 memcpy 读穿 16B 用户缓冲）。
-     * 修复后恢复断言。 */
     ret = np_connect(fd, addr, 128);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 #endif

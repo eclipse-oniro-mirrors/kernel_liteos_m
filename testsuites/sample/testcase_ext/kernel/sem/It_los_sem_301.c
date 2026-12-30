@@ -32,13 +32,12 @@
 #include "osTest.h"
 #include "It_los_sem.h"
 
-/* 用例简要描述: LOS_BinarySemCreate count=0/1 创建与二值 Pend/Post 闭环 */
+/* Summary: BinarySemCreate/SemPend/SemPost/SemDelete(1); expects OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 semHandle;
 
-    /* F-Pos: count=1 创建, 二值 Pend(1->0)/Post(0->1) 闭环 */
     ret = LOS_BinarySemCreate(1, &semHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -51,7 +50,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_SemDelete(semHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: count=0 创建同样合法 */
     ret = LOS_BinarySemCreate(0, &semHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 

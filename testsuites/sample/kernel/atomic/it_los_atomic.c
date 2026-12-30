@@ -37,7 +37,7 @@ Atomic64 g_testAtomicID05 = 0;
 
 VOID ItSuiteLosAtomic(VOID)
 {
-    /* SMP 族 */
+    /* Baseline atomic cases; the SMP cases ItSmpLosAtomic001-004 are registered in testcase_ext. */
     ItLosAtomic001();
     ItLosAtomic002();
     ItLosAtomic003();

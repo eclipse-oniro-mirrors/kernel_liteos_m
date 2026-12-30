@@ -30,6 +30,7 @@
 
 #include "It_posix_pthread.h"
 
+/* Summary: pthread_cond_signal/pthread_cond_broadcast(NULL); expects EINVAL. */
 static UINT32 Testcase(VOID)
 {
     int rc;

@@ -31,11 +31,6 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
-/* 用例简要描述: 仅通过对外接口 LOS_LmsAddrProtect/LOS_LmsAddrDisableProtect 将
- * 本用例自有分配块投毒, 再以 1/2/4/8 字节宽度的自然内存读写验证 LMS 检测:
- * 编译器 -fsanitize=kernel-address 插桩会按访问宽度生成对应的 asan 回调,
- * 越界读写命中错误钩子; 解除保护后相同访问不再触发报告。所有写操作
- * 都落在自己的分配块内, 不产生真实越界(bestfit 与 TLSF 均安全)。 */
 
 static volatile UINT32 g_lms030HookHit = 0;
 static UINT32 g_lms030LastErrMod = 0xFFFF;
@@ -48,6 +43,7 @@ static VOID Lms030ErrHook(UINTPTR p, UINT32 size, UINT32 errMod)
     g_lms030LastErrMod = errMod;
 }
 
+/* Summary: MemAlloc/MemFree(g_testLmsPool); expects 1, mem!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 hits;
@@ -62,9 +58,6 @@ static UINT32 TestCase(VOID)
     LOS_LmsAddrProtect((UINTPTR)mem, (UINTPTR)(mem + 64)); /* 64: poison len */
     base = ((UINTPTR)mem + 7) & ~(UINTPTR)0x7; /* 8-byte aligned access base */
 
-    /* 8/4/2/1 字节读: __asan_load8/load4/load2/load1。
-     * 每份报告关中断打印约 15s(gcov 插桩), 连续 4 份会耗尽 60s 看门狗窗口,
-     * 故每次访问后立即喂狗(仅物理单板+LMS 生效)。 */
     volatile UINT64 *p64 = (UINT64 *)base;
     volatile UINT32 *p32 = (UINT32 *)(base + 8); /* 8: offset */
     volatile UINT16 *p16 = (UINT16 *)(base + 16); /* 16: offset */
@@ -83,8 +76,6 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL((hits >= 4), 1, hits, EXIT); /* 4: four width loads */
     ICUNIT_GOTO_EQUAL(g_lms030LastErrMod, LOAD_ERRMODE, g_lms030LastErrMod, EXIT);
 
-    /* 8/4/2/1 字节写(落在自己块内): __asan_store8/store4/store2/store1,
-     * 同样每份报告后喂狗 */
     *p64 = 0x1122334455667788ULL;
     LMS_FEED_WDT();
     *p32 = 0xAA55AA55;
@@ -98,7 +89,6 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL((hits >= 8), 1, hits, EXIT); /* 8: loads + stores */
     ICUNIT_GOTO_EQUAL(g_lms030LastErrMod, STORE_ERRMODE, g_lms030LastErrMod, EXIT);
 
-    /* 解除保护后相同访问不再触发报告 */
     LOS_LmsAddrDisableProtect((UINTPTR)mem, (UINTPTR)(mem + 64)); /* 64: poison len */
     g_lms030HookHit = 0;
     UINT32 vok = *p32;

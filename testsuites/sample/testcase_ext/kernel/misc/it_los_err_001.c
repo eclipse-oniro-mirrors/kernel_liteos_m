@@ -36,7 +36,6 @@ static UINT32 g_errHookCalled = 0;
 static UINT32 g_errHookErrNo = 0;
 static UINT32 g_errHookLine = 0;
 
-/* 测试回调:记录调用与参数 */
 static VOID ErrHookFunc(CHAR *fileName, UINT32 lineNo, UINT32 errorNo, UINT32 paraLen, VOID *para)
 {
     (VOID)fileName;
@@ -47,13 +46,12 @@ static VOID ErrHookFunc(CHAR *fileName, UINT32 lineNo, UINT32 errorNo, UINT32 pa
     g_errHookErrNo = errorNo;
 }
 
-/* 用例简要描述: LOS_RegErrHandle 注册→ErrHandle 转发(计数/lineNo/errorNo 精确)→注销 */
+/* Summary: RegErrHandle(ErrHookFunc); expects OK, g_errHookCalled=1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
     UINT32 para = 0xA5A5;
 
-    /* F-Pos: 注册 -> 触发 -> 回调收到参数 */
     LOS_RegErrHandle(ErrHookFunc);
     g_errHookCalled = 0;
 
@@ -63,7 +61,6 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(g_errHookLine, 42, g_errHookLine, EXIT);
     ICUNIT_GOTO_EQUAL(g_errHookErrNo, 0x1234, g_errHookErrNo, EXIT);
 
-    /* F-Pos: 注销 -> 再触发 -> 回调不再调用(恒 LOS_OK) */
     LOS_RegErrHandle(NULL);
     ret = LOS_ErrHandle("it_los_err_001.c", 84, 0x5678, 0, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);

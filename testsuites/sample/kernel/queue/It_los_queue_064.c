@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 
+/* Summary: QueueCreate/QueueWrite/QueueRead/QueueDelete("Q1", len1, &g_testQueue); expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, len1;

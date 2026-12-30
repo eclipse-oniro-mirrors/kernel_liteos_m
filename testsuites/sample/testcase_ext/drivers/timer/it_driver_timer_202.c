@@ -33,6 +33,7 @@
  * no elapsed readout in the minimal contract) */
 #include "it_driver_timer.h"
 
+/* Summary: TimerInit/TimerStart/TimerStop/TimerDeinit(&cfg); expects OK/1. */
 static UINT32 Testcase(VOID)
 {
     timerConfig cfg;

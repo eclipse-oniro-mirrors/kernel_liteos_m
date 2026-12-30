@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace037
- * @tc.desc      双队列并发流 identity 隔离。
- * @tc.coverage scenario: 按 identity 过滤互不串池(审计不串池)
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -52,7 +48,6 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
 
-    /* 步骤1: 归一+双队列 */
     ret = TraceScnSessionBegin(TRACE_QUE_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueCreate("scn037a", 2, &q1, 0, 4); /* 2: len; 4: msgSize */
@@ -61,7 +56,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(q1, q2, q1, EXIT);
 
-    /* 步骤2: 交错流(4 写 4 读) */
     ret = LOS_QueueWriteCopy(q1, &a1, sizeof(UINT32), 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueWriteCopy(q2, &b1, sizeof(UINT32), 0);
@@ -87,22 +81,18 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(rbuf, b2, rbuf, EXIT);
 
-    /* 步骤3: Stop 后遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 3-1 各池 CREATE 恰 1; QUEUE 帧 identity 只属 {q1,q2}(不串池) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_CREATE, q1), 1, 1, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_CREATE, q2), 1, 1, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_CREATE, TRACE_SCN_ID_ANY), 2, 2, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_RW, TRACE_SCN_ID_ANY), 8, 8, EXIT);
 
-    /* 3-2 q1 池自洽: RW 4 条(写2 op=3/读2 op=0), 每条读帧晚于被读消息写帧(读出值已断言) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_RW, q1), 4, 4, EXIT);
-    /* 3-3 q2 池同构 */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_RW, q2), 4, 4, EXIT);
     for (i = 0; i < frameCnt; i++) {
         if ((frames[i].eventType != QUEUE_RW) ||
@@ -122,7 +112,6 @@ static UINT32 Testcase(VOID)
         }
     }
 
-    /* 3-4 全局帧序两队列交错可见(按物理序相邻 QUEUE_RW 帧的 identity 至少一次交替) */
     {
         UINT32 lastId = 0;
         UINT32 switchCnt = 0;

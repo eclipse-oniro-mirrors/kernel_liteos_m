@@ -42,6 +42,7 @@ static VOID SwtmrF01(UINTPTR arg)
     g_testCount++;
     return;
 }
+/* Summary: LOS_SwtmrCreate(TIMER_LOS_EXt, period) + stop/start/delete; expects the SWTMR error codes, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -65,7 +66,6 @@ ret = LOS_SWTMR_CREATE(TIMER_LOS_EXPIRATION3, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     ret = 0;
-    // 5, set delay time
     delayTime = 5;
     ret = LOS_TaskDelay(delayTime);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);

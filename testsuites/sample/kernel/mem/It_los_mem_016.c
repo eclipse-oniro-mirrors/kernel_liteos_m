@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemRealloc with a NULL pointer; expects a new block that frees with LOS_OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

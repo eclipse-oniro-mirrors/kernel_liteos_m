@@ -31,12 +31,12 @@
 #include "It_posix_time.h"
 #include "tzdst.h"
 
-/* 2026-06-01 00:00:00 UTC, inside the DST period configured below */
 #define DST_TEST_UTC_TIME 1780272000
 #define DST_TEST_YEAR 2026
 /* dst_inquire takes a tm_year-style year (years since 1900) */
 #define DST_TEST_YEAR_TM (DST_TEST_YEAR - 1900)
 
+/* Summary: localtime_r(&timeVal); expects OK/8/9, tmLocal.tm_isdst=1. */
 static UINT32 Testcase(VOID)
 {
     time_t timeVal = DST_TEST_UTC_TIME;

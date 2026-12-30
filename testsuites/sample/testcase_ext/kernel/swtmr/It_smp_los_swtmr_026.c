@@ -73,6 +73,7 @@ EXIT:
     return;
 }
 
+/* Summary: SWTMR_CREATE/SwtmrTimeGet/SwtmrDelete(g_testPeriod); expects OK, ret & OS_TASK_STATUS_UNUSED!. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

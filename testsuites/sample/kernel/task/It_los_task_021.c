@@ -38,6 +38,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: TaskCreate(NULL, &task1); expects TSK_ID_INVALID. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

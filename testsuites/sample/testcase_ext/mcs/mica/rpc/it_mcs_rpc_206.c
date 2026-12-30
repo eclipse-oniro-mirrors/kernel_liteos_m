@@ -27,10 +27,11 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* ItMcsRpc206: rpc diag counters advance across a call
+/* ItMcsRpc206: rpc counters advance across a call
  * PRECONDITION: the master netproxy worker (netproxy_demo) is running. */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_get_diag/mica_rpc_call(&before); expects OK, after.rx_cnt > before.rx_cnt. */
 static UINT32 Testcase(VOID)
 {
     struct mica_rpc_diag before;

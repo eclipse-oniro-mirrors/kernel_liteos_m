@@ -37,6 +37,7 @@ static void SwtmrHandler122(UINT32 arg)
     g_swtmr122CbCount++;
 }
 
+/* Summary: SWTMR_CREATE/SwtmrStart/SwtmrStop/SwtmrDelete(2); expects OK, countBefore!=0. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

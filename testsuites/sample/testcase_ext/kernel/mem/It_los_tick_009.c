@@ -31,8 +31,7 @@
 
 #include "It_los_mem.h"
 
-/* ItLosTick009: LOS_MDelay 经时校验(前后 tick 计数差 ≈ LOS_MS2Tick(请求值)) */
-/* 用例简要描述: LOS_MDelay 30ms→3tick 上下界容差 */
+/* Summary: MS2Tick(30); expects 1. */
 static UINT32 TestCase(VOID)
 {
     UINT64 t1;
@@ -40,16 +39,12 @@ static UINT32 TestCase(VOID)
     UINT32 delta;
     UINT32 expectTick;
 
-    /* F-Pos: 30ms -> 3 tick(LOSCFG_BASE_CORE_TICK_PER_SECOND=100),
-       忙等期间 tick 中断仍触发,tick 计数推进。
-       注:MDelay(5)→0.5 tick 截断不可测,故取 30ms(3 tick)。 */
     expectTick = LOS_MS2Tick(30);
     t1 = LOS_TickCountGet();
     LOS_MDelay(30);
     t2 = LOS_TickCountGet();
     delta = (UINT32)(t2 - t1);
 
-    /* 下界容差 1 tick,上界 +2 tick 防卡死抖动 */
     ICUNIT_ASSERT_EQUAL((delta >= (expectTick - 1)), 1, delta);
     ICUNIT_ASSERT_EQUAL((delta <= (expectTick + 2)), 1, delta);
 

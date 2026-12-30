@@ -29,13 +29,13 @@
  */
 #include "it_mcs.h"
 
-/* 用例简要描述: ItMcsPfs202 pfs 目录族：建目录遍历改名状态与递归清理 */
+/* Summary: API; expects OK/16/1, fd >= 0=1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t wbuf[16];
     union {
         uint8_t bytes[512];
-        uint64_t align; /* 保证 getdents64 记录起始 8 字节对齐 */
+        uint64_t align;
     } dbuf;
     struct pfs_stat st;
     const struct pfs_dirent64 *de;
@@ -64,11 +64,10 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL((st.mode & 0x4000) != 0, 1, st.mode, EXIT); /* S_IFDIR */
 
-    df = pfs_open("/mnt/pfs_d1", 0, 0); /* O_RDONLY 打开目录 */
+    df = pfs_open("/mnt/pfs_d1", 0, 0);
     ICUNIT_GOTO_EQUAL(df >= 0, 1, df, EXIT);
     ret = pfs_getdents(df, dbuf.bytes, sizeof(dbuf.bytes));
     ICUNIT_GOTO_EQUAL(ret > 0, 1, ret, EXIT);
-    /* PfsGetdentsNext 按 d_reclen 步进，遍历应找到 "a.txt" */
     while ((de = PfsGetdentsNext(dbuf.bytes, (uint32_t)ret, &pos)) != NULL) {
         if (strcmp(de->d_name, "a.txt") == 0) {
             found = 1;
@@ -87,7 +86,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = pfs_rmdir("/mnt/pfs_d1");
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    /* 目录已删：再 rmdir 应 ENOENT */
     ret = pfs_rmdir("/mnt/pfs_d1");
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
     return LOS_OK;

@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: time(tp); expects t!=(time_t)-1. */
 static UINT32 Testcase(VOID)
 {
     time_t t;

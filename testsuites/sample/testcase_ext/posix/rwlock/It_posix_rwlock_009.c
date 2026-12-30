@@ -30,6 +30,7 @@
 
 #include "It_posix_rwlock.h"
 
+/* Summary: LOS_pthread_rwlockattr_init; expects OK/ENOSYS/EINVAL. */
 static UINT32 Testcase(VOID)
 {
     int ret;

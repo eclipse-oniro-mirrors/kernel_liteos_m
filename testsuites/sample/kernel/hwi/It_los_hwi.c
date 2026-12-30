@@ -106,15 +106,15 @@ VOID ItSuiteLosHwi()
 #endif
 #endif
 #if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_LCMP_CLIC) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
-    /* 060-064: 中断嵌套(高优先级抢占/同低优先级不嵌套/多个中断同时挂起/tick 抢占与不可被抢占/中断栈水位),
-     * 仅可穿戴SoC(LCMP CLIC) */
+    /* 060-064: interrupt nesting cases (higher-priority preemption, no nesting at the same or lower
+     * priority, several pending interrupts, tick preemption, interrupt stack level); wearable SoC only. */
 #endif
 #if defined(LOSCFG_ARM_GIC_V3) && defined(LOSCFG_MCS)
-    /* 054-057: GICD MMU 访问开关(AMP 中断隔离), 仅 rk3568 AMP slave.
-     * 054: 状态机往返/ALREADY 语义/压力循环; 055: 锁定期间中断投递独立性;
-     * 056: 页表池往返零消耗; 057: 序列终位 fault 注入(锁定态读 GICD ->
-     * Translation Fault -> 专属提示 -> CPU_OFF, 其后的套件不再执行). */
-    /* 057 移至 osTest.c 序列终位(其契约要求全套件最后执行, 聚合尾部中段调用
-     * 会关核杀掉其后所有套件); 本块 GICv3+MCS 双门控仅 AMP 从核生效 */
+    /* 054-057: GICD MMU access switch (AMP interrupt isolation), rk3568 AMP slave only.
+     * 054: state machine round trips, ALREADY semantics and a stress loop; 055: interrupt delivery
+     * stays independent while the switch is locked; 056: page-table pool round trips at no cost;
+     * 057: a fault injected by reading GICD while locked (Translation Fault, then CPU_OFF). */
+    /* 057 runs from osTest.c as the last case of the whole suite; calling it here would take the core
+     * offline and skip every later suite. The GICv3+MCS guard applies to the AMP slave core only. */
 #endif
 }

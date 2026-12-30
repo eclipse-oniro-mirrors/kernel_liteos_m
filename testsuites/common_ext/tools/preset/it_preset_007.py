@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItPreset007: vendor 显式值构建期生效测试 (preset_全量用例.md 1005/FT-05, D10 显式值覆盖挡位 default)."""
+'ItPreset007: vendor explicit values take effect at build time (1005/FT-05, D10 explicit value overrides the tier default).'
 import os
 import re
 import shutil
@@ -53,10 +53,10 @@ def test_case():
     k = kload(wc)
     lim = ival(k, "BASE_CORE_SWTMR_LIMIT")
     txt = open(wc).read()
-    checks = [("genconfig 显式值入 config", "SWTMR_LIMIT=10", "10" if g10 else "其他", g10),
-              ("genconfig 显式值入 header", "=10", "10" if h10 else "其他", h10),
-              ("savemenuconfig 复跑", "rc=0", f"rc={rc}", rc == 0),
-              ("managed 清空显式行回落 16", "回落 16 且无显式行", f"值={lim},显式行{'无' if 'SWTMR_LIMIT=' not in txt else '有'}",
+    checks = [('genconfig explicit value lands in config', "SWTMR_LIMIT=10", "10" if g10 else 'other', g10),
+              ('genconfig explicit value lands in the header', "=10", "10" if h10 else 'other', h10),
+              ('savemenuconfig rerun', "rc=0", f"rc={rc}", rc == 0),
+              ('managed clears the explicit line and falls back to 16', 'falls back to 16 with no explicit line', f"value={lim}, explicit lines{'none' if 'SWTMR_LIMIT=' not in txt else 'yes'}",
                lim == "16" and "LOSCFG_BASE_CORE_SWTMR_LIMIT=" not in txt)]
     record("ItPreset007", checks)
 

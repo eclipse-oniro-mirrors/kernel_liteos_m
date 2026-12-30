@@ -51,6 +51,7 @@ static VOID TaskF01(VOID)
     g_testCount++;
 }
 
+/* Summary: TaskCreate(&g_testTaskID01); expects OK, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

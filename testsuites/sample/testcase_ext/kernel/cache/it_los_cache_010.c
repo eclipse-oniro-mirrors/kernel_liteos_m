@@ -38,6 +38,7 @@
 
 #define CACHE_TEST_LOOPS 200
 
+/* Summary: Cache; expects buf[i]=loop * 256U + i. */
 static UINT32 TestCase(VOID)
 {
     static volatile UINT32 buf[256];

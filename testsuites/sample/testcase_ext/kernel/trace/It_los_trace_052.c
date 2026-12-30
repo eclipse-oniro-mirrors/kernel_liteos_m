@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace052
- * @tc.desc      mask 过滤降噪窗口深度保护。
- * @tc.coverage scenario: 等价类对照——mask 挡在 lite 环外, 目标事件不被高频噪声冲掉
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -59,19 +55,17 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_NOT_EQUAL(head, NULL, 0);
     cap = (head->totalLen - head->frameOffset) / head->frameSize;
 
-    /* 对照组: 全模块 mask, 噪声灌满 4 倍窗口 */
     ret = TraceScnSessionBegin(0x1FF0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    noisePerGap = cap / 2; /* 每 N/2 条噪声后 1 条目标, 共 8 条目标 */
-    for (i = 0; i < 8; i++) { /* 8: 目标事件数 */
+    noisePerGap = cap / 2;
+    for (i = 0; i < 8; i++) {
         UINT32 j;
         for (j = 0; j < noisePerGap; j++) {
-            LOS_TRACE(TASK_DELAY, testTid, 1); /* 1: 高频噪声(全模块窗内入环) */
+            LOS_TRACE(TASK_DELAY, testTid, 1);
         }
-        LOS_TRACE(SEM_POST, 0x777, 0, 0); /* 目标事件(identity=0x777 特征标记) */
+        LOS_TRACE(SEM_POST, 0x777, 0, 0);
     }
-    /* 补灌噪声把早先目标挤出窗口(总噪声>4N) */
-    for (i = 0; i < cap * 2; i++) { /* cap*2: 追加噪声量 */
+    for (i = 0; i < cap * 2; i++) {
         LOS_TRACE(TASK_DELAY, testTid, 1);
     }
     LOS_TraceStop();
@@ -80,19 +74,18 @@ static UINT32 Testcase(VOID)
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
     semAliveCtrl = TraceScnCount(frames, frameCnt, SEM_POST, 0x777);
-    ICUNIT_GOTO_EQUAL(semAliveCtrl < 8, TRUE, semAliveCtrl, EXIT); /* 对照组: 目标被噪声冲掉 */
+    ICUNIT_GOTO_EQUAL(semAliveCtrl < 8, TRUE, semAliveCtrl, EXIT);
 
-    /* 实验组: 仅 SEM mask——同负载序列(噪声被挡在 lite 环外) */
     ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    for (i = 0; i < 8; i++) { /* 8: 目标事件数 */
+    for (i = 0; i < 8; i++) {
         UINT32 j;
         for (j = 0; j < noisePerGap; j++) {
-            LOS_TRACE(TASK_DELAY, testTid, 1); /* 噪声(SEM 窗外被滤) */
+            LOS_TRACE(TASK_DELAY, testTid, 1);
         }
         LOS_TRACE(SEM_POST, 0x777, 0, 0);
     }
-    for (i = 0; i < cap * 2; i++) { /* cap*2: 同量追加噪声 */
+    for (i = 0; i < cap * 2; i++) {
         LOS_TRACE(TASK_DELAY, testTid, 1);
     }
     LOS_TraceStop();
@@ -108,7 +101,6 @@ static UINT32 Testcase(VOID)
             noiseCntExp++;
         }
     }
-    /* 实验组: 8 条目标全部存活, 窗口内 TASK 噪声帧==0(深度被保护) */
     ICUNIT_GOTO_EQUAL(semAliveExp, 8, semAliveExp, EXIT);
     ICUNIT_GOTO_EQUAL(targetCnt, 8, targetCnt, EXIT);
     ICUNIT_GOTO_EQUAL(noiseCntExp, 0, noiseCntExp, EXIT);

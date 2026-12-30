@@ -30,6 +30,7 @@
 
 #include "It_posix_pthread.h"
 
+/* Summary: pthread_attr_init/pthread_attr_setdetachstate; expects OK/EINVAL, detachstate=PTHREAD_CREATE_D. */
 static UINT32 Testcase(VOID)
 {
     pthread_attr_t attr;

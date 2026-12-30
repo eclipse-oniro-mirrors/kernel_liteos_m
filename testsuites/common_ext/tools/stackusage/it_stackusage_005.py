@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage005: Ignore_function 整体忽略测试 (W5)."""
+'ItStackusage005: Ignore_function skips the whole function (W5).'
 from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, funcs,
                      load_json, mk, record, run, test_add_case)
 
@@ -37,7 +37,7 @@ def test_case():
     r = run(["--asm", f"{FX}/arm_syn.asm", "-j", "--config", f"{d}/my.ini"])
     m = funcs(load_json(d)) if r.returncode == 0 else {}
     checks = [("rc=0", "0", str(r.returncode), r.returncode == 0),
-              ("FuncB 帧与出边清零", "0/0",
+              ('FuncB frame and out-edges cleared', "0/0",
                f"{m.get('FuncB', [{}])[0].get('LocalCost')}/{m.get('FuncB', [{}])[0].get('MaxCost')}",
                (m.get("FuncB", [{}])[0].get("LocalCost"), m.get("FuncB", [{}])[0].get("MaxCost")) == (0, 0)),
               ("FuncA Max=36(36+0)", "36", str(m.get("FuncA", [{}])[0].get("MaxCost")),

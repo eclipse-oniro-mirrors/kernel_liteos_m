@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage006: -irq 中断栈汇总测试 (W6, 总值=entry+max(ISR))."""
+'ItStackusage006: -irq interrupt stack summary (W6, total = entry + max(ISR)).'
 from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
                      load_json, mk, record, run, test_add_case)
 
@@ -38,7 +38,7 @@ def test_case():
     got = load_json(d).get("Interrupt") if r.returncode == 0 else None
     exp = {"TotalStackCost": 130, "EntryCost": 120, "IsrCosts": {"5": 10}}
     checks = [("rc=0", "0", str(r.returncode), r.returncode == 0),
-              ("Interrupt 汇总契约", str(exp), str(got), got == exp)]
+              ('Interrupt summary contract', str(exp), str(got), got == exp)]
     record("ItStackusage006", checks)
 
 

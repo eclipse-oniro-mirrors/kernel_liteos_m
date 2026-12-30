@@ -38,13 +38,12 @@
 #define SHELL_TEST_DMESG_X_LEN  64
 #define SHELL_TEST_DMESG_Y_LEN  100
 
-static CHAR g_dmesgBufA[SHELL_TEST_DMESG_A_SIZE];            /* 重装用静态日志池 A */
-static CHAR g_dmesgBufB[SHELL_TEST_DMESG_B_SIZE];            /* 重装用静态日志池 B */
-static CHAR g_dmesgRead[SHELL_TEST_DMESG_A_SIZE];            /* 读回缓冲 */
-static CHAR g_dmesgFill[SHELL_TEST_DMESG_A_SIZE + 512];      /* 写入填充缓冲(可超一圈) */
+static CHAR g_dmesgBufA[SHELL_TEST_DMESG_A_SIZE];
+static CHAR g_dmesgBufB[SHELL_TEST_DMESG_B_SIZE];
+static CHAR g_dmesgRead[SHELL_TEST_DMESG_A_SIZE];
+static CHAR g_dmesgFill[SHELL_TEST_DMESG_A_SIZE + 512];
 
-/* 用例简要描述: dmesg 边界深化: 环绕写入后读回内容一致性(全量覆盖+精确字节序)、
-   LvSet/LvGet 各档往返一致、Clear 后重装新 buffer 旧数据不残留且 Read 返回 0 */
+/* Summary: OsDmesgLvGet/DmesgMemSet/DmesgClear/OsLogRecordStr; expects OK/i/LOS_NOK/..., readRet=(INT32)logAreaA. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -59,13 +58,10 @@ static UINT32 Testcase(VOID)
 
     savedLevel = OsDmesgLvGet();
 
-    /* step1: 安装 2KB 静态日志池并清空 */
     ret = LOS_DmesgMemSet(g_dmesgBufA, sizeof(g_dmesgBufA));
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     LOS_DmesgClear();
 
-    /* step2: 环绕全量覆盖: 写满一圈 'A' 后继续写超过容量的 'B',
-     * 读回应为满 logAreaA 字节且全为 'B'(最新),不含 'A'(最旧,已被环绕覆盖) */
     (VOID)memset(g_dmesgFill, 'A', logAreaA);
     (VOID)OsLogRecordStr(g_dmesgFill, logAreaA);
     (VOID)memset(g_dmesgFill, 'B', logAreaA + 256);
@@ -82,9 +78,6 @@ static UINT32 Testcase(VOID)
     }
     ICUNIT_GOTO_EQUAL(ok, 1, i, EXIT);
 
-    /* step3: 环绕字节序精确性: 连写 3 段(每段 logAreaA,总量 3*logAreaA > 2 圈),
-     * 第 round 段内容为 '0'+((i+round)%10); 因总量恰为圈长整数倍,环绕结束后
-     * 缓冲区内容应恰为最后一段(round=2) */
     LOS_DmesgClear();
     for (round = 0; round < 3; round++) {
         for (i = 0; i < logAreaA; i++) {
@@ -103,7 +96,6 @@ static UINT32 Testcase(VOID)
     }
     ICUNIT_GOTO_EQUAL(badIdx, 0, badIdx, EXIT);
 
-    /* step4: LvSet/LvGet 往返一致性(0~5 各档) */
     for (i = 0; i <= 5; i++) {
         ret = LOS_DmesgLvSet(i);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -111,14 +103,11 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(ret, i, ret, EXIT);
     }
 
-    /* step5: LvSet 越界(6 > 5)返回 LOS_NOK 且级别保持为 5 */
     ret = LOS_DmesgLvSet(6);
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
     ret = OsDmesgLvGet();
     ICUNIT_GOTO_EQUAL(ret, 5, ret, EXIT);
 
-    /* step6: 写入 marker('X') → Clear → 重装新 buffer(1KB 静态池 B):
-     * Read 返回 0 且新池日志区无 'X'/旧数据残留(重装前将池 B 清零做基线) */
     (VOID)memset(g_dmesgFill, 'X', SHELL_TEST_DMESG_X_LEN);
     (VOID)OsLogRecordStr(g_dmesgFill, SHELL_TEST_DMESG_X_LEN);
     LOS_DmesgClear();
@@ -136,7 +125,6 @@ static UINT32 Testcase(VOID)
     }
     ICUNIT_GOTO_EQUAL(ok, 1, i, EXIT);
 
-    /* step7: 重装后新池可正常写入/读回('Y' marker 往返一致) */
     (VOID)memset(g_dmesgFill, 'Y', SHELL_TEST_DMESG_Y_LEN);
     (VOID)OsLogRecordStr(g_dmesgFill, SHELL_TEST_DMESG_Y_LEN);
     readRet = LOS_DmesgRead(g_dmesgRead, SHELL_TEST_DMESG_Y_LEN);
@@ -151,7 +139,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ok, 1, i, EXIT);
 
 EXIT:
-    /* 恢复(参照 001 模式): 清空当前日志 → 恢复保存的级别 → 重装默认 8KB malloc 池 */
     LOS_DmesgClear();
     (VOID)LOS_DmesgLvSet(savedLevel);
     ret = LOS_DmesgMemSet(NULL, KERNEL_LOG_BUF_SIZE);
@@ -160,13 +147,6 @@ EXIT:
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell008
- * @tc.desc     dmesg 边界深化: 环形 buffer 写满回绕后读回内容一致性(全量
- *              覆盖断言+逐字节序断言)、LOS_DmesgLvSet/OsDmesgLvGet 各档
- *              往返一致与越界拒绝、Clear 后 LOS_DmesgMemSet 重装新 buffer
- *              旧数据不残留(Read 返回 0)且新池写入读回正常
- */
 VOID ItLosShell008(VOID)
 {
     TEST_ADD_CASE("ItLosShell008", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

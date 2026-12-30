@@ -86,6 +86,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate from a task, with a handler that creates another task; expects g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

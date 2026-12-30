@@ -31,7 +31,6 @@
 #include "osTest.h"
 #include "It_los_task.h"
 
-/* 用例简要描述: 并发 Join 返 LOS_ERRNO_TSK_ALREADY_JOIN; 回收后 Detach 返 LOS_ERRNO_TSK_NOT_CREATED(Join 竞争 + 已回收任务负向) */
 static UINT32 g_tskTid310 = 0xFFFFFFFF;
 static UINT32 g_joinRet310 = 0xFFFFFFFF;
 static volatile UINT32 g_hDone310 = 0;
@@ -45,11 +44,11 @@ static VOID TaskH310(UINT32 arg)
 {
     UINTPTR retval = 0;
     (VOID)arg;
-    /* 阻塞在 Join(T): T 处于挂起态(非 zombie),helper 在此 pend,joiner=helper */
     g_joinRet310 = LOS_TaskJoin(g_tskTid310, &retval);
     g_hDone310 = 1;
 }
 
+/* Summary: TaskCreateOnly/TaskCreate/TaskJoin; expects OK/TSK_ALREADY_JOIN/TSK_NOT_CREATED, g_hDone310=1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -61,7 +60,6 @@ static UINT32 TestCase(VOID)
     taskParam.usCpuAffiMask = CPUID_TO_AFFI_MASK(ArchCurrCpuid());
 #endif
 
-    /* T: joinable, CreateOnly 创建即挂起(不运行), 优先级低于本任务 */
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskT310;
     taskParam.uwStackSize = TASK_STACK_SIZE_TEST;
     taskParam.pcName = "Tsk310T";
@@ -71,7 +69,6 @@ static UINT32 TestCase(VOID)
     ret = LOS_TaskCreateOnly(&g_tskTid310, &taskParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* H: joinable, 优先级高于本任务 → 创建即抢占, 阻塞在 Join(T) */
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskH310;
     taskParam.pcName = "Tsk310H";
     taskParam.usTaskPrio = TASK_PRIO_TEST - 1;
@@ -80,15 +77,12 @@ static UINT32 TestCase(VOID)
     ret = LOS_TaskCreate(&taskHID, &taskParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Race: H 阻塞在 Join(T) 期间, 本任务并发 Join(T) → LOS_ERRNO_TSK_ALREADY_JOIN (los_task.c:1724) */
     ret = LOS_TaskJoin(g_tskTid310, &retval);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_TSK_ALREADY_JOIN, ret, EXIT);
 
-    /* 唤醒 T: 退出成 zombie → OsTaskJoinPost 唤醒 H 回收 T */
     ret = LOS_TaskResume(g_tskTid310);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 有界等待 H 完成 Join 并回收 T */
     loop = 0;
     while ((g_hDone310 == 0) && (loop < 1000)) {
         loop++;
@@ -97,18 +91,15 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(g_hDone310, 1, g_hDone310, EXIT);
     ICUNIT_GOTO_EQUAL(g_joinRet310, LOS_OK, g_joinRet310, EXIT);
 
-    /* F-Inv: T 已被 H 回收(UNUSED) → LOS_TaskDetach(同ID) → LOS_ERRNO_TSK_NOT_CREATED (los_task.c:1756) */
     ret = LOS_TaskDetach(g_tskTid310);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_TSK_NOT_CREATED, ret, EXIT);
 
-    /* 清理: Join 回收 H */
     ret = LOS_TaskJoin(taskHID, &retval);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     return LOS_OK;
 
 EXIT:
-    /* 兜底回收: 先尽力唤醒 T 再逐个 Join(T/H); 已回收则返错误码忽略 */
     if (g_tskTid310 != 0xFFFFFFFF) {
         (VOID)LOS_TaskResume(g_tskTid310);
         (VOID)LOS_TaskJoin(g_tskTid310, &retval);

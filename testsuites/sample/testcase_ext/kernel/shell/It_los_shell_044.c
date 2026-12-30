@@ -47,6 +47,7 @@ static UINT32 TestShell044Hook(UINT32 argc, const CHAR **argv)
     return 0;
 }
 
+/* Summary: OsShellInit/OsShellCmdDelete; expects OK, quotedRet=LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -62,16 +63,12 @@ static UINT32 Testcase(VOID)
     ret = osCmdReg(CMD_TYPE_EX, SHELL044_CMD, XARGS, TestShell044Hook);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 命令名带双引号时跳过引号, 仍能找到并执行命令 */
     quotedRet = ShellMsgParse(SHELL044_QUOTED_CMD);
 
-    /* F-Neg: 入参为 NULL */
     nullRet = ShellMsgParse(NULL);
 
-    /* F-Neg: 只含引号的命令行, 去掉引号后为空 */
     quoteOnlyRet = ShellMsgParse("''");
 
-    /* F-Neg: 只含空格的命令行, 压缩后为空 */
     blankRet = ShellMsgParse(" ");
 
     ICUNIT_GOTO_EQUAL(quotedRet, LOS_OK, quotedRet, EXIT);
@@ -82,18 +79,13 @@ static UINT32 Testcase(VOID)
 
 EXIT:
 #ifdef LOSCFG_CMD_UNLOAD
-    ret = OsShellCmdDelete((CHAR *)SHELL044_CMD); /* 断言失败时同样删除, 不把注册的命令留给后续用例 */
+    ret = OsShellCmdDelete((CHAR *)SHELL044_CMD);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 #endif
 
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell044
- * @tc.desc     验证命令解析(ShellMsgParse)的边界输入: 命令名带双引号时跳过引号并执行;
- *              入参为 NULL、命令行只含引号、只含空格时返回 OS_INVALID 且不执行命令
- */
 VOID ItLosShell044(VOID)
 {
     TEST_ADD_CASE("ItLosShell044", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

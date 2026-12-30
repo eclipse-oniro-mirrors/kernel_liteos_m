@@ -32,30 +32,23 @@
 
 #ifdef LOSCFG_MEM_MUL_POOL_ALLOC
 
-/* 用例简要描述: 未注册hook时四接口拒绝并打印 */
+/* Summary: LOS_MulPoolRealloc with an unregistered hook (ptr != NULL); expects NULL and LOS_NOK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
     VOID *ptr = NULL;
-    STATIC UINT8 outBuf[16] = {0}; /* 非空非池内指针, 仅参与参数检查 */
+    STATIC UINT8 outBuf[16] = {0};
 
-    /* 顺序约束(一次性窗口): 本用例必须先于 ItLosMulPool001 执行——
-     * g_poolFlag 一旦注册不可逆(los_multipool.c:165-184 无注销 API),
-     * 未注册 hook 分支只在首次注册前可触达 */
 
-    /* F-Inv: LOS_MulPoolAlloc 未注册 hook -> 打印 "need register hook" + NULL(219-220) */
     ptr = LOS_MulPoolAlloc(64);
     ICUNIT_GOTO_EQUAL((UINTPTR)ptr, (UINTPTR)NULL, (UINTPTR)ptr, EXIT);
 
-    /* F-Inv: LOS_MulPoolRealloc(ptr!=NULL) 未注册 hook -> 打印 + NULL(261-262) */
     ptr = LOS_MulPoolRealloc((VOID *)outBuf, 64);
     ICUNIT_GOTO_EQUAL((UINTPTR)ptr, (UINTPTR)NULL, (UINTPTR)ptr, EXIT);
 
-    /* F-Inv: LOS_MulPoolShrink 未注册 hook -> 打印 + LOS_NOK(343-344) */
     ret = LOS_MulPoolShrink();
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 
-    /* F-Inv: LOS_MulPoolFree(ptr!=NULL) 未注册 hook -> 打印 + LOS_NOK(374-375) */
     ret = LOS_MulPoolFree((VOID *)outBuf);
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 

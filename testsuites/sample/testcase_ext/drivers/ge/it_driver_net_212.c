@@ -29,6 +29,7 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetSend/NetGetStats(&cfg); expects OK, 1=0. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;
@@ -51,14 +52,14 @@ static UINT32 Testcase(VOID)
 
     (void)memset_s(frame, sizeof(frame), 0xCC, sizeof(frame));
 
-    /* 快速连发：TX ring 16 槽，超过后应 -EAGAIN+txBusy（DMA 并行收割竞争如实入册） */
+    /* burst send: the TX ring has 16 slots; beyond that expect -EAGAIN and txBusy (DMA reaping race) */
     for (i = 0; i < 32; i++) {
         ret = NetSend(dev, frame, 64);
         if (ret == 0) {
             sent++;
         } else if (ret == -11) {
             eagain++;
-            break; /* ring 满，回压已实证 */
+            break; /* ring full: back-pressure confirmed */
         } else {
             dprintf("[NetScn02] send #%u ret=%d (unexpected)\n", i, ret);
             ICUNIT_GOTO_EQUAL(1, 0, ret, EXIT);
@@ -69,8 +70,8 @@ static UINT32 Testcase(VOID)
     ret = NetGetStats(dev, &st);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     dprintf("[NetScn02] txAccepted=%u txBusy=%u\n", st.txAccepted, st.txBusy);
-    /* 行为记录：满 32 全受理（DMA 收割足够快）或 EAGAIN 已触发（ring 满实证）
-     * —— 两种都合法，底线断言：txAccepted == sent */
+    /* Record the behaviour: either all 32 are accepted (DMA reaping keeps up) or EAGAIN is hit (ring full).
+     * Both are valid; the hard assertion is txAccepted == sent */
     ICUNIT_GOTO_EQUAL(st.txAccepted, sent, (int)(st.txAccepted - sent), EXIT);
 
     (void)NetStop(dev, 100000);

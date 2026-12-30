@@ -201,9 +201,6 @@ LITE_TEST_CASE(PthreadBasicApiTestSuite, testPthreadExitFunction, Function | Med
     return 0;
 }
 
-/* detach 用例专用线程: 立即返回,不带 usleep 尾延迟。
- * 不复用 ThreadPublic(内含 usleep),避免子线程退出晚于用例结束,
- * 落到 ResLeak 检查窗口内被误报为 task/memory 泄漏。 */
 static void *ThreadDetachTarget(void *arg)
 {
     return arg;

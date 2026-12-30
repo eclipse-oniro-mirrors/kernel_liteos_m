@@ -28,36 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPipe016
- * 用例描述: 读长大于存量且写者阻塞时的跨段读取
- *
- * 覆盖目标:
- *   lib/posix/src/pipe.c:
- *     PipeRead  :527-543 读长(2048)>缓冲容量(1024): 读完存量后 tmpLen==0 →
- *                PIPE_RW_WAIT 排空陈旧令牌 + PipeWriterIsWaiting 探测(唤醒
- *                阻塞写者, num>=2 → TRUE) + pend readSem 等待写者补写 →
- *                while 循环跨段读完 2048
- *     PipeWrite :592-603 写者写 2048 填满阻塞, 被 probe post 唤醒后补写
- *
- * 断言口径(设计矩阵初版场景):
- *   - 写者任务(prio 20, 高于测试任务 25)写 2048: 填满 1024 环形缓冲后
- *     阻塞在 writeSem(确定性先阻塞)
- *   - 主测试任务 read 2048: 读出存量 1024 后经 probe 唤醒写者补写,
- *     最终返回 2048(读长全量), 内容与写入模式逐字节一致
- *   - 写者任务 write 正常返回 2048, 双方均无残留阻塞
- *
- * 根因更正说明(原"偏离说明"结论修正):
- *   初版本场景曾实测"确定性挂死 15min+"并归因于唤醒协议竞态。复核定位:
- *   挂死直接原因是用例自身的 4KB 栈上数组(2048+1024+1024)溢出测试任务栈
- *   (ARM 测试任务栈 OS_TSK_TEST_STACK_SIZE=0x1000, 恰 4KB), 栈溢出破坏
- *   相邻内存导致的挂死表象, 并非 pipe 协议死锁。缓冲改 static 后同场景
- *   复现验证: 单写者下 probe/风暴唤醒协议完整走通(num=2→TRUE→写者补写
- *   →读者消费令牌→read 返回 2048)。本用例以 static 缓冲恢复设计矩阵
- *   初版断言, 问题跟踪记录同步更正。
- */
 
-/* 用例简要描述: 满管道阻塞写者+读2048 跨段全量读取 */
 #include "It_posix_io.h"
 #include <pthread.h>
 #include <fcntl.h>
@@ -85,6 +56,7 @@ static VOID Pipe016WriterTask(UINT32 arg)
     g_pipe016WriterDone = 1;
 }
 
+/* Summary: close(g_pipe016Fds[0]); expects OK, nread=(ssize_t)PIPE016_WR_LE. */
 static UINT32 Testcase(VOID)
 {
     UINT32 tid;
@@ -115,10 +87,8 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tid, &param);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 确保写者已填满 1024 环形缓冲并阻塞在 writeSem(确定性先阻塞) */
     LOS_TaskDelay(PIPE016_POLL_LIMIT / 2); /* 50: ticks */
 
-    /* 读 2048 > 存量 1024: 读完存量经 probe 唤醒写者补写, 跨段读全量 */
     nread = read(g_pipe016Fds[0], g_pipe016Rbuf, PIPE016_WR_LEN);
     ICUNIT_GOTO_EQUAL(nread, (ssize_t)PIPE016_WR_LEN, nread, EXIT);
 
@@ -126,7 +96,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
 EXIT:
-    /* 写者应已被唤醒并完成 write 返回 */
     for (i = 0; i < PIPE016_POLL_LIMIT; i++) {
         if (g_pipe016WriterDone == 1) {
             break;

@@ -76,6 +76,7 @@ EXIT1:
     return;
 }
 
+/* Summary: Interrupt handler that posts a semaphore a task pends on; expects g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

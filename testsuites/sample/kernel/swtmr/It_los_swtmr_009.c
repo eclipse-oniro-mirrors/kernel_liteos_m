@@ -33,6 +33,7 @@
 #include "It_los_swtmr.h"
 
 
+/* Summary: LOS_SwtmrCreate + delete; expects SWTMR_NOT_CREATED. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

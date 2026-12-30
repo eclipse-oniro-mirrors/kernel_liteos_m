@@ -52,6 +52,7 @@ STATIC UINT32 restore_NOK(VOID)
     return LOS_NOK;
 }
 
+/* Summary: LOS_LmkTasksKill/LOS_LmkTasksRestore with registered ops nodes, including repeats; expects LMK errors. */
 STATIC UINT32 TestCase(VOID)
 {
     UINT32 ret;

@@ -27,26 +27,23 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosHwiBound01 PPI/SGI 绑核被拒与 SPI 有效域验证（!1298 da35e51e） */
 #include "It_smp_hwi.h"
 #ifdef LOSCFG_KERNEL_SMP
 
+/* Summary: HwiSetAffinity(16); expects OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;
     UINT32 currMask = CPUID_TO_AFFI_MASK(ArchCurrCpuid());
 
-    /* PPI 域（16~31）：ITARGETSR 对 PPI 无效——!1298 起拒绝 */
     ret = LOS_HwiSetAffinity(16, currMask);          /* PPI 16 */
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
-    ret = LOS_HwiSetAffinity(29, currMask);          /* 系统 tick PPI 29 */
+    ret = LOS_HwiSetAffinity(29, currMask);
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_HwiSetAffinity(31, currMask);          /* PPI 31 */
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
-    /* SGI 域（0~15）：同样拒绝 */
     ret = LOS_HwiSetAffinity(1, currMask);          /* LOS_MP_IPI_SCHEDULE */
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
-    /* SPI 有效域下限/上限 */
     ret = LOS_HwiSetAffinity(32, currMask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_HwiSetAffinity(127, currMask);

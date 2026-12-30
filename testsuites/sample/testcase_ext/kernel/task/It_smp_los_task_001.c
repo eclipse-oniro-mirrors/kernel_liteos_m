@@ -57,6 +57,7 @@ static VOID TaskF01(VOID)
     LOS_SpinUnlockRestore(&g_TestSpin, intSave);
 }
 
+/* Summary: TaskCreate/TaskDelay(&testid); expects OK. */
 static UINT32 Testcase(VOID)
 {
     TSK_INIT_PARAM_S testTask;

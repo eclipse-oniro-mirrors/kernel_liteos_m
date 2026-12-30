@@ -41,6 +41,7 @@
  * 4. Check that this may fail with EBUSY
  */
 
+/* Summary: pthread_mutex_lock/pthread_mutex_destroy/pthread_mutex_unlock(&mutex); expects OK/EBUSY. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;

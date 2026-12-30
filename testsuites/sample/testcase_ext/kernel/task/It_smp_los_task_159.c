@@ -81,6 +81,7 @@ static void TaskF02(void)
     LOS_EventWrite(&g_eventCb01, 0x1);
 }
 
+/* Summary: TaskCreate/TaskResume/TaskDelete(&g_testTaskID01); expects OK/0x1. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

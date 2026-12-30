@@ -64,6 +64,7 @@ static UINT32 Round32(void)
     return LOS_OK;
 }
 
+/* Summary: Uart; expects OK, 1=0. */
 static UINT32 Testcase(VOID)
 {
     uart_attr_t a;
@@ -71,19 +72,19 @@ static UINT32 Testcase(VOID)
 
     a.baudrate = 115200;
     a.data_bits = 8;
-    a.parity = UART_PARITY_EVEN; /* 合法线制 E-1（N 必须 2 停止位） */
+    a.parity = UART_PARITY_EVEN; /* valid line settings E-1 (N requires 2 stop bits) */
     a.stop_bits = 1;
 
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     *UART1_MCR |= 0x10;
 
-    /* 基线回环 */
+    /* baseline loopback */
     if (Round32() != LOS_OK) {
         ICUNIT_GOTO_EQUAL(1, 0, 1, EXIT);
     }
 
-    /* 改速 9600 → 回环 */
+    /* change to 9600 baud, then loopback */
     ret = uart_tx_flush(UART_TEST_PORT);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = uart_set_attr(UART_TEST_PORT, 9600, UART_PARITY_EVEN, 1);
@@ -93,7 +94,7 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(1, 0, 2, EXIT);
     }
 
-    /* 改校验 ODD+1 停止位（合法组合 E-1/O-1/N-2；E-2 非法由 API 族覆盖） → 回环 */
+    /* change to ODD parity with 1 stop bit (valid combinations are E-1, O-1, N-2; E-2 is covered by the API cases), then loopback */
     ret = uart_tx_flush(UART_TEST_PORT);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = uart_set_attr(UART_TEST_PORT, 9600, UART_PARITY_ODD, 1);

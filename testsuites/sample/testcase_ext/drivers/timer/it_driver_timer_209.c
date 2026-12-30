@@ -31,6 +31,7 @@
 /* ItDriverTimer209: callback=NULL periodic run: pure-irq path with no user callback stays healthy */
 #include "it_driver_timer.h"
 
+/* Summary: TimerInit/TimerStart/TimerStop/TimerDeinit(&cfg); expects OK. */
 static UINT32 Testcase(VOID)
 {
     timerConfig cfg;

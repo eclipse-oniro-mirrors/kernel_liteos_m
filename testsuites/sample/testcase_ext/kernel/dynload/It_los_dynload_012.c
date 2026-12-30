@@ -33,7 +33,7 @@
 extern const UINT8 _binary_basic_so_start[];
 extern const UINT8 _binary_basic_so_end[];
 
-/* 用例简要描述: LdDestroy 销毁加载器与懒重建 */
+/* Summary: SoLoad(DSO_FULL_PATH("dep); expects OK/142, handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;
@@ -41,7 +41,6 @@ STATIC UINT32 TestCase(VOID)
     INT32 (*fnAdd)(INT32, INT32) = NULL;
     INT32 ret;
 
-    /* arrange：加载依赖链（dep_a 隐式拉起非 SOHEAD 的 dep_b）与可重定位对象 */
     handle = LOS_SoLoad(DSO_FULL_PATH("dep_a.so"));
     ICUNIT_GOTO_NOT_EQUAL(handle, NULL, handle, EXIT);
     handle = LOS_ObjLoad(DSO_FULL_PATH("objbasic.o"));
@@ -49,18 +48,14 @@ STATIC UINT32 TestCase(VOID)
     symAddr = LOS_FindSymByName(handle, "obj_add");
     ICUNIT_GOTO_NOT_EQUAL(symAddr, NULL, symAddr, EXIT);
 
-    /* 销毁加载器：强制卸载 ET_OBJ/依赖链模块并复位内部状态 */
     LOS_LdDestroy();
 
-    /* 销毁后模块符号经全局查找不再可见 */
     symAddr = LOS_FindSymByName(NULL, (CHAR *)"obj_add");
     ICUNIT_GOTO_EQUAL(symAddr, NULL, symAddr, EXIT);
 
-    /* 加载器未初始化时再次销毁安全（幂等） */
     LOS_LdDestroy();
-    IT_DYNLOAD_EXEC_POOL_SET(); /* W^X 板：重注册专属窗口池，懒重建的模块才可执行 */
+    IT_DYNLOAD_EXEC_POOL_SET();
 
-    /* 销毁后经内存缓冲懒重建（加载器未初始化时的 MemLoad 路径） */
     handle = LOS_MemLoad("rebuild", strlen("rebuild"), (const CHAR *)_binary_basic_so_start,
                          (UINT32)(_binary_basic_so_end - _binary_basic_so_start));
     ICUNIT_GOTO_NOT_EQUAL(handle, NULL, handle, EXIT);
@@ -73,11 +68,9 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     handle = NULL;
 
-    /* 销毁清空路径表后裸名解析失败（绝对路径仍可用） */
     handle = LOS_SoLoad("dep_a.so");
     ICUNIT_GOTO_EQUAL(handle, NULL, handle, EXIT);
 
-    /* 恢复：销毁已清空路径表，重注册套件搜索路径 */
     (VOID)LOS_PathAdd((CHAR *)DSO_PATH);
     return LOS_OK;
 

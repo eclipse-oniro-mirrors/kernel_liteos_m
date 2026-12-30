@@ -29,7 +29,7 @@
  */
 #include "it_mcs.h"
 
-/* 用例简要描述: ItMcsPfs002 pfs_fcntl F_GETFL/F_SETFL 标志直通 */
+/* Summary: API; expects OK/1, fd >= 0=1. */
 static UINT32 Testcase(VOID)
 {
     int fd = -1;
@@ -40,9 +40,9 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(fd >= 0, 1, fd, EXIT);
     fl = pfs_fcntl(fd, 3, 0); /* F_GETFL */
     ICUNIT_GOTO_EQUAL(fl >= 0, 1, fl, EXIT);
-    ret = pfs_fcntl(fd, 4, (uint32_t)(fl | 2048)); /* F_SETFL 追加 O_NONBLOCK */
+    ret = pfs_fcntl(fd, 4, (uint32_t)(fl | 2048));
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    fl = pfs_fcntl(fd, 3, 0); /* 回读应带 O_NONBLOCK */
+    fl = pfs_fcntl(fd, 3, 0);
     ICUNIT_GOTO_EQUAL((fl & 2048) != 0, 1, fl, EXIT);
     ret = pfs_close(fd);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

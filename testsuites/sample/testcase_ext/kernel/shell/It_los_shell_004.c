@@ -61,6 +61,7 @@ static VOID ShellTestConcurrentHook(INT32 level, const CHAR *func, INT32 line, c
     (VOID)LOS_IntRestore(intSave);
 }
 
+/* Summary: LkRegHook(ShellTestConcurren); expects OK, g_totalCalls=expected. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

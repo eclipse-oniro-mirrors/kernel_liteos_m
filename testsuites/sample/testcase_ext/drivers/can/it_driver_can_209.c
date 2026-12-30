@@ -30,6 +30,7 @@
 /* ItDriverCan209: FDF frame on a classic-only port rejected with -ENOTSUP */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanStop(&cfg); expects OK/CAN_ENOTSUP. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

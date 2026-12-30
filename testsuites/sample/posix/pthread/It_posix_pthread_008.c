@@ -32,6 +32,7 @@
 
 static INT32 g_pthreadSchedPolicy = 0;
 
+/* Summary: pthread_attr_init/pthread_attr_setschedpolicy; expects OK/EINVAL/ENOTSUP, priority=PTHREAD_IS_ERROR. */
 static UINT32 Testcase(VOID)
 {
     pthread_attr_t attr;

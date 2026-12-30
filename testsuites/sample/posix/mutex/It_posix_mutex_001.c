@@ -31,6 +31,7 @@
 #include "It_posix_mutex.h"
 
 
+/* Summary: pthread_mutex_init/pthread_mutex_trylock/pthread_mutex_lock(&mutex1084); expects OK/EBUSY. */
 static UINT32 Testcase(VOID)
 {
     int ret;

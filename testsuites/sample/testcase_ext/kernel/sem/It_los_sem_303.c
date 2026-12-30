@@ -32,7 +32,7 @@
 #include "osTest.h"
 #include "It_los_sem.h"
 
-/* 用例简要描述: LOS_SemGetValue 初值与 Pend/Post 动态值(5/4/5) */
+/* Summary: SemCreate/SemGetValue/SemPend/SemPost(5); expects OK, currVal=5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -42,19 +42,16 @@ static UINT32 Testcase(VOID)
     ret = LOS_SemCreate(5, &semHandle); /* 5, init count */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 创建后取初值 */
     ret = LOS_SemGetValue(semHandle, &currVal);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(currVal, 5, currVal, EXIT);
 
-    /* F-Pos: Pend 后动态值 5->4 */
     ret = LOS_SemPend(semHandle, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SemGetValue(semHandle, &currVal);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(currVal, 4, currVal, EXIT);
 
-    /* F-Pos: Post 后恢复 4->5 */
     ret = LOS_SemPost(semHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SemGetValue(semHandle, &currVal);

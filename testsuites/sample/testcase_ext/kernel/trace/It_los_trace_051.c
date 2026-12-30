@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace051
- * @tc.desc      reset 重开窗/计数基线/空窗 dump 形态。
- * @tc.coverage branch: LOS_TraceReset 清窗+curIndex 复位+计数不归零(源码结论) + 空窗 dump 负向形态
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -52,40 +48,12 @@ static UINT32 Testcase(VOID)
 
     testTid = LOS_CurTaskIDGet();
 
-    /* 步骤1: 归一+构造已环绕态 */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     cap = (head->totalLen - head->frameOffset) / head->frameSize;
-    for (i = 0; i < cap + 10; i++) { /* cap+10: 必环绕 */
-        LOS_TRACE(TASK_DELAY, testTid, 1); /* 1: 直接注入 */
-    }
-    LOS_TraceStop();
-    head = LOS_TraceRecordGet();
-    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
-    frames = TraceScnFrames(head, &frameCnt);
-    ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
-    ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), cap, cap, EXIT); /* 已环绕态 */
-    for (i = 0; i < frameCnt; i++) {
-        if ((frames[i].eventType != 0) && (frames[i].eventCount > maxCount)) {
-            maxCount = frames[i].eventCount;
-        }
-    }
-
-    /* 步骤2: 环绕态 Reset(成功返回不崩溃)→空窗 dump+遍历 */
-    LOS_TraceReset();
-    LOS_TraceRecordDump(FALSE); /* 空窗 dump: 输出 CurEvtIndex=0+全零行, 须不崩溃 */
-    head = LOS_TraceRecordGet();
-    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
-    frames = TraceScnFrames(head, &frameCnt);
-    ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
-    ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), 0, 0, EXIT); /* 窗清空 */
-
-    /* 步骤3: 重开窗灌 K=10 条 */
-    ret = LOS_TraceStart();
-    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    for (i = 0; i < 10; i++) { /* 10: K 条新帧 */
+    for (i = 0; i < cap + 10; i++) {
         LOS_TRACE(TASK_DELAY, testTid, 1);
     }
     LOS_TraceStop();
@@ -93,7 +61,31 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
-    /* 新帧自物理 0 号槽起落位(curIndex 复位可重记) */
+    ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), cap, cap, EXIT);
+    for (i = 0; i < frameCnt; i++) {
+        if ((frames[i].eventType != 0) && (frames[i].eventCount > maxCount)) {
+            maxCount = frames[i].eventCount;
+        }
+    }
+
+    LOS_TraceReset();
+    LOS_TraceRecordDump(FALSE);
+    head = LOS_TraceRecordGet();
+    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
+    frames = TraceScnFrames(head, &frameCnt);
+    ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
+    ICUNIT_GOTO_EQUAL(TraceScnCountValid(frames, frameCnt), 0, 0, EXIT);
+
+    ret = LOS_TraceStart();
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    for (i = 0; i < 10; i++) {
+        LOS_TRACE(TASK_DELAY, testTid, 1);
+    }
+    LOS_TraceStop();
+    head = LOS_TraceRecordGet();
+    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
+    frames = TraceScnFrames(head, &frameCnt);
+    ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
     for (i = 0; i < 10; i++) {
         ICUNIT_GOTO_NOT_EQUAL(frames[i].eventType, 0, i, EXIT);
         ICUNIT_GOTO_EQUAL(TRACE_SCN_TID_OF(frames[i].identity), testTid, frames[i].identity, EXIT);
@@ -101,8 +93,6 @@ static UINT32 Testcase(VOID)
             minCount = frames[i].eventCount;
         }
     }
-    /* 新帧 eventCount 从 C+2 接续(Reset 不清计数, 仅 Init 清零——源码结论; Start 后窗口内
-     * 首条即接续序列, 以 >= 容差断言计数不归零) */
     ICUNIT_GOTO_EQUAL(minCount > maxCount, TRUE, minCount, EXIT);
 
 EXIT:

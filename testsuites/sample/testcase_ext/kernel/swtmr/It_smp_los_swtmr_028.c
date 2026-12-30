@@ -46,7 +46,7 @@ extern "C" {
  */
 #ifdef LOSCFG_KERNEL_SMP
 
-static UINT32 g_testCount1; /* per-case static (UP 先例 It_los_event_027.c) */
+static UINT32 g_testCount1;
 
 static UINT32 g_sztmrId[LOSCFG_KERNEL_CORE_NUM] = {0};
 static UINT32 g_sztskId[LOSCFG_KERNEL_CORE_NUM] = {0};
@@ -74,6 +74,7 @@ EXIT:
     return;
 }
 
+/* Summary: SWTMR_CREATE/SwtmrStart/SwtmrDelete; expects OK, ret & OS_TASK_STATUS_UNUSED!, g_testCount 0. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

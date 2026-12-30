@@ -26,34 +26,26 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""通用版固件 Flash 占用统计（nm ELF 直读，适用于任何单板产物目录）。
+"""General-purpose firmware Flash usage report (read directly from the ELF with nm, for any board output directory).
 
-基于 gen_size_from_nm.py 改造，去除了所有硬编码路径和 Flash 容量，
-自动探测产物目录、ELF 文件、map 文件，支持任意交叉编译工具链前缀。
+Derived from gen_size_from_nm.py with all hardcoded paths and the Flash capacity removed: the output directory, ELF and map files
+are auto-detected, and any cross-toolchain prefix is accepted.
 
-原理:
-  1. 遍历 obj/**/*.o，对每个 .o 跑 nm -S，建立 符号名→.o路径 映射表。
-  2. 对最终 ELF 跑 nm -S，得到 GC 后实际链接的符号列表。
-  3. nm 无 size 的符号（汇编 .o），用 map 里该 .o 的 section 大小兜底。
-  4. 符号按 .o 路径前缀归类到模块，按类型(T/R)累加 text/rodata。
+How it works:
+  1. Walk obj/**/*.o and run nm -S on each to build a symbol-name to .o-path map.
+  2. Run nm -S on the final ELF to get the symbols actually linked after GC.
+  3. For symbols without a size (assembly .o), fall back to the section size of that .o in the map.
+  4. Classify symbols into modules by .o path prefix and accumulate text/rodata by type (T/R).
 
-用法:
-  # 自动探测（在产物目录或工程根目录下运行）
+Usage:
+  # auto-detect (run in the output directory or the project root)
   python3 gen_flash_size.py
 
-  # 指定产物目录（自动探测 ELF/map/obj）
-  python3 gen_flash_size.py out/fm33le026_stk/fm33le026_demo
+  # specify the output directory (ELF/map/obj are auto-detected)
+  python3 gen_flash_size.py out/<board>/<product>
 
-  # 完整指定
-  python3 gen_flash_size.py \\
-    --image out/fm33le026_stk/fm33le026_demo/OHOS_Image \\
-    --map   out/fm33le026_stk/fm33le026_demo/OHOS_Image.map \\
-    --obj-root out/fm33le026_stk/fm33le026_demo/obj \\
-    --flash-size 131072 \\
-    --nm arm-none-eabi-nm
-
-  # 生成 Excel 报告
-  python3 gen_flash_size.py --xlsx out/flash_usage.xlsx
+  # specify everything
+  python3 gen_flash_size.py --image out/<board>/<product>/OHOS_Image --map out/<board>/<product>/OHOS_Image.map --obj-root out/<board>/<product>/obj
 """
 import argparse
 import os
@@ -70,16 +62,14 @@ FLASH_TYPES = set(TYPE_TO_SECTION.keys())
 
 
 # ============================================================
-# 自动探测
 # ============================================================
 def find_elf(start_dir):
-    """在 start_dir 下查找 ELF 固件文件。"""
+    'Find the ELF firmware file under start_dir.'
     candidates = ["OHOS_Image", "OHOS_Image.elf", "firmware.elf", "firmware.bin"]
     for name in candidates:
         p = os.path.join(start_dir, name)
         if os.path.isfile(p):
             return p
-    # 模糊查找 *.elf / OHOS_Image*
     for fn in os.listdir(start_dir):
         if fn.endswith(".elf") or (fn.startswith("OHOS_Image") and ".bin" not in fn):
             return os.path.join(start_dir, fn)
@@ -87,7 +77,7 @@ def find_elf(start_dir):
 
 
 def find_map(start_dir):
-    """在 start_dir 下查找 map 文件。"""
+    'Find the map file under start_dir.'
     candidates = ["OHOS_Image.map", "firmware.map"]
     for name in candidates:
         p = os.path.join(start_dir, name)
@@ -100,7 +90,7 @@ def find_map(start_dir):
 
 
 def find_obj_root(start_dir):
-    """查找 obj 目录。"""
+    'Find the obj directory.'
     obj_dir = os.path.join(start_dir, "obj")
     if os.path.isdir(obj_dir):
         return obj_dir
@@ -108,7 +98,7 @@ def find_obj_root(start_dir):
 
 
 def auto_detect(out_dir):
-    """自动探测产物目录下的 ELF/map/obj。"""
+    'Auto-detect ELF, map and obj under the output directory.'
     out_dir = os.path.abspath(out_dir)
     image = find_elf(out_dir)
     map_file = find_map(out_dir)
@@ -117,7 +107,6 @@ def auto_detect(out_dir):
 
 
 # ============================================================
-# nm 解析
 # ============================================================
 def run_nm(nm_cmd, path):
     try:
@@ -156,7 +145,6 @@ def build_symbol_map(nm_cmd, obj_root):
 
 
 # ============================================================
-# 模块归类
 # ============================================================
 def classify_module(obj_rel, kernel_prefix):
     if obj_rel.startswith(kernel_prefix):
@@ -205,7 +193,6 @@ def _kernel_submodule(obj_rel, kernel_prefix):
 
 
 # ============================================================
-# map 兜底
 # ============================================================
 def parse_map_obj_flash_sizes(map_path):
     obj_sizes = {}
@@ -226,7 +213,6 @@ def parse_map_obj_flash_sizes(map_path):
 
 
 # ============================================================
-# 主统计
 # ============================================================
 def compute_stats(nm_cmd, image_path, obj_root, kernel_prefix, map_path=None):
     sym_to_obj, obj_count = build_symbol_map(nm_cmd, obj_root)
@@ -308,7 +294,6 @@ def compute_stats(nm_cmd, image_path, obj_root, kernel_prefix, map_path=None):
 
 
 # ============================================================
-# 文本输出
 # ============================================================
 def print_text(image_path, stats, flash_size):
     kt = stats["kernel_total"]
@@ -320,63 +305,63 @@ def print_text(image_path, stats, flash_size):
     sub_totals = stats["sub_totals"]
 
     print("=" * 72)
-    print("固件 Flash 占用统计（nm ELF 直读，符号级精确）")
+    print('Firmware Flash usage (read from the ELF with nm, symbol-accurate)')
     print("=" * 72)
-    print(f"ELF 文件            : {image_path}")
-    print(f"符号→.o 映射表大小   : {stats['sym_map_count']} (扫描 {stats['obj_count']} 个 .o)")
-    print(f"ELF 符号表条目数     : {stats['image_sym_count']}")
-    print(f"nm 有 size 符号      : {stats.get('nm_with_size_count', 0)} 个")
-    print(f"map 兜底 .o          : {stats.get('fallback_count', 0)} 个 (汇编 .o, nm 无 size)")
-    print(f"Flash 分区总容量     : {flash_size} 字节 ({flash_size//1024}KB)")
+    print(f"ELF file            : {image_path}")
+    print(f"symbol to .o map size   : {stats['sym_map_count']} (scanned {stats['obj_count']} .o files)")
+    print(f"ELF symbol table entries     : {stats['image_sym_count']}")
+    print(f"nm symbols with size      : {stats.get('nm_with_size_count', 0)} items")
+    print(f"map fallback .o          : {stats.get('fallback_count', 0)} (assembly .o, no size from nm)")
+    print(f"Flash partition capacity     : {flash_size} bytes ({flash_size//1024}KB)")
     print()
 
     total_flash = sum(cat.values())
-    print(f"Flash 总占用 (text+rodata): {total_flash} 字节 ({100*total_flash/flash_size:.1f}%)")
+    print(f"Flash total (text+rodata): {total_flash} bytes ({100*total_flash/flash_size:.1f}%)")
     print()
-    print(f"{'类别':<14} {'字节':>8} {'占Flash%':>9}")
+    print(f"{'category':<14} {'bytes':>8} {'Flash %':>9}")
     print("-" * 35)
     for c in ["kernel", "board", "musl", "securec", "cmsis", "mbedtls", "soc", "ohos", "other", "unknown"]:
         if cat.get(c, 0) > 0:
             print(f"{c:<14} {cat[c]:>8} {100*cat[c]/flash_size:>8.1f}%")
     print("-" * 35)
-    print(f"{'合计':<14} {total_flash:>8} {100*total_flash/flash_size:>8.1f}%")
+    print(f"{'total':<14} {total_flash:>8} {100*total_flash/flash_size:>8.1f}%")
     print()
 
     print("=" * 72)
-    print(f"严格内核 Flash 占用: {kt} 字节 ({100*kt/flash_size:.2f}%)")
-    print(f"板级适配 Flash 占用: {bt} 字节 ({100*bt/flash_size:.2f}%)")
-    print(f"严格内核符号数      : {len(ks)} 个")
+    print(f"Strict kernel Flash usage: {kt} bytes ({100*kt/flash_size:.2f}%)")
+    print(f"Board adaptation Flash usage: {bt} bytes ({100*bt/flash_size:.2f}%)")
+    print(f"Strict kernel symbols      : {len(ks)} items")
     if stats["unknown_syms"]:
-        print(f"未归类符号数        : {len(stats['unknown_syms'])} 个 ({sum(s[2] for s in stats['unknown_syms'])} 字节)")
+        print(f"unclassified symbols        : {len(stats['unknown_syms'])} ({sum(s[2] for s in stats['unknown_syms'])} bytes)")
     print()
 
     print("=" * 72)
-    print("严格内核 - 按子模块汇总")
+    print('Strict kernel - by submodule')
     print("=" * 72)
-    print(f"{'子模块':<26} {'字节':>8} {'占内核%':>8}")
+    print(f"{'submodule':<26} {'bytes':>8} {'kernel %':>8}")
     print("-" * 46)
     for sm in sorted(sub_totals.keys(), key=lambda x: -sub_totals[x]):
         if sm.startswith("kernel/") or sm in ("arch", "compat/cmsis", "compat/other", "drivers", "lib/posix", "lib/other"):
             sz = sub_totals[sm]
             print(f"{sm:<26} {sz:>8} {100*sz/kt:>7.1f}%" if kt > 0 else f"{sm:<26} {sz:>8}      -")
-    print(f"{'合计':<26} {kt:>8} {'100.0%':>8}")
+    print(f"{'total':<26} {kt:>8} {'100.0%':>8}")
     print()
 
     print("=" * 72)
-    print("严格内核 - 按对象文件汇总")
+    print('Strict kernel - by object file')
     print("=" * 72)
     kp = stats["kernel_prefix"]
     kernel_objs = {k: v for k, v in obj_totals.items() if k.startswith(kp)}
-    print(f"{'字节':>6}  {'占内核%':>7}  对象文件")
+    print(f"{'bytes':>6}  {'kernel %':>7}  object file")
     for obj, sz in sorted(kernel_objs.items(), key=lambda x: -x[1]):
         print(f"{sz:>6}  {100*sz/kt:>6.1f}%  {obj}" if kt > 0 else f"{sz:>6}        -  {obj}")
-    print(f"{'合计':>6}  {'100.0%':>7}  ({len(kernel_objs)} 个对象, {len(ks)} 个符号)")
+    print(f"{'total':>6}  {'100.0%':>7}  ({len(kernel_objs)} objects, {len(ks)} symbols)")
     print()
 
     print("=" * 72)
-    print("严格内核 - 符号明细（按子模块+对象+字节降序）")
+    print('Strict kernel - symbol details (by submodule, object and size, descending)')
     print("=" * 72)
-    print(f"{'字节':>6}  {'占内核%':>7}  {'Section':<10} {'子模块':<22} 符号名")
+    print(f"{'bytes':>6}  {'kernel %':>7}  {'Section':<10} {'submodule':<22} symbol name")
     for sec, sym, sz, obj in sorted(ks, key=lambda s: (_kernel_submodule(s[3], kp), s[3], -s[2])):
         sm = _kernel_submodule(obj, kp)
         print(f"{sz:>6}  {100*sz/kt:>6.2f}%  {sec:<10} {sm:<22} {sym}" if kt > 0 else f"{sz:>6}        -  {sec:<10} {sm:<22} {sym}")
@@ -384,22 +369,21 @@ def print_text(image_path, stats, flash_size):
     if bs:
         print()
         print("=" * 72)
-        print("板级适配 - 符号明细")
+        print('Board adaptation - symbol details')
         print("=" * 72)
-        print(f"{'字节':>6}  {'Section':<10} {'对象':<70} 符号名")
+        print(f"{'bytes':>6}  {'Section':<10} {'object':<70} symbol name")
         for sec, sym, sz, obj in sorted(bs, key=lambda s: (s[3], -s[2])):
             print(f"{sz:>6}  {sec:<10} {obj:<70} {sym}")
 
 
 # ============================================================
-# xlsx 输出
 # ============================================================
 def gen_xlsx(image_path, out_path, stats, flash_size):
     try:
         from openpyxl import Workbook
         from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
     except ImportError:
-        print("openpyxl 未安装，跳过 xlsx 生成", file=sys.stderr)
+        print('openpyxl is not installed, skipping the xlsx output', file=sys.stderr)
         return
 
     ks = stats["kernel_syms"]
@@ -432,29 +416,28 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
 
     wb = Workbook()
 
-    # Sheet 1: 总览
     ws1 = wb.active
-    ws1.title = "Flash占用总览"
+    ws1.title = 'Flash usage overview'
     ws1.merge_cells("A1:E1")
     c = ws1["A1"]
-    c.value = "固件 Flash 占用统计（nm ELF 直读）"
+    c.value = 'Firmware Flash usage (read from the ELF with nm)'
     c.font = title_font; c.fill = title_fill; c.alignment = center
     ws1.row_dimensions[1].height = 28
 
     meta = [
-        ("ELF 文件", image_path),
-        ("符号映射表", f"{stats['sym_map_count']} 条 (扫描 {stats['obj_count']} 个 .o)"),
-        ("ELF 符号表", f"{stats['image_sym_count']} 条"),
-        ("Flash 总容量", f"{flash_size} 字节 ({flash_size//1024}KB)"),
+        ('ELF file', image_path),
+        ('symbol map', f"{stats['sym_map_count']} entries (scanned {stats['obj_count']} .o files)"),
+        ('ELF symbol table', f"{stats['image_sym_count']} items"),
+        ('Flash capacity', f"{flash_size} bytes ({flash_size//1024}KB)"),
     ]
     for i, (k, v) in enumerate(meta, start=3):
         ws1.cell(row=i, column=1, value=k).font = Font(name="Arial", size=10, bold=True)
         ws1.cell(row=i, column=2, value=v).font = normal_font
 
     r = 8
-    ws1.cell(row=r, column=1, value="按类别汇总").font = Font(name="Arial", size=12, bold=True, color="305496")
+    ws1.cell(row=r, column=1, value='by category').font = Font(name="Arial", size=12, bold=True, color="305496")
     r += 1
-    for i, h in enumerate(["类别", "字节", "占Flash%"], 1):
+    for i, h in enumerate(['category', 'bytes', 'Flash %'], 1):
         ws1.cell(row=r, column=i, value=h)
     style_header_row(ws1, r, 3)
     r += 1
@@ -470,7 +453,7 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
                 if col != 1: ws1.cell(row=r, column=col).font = normal_font
                 ws1.cell(row=r, column=col).alignment = left if col == 1 else right
             r += 1
-    ws1.cell(row=r, column=1, value="合计").font = total_font
+    ws1.cell(row=r, column=1, value='total').font = total_font
     ws1.cell(row=r, column=1).fill = total_fill
     ws1.cell(row=r, column=2, value=total_flash).number_format = '#,##0'
     ws1.cell(row=r, column=3, value=total_flash / flash_size).number_format = '0.00%'
@@ -482,14 +465,13 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
     ws1.column_dimensions["B"].width = 16
     ws1.column_dimensions["C"].width = 12
 
-    # Sheet 2: 内核符号明细
-    ws2 = wb.create_sheet("内核符号明细")
+    ws2 = wb.create_sheet('Kernel symbol details')
     ws2.merge_cells("A1:G1")
     c = ws2["A1"]
-    c.value = "内核符号 Flash 占用明细（nm ELF 直读）"
+    c.value = 'Kernel symbol Flash usage details (read from the ELF with nm)'
     c.font = title_font; c.fill = title_fill; c.alignment = center
     ws2.row_dimensions[1].height = 28
-    for i, h in enumerate(["子模块", "对象文件 (.o)", "Section", "符号名", "字节", "占内核%", "占对象%"], 1):
+    for i, h in enumerate(['submodule', 'object files (.o)', "Section", 'symbol name', 'bytes', 'kernel %', 'object %'], 1):
         ws2.cell(row=2, column=i, value=h)
     style_header_row(ws2, 2, 7)
     r = 3
@@ -510,7 +492,7 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
             if col != 4: cell.font = normal_font
             cell.alignment = left if col in (1, 2, 4) else right
         r += 1
-    ws2.cell(row=r, column=1, value="合计").font = total_font
+    ws2.cell(row=r, column=1, value='total').font = total_font
     ws2.cell(row=r, column=1).fill = total_fill
     ws2.cell(row=r, column=5, value=kt).number_format = '#,##0'
     ws2.cell(row=r, column=5).font = total_font
@@ -522,17 +504,16 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
         ws2.column_dimensions[col].width = w
     ws2.freeze_panes = "D3"
 
-    # Sheet 3: 板级适配符号明细
     bs = stats["board_syms"]
     bt = stats["board_total"]
     if bs:
-        ws3 = wb.create_sheet("板级适配符号明细")
+        ws3 = wb.create_sheet('Board adaptation symbol details')
         ws3.merge_cells("A1:G1")
         c = ws3["A1"]
-        c.value = "板级适配 Flash 占用（非内核源码）"
+        c.value = 'Board adaptation Flash usage (non-kernel source)'
         c.font = title_font; c.fill = title_fill; c.alignment = center
         ws3.row_dimensions[1].height = 28
-        for i, h in enumerate(["子模块", "对象文件 (.o)", "Section", "符号名", "字节", "占板级%", "占对象%"], 1):
+        for i, h in enumerate(['submodule', 'object files (.o)', "Section", 'symbol name', 'bytes', 'board %', 'object %'], 1):
             ws3.cell(row=2, column=i, value=h)
         style_header_row(ws3, 2, 7)
         board_obj_totals = defaultdict(int)
@@ -554,7 +535,7 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
                 if col != 4: cell.font = normal_font
                 cell.alignment = left if col in (1, 2, 4) else right
             r += 1
-        ws3.cell(row=r, column=1, value="合计").font = total_font
+        ws3.cell(row=r, column=1, value='total').font = total_font
         ws3.cell(row=r, column=1).fill = total_fill
         ws3.cell(row=r, column=5, value=bt).number_format = '#,##0'
         ws3.cell(row=r, column=5).font = total_font
@@ -570,7 +551,6 @@ def gen_xlsx(image_path, out_path, stats, flash_size):
 
 
 # ============================================================
-# JSON 输出（供 feishu_report.py 消费）
 # ============================================================
 def output_json(out_path, image_path, stats, flash_size, platform=""):
     import datetime
@@ -613,55 +593,37 @@ def output_json(out_path, image_path, stats, flash_size, platform=""):
 # ============================================================
 def main():
     ap = argparse.ArgumentParser(
-        description="通用版固件 Flash 占用统计（nm ELF 直读，适用于任何单板）",
+        description='General-purpose firmware Flash usage (read from the ELF with nm, for any board)',
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""\
-示例:
-  # 自动探测（在产物目录下运行）
-  %(prog)s out/fm33le026_stk/fm33le026_demo
-
-  # 在工程根目录下自动探测（指定产物目录）
-  %(prog)s --out-dir out/fm33le026_stk/fm33le026_demo
-
-  # 完整指定
-  %(prog)s \\
-    --image out/fm33le026_stk/fm33le026_demo/OHOS_Image \\
-    --map   out/fm33le026_stk/fm33le026_demo/OHOS_Image.map \\
-    --obj-root out/fm33le026_stk/fm33le026_demo/obj
-
-  # 生成 Excel 报告
-  %(prog)s --out-dir out/fm33le026_stk/fm33le026_demo --xlsx out/flash_usage.xlsx
-""",
+        epilog="Examples: run in the output directory, or pass it with --out-dir; --image/--map/--obj-root override the auto-detection.",
     )
     ap.add_argument("out_dir", nargs="?", default=None,
-                    help="产物目录（自动探测 ELF/map/obj），如 out/fm33le026_stk/fm33le026_demo")
+                    help='output directory (ELF/map/obj are auto-detected), for example out/<board>/<product>')
     ap.add_argument("--out-dir", dest="out_dir_opt", default=None,
-                    help="同 out_dir 位置参数，产物目录")
+                    help='same as the out_dir positional argument: the output directory')
     ap.add_argument("--image", default=None,
-                    help="ELF 固件路径（不指定则自动探测）")
+                    help='path of the ELF firmware (auto-detected when omitted)')
     ap.add_argument("--map", default=None,
-                    help="map 文件路径（不指定则自动探测）")
+                    help='path of the map file (auto-detected when omitted)')
     ap.add_argument("--obj-root", default=None,
-                    help=".o 根目录（不指定则自动探测）")
+                    help='root directory of the .o files (auto-detected when omitted)')
     ap.add_argument("--kernel-prefix", default="kernel/liteos_m/",
-                    help="严格内核 .o 路径前缀，相对 obj_root (默认: kernel/liteos_m/)")
+                    help='path prefix of the strict-kernel .o files, relative to obj_root (default: kernel/liteos_m/)')
     ap.add_argument("--flash-size", type=int, default=131072,
-                    help="Flash 分区总容量，字节 (默认: 131072 = 128KB)")
+                    help='total Flash partition capacity in bytes (default: 131072 = 128 KB)')
     ap.add_argument("--nm", default="arm-none-eabi-nm",
-                    help="nm 命令 (默认: arm-none-eabi-nm)")
+                    help='nm command (default: arm-none-eabi-nm)')
     ap.add_argument("--xlsx", metavar="PATH", default=None,
-                    help="生成 Excel 报告到该路径")
+                    help='write the Excel report to this path')
     ap.add_argument("--json", metavar="PATH", default=None,
-                    help="输出 JSON 结果到该路径（供 feishu_report.py 消费）")
+                    help='write the JSON result to this path (consumed by feishu_report.py)')
     args = ap.parse_args()
 
-    # 确定 out_dir
     out_dir = args.out_dir or args.out_dir_opt
     if out_dir and not os.path.isdir(out_dir):
-        print(f"错误: 产物目录不存在 {out_dir}", file=sys.stderr)
+        print(f"error: output directory does not exist {out_dir}", file=sys.stderr)
         sys.exit(1)
 
-    # 自动探测或使用指定值
     image = args.image
     map_file = args.map
     obj_root = args.obj_root
@@ -676,16 +638,16 @@ def main():
             obj_root = a_obj
 
     if not image or not os.path.isfile(image):
-        print("错误: 找不到 ELF 文件，请用 --image 指定或 --out-dir 指定产物目录", file=sys.stderr)
+        print('error: ELF file not found; use --image or --out-dir', file=sys.stderr)
         sys.exit(1)
     if not obj_root or not os.path.isdir(obj_root):
-        print("错误: 找不到 .o 根目录，请用 --obj-root 指定或 --out-dir 指定产物目录", file=sys.stderr)
+        print('error: .o root not found; use --obj-root or --out-dir', file=sys.stderr)
         sys.exit(1)
 
     nm_cmd = args.nm.split()
 
     print(f"[INFO] ELF     : {image}", file=sys.stderr)
-    print(f"[INFO] MAP     : {map_file or '(无, 跳过汇编兜底)'}", file=sys.stderr)
+    print(f"[INFO] MAP     : {map_file or '(none, assembly fallback skipped)'}", file=sys.stderr)
     print(f"[INFO] OBJ ROOT: {obj_root}", file=sys.stderr)
     print(f"[INFO] NM      : {nm_cmd[0]}", file=sys.stderr)
     print(f"[INFO] FLASH   : {args.flash_size} bytes ({args.flash_size//1024}KB)", file=sys.stderr)
@@ -696,12 +658,12 @@ def main():
 
     if args.xlsx:
         gen_xlsx(image, args.xlsx, stats, args.flash_size)
-        print(f"\nExcel 报告已生成: {args.xlsx}", file=sys.stderr)
+        print(f"\nExcel report written: {args.xlsx}", file=sys.stderr)
 
     if args.json:
         platform = os.path.basename(out_dir) if out_dir else ""
         output_json(args.json, image, stats, args.flash_size, platform)
-        print(f"JSON 结果已生成: {args.json}", file=sys.stderr)
+        print(f"JSON result written: {args.json}", file=sys.stderr)
 
 
 if __name__ == "__main__":

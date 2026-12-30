@@ -38,6 +38,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate on HWI_NUM_TEST with priority 3 and LOS_HwiSetAffinity, then TestHwiDelete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -35,6 +35,7 @@
 
 static VOID __attribute__((unused)) FzSwtmrCb(UINTPTR arg) { (VOID)arg; }
 
+/* Summary: SWTMR_CREATE/SwtmrDelete((*(UINT32 *)DT_Set); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

@@ -32,6 +32,7 @@
 #include "It_posix_rwlock.h"
 #include "string.h"
 
+/* Summary: pthread_rwlock_timedwrlock/pthread_rwlock_timedrdlock/pthread_rwlock_wrlock(NULL); expects EINVAL. */
 static UINT32 Testcase(void)
 {
     pthread_rwlock_t rwl;

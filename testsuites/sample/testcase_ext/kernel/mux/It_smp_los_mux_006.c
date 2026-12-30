@@ -70,6 +70,7 @@ static VOID Task02(VOID)
     g_testCount++;
 }
 
+/* Summary: MuxCreate (from a helper task); expects OK, g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid, currCpuid2;

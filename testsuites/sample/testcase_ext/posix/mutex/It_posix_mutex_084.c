@@ -77,6 +77,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_mutexattr_init/pthread_mutexattr_setprotocol/pthread_mutex_init; expects OK, g_mux084Step=1. */
 static UINT32 Testcase(void)
 {
     int ret;

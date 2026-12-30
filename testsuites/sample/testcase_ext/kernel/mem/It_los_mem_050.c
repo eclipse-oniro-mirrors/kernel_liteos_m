@@ -36,6 +36,7 @@
 #ifdef LOSCFG_MEM_MUL_POOL
 
 
+/* Summary: MemPoolList/MemPoolInit/MemInit/MemDeInit; expects OK, poolCountBefore!=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

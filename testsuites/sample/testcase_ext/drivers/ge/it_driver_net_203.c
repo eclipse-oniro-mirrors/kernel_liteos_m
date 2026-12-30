@@ -30,6 +30,7 @@
 /* ItDriverNet203: NetSend 64-byte frame accepted, stats coherent */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetSend/NetGetStats(&cfg); expects OK, st.txAccepted=1. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

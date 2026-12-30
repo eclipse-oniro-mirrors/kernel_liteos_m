@@ -34,6 +34,7 @@
 #ifdef LOSCFG_SHELL
 #ifdef LOSCFG_USE_SHELL
 
+/* Summary: OsShellInit/OsShellCmdWatch; expects OK/(UINT32)OS_ERROR. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -51,11 +52,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell027
- * @tc.desc     验证 watch 命令: 无参返回 OS_ERROR(打印 Usage);
- *              --over 无运行中的 watch 任务返回 OS_ERROR
- */
 VOID ItLosShell027(VOID)
 {
     TEST_ADD_CASE("ItLosShell027", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

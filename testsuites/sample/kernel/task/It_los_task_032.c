@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: TaskSuspend/OsGetIdleTaskId/TaskResume; expects LOS_OK, TSK_OPERATE_SYSTEM, TSK_NOT_SUSPENDED. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

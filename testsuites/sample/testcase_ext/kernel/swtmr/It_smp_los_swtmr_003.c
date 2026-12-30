@@ -70,6 +70,7 @@ EXIT:
     return;
 }
 
+/* Summary: SwtmrStop/SwtmrDelete(g_usSwTmrID); expects OK, g_testCount 1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

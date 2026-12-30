@@ -38,6 +38,7 @@
 
 #define DATE_ERR (-1)
 
+/* Summary: OsShellInit/OsShellCmdDate; expects OK/(INT32)DATE_ERR. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
@@ -73,12 +74,10 @@ static UINT32 Testcase(VOID)
     ret = gettimeofday(&tvAfter, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 正向路径: 8 字符 yyyymmdd 为本实现支持的合法 -s 格式,必须真实设置成功 */
     const CHAR *argvSetDate[3] = {"date", "-s", "20260101"};
     ret = OsShellCmdDate(3, argvSetDate);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 防御: 非法月份必须被拒绝(本断言只锁定拒绝行为;越界读修复属 P1-2 另行裁决) */
     const CHAR *argvSetBadMon[3] = {"date", "-s", "2026/13/40"};
     ret = OsShellCmdDate(3, argvSetBadMon);
     ICUNIT_ASSERT_EQUAL(ret, (INT32)DATE_ERR, ret);
@@ -89,12 +88,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell025
- * @tc.desc     验证 date 命令增强: 无参显示时间(返回0); --help(返回0);
- *              +%Y/%H:%M:%S 格式化输出(返回0); -s 设置无效时间(返回DATE_ERR);
- *              -s 设置有效时间 2026-01-01(返回0); -s 非法月份 13/日 40(返回DATE_ERR)
- */
 VOID ItLosShell025(VOID)
 {
     TEST_ADD_CASE("ItLosShell025", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

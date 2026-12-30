@@ -43,11 +43,10 @@ static VOID HwiF01(VOID)
 
     TestHwiClear(HWI_NUM_TEST);
     (VOID)memset_s(g_readBuff301, QUEUE_BASE_MSGSIZE, 0, QUEUE_BASE_MSGSIZE);
-    /* ReadCopyIsr = ReadCopy(..., LOS_NO_WAIT) 的 STATIC INLINE 包装(los_queue.h:533) */
     g_ret301 = LOS_QueueReadCopyIsr(g_queueId301, g_readBuff301, &msgSize);
 }
 
-/* 用例简要描述: LOS_QueueReadCopyIsr ISR 内读成功与数据一致 */
+/* Summary: QueueCreate/QueueWriteCopy/QueueDelete("Q_I301"); expects OK, g_ret301=LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -72,7 +71,6 @@ static UINT32 Testcase(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    /* F-Pos: ISR 内 ReadCopyIsr 成功且数据正确 */
     ICUNIT_GOTO_EQUAL(g_ret301, LOS_OK, g_ret301, EXIT1);
     for (i = 0; i < QUEUE_BASE_MSGSIZE; i++) {
         ICUNIT_GOTO_EQUAL(g_readBuff301[i], buff[i], g_readBuff301[i], EXIT1);

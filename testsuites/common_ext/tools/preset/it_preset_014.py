@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItPreset014: apply_preset 无挡位早退测试 (preset_全量用例.md 1012/S3)."""
+'ItPreset014: apply_preset early return without a tier (1012/S3).'
 import os
 import re
 import shutil
@@ -45,8 +45,8 @@ def test_case():
     e2 = {k: v for k, v in os.environ.items()}; e2.update({"CONFIG_": "LOSCFG_", "srctree": KLM})
     r = subprocess.run(["python3", f"{KLM}/tools/apply_preset.py"], cwd=KLM, env=e2, capture_output=True, text=True)
     m2 = md5(f"{KLM}/.config")
-    checks = [("apply_preset 无挡位早退", "rc=0", f"rc={r.returncode}", r.returncode == 0),
-              (".config 逐字节未改", "md5 一致", f"{m1[:8]}=={m2[:8]}", m1 == m2)]
+    checks = [('apply_preset early return without a tier', "rc=0", f"rc={r.returncode}", r.returncode == 0),
+              ('.config unchanged byte for byte', 'md5 identical', f"{m1[:8]}=={m2[:8]}", m1 == m2)]
     record("ItPreset014", checks)
 
 

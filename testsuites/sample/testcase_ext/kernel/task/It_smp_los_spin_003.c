@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosSpin003 LOS_SpinUnlock 后另一核等待者可继续 */
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -36,12 +35,12 @@ static volatile INT32 g_got = 0;
 
 static void SpinF03(void)
 {
-    /* 自旋等待获取锁（另一核持锁中） */
     LOS_SpinLock(&g_spinLock);
     g_got = g_got + 1;
     LOS_SpinUnlock(&g_spinLock);
 }
 
+/* Summary: TaskCreate(&taskId); expects OK, g_got=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;
@@ -51,7 +50,7 @@ static UINT32 Testcase(void)
     LOS_SpinInit(&g_spinLock);
     g_got = 0;
 
-    LOS_SpinLock(&g_spinLock);         /* 本核先持锁 */
+    LOS_SpinLock(&g_spinLock);
 
     (void)memset_s(&testTask, sizeof(TSK_INIT_PARAM_S), 0, sizeof(TSK_INIT_PARAM_S));
     testTask.pfnTaskEntry = (TSK_ENTRY_FUNC)SpinF03;
@@ -64,9 +63,9 @@ static UINT32 Testcase(void)
 
     {
         UINT64 tEnd = TestTickCountGet() + 5;
-        while (TestTickCountGet() < tEnd) { }   /* 让帮手进入自旋 */
+        while (TestTickCountGet() < tEnd) { }
     }
-    LOS_SpinUnlock(&g_spinLock);       /* 解锁：等待者应能拿到 */
+    LOS_SpinUnlock(&g_spinLock);
 
     {
         UINT64 tEnd = TestTickCountGet() + 50;

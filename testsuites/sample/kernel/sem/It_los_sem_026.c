@@ -65,6 +65,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: Two tasks pend; expects posts made under LOS_TaskLock to wake them, g_testCount 4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

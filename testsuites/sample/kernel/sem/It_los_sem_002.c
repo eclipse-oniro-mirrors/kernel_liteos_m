@@ -32,6 +32,7 @@
 #include "It_los_sem.h"
 
 
+/* Summary: LOS_SemCreate with a NULL handle pointer; expects LOS_ERRNO_SEM_PTR_NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

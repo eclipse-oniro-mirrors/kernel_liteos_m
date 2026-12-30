@@ -28,10 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* B1-4/B1-5 math P0 主路径：log/sqrt 深化 + exp 依赖链。
- * 当前 musl.gni 白名单仅编入 log/sqrt/exp_data/fabs/copysign/fmod/frexp 族
- * （sin/cos/tan/exp 等白名单未入，见 libc 接口对比 math 域报告）。
- * 本文件补已编入符号的主路径+特殊值+精度边界。 */
 
 #include <math.h>
 #include "ohos_types.h"
@@ -66,15 +62,9 @@ static BOOL PosixMathLogFuncTestSuiteTearDown(void)
     return TRUE;
 }
 
-/* *
- * @tc.number    : TEST_MATH_SQRT_SPECIAL_001
- * @tc.name      : sqrt main path and special values
- * @tc.desc      : [C- SOFTWARE -0200]
- * sqrt 完全平方/非完全平方（相对误差 1ulp）/特殊值（±0/负→NaN/inf/nan）。
- */
+/* @brief Tests testMathSqrtSpecial001. */
 LITE_TEST_CASE(PosixMathLogFuncTestSuite, testMathSqrtSpecial001, Function | MediumTest | Level1)
 {
-    /* 完全平方 */
     double ret = sqrt(4.0);
     ICUNIT_ASSERT_EQUAL(ret, 2.0, 0);
 
@@ -87,7 +77,6 @@ LITE_TEST_CASE(PosixMathLogFuncTestSuite, testMathSqrtSpecial001, Function | Med
     ret = sqrt(1e6);
     ICUNIT_ASSERT_EQUAL(ret, 1000.0, 0);
 
-    /* 非完全平方：相对误差 ≤1ulp（|x-y|/y ≤ eps） */
     ret = sqrt(2.0);
     double expect = 1.41421356237309504880168872420969808;
     ICUNIT_ASSERT_EQUAL(fabs(ret - expect) <= 1e-15, 1, 0);
@@ -95,7 +84,6 @@ LITE_TEST_CASE(PosixMathLogFuncTestSuite, testMathSqrtSpecial001, Function | Med
     ret = sqrt(3.0);
     ICUNIT_ASSERT_EQUAL(fabs(ret * ret - 3.0) < 1e-15, 1, 0);
 
-    /* 特殊值 */
     ret = sqrt(0.0);
     ICUNIT_ASSERT_EQUAL(ret, 0.0, 0);
 
@@ -113,16 +101,9 @@ LITE_TEST_CASE(PosixMathLogFuncTestSuite, testMathSqrtSpecial001, Function | Med
     return 0;
 }
 
-/* *
- * @tc.number    : TEST_MATH_FMOD_FREXP_001
- * @tc.name      : fmod/frexp/modf/ldexp decomposition family
- * @tc.desc      : [C- SOFTWARE -0200]
- * fmod 余数语义（正负操作数/除零 NaN）、frexp 指数分解（规格化往返）、
- * modf 整数/小数分离、ldexp 幂构造。
- */
+/* @brief Tests testMathFmodFrexp001. */
 LITE_TEST_CASE(PosixMathLogFuncTestSuite, testMathFmodFrexp001, Function | MediumTest | Level1)
 {
-    /* fmod：符号同被除数 */
     double ret = fmod(7.0, 3.0);
     ICUNIT_ASSERT_EQUAL(ret, 1.0, 0);
 
@@ -138,7 +119,6 @@ LITE_TEST_CASE(PosixMathLogFuncTestSuite, testMathFmodFrexp001, Function | Mediu
     ret = fmod(1.0, 0.0);
     ICUNIT_ASSERT_EQUAL(isnan(ret), 1, 0);
 
-    /* frexp：x = m * 2^e，m∈[0.5,1) */
     int e = 0;
     double m = frexp(8.0, &e);
     ICUNIT_ASSERT_EQUAL(m, 0.5, 0);
@@ -152,7 +132,6 @@ LITE_TEST_CASE(PosixMathLogFuncTestSuite, testMathFmodFrexp001, Function | Mediu
     ICUNIT_ASSERT_EQUAL(m, 0.0, 0);
     ICUNIT_ASSERT_EQUAL(e, 0, e);
 
-    /* scalbn：ldexp 等价（m*2^exp），白名单已入 */
     ret = scalbn(0.5, 4);
     ICUNIT_ASSERT_EQUAL(ret, 8.0, 0);
 

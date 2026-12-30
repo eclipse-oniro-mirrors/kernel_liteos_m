@@ -31,6 +31,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
+/* Summary: LOS_MDelay under LOS_IntLock measured with LOS_CurrNanosec; expects the elapsed milliseconds to match. */
 static UINT32 Testcase(VOID)
 {
     UINT32 intSave;

@@ -28,34 +28,17 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPipe014
- * 用例描述: 管道创建资源耗尽与回收恢复
- *
- * 覆盖目标:
- *   lib/posix/src/pipe.c:
- *     PipeDevRegister :241,267-272  LOS_MuxCreate 失败 → -ENOSPC + ERROR 清理
- *     PipeDevRegister :246-256      LOS_SemCreate 失败 → 回滚删除 mux → -ENOSPC
- *     pipe :665-666                 PipeDevRegister<0 → errno=-ret(ENOSPC), return -1
- *
- * 断言口径(资源配比实测, 两板耗尽源不同但错误码一致):
- *   - 仿真板(ARM, MUX_LIMIT=24): mux 先于 sem(48) 耗尽, 约第 20~23 个 pipe() 失败
- *   - 物理单板(riscv, SEM_LIMIT=32): sem(每设备 2 个)先于 mux(60) 耗尽, 约第 16~17 个失败
- *   - 循环 pipe() 至 -1 且 errno==ENOSPC(两种耗尽路径均映射 ENOSPC)
- *   - 逐对 close 全部回收后, 再建 pipe() 成功(资源恢复)
- */
 
-/* 用例简要描述: 管道创建互斥锁耗尽与回收恢复 */
 #include "It_posix_io.h"
 
+/* Summary: close(fds[i][0]); expects OK/-1, created!=0. */
 static UINT32 Testcase(VOID)
 {
-    INT32 fds[LOSCFG_BASE_IPC_MUX_LIMIT][2] = {0}; /* 2: pipe fd pair; 上限按 mux 配额 */
+    INT32 fds[LOSCFG_BASE_IPC_MUX_LIMIT][2] = {0};
     INT32 ret;
     INT32 created = 0;
     INT32 i;
 
-    /* 循环创建至资源耗尽(mux 或 sem, 均返回 ENOSPC) */
     for (i = 0; i < LOSCFG_BASE_IPC_MUX_LIMIT; i++) {
         ret = pipe(fds[i]);
         if (ret != 0) {
@@ -67,14 +50,12 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, ENOSPC, errno, EXIT);
 
-    /* 逐对关闭全部管道, 释放 mux/sem/设备号 */
     for (i = 0; i < created; i++) {
         (VOID)close(fds[i][0]);
         (VOID)close(fds[i][1]);
     }
     created = 0;
 
-    /* 资源回收后可再建 */
     INT32 newFds[2] = {-1, -1}; /* 2: pipe fd pair */
     ret = pipe(newFds);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

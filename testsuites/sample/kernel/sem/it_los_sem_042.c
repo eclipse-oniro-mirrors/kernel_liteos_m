@@ -56,6 +56,7 @@ static VOID TaskF01(void)
     g_testCount++;
 }
 
+/* Summary: A task posts then pends forever; expects g_testCount 1 and LOS_OK after cleanup. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

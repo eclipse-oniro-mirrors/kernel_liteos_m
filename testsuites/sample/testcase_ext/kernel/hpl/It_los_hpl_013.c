@@ -51,6 +51,7 @@ static VOID TaskF13b(VOID)
     g_testCount++;
 }
 
+/* Summary: API; expects OK, argsNow - argsBefore=HPL_TES, g_testCount 2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

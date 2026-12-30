@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosHwiIsrNeg02 ISR 内调用 LOS_MuxPost 返回禁止错误码 */
 #include "It_smp_hwi.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -40,6 +39,7 @@ static VOID HwiF02(UINT32 arg)
     g_isrRet = LOS_MuxPost(g_mutexId);
 }
 
+/* Summary: HwiCreate/HwiSetAffinity(HWI_NUM_TEST); expects OK, g_isrRet!=LOS_OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;
@@ -54,7 +54,7 @@ static UINT32 Testcase(void)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     TestHwiTrigger(HWI_NUM_TEST);
-    ICUNIT_ASSERT_NOT_EQUAL(g_isrRet, LOS_OK, g_isrRet);   /* 禁 ISR 释放互斥锁 */
+    ICUNIT_ASSERT_NOT_EQUAL(g_isrRet, LOS_OK, g_isrRet);
 
     TestHwiDelete(HWI_NUM_TEST);
     (void)LOS_MuxDelete((UINT32)g_mutexId);

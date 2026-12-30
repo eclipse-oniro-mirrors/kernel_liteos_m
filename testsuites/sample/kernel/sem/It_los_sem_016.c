@@ -57,6 +57,7 @@ static VOID TaskF02(void)
     LOS_TaskDelete(g_testTaskID02);
 }
 
+/* Summary: Two tasks pend on a count-0 semaphore; expects a timed LOS_SemPend to time out (second variant). */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

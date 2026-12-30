@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_service_is_ready/mica_tty_send(MICA_SERVICE_TTY);); expects fails=0. */
 static UINT32 Testcase(VOID)
 {
     uint8_t msg[64];
@@ -37,7 +38,6 @@ static UINT32 Testcase(VOID)
     for (i = 0; i < 64; i++) {
         msg[i] = 'A' + (i % 26);
     }
-    /* PRECONDITION: tty 端点就绪（未就绪期 send 返回 0=丢帧，非压力失败） */
     {
         int wait;
         for (wait = 0; wait < 100 && !mica_service_is_ready(MICA_SERVICE_TTY); wait++) {

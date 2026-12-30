@@ -28,14 +28,12 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: ItSmpLosMem002 双核 alloc 交叉跨核 free  */
 #include "osTest.h"
 #include "It_los_mem.h"
 #include "los_memory.h"
 #ifdef LOSCFG_KERNEL_SMP
 
 #define SMP_MEM_ROUNDS 300
-/* 双核 alloc 交叉跨核 free */
 static VOID *g_ptrs[2][SMP_MEM_ROUNDS];
 static volatile INT32 g_f02Ready = 0;
 static volatile UINT32 g_err2 = 0;
@@ -55,6 +53,7 @@ static void MemF02(void)
     LOS_AtomicInc((Atomic *)&g_f02Ready);
 }
 
+/* Summary: MemAlloc/MemFree/MemTotalUsedGet((VOID *); expects OK, g_err2=0. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S t;
@@ -81,7 +80,7 @@ static UINT32 Testcase(void)
         if (g_ptrs[1][i] != NULL && LOS_MemFree((VOID *)OS_SYS_MEM_ADDR, g_ptrs[1][i]) != LOS_OK) { g_err2 = g_err2 + 1; }
     }
     while (LOS_AtomicRead((Atomic *)&g_f02Ready) < 3) { }
-    {   /* 帮手退出后取基线单核验证守恒 */
+    {
         UINT64 tEnd = TestTickCountGet() + 50;
         while (TestTickCountGet() < tEnd) { }
         used0 = LOS_MemTotalUsedGet((VOID *)OS_SYS_MEM_ADDR);

@@ -32,6 +32,7 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
+/* Summary: LMS check of LOS_MemAllocAlign with an overflowing size; expects a non-NULL pointer and a clean free. */
 static UINT32 TestCase(VOID)
 {
     UINT32 boundary;
@@ -50,7 +51,6 @@ static UINT32 TestCase(VOID)
     return LOS_OK;
 }
 
-/* LmsTestMemAlignOverflow */
 VOID ItLosLms002(void)
 {
     TEST_ADD_CASE("ItLosLms002", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

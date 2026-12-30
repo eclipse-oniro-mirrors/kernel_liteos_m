@@ -32,6 +32,7 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
+/* Summary: LMS check of LOS_MemRealloc shrinking a block by 4 bytes; expects non-NULL old and new pointers. */
 static UINT32 TestCase(VOID)
 {
     UINT32 size = 20; /* mem size 20 */
@@ -53,7 +54,6 @@ EXIT:
     return LOS_OK;
 }
 
-/* LmsTestReallocTest1 */
 VOID ItLosLms005(void)
 {
     TEST_ADD_CASE("ItLosLms005", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

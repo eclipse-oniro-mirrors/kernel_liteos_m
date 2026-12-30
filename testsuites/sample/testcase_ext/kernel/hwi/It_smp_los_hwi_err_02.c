@@ -27,16 +27,16 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosHwiErr02 LOS_HwiSetAffinity 掩码无效返回错误码 */
 #include "It_smp_hwi.h"
 #ifdef LOSCFG_KERNEL_SMP
 
+/* Summary: HwiSetAffinity(HWI_NUM_TEST); expects OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;
-    ret = LOS_HwiSetAffinity(HWI_NUM_TEST, 0);      /* 掩码 0 无效 */
+    ret = LOS_HwiSetAffinity(HWI_NUM_TEST, 0);
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
-    ret = LOS_HwiSetAffinity(HWI_NUM_TEST, 0x8);    /* 超出双核 0x3 */
+    ret = LOS_HwiSetAffinity(HWI_NUM_TEST, 0x8);
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
     return LOS_OK;
 }

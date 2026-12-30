@@ -60,6 +60,7 @@ static VOID Task02(void)
     return;
 }
 
+/* Summary: Cpup; expects OK. */
 static UINT32 Testcase(VOID)
 {
     TSK_INIT_PARAM_S taskInitParam;

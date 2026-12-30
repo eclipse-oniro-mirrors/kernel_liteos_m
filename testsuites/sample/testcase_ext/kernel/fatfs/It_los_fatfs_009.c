@@ -39,6 +39,7 @@
 #define TC009_LFN_BASE "tc009_ThisIsAVeryLongFileNameOver8dot3Limit_abcdefghijklmnopqrstuvwxyz_0123456789.txt"
 #define TC009_SHORT FAT_TEST_MOUNT_POINT "/tc009s.txt"
 
+/* Summary: unlink(TC009_LFN); expects OK/3/-1/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

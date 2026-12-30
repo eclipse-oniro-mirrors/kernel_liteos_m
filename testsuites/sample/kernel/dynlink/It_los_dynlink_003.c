@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test dso name of too long length */
+/* Summary: LOS_SoLoad with a DSO name longer than PATH_MAX; expects NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

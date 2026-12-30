@@ -32,6 +32,7 @@
 
 #include "it_los_atomic.h"
 
+/* Summary: LOS_AtomicXchg64bits with 0xff..0xffffffffffffffff; expects the old value returned and the target set. */
 static UINT32 TestCase(VOID)
 {
     volatile INT64 value = 0;
@@ -70,27 +71,6 @@ static UINT32 TestCase(VOID)
 
     return LOS_OK;
 }
-
-/**
- * @ingroup TEST_FN_KERNEL_DATASTRUCT
- * @par TestCase_Number
- * ItLosAtomic005
- * @par TestCase_TestCase_Type
- * Function test
- * @brief Test interface LOS_AtomicXchg64bits
- * @par TestCase_Pretreatment_Condition
- * NA.
- * @par TestCase_Test_Steps
- * step1: Invoke the LOS_AtomicXchg64bits interface.
- * @par TestCase_Expected_Result
- * 1.LOS_AtomicXchg64bits return expected result.
- * @par TestCase_Level
- * Level 0
- * @par TestCase_Automated
- * true
- * @par TestCase_Remark
- * null
- */
 
 VOID ItLosAtomic005(VOID)
 {

@@ -38,8 +38,8 @@ volatile UINT32 g_itersPerTick = 0;
  * Busy-wait calibration
  *
  * Two implementations selected at compile time:
- *   - LOSCFG_BASE_CORE_SWTMR == 1  → software-timer approach (preferred)
- *   - else                          → LOS_SysCycleGet fallback
+ *   - LOSCFG_BASE_CORE_SWTMR == 1  -> software-timer approach (preferred)
+ *   - else                          -> LOS_SysCycleGet fallback
  *
  * The swtmr approach measures actual CPU instruction throughput by counting
  * loop iterations between two swtmr triggers (exactly 10 ticks apart).
@@ -53,9 +53,9 @@ volatile UINT32 g_itersPerTick = 0;
 /* --- swtmr-based calibration --- */
 /*
  * State machine: swtmr (period=10 ticks) drives the calibration.
- *   IDLE     → 1st trigger → COUNTING  (task starts counting loop iterations)
- *   COUNTING → 2nd trigger → DONE      (task stops, computes iters_per_tick)
- *   DONE     → subsequent triggers ignored
+ *   IDLE     -> 1st trigger -> COUNTING  (task starts counting loop iterations)
+ *   COUNTING -> 2nd trigger -> DONE      (task stops, computes iters_per_tick)
+ *   DONE     -> subsequent triggers ignored
  */
 #define CALIB_IDLE      0
 #define CALIB_COUNTING   1
@@ -99,11 +99,11 @@ VOID OsTestCalibrateBusyDelay(VOID)
         return;
     }
 
-    /* Phase 1: spin-wait for 1st trigger (IDLE → COUNTING) */
+    /* Phase 1: spin-wait for 1st trigger (IDLE -> COUNTING) */
     while (g_calibState == CALIB_IDLE) {
     }
 
-    /* Phase 2: count iterations until 2nd trigger (COUNTING → DONE) */
+    /* Phase 2: count iterations until 2nd trigger (COUNTING -> DONE) */
     while (g_calibState == CALIB_COUNTING) {
         g_calibCount++;
     }

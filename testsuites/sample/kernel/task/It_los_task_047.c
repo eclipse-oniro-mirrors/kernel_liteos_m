@@ -44,7 +44,7 @@ static VOID TaskF01(VOID)
 
     ICUNIT_ASSERT_EQUAL_VOID(runTask->priority, OS_TASK_PRIORITY_HIGHEST, runTask->priority);
 
-    newPrio = TASK_PRIO_TEST - 4; // 4，get new priority, it is higher than the task of testsuite.
+    newPrio = TASK_PRIO_TEST - 4; // higher than the test task
     ret = LOS_CurTaskPriSet(newPrio);
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 
@@ -57,6 +57,7 @@ static VOID TaskF01(VOID)
     g_testCount++;
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01, &task1); expects LOS_OK, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

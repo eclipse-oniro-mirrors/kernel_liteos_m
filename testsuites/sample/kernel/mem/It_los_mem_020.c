@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemRealloc to 1.5 times the size next to a freed node; expects the block to stay in place. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -52,14 +53,12 @@ static UINT32 TestCase(VOID)
         ICUNIT_GOTO_EQUAL(1, 0, i, EXIT);
     }
 
-    // 1.5, The reallocated memory size is 1.5 times of its previous size.
     p0 = LOS_MemRealloc(g_memPool, p[0], (UINT32)(size * 1.5));
     ICUNIT_GOTO_EQUAL(p0, NULL, p0, EXIT);
 
     ret = LOS_MemFree(g_memPool, p[1]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    // 1.5, The reallocated memory size is 1.5 times of its previous size.
     p0 = LOS_MemRealloc(g_memPool, p[0], (UINT32)(size * 1.5));
     ICUNIT_GOTO_EQUAL(p0, p[0], p0, EXIT);
 

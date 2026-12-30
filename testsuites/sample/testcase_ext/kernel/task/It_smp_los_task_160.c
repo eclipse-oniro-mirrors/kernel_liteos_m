@@ -59,6 +59,7 @@ static void TaskF01(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: TaskCreate/TaskResume(&g_testTaskID01); expects OK/OS_TASK_STATUS_UNUSED, g_testCount 0. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

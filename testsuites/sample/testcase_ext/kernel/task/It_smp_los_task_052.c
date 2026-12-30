@@ -53,6 +53,7 @@ static void TaskF01(void)
     }
 }
 
+/* Summary: TaskCreate/TaskSuspend/TaskResume; expects OK, ret=OS_TASK_STATUS_READY | O, g_testCount 0. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

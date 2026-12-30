@@ -30,12 +30,6 @@
 
 #include <stdio.h>
 
-/* 用例简要描述: 【BUG_26 回归看护用例(默认隔离)】OsCmdKeyShift 边界(NULL/超限/前导空格)
- * 【现象】    前导空格子项每轮 +28B ResLeak(仿真板); 旧用例编号 ItLosShell022(48B 悬案)
- * 【根因】    同 ItLosShell007: shcmd.c OsCmdKeyShift 两处 free 释放偏移+1 野指针
- * 【修复方向】free 改用分配器返回原指针 outputBak
- * 【关联】    BUG_26 / 问题 #159
- */
 #include "It_los_shell.h"
 #include "shcmd.h"
 #include "shcmdparse.h"
@@ -43,9 +37,7 @@
 
 #if defined(LOSCFG_SHELL)
 
-/* 用例简要描述: shell 框架辅助对外接口直调: OsCmdKeyShift(NULL/长度超限/前导空格剥离)、
- * OsCmdParse(NULL/空串参数防御)、OsShellKeyInit(NULL 防御)、
- * OsShellKeyDeInit(NULL/空链表/带节点链表逐节点释放) */
+/* Summary: OsShellKeyInit/OsShellKeyDeInit(NULL); expects OK/(UINT32)OS_ERROR, buf="ab c". */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -55,54 +47,41 @@ static UINT32 Testcase(VOID)
     CmdKeyLink *node1 = NULL;
     CmdKeyLink *node2 = NULL;
 
-    /* [loop-fix diag] r2+ 每轮固定 +36B(仿真板 +28B)泄漏的分步定位:
-     * 水位快照, 跳变点即泄漏步(探针, 定位后移除)。
-     * [r4→r6 修正] 同 It_los_shell_007: newlib dprintf(int fd,...) 静默失败;
-     * r4 改 printf 在物理单板(riscv musl 静态链接)无符号致链接失败;
-     * r6 改 PRINTK(osTest.h 链路内可见, It_los_lms_010/014 先例, 三板通用)。 */
 #define S20_SNAP(tag) PRINTK("[S20Leak] %s used=%u\n", (tag), LOS_MemTotalUsedGet(m_aucSysMem0))
 
     S20_SNAP("entry");
 
-    /* F-Inv: OsCmdKeyShift cmdKey 为 NULL */
     ret = OsCmdKeyShift(NULL, buf, sizeof(buf));
     ICUNIT_GOTO_EQUAL(ret, (UINT32)OS_ERROR, ret, EXIT);
 
-    /* F-Inv: OsCmdKeyShift cmdOut 为 NULL */
     ret = OsCmdKeyShift("abc", NULL, sizeof(buf));
     ICUNIT_GOTO_EQUAL(ret, (UINT32)OS_ERROR, ret, EXIT);
 
-    /* F-Inv: OsCmdKeyShift 输入长度 >= 输出缓冲(截断拒绝) */
-    ret = OsCmdKeyShift("abcdef", buf, 4); /* 4: 小于 6 字符输入长度 */
+    ret = OsCmdKeyShift("abcdef", buf, 4);
     ICUNIT_GOTO_EQUAL(ret, (UINT32)OS_ERROR, ret, EXIT);
 
-    /* F-Pos: OsCmdKeyShift 前导空格剥离与压缩 */
     ret = OsCmdKeyShift("  ab  c ", buf, sizeof(buf));
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ICUNIT_GOTO_STRING_EQUAL(buf, "ab c", 0, EXIT);
 
-    /* F-Inv: OsCmdParse 参数防御(cmdStr/cmdParsed 为 NULL 与空串) */
     ret = OsCmdParse(NULL, NULL);
     ICUNIT_GOTO_EQUAL(ret, (UINT32)OS_ERROR, ret, EXIT);
     ret = OsCmdParse((CHAR *)"", &cmdParsed);
     ICUNIT_GOTO_EQUAL(ret, (UINT32)OS_ERROR, ret, EXIT);
     S20_SNAP("post-parse");
 
-    /* F-Inv: OsShellKeyInit shellCB 为 NULL */
     ret = OsShellKeyInit(NULL);
     ICUNIT_GOTO_EQUAL(ret, (UINT32)OS_ERROR, ret, EXIT);
     S20_SNAP("post-keyinit");
 
-    /* F-Pos: OsShellKeyDeInit NULL 直接返回 */
     OsShellKeyDeInit(NULL);
 
-    /* F-Pos: OsShellKeyDeInit 空链表(仅头节点自身)与带节点链表逐节点释放 */
     keyLink = (CmdKeyLink *)LOS_MemAlloc(m_aucSysMem0, sizeof(CmdKeyLink));
     ICUNIT_GOTO_NOT_EQUAL(keyLink, NULL, 0, EXIT);
     (VOID)memset_s(keyLink, sizeof(CmdKeyLink), 0, sizeof(CmdKeyLink));
     keyLink->count = 0;
     LOS_ListInit(&(keyLink->list));
-    OsShellKeyDeInit(keyLink); /* 空链表: 循环不进入,直接释放 */
+    OsShellKeyDeInit(keyLink);
     keyLink = NULL;
 
     keyLink = (CmdKeyLink *)LOS_MemAlloc(m_aucSysMem0, sizeof(CmdKeyLink));
@@ -119,8 +98,8 @@ static UINT32 Testcase(VOID)
     (VOID)memset_s(node2, sizeof(CmdKeyLink), 0, sizeof(CmdKeyLink));
     LOS_ListTailInsert(&(keyLink->list), &(node1->list));
     LOS_ListTailInsert(&(keyLink->list), &(node2->list));
-    keyLink->count = 2; /* 2: 两个历史节点 */
-    OsShellKeyDeInit(keyLink); /* 逐节点释放后释放链表头 */
+    keyLink->count = 2;
+    OsShellKeyDeInit(keyLink);
     keyLink = NULL;
     node1 = NULL;
     node2 = NULL;
@@ -128,7 +107,6 @@ static UINT32 Testcase(VOID)
 
     return LOS_OK;
 EXIT:
-    /* 异常路径同样释放构造的链表(尽力而为) */
     if (node2 != NULL) {
         (VOID)LOS_MemFree(m_aucSysMem0, node2);
     }
@@ -141,12 +119,6 @@ EXIT:
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell020
- * @tc.desc     验证 shell 框架辅助对外接口: OsCmdKeyShift 的 NULL/长度超限/前导
- *              空格剥离, OsCmdParse 参数防御, OsShellKeyInit NULL 防御,
- *              OsShellKeyDeInit 的 NULL/空链表/带节点链表逐节点释放
- */
 VOID ItLosShell020(VOID)
 {
     TEST_ADD_CASE("ItLosShell020", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

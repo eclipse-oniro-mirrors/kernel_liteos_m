@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemAlloc/LOS_MemFree loop freeing every other node; expects a later allocation to reuse it. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -53,11 +54,10 @@ static UINT32 TestCase(VOID)
         ICUNIT_GOTO_EQUAL(1, 0, i, EXIT);
     }
 
-    ret = LOS_MemFree(g_memPool, p[i / 2]); // 2， release a memory node.
+    ret = LOS_MemFree(g_memPool, p[i / 2]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     p0 = LOS_MemAlloc(g_memPool, size);
-    // 2, assert the point to new node is equal to the one has been released
     ICUNIT_GOTO_EQUAL(p0, p[i / 2], p0, EXIT);
 
     ret = LOS_MemFree(g_memPool, p0);

@@ -30,6 +30,7 @@
 /* ItDriverCan202: CanInit parameter validation: NULL cfg/dev, bad portId, busy port */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStop(NULL); expects OK/CAN_EINVAL/CAN_ENODEV/... */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint010: --sizeof-table 离线复现测试 (依赖 gen_inputs.py 产出的 it010/sizeof_inject.json)."""
+'ItFootprint010: offline replay with --sizeof-table (needs it010/sizeof_inject.json from gen_inputs.py).'
 import json
 
 from os_test import (OUT, QOUT, TEST_FN_TESTTOOL_FOOTPRINT, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
@@ -43,11 +43,11 @@ def test_case():
     five = ["ram_static", "stack", "dyn", "overhead", "ram_total"]
     same = all(jp[k] == ji[k] for k in five)
     rpt = open(f"{d}/rpt_inject/report.md").read()
-    checks = [("无编译器环境 rc", "0", str(r.returncode), r.returncode == 0),
-              ("stdout 无 probe 行", "无", "无" if "values measured" not in r.stdout else "有",
+    checks = [('rc without a compiler', "0", str(r.returncode), r.returncode == 0),
+              ('no probe line on stdout', 'none', 'none' if "values measured" not in r.stdout else 'yes',
                "values measured" not in r.stdout),
-              ("报告头 sizeof 来源=内部注入", "在位", "在位" if "内部注入" in rpt else "缺失", "内部注入" in rpt),
-              ("注入与探针五指标一致", "一致", "一致" if same else "不一致", same)]
+              ('report header sizeof source = internal injection', 'present', 'present' if 'internal injection' in rpt else 'missing', 'internal injection' in rpt),
+              ('injection agrees with the probe on five metrics', 'consistent', 'consistent' if same else 'inconsistent', same)]
     open(f"{d}/stdout.txt", "w").write(r.stdout + r.stderr)
     record("ItFootprint010", checks)
 

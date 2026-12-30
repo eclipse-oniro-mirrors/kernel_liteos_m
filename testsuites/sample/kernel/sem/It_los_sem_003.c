@@ -33,6 +33,7 @@
 #include "It_los_sem.h"
 
 
+/* Summary: LOS_SemPend with a 2-tick timeout on a count-0 semaphore; expects LOS_ERRNO_SEM_TIMEOUT, then OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

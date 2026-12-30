@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_call(RPC_FUNC_PING); expects fails=0. */
 static UINT32 Testcase(VOID)
 {
     static uint8_t req[448];

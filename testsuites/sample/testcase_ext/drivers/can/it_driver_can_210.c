@@ -30,6 +30,7 @@
 /* ItDriverCan210: illegal payload length rejected with -EMSGSIZE (classic 9 / FD 65) */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanStop(&cfg); expects OK/CAN_EMSGSIZE. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

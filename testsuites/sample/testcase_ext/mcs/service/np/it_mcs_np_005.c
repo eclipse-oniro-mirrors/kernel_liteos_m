@@ -29,7 +29,7 @@
  */
 #include "it_mcs.h"
 
-/* 用例简要描述: ItMcsNp005 np_select 多路就绪与超时三态及 fd 位图宏 */
+/* Summary: API; expects OK/4/1, udp1 >= 0=1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t echo[IT_NP_SOCKADDR_LEN];
@@ -45,7 +45,7 @@ static UINT32 Testcase(VOID)
     ret = np_sendto(udp1, buf, sizeof(buf), 0, echo, IT_NP_SOCKADDR_LEN);
     ICUNIT_GOTO_EQUAL(ret, 4, ret, EXIT);
 
-    LOS_TaskDelay(60); /* 500Hz tick：约 120ms 等 echo 回包落接收队列 */
+    LOS_TaskDelay(60);
 
     NP_FD_ZERO(&rd);
     NP_FD_SET(udp1, &rd);
@@ -56,7 +56,6 @@ static UINT32 Testcase(VOID)
     NP_FD_CLR(udp1, &rd);
     ICUNIT_GOTO_EQUAL(NP_FD_ISSET(udp1, &rd), 0, 0, EXIT);
 
-    /* nfds=0 且三个集合全空：纯超时等待，应精确返回 0 */
     ret = np_select(0, NULL, NULL, NULL, 200);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 

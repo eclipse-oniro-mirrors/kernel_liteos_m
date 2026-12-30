@@ -31,6 +31,7 @@
  * PRECONDITION: the master netproxy worker (netproxy_demo) is running. */
 #include "it_mcs.h"
 
+/* Summary: mica_service_is_ready/mica_rpc_is_ready_pub(MICA_SERVICE_RPC); expects 1. */
 static UINT32 Testcase(VOID)
 {
     int ret;

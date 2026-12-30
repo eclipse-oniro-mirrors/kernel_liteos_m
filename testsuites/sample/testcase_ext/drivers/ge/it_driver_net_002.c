@@ -29,6 +29,7 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetGetLinkInfo/NetGetStats/NetStop(&cfg); expects OK/-22. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;
@@ -46,13 +47,13 @@ static UINT32 Testcase(VOID)
     ret = NetInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* NULL → -EINVAL */
+    /* NULL -> -EINVAL */
     ret = NetGetLinkInfo(dev, NULL);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
     ret = NetGetStats(dev, NULL);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 对照: 有效快照（不 assert 速率——台架对端相关） */
+    /* control: a valid snapshot (the speed is not asserted, it depends on the link partner) */
     ret = NetGetLinkInfo(dev, &info);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = NetGetStats(dev, &stats);

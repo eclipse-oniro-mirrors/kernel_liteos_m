@@ -37,12 +37,11 @@
 #define MEM_TC327_ALLOC         0x20
 #define MEM_TC327_TRY_MAX       16
 
-/* bestfit gap 字标志位(bestfit/los_memory_internal.h:91-93) */
 #define MEM_TC327_USED_FLAG     0x80000000U
 #define MEM_TC327_ALIGNED_FLAG  0x40000000U
 
 
-/* 用例简要描述: 双标志gap字Free返回NOK可恢复 */
+/* Summary: MemPoolInit/MemAllocAlign/MemFree/MemIntegrityCheck(g_memTcPoolA); expects OK/LOS_NOK, ptr!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -58,8 +57,6 @@ static UINT32 TestCase(VOID)
     ret = LOS_MemPoolInit(g_memTcPoolA, MEM_TC327_POOL_SIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 前置: 分配到带 gap 字的对齐块(gap 字= alignedPtr-4 处 ALIGNED|gapSize);
-     * 若本次 AllocAlign 天然对齐无 gap 字, 保留该块换相位重试(有界 16 次) */
     for (try = 0; try < MEM_TC327_TRY_MAX; try++) {
         ptr = LOS_MemAllocAlign(g_memTcPoolA, MEM_TC327_ALLOC, MEM_TC327_ALIGN);
         ICUNIT_GOTO_NOT_EQUAL(ptr, NULL, 0, EXIT);
@@ -72,21 +69,17 @@ static UINT32 TestCase(VOID)
     }
     ICUNIT_GOTO_NOT_EQUAL(ptr, NULL, 0, EXIT);
 
-    /* ---- fuzz: 保存原值 -> 破坏 -> 断言安全失败 ---- */
     gapBackup = gapWord;
 
-    /* 坏值: USED|ALIGNED 双标志 -> OsGetRealPtr 打印+NULL(bestfit 1718-1719)
-     * -> LOS_MemFree 返回 LOS_NOK */
     corrupted = 1;
     *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = MEM_TC327_USED_FLAG | MEM_TC327_ALIGNED_FLAG;
     ret = LOS_MemFree(g_memTcPoolA, ptr);
-    if (ret == LOS_OK) { /* 防御: 非预期成功则避免 EXIT 双重释放 */
+    if (ret == LOS_OK) {
         keep[keepCnt - 1] = NULL;
         ptr = NULL;
     }
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 
-    /* ---- 恢复 -> 断言功能正常 ---- */
     *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = gapBackup;
     corrupted = 0;
     ret = LOS_MemFree(g_memTcPoolA, ptr);
@@ -104,7 +97,6 @@ static UINT32 TestCase(VOID)
 
 EXIT:
     if ((corrupted == 1) && (ptr != NULL)) {
-        /* 破坏态下断言失败跳转至此: 先恢复原值再返回, 保证池不被污染 */
         *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = gapBackup;
     }
     for (i = 0; i < keepCnt; i++) {

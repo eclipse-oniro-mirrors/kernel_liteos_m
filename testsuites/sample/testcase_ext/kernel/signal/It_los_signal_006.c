@@ -37,20 +37,6 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: LOS_SignalMask/LOS_SignalWait 防御与分支补充覆盖(全部信号操作在辅助
- * 子任务内完成, 子任务退出时 taskCB->sig 随任务回收由内核释放, 避免 sigCB 常驻泄漏):
- * 1) F-Inv: LOS_SignalMask(how, NULL, &oldSet) → set 为 NULL →
- *    LOS_ERRNO_SIGNAL_INVALID(los_signal.c:311-313, oldSet 先回填再拒绝);
- * 2) F-Pos: LOS_SignalMask(SIG_UNBLOCK, &set, NULL) → SIG_UNBLOCK 分支;
- * 3) F-Inv: LOS_SignalMask 非法 how(0x99) → default 分支(仅告警, 返回 LOS_OK);
- * 4) F-Inv: LOS_SignalWait(&set, &info, 0) 且无待决信号 → SignalTimedWait
- *    timeout==0 拒绝 → LOS_ERRNO_SIGNAL_INVALID(los_signal.c:340-342);
- * 5) F-Inv: 在硬件中断上下文内调用 LOS_SignalWait → OS_INT_ACTIVE 拒绝 →
- *    LOS_ERRNO_SIGNAL_PEND_INTERR(los_signal.c:345-347), 经 LOS_HwiCreate +
- *    LOS_HwiEnable + LOS_HwiTrigger 以对外接口进入中断上下文, handler 内只采样
- *    返回值不阻塞; 中断在触发指令处同步打断当前子任务, sigCB 已在子任务前序
- *    操作中分配, 无新增分配。
- * 同步: g_testCount 计数 + 有界轮询; HWI 用后即删, 子任务可等待 Join 回收。 */
 
 static UINT32 g_sigRetInHwi006 = 0;
 static volatile UINT32 g_hwiDone006 = 0;
@@ -65,7 +51,6 @@ static VOID HwiHandler006(VOID)
     (VOID)sigemptyset(&set);
     (VOID)sigaddset(&set, SIGUSR1);
 
-    /* 中断上下文调用 LOS_SignalWait → 立即返回 PEND_INTERR, 不阻塞 */
     g_sigRetInHwi006 = LOS_SignalWait(&set, &info, 10);
     g_hwiDone006 = 1;
 }
@@ -78,7 +63,6 @@ static VOID SubTask006(VOID)
     siginfo_t info;
     UINT32 loop;
 
-    /* 1 F-Inv: set==NULL → INVALID, oldSet 已回填 */
     (VOID)sigemptyset(&oldSet);
     (VOID)sigemptyset(&set);
     (VOID)sigaddset(&set, SIGUSR2);
@@ -87,13 +71,11 @@ static VOID SubTask006(VOID)
         goto OUT;
     }
 
-    /* 2 F-Pos: SIG_UNBLOCK 分支 */
     ret = LOS_SignalMask(SIG_UNBLOCK, &set, NULL);
     if (ret != LOS_OK) {
         goto OUT;
     }
 
-    /* 2b F-Pos: SIG_BLOCK/SIG_SETMASK 回归契约 */
     ret = LOS_SignalMask(SIG_BLOCK, &set, NULL);
     if (ret != LOS_OK) {
         goto OUT;
@@ -102,20 +84,17 @@ static VOID SubTask006(VOID)
     if (ret != LOS_OK) {
         goto OUT;
     }
-    /* 恢复: 清空掩码, 不影响后续用例 */
     (VOID)sigemptyset(&set);
     ret = LOS_SignalMask(SIG_SETMASK, &set, NULL);
     if (ret != LOS_OK) {
         goto OUT;
     }
 
-    /* 3 F-Inv: 非法 how → default 分支(告警 + LOS_OK) */
     ret = LOS_SignalMask(0x99, &set, NULL);
     if (ret != LOS_OK) {
         goto OUT;
     }
 
-    /* 4 F-Inv: 无待决信号 + timeout=0 → SignalTimedWait 拒绝 */
     (VOID)sigemptyset(&set);
     (VOID)sigaddset(&set, SIGUSR1);
     ret = LOS_SignalWait(&set, &info, 0);
@@ -123,7 +102,6 @@ static VOID SubTask006(VOID)
         goto OUT;
     }
 
-    /* 5 F-Inv: 中断上下文 → PEND_INTERR */
     g_hwiDone006 = 0;
     g_sigRetInHwi006 = 0;
     ret = LOS_HwiCreate(HWI_NUM_TEST, 2, 0, (HWI_PROC_FUNC)HwiHandler006, NULL);
@@ -136,7 +114,6 @@ static VOID SubTask006(VOID)
     LOS_HwiEnable(HWI_NUM_TEST);
     LOS_HwiTrigger(HWI_NUM_TEST);
 
-    /* 有界轮询: 触发即同步执行, 1000 tick 上界防御 */
     loop = 0;
     while ((g_hwiDone006 == 0) && (loop < 1000)) {
         loop++;
@@ -158,6 +135,7 @@ OUT:
     g_subDone006 = 1;
 }
 
+/* Summary: SignalWait (from a helper task); expects OK, g_subDone006=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

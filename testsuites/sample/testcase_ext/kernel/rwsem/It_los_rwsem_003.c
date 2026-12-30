@@ -34,7 +34,7 @@
 
 #ifdef LOSCFG_BASE_IPC_RWSEM
 
-/* 用例简要描述: PendRead/PostRead 多读共享与超释放 INVALID_STATUS */
+/* Summary: RwsemCreate/RwsemPendRead/RwsemPostRead/RwsemDelete(&rwsemHandle); expects OK/RWSEM_INVALID_STAT. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -43,19 +43,16 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemCreate(&rwsemHandle);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: 同任务多读锁(count 0->2, 读共享) */
     ret = LOS_RwsemPendRead(rwsemHandle, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemPendRead(rwsemHandle, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 释放两把读锁 */
     ret = LOS_RwsemPostRead(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemPostRead(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 超释放(count 已归 0) -> INVALID_STATUS(los_rwsem.c:300) */
     ret = LOS_RwsemPostRead(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_INVALID_STATUS, ret, EXIT);
 

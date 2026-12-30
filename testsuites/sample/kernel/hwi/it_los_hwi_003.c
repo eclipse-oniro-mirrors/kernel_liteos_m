@@ -39,6 +39,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate on three IRQ numbers, then one again; expects LOS_OK then OS_ERRNO_HWI_ALREADY_CREATED. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

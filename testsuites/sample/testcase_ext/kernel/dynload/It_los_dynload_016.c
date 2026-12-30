@@ -30,37 +30,23 @@
 #include "los_ld_elflib.h"
 #include "It_los_dynload.h"
 
-/*
- * 【现象】LOS_MemLoad 加载含 SHN_COMMON 符号（gcc -fcommon 下未初始化全局变量）
- *        的 ET_REL 对象时，板级 Load access fault 复位（mepc=LD_ElfSymTypeGet，
- *        寄存器 a3=0xfff2=SHN_COMMON，野指针 0xcf3f10）。
- * 【根因】los_ld_commlib.c:72 LD_ElfSymTypeGet 仅特判 SHN_ABS，对 SHN_COMMON 等
- *        保留索引（>=SHN_LORESERVE=0xff00）直接 scnHdrTbl + stShndx 越界索引
- *        （0xfff2*40≈6.5MB 偏移），无错误码返回路径。
- * 【修复方向】保留索引统一处理：SHN_COMMON→按 BSS 类符号分配（配合 elflib.c 的
- *        LD_SHN_COMMON 分配分支）或返回 LD_SYM_UNDF 拒绝；SHN_UNDEF 等同理。
- *        注册常跑；上游修复后以本用例为回归验收。
- * 【关联】MAINTEST_1194 问题记录；看护 !1194。
- */
 
 extern const UINT8 _binary_relocc_o_start[];
 extern const UINT8 _binary_relocc_o_end[];
 
-/* 用例简要描述: 含 SHN_COMMON 符号对象加载与 COMMON 变量分配（看护） */
+/* Summary: ModuleUnload(handle); expects OK/1/2, handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;
     INT32 (*fnCommonInc)(VOID) = NULL;
     INT32 ret;
 
-    /* relocc.o 带 SHN_COMMON 符号 g_rel_common（-DRELOC_WITH_COMMON 编译） */
     handle = LOS_MemLoad("relocc_mem", strlen("relocc_mem"), (const CHAR *)_binary_relocc_o_start,
                          (UINT32)(_binary_relocc_o_end - _binary_relocc_o_start));
     ICUNIT_GOTO_NOT_EQUAL(handle, NULL, handle, EXIT);
 
     IT_DYNLOAD_WX_ON();
 
-    /* COMMON 变量被分配到模块数据区并可读写（修复后契约） */
     fnCommonInc = (INT32 (*)(VOID))LOS_FindSymByName(handle, "common_inc");
     ICUNIT_GOTO_NOT_EQUAL(fnCommonInc, NULL, fnCommonInc, EXIT);
     ret = fnCommonInc();

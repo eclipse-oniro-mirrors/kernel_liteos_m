@@ -66,6 +66,7 @@ static void TaskF02(void)
     }
 }
 
+/* Summary: TaskCreate/TaskYield/TaskDelete(&testTaskIDSmp[i]); expects OK, timesliceCount1!=timesliceCo. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

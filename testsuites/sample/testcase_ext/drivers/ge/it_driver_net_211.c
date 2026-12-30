@@ -29,6 +29,7 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetSend/NetGetStats(&cfg); expects OK, st.txAccepted=1. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;
@@ -53,7 +54,7 @@ static UINT32 Testcase(VOID)
     dprintf("[NetScn01] send 14B ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* GetStats 折叠后计数 */
+    /* counters after GetStats folding */
     ret = NetGetStats(dev, &st);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(st.txAccepted, 1, st.txAccepted, EXIT);

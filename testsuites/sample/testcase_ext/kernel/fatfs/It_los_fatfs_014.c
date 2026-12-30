@@ -38,6 +38,7 @@
 
 static CHAR g_tc014Buf[1024];
 
+/* Summary: close(fd); expects OK/sizeof(g_tc014Buf)/-1/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

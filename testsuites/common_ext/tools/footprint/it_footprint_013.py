@@ -26,11 +26,9 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint013: 段对账与告警审计测试 (R5/R7/D24/D16).
+"""ItFootprint013: section reconciliation and warning audit (R5/R7/D24/D16).
 
-D24 口径: footprint 工具定位为基础内核检查,
-未识别桶仅监控基础内核前缀; kernel/extended 未登记前缀
-(如 cppsupport.)属扩展内核新增模块, 豁免不判失败.
+D24 scope: the footprint tool checks the base kernel only; unrecognised buckets are monitored for base-kernel prefixes, and unregistered kernel/extended prefixes (for example cppsupport.) are new extended-kernel modules and are exempt.
 """
 import os
 import re
@@ -42,19 +40,19 @@ from os_test import (KLM, OUT, TEST_FN_TESTTOOL_FOOTPRINT, TEST_FUNCTION, TEST_L
 def test_case():
     d = mk("ItFootprint013")
     r = open(f"{OUT}/it003/rpt/report.md").read()
-    m = re.search(r"段对账(.*?)\n## ", r, re.S)
+    m = re.search('\u6bb5\u5bf9\u8d26(.*?)\\n## ', r, re.S)
     seg = m.group(1) if m else ""
     zeros = seg.count("| 0 |") + len(re.findall(r"\|\s*0\s*\|", seg))
-    warns = re.findall(r"未识别内核成员前缀 `([\w\-.+]+)`", r)
+    warns = re.findall('\u672a\u8bc6\u522b\u5185\u6838\u6210\u5458\u524d\u7f00 `([\\w\\-.+]+)`', r)
     extroot = f"{KLM}/kernel/extended"
     extdirs = {n for n in os.listdir(extroot) if os.path.isdir(f"{extroot}/{n}")}
     drift = [w for w in warns if w.rstrip(".") not in extdirs]
     ext_seen = sorted({w for w in warns if w.rstrip(".") in extdirs})
-    checks = [("段对账表差额列全 0(R7)", "全 0", f"{zeros} 处 0", zeros >= 5),
-              ("无 未入锚点表 告警(R5)", "无", "无" if "未入锚点表" not in r else "有", "未入锚点表" not in r),
-              ("未识别桶-基础内核口径(D24)", "无基础内核未识别前缀",
-               f"基础内核漂移: {drift or '无'}; 扩展内核不监控: {ext_seen or '无'}", not drift),
-              ("config.h 转换告警留痕(D16)", "在位", "在位" if "auto-converted" in r else "缺失",
+    checks = [('section reconciliation table: all deltas 0 (R7)', 'all 0', f"{zeros} zeros", zeros >= 5),
+              ('no not-in-anchor-table warning (R5)', 'none', 'none' if 'not in the anchor table' not in r else 'yes', 'not in the anchor table' not in r),
+              ('unrecognised bucket - base-kernel scope (D24)', 'no unrecognised base-kernel prefix',
+               f"base-kernel drift: {drift or 'none'}; extended kernel not monitored: {ext_seen or 'none'}", not drift),
+              ('config.h conversion warning recorded (D16)', 'present', 'present' if "auto-converted" in r else 'missing',
                "auto-converted" in r)]
     record("ItFootprint013", checks)
 

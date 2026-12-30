@@ -57,6 +57,7 @@ static VOID ItCpupObsoleteParamTaskEntry(VOID)
     }
 }
 
+/* Summary: CpupUsageMonitor(SYS_CPU_USAGE); expects OK/CPUP_TSK_ID_INVALI/CPUP_THREAD_NO_CRE/... */
 static UINT32 TestCase001(VOID)
 {
     UINT32 ret;

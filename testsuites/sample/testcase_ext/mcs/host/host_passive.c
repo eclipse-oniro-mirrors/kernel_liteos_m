@@ -28,27 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * host_passive.c — mcs host 被动服务（自 mcs_test_server.c +
- * netproxy_demo.c 合流移植进新架构 host_server）
- *
- * 服务面（从核用例期望的主核配合，rpmsg-rpc 端点）：
- *   np  socket 代理：RPC_FUNC_SOCKET/BIND/LISTEN/ACCEPT/CONNECT/SEND/SENDTO/
- *                   RECV/RECVFROM/CLOSE/SETSOCKOPT/GETSOCKOPT/GETSOCKNAME/
- *                   GETPEERNAME/SHUTDOWN/SELECT/SYSTEM（0x100-0x130）
- *   pfs 代理文件系统：RPC_FUNC_PF_*（0x300-0x310）——open/close/read/write/
- *                   lseek/fcntl/unlink/stat/fstat/rename/remove/mkdir/rmdir/
- *                   chdir/getcwd/access/getdents
- *   echo 本地回显：UDP :7000 / TCP :7001（从核 NpSrvEcho01 直打）
- *   connect-back ：127.0.0.1:7005 周期连接（从核 np server 相位配套）
- *   E2E 配合：E2E_TRIGGER（反向 call 从核 0x320）/ E2E_UMT_DOWN（umt 按需
- *             下行）/ E2E_TTY_EXEC（向 rpmsg-tty 注入长命令）
- *   辅端点：rpmsg-tty（打印从核 shell 输出）/ rpmsg-umt（copy-mem init +
- *           数据面 rx 计数）
- *
- * 生命周期：常驻线程随 host_server 进程；rpmsg 端点随测试线程的 mica_client
- * 每轮 attach/detach（见 host_passive.h）。tx 全局锁与 host_slave 共用。
- */
 
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -83,16 +62,14 @@
 #define RPC_EPT_NAME        "rpmsg-rpc"
 #define TTY_EPT_NAME        "rpmsg-tty"
 #define UMT_EPT_NAME        "rpmsg-umt"
-#define ECHO_UDP_PORT       7000   /* 板内回环 echo（np_202 打 127.0.0.1——代理路径用例）；
-                                     * np echo 族（IT_NP_ECHO_*）目标在对端 PC，不在此 */
+#define ECHO_UDP_PORT       7000
 #define ECHO_TCP_PORT       7001
 #define ECHO_BUF_MAX        2048
 #define CB_PORT             7005
-#define REQQ_DEPTH          256  /* 64→256——sched all 后段 combo 并发把队列打满丢帧（实测 14 drop）*/
+#define REQQ_DEPTH          256
 #define NP_CONNECT_TIMEOUT_MS 10000
 #define NP_ACCEPT_TIMEOUT_MS  10000
 
-/* ── 端点（静态，每轮 bind 重建 / detach 销毁）────────────── */
 static struct rpmsg_endpoint g_rpc_ept;
 static struct rpmsg_endpoint g_tty_ept;
 static struct rpmsg_endpoint g_umt_ept;
@@ -103,23 +80,17 @@ static volatile sig_atomic_t g_rpc_ok;
 static volatile sig_atomic_t g_tty_ok;
 static volatile sig_atomic_t g_umt_ok;
 
-/* tx serialization: openamp 无内部锁——worker 响应、host_slave 的 RUN/STOP
- * 帧、E2E 反向 call 都落在同一 vring，必须互斥（老 server 实证：并发
- * rpmsg_sendto 导致主核 virtqueue 损坏 SIGSEGV） */
 static pthread_mutex_t g_tx_lock = PTHREAD_MUTEX_INITIALIZER;
 
-/* ── E2E 反向 call 等待（唯一的主核 client 角色）──────────── */
 static sem_t g_back_sem;
 static volatile uint32_t g_back_id;
 static volatile int g_back_done;
 static uint8_t g_back_payload[448];
 static volatile int g_back_payload_len;
 
-/* ── UMT copy-mem 上下文（E2E_UMT_DOWN 数据面写侧）────────── */
 static struct core_msg_mem_info g_umt;
 static unsigned g_umt_rx_cnt;
 
-/* ── 请求队列（rx cb → worker）───────────────────────────── */
 struct reqq_slot {
     uint32_t len;
     uint8_t msg[RPC_MAX_PAYLOAD + sizeof(struct rpc_hdr)];
@@ -130,7 +101,6 @@ static pthread_mutex_t g_reqq_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t g_reqq_cond = PTHREAD_COND_INITIALIZER;
 static uint32_t g_reqq_dropped;
 
-/* ── 常驻线程启动（幂等）─────────────────────────────────── */
 static volatile int g_started;
 
 pthread_mutex_t *host_passive_tx_lock(void)
@@ -183,7 +153,6 @@ static int umt_rx_cb(struct rpmsg_endpoint *ept, void *data,
     return 0;
 }
 
-/* /dev/mcs IOC_GET_COPY_MSG_MEM + /dev/mem mmap（含 region 错配 fallback） */
 static int umt_copy_mem_init(void)
 {
     int fd, ped = 0 /* MCS_KM_PED_BAREMETAL */;
@@ -203,17 +172,11 @@ static int umt_copy_mem_init(void)
     }
     g_umt.instance_id = 0;
     if (ioctl(fd, _IOWR('A', 4, struct core_msg_mem_info), &g_umt) != 0) {
-        /* 已知配套错配（问题记录）: dts patch 的 region[0]
-         * 仅 1MB(vring)，mcs_km 按 baremetal_mem[0]+13M 算 copy_mem 越界
-         * EINVAL。fallback: 从核保留区 region[1] 内安全段 0x75000000。 */
         fprintf(stderr, "[np] umt: IOC_GET_COPY_MSG_MEM failed(errno=%d), "
                         "fallback phy=0x75000000 size=2M\n", errno);
         g_umt.phy_addr = 0x75000000;
         g_umt.size = 0x200000;
     }
-    /* mmap 经 /dev/mcs（copy-msg 区对 /dev/mem 是 STRICT_DEVMEM 保留区，
-     * 直写 SIGBUS——实测 尸检 sig=7；mcs_km.mmap 对该区
-     * 有 remap_pfn_range 通路）。同一 fd：IOC 探区 + mmap。 */
     if (g_umt.phy_addr == 0) {
         close(fd);
         return -1;
@@ -252,9 +215,6 @@ static void passive_bind(struct rpmsg_device *rdev, const char *name,
             return;
         }
         g_tty_ok = 1;
-        /* 激活探测（同 rpc/umt 模式）：从核 tty ept 以 dest=ANY 创建，
-         * is_rpmsg_ept_ready 要求先收主核一帧学习 dest_addr——不发探测则
-         * 从核 tty 永不就绪（Combo401 实测：单域 tty 偶过是调度时序运气） */
         {
             static const char probe[] = "\r\n";
             pthread_mutex_lock(&g_tx_lock);
@@ -279,9 +239,6 @@ static void passive_bind(struct rpmsg_device *rdev, const char *name,
             fprintf(stderr, "[np] umt create_ept failed: %d\n", ret);
             return;
         }
-        /* 从核 is_rpmsg_ept_ready 要求 dest_addr != ANY（首条消息设置）；
-         * 首帧 phy_addr 被从核记录为 send_buffer 基址（+1MB），必须是合法
-         * copy-mem 物理地址（IOC_GET_COPY_MSG_MEM 协议）。 */
         if (g_umt.phy_addr == 0)
             umt_copy_mem_init();
         if (g_umt.phy_addr) {
@@ -304,9 +261,6 @@ static void passive_bind(struct rpmsg_device *rdev, const char *name,
         return;
     }
     g_rpc_ok = 1;
-    /* 激活探测（同 umt addr-probe 模式）：从核 rpc ept 以 dest=ANY 创建，
-     * is_rpmsg_ept_ready 要求先收到主核一帧学习 dest_addr，之后
-     * mica_rpc_call 才放行（老 server 靠 liveness ping 承担此步） */
     {
         struct rpc_hdr probe;
         int pret;
@@ -350,8 +304,6 @@ static int passive_rpc_rx(struct rpmsg_endpoint *ept, void *data,
     }
 
     if (hdr->flags & RPC_F_REQ) {
-        /* PING 快路径：rx 回调直答（纯 echo 零阻塞）——不入 worker 队列，
-         * 防 RECV/CONNECT 慢操作堵队时 PING 被连坐丢弃（sched all 实测坑） */
         if (hdr->func_id == RPC_FUNC_PING) {
             uint8_t rmsg[RPC_MAX_PAYLOAD + sizeof(struct rpc_hdr)];
             struct rpc_hdr *rh = (struct rpc_hdr *)rmsg;
@@ -418,7 +370,7 @@ static int send_resp_frag(uint32_t func_id, uint32_t req_id,
     uint32_t off = 0;
 
     if (!g_rpc_ok)
-        return -ENODEV; /* 端点已随本轮 client 销毁：丢弃 */
+        return -ENODEV;
     do {
         uint32_t chunk = total - off;
 
@@ -446,8 +398,6 @@ static int send_resp_frag(uint32_t func_id, uint32_t req_id,
     return 0;
 }
 
-/* E2E umt 按需下行: rpc 0x322 触发发一帧（周期发送会因从核 passive 模式
- * hold rx buffer 不归还而耗尽 vring 池——属库级行为，按需规避） */
 static void umt_send_one_frame(void)
 {
     char msg[32];
@@ -479,8 +429,8 @@ static void handle_req(struct reqq_slot *slot)
     struct rpc_hdr *hdr = (struct rpc_hdr *)slot->msg;
     uint8_t *payload = slot->msg + sizeof(*hdr);
     uint32_t plen = slot->len - sizeof(*hdr);
-    static uint8_t bigbuf[4096]; /* 大 PF_READ 结果缓冲（103500 修复：>2048 读不再截断） */
-    uint8_t *resp = bigbuf;      /* 缺省复用大缓冲（与旧 2048 语义兼容） */
+    static uint8_t bigbuf[4096];
+    uint8_t *resp = bigbuf;
     uint32_t resp_cap = sizeof(bigbuf);
     int32_t ret = 0, err = 0;
     uint32_t resp_len = 0;
@@ -513,7 +463,7 @@ static void handle_req(struct reqq_slot *slot)
         }
         break;
     }
-    case RPC_FUNC_E2E_TRIGGER: { /* slave Rpc008/009: 反向 call 从核 0x320 */
+    case RPC_FUNC_E2E_TRIGGER: {
         struct e2e_trig_resp {
             uint32_t handler_called;
             uint32_t echo_len;
@@ -563,11 +513,11 @@ static void handle_req(struct reqq_slot *slot)
         printf("[ts][e2e] back-call ok (id=%u echo=%uB)\n", g_back_id, elen);
         break;
     }
-    case RPC_FUNC_E2E_UMT_DOWN: { /* slave Svc013: 按需一帧 umt 下行 */
+    case RPC_FUNC_E2E_UMT_DOWN: {
         umt_send_one_frame();
         break;
     }
-    case RPC_FUNC_E2E_TTY_EXEC: { /* slave Combo04 (D14): 注入长 tty 命令 */
+    case RPC_FUNC_E2E_TTY_EXEC: {
         static const char *cmd = "help\r";
         int sret;
 
@@ -1313,10 +1263,6 @@ static void *tcp_echo_thread(void *arg)
     return NULL;
 }
 
-/* ---------- connect-back helper (slave np server-phase partner) ----------
- * 从核 np_* server 相位在本进程 fd 表 bind 127.0.0.1:CB_PORT 并
- * select+accept 等待——本线程周期连接它、发 hello 并回显，板内闭环
- * bind/listen/select/accept 全链路（无需 PC 侧配合）。 */
 static void *connectback_thread(void *arg)
 {
     (void)arg;
@@ -1416,10 +1362,6 @@ void host_passive_detach(void)
         rpmsg_destroy_ept(&g_umt_ept);
         g_umt_ok = 0;
     }
-    /* umt copy-mem 态随轮作废：mica_stop/固件重载后旧 mmap 指向的物理区
-         * 已失效（实测 SIGBUS sig=7：第二轮 run 复用脏映射写崩——尸检
-         * addr 落 mmap 区实证）。munmap + 全清，下轮 bind 重新
-         * umt_copy_mem_init + addr-probe。 */
     if (g_umt.vir_addr) {
         munmap(g_umt.vir_addr, g_umt.size);
         g_umt.vir_addr = NULL;

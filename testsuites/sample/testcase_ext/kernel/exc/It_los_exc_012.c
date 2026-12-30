@@ -41,21 +41,15 @@ static VOID Exc012DumpHook(UINTPTR startAddr, UINT32 space, UINT32 rwFlag, CHAR 
     (VOID)buf;
 }
 
-/* 用例简要描述: LOS_ExcInfoRegHook（对外接口）异常信息转储注册正/负路径——
- * 不触发任何 CPU 异常、用例可继续运行：合法注册成功；hook=NULL 与 buf=NULL
- * 走参数校验分支直接返回；注册后常规打印链路不受影响 */
+/* Summary: ExcInfoRegHook((UINTPTR); expects 1=1. */
 static UINT32 Testcase(VOID)
 {
-    /* F-Pos: 合法参数注册转储缓冲（注册成功，不触发异常，继续执行） */
     LOS_ExcInfoRegHook((UINTPTR)g_exc012Buf, sizeof(g_exc012Buf), g_exc012Buf, Exc012DumpHook);
 
-    /* F-Inv: hook = NULL → 参数校验失败分支，直接返回 */
     LOS_ExcInfoRegHook((UINTPTR)g_exc012Buf, sizeof(g_exc012Buf), g_exc012Buf, NULL);
 
-    /* F-Inv: buf = NULL → 参数校验失败分支，直接返回 */
     LOS_ExcInfoRegHook((UINTPTR)g_exc012Buf, sizeof(g_exc012Buf), NULL, Exc012DumpHook);
 
-    /* 注册后常规打印链路不受影响，套件继续运行 */
     PRINTK("[ItLosExc012] LOS_ExcInfoRegHook registered, no exception triggered\n");
     ICUNIT_ASSERT_EQUAL(1, 1, 0);
     return LOS_OK;

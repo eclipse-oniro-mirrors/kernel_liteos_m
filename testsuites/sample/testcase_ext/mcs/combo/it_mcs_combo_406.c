@@ -77,6 +77,7 @@ static VOID C6CanTask(UINT32 arg)
     g_c6CanFails = (UINT32)fails;
 }
 
+/* Summary: CanInit/CanStart/CanGetStats/CanStop(&cfg); expects OK, g_c6PingOk=C6_PING_N. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;
@@ -110,7 +111,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tid, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT_DRV);
 
-    /* 本任务: PING 流 */
+    /* this task: PING stream */
     for (i = 0; i < C6_PING_N; i++) {
         rl = 0;
         ret = mica_rpc_call(RPC_FUNC_PING, req, 4, resp, sizeof(resp), &rl, 8000);

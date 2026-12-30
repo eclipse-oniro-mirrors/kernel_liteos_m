@@ -31,6 +31,7 @@
 #include "It_posix_io.h"
 #include <poll.h>
 
+/* Summary: poll(&pfd); expects OK/sizeof(buf)/1/... */
 static UINT32 Testcase(VOID)
 {
     int fds[2]; /* 2, pipe fd pair */
@@ -42,14 +43,12 @@ static UINT32 Testcase(VOID)
     ret = pipe(fds);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 空管道: poll 短超时返回 0(无事件) */
     (VOID)memset_s(&pfd, sizeof(pfd), 0, sizeof(pfd));
     pfd.fd = fds[0];
     pfd.events = POLLIN;
     ret = poll(&pfd, 1, 1); /* 1: nfds, 1: timeout ms */
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 写入后: poll 立即返回 1 且 POLLIN 置位 */
     ret = write(fds[1], buf, sizeof(buf));
     ICUNIT_GOTO_EQUAL(ret, sizeof(buf), ret, EXIT);
 
@@ -60,7 +59,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 1, ret, EXIT);
     ICUNIT_GOTO_EQUAL((pfd.revents & POLLIN), POLLIN, (UINT32)pfd.revents, EXIT);
 
-    /* 读空后: poll 无事件 */
     ret = read(fds[0], rbuf, sizeof(rbuf));
     ICUNIT_GOTO_EQUAL(ret, sizeof(rbuf), ret, EXIT);
 

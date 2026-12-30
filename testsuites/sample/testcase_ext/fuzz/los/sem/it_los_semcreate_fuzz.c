@@ -44,6 +44,7 @@ static VOID __attribute__((unused)) FzTaskJoinEntry(UINT32 arg)
     (VOID)LOS_TaskDelete(LOS_CurTaskIDGet());
 }
 
+/* Summary: SemCreate/SemDelete((UINT16); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

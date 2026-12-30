@@ -32,36 +32,31 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace046
- * @tc.desc      trace_mask 解析陷阱与掩码效果（自动化直调 OsShellCmdTraceSetMask）。
- * @tc.coverage branch: los_trace.c strtoul 基 0 解析(十进制陷阱) + MEM 帧过滤效果
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 phase;
     VOID *p = NULL;
-    const CHAR *trapArgv[] = { "100" };      /* 十进制陷阱串 */
-    const CHAR *hexArgv[] = { "0x100" };     /* 0x 前缀 MEM */
-    static const CHAR *noArgv[] = { NULL };  /* 消除未用告警 */
+    const CHAR *trapArgv[] = { "100" };
+    const CHAR *hexArgv[] = { "0x100" };
+    static const CHAR *noArgv[] = { NULL };
     (VOID)noArgv;
     OfflineHead *head = NULL;
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
     INT32 idx;
 
-    for (phase = 0; phase < 3; phase++) { /* 3: 陷阱窗/0x100 窗/无参恢复窗 */
-        /* 掩码设置(命令层直调, 模拟用户输入) */
+    for (phase = 0; phase < 3; phase++) {
         if (phase == 0) {
             ret = (UINT32)OsShellCmdTraceSetMask(1, trapArgv);
-            ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT); /* 十进制陷阱: 命令层无报错(无声) */
-        } else if (phase == 1) { /* 1: 0x100 窗 */
+            ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+        } else if (phase == 1) {
             ret = (UINT32)OsShellCmdTraceSetMask(1, hexArgv);
             ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
         } else {
-            ret = (UINT32)OsShellCmdTraceSetMask(0, NULL); /* 无参恢复默认 0x60 */
+            ret = (UINT32)OsShellCmdTraceSetMask(0, NULL);
             ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
         }
         LOS_TraceStop();
@@ -69,8 +64,7 @@ static UINT32 Testcase(VOID)
         ret = LOS_TraceStart();
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-        /* 系统池负载 */
-        p = LOS_MemAlloc(m_aucSysMem0, 32); /* 32: 小负载 */
+        p = LOS_MemAlloc(m_aucSysMem0, 32);
         ICUNIT_GOTO_NOT_EQUAL((UINTPTR)p, (UINTPTR)NULL, 0, EXIT);
         ret = LOS_MemFree(m_aucSysMem0, p);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -82,7 +76,6 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
         if (phase == 1) {
-            /* 0x100 窗: MEM_ALLOC/MEM_FREE 各恰 1, params 对位(identity==pool, [0]==ptr, [1]==size) */
             idx = TraceScnIndex(frames, frameCnt, MEM_ALLOC, (UINTPTR)m_aucSysMem0, 0);
             ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
             ICUNIT_GOTO_EQUAL(frames[idx].params[0], (UINTPTR)p, frames[idx].params[0], EXIT);
@@ -90,7 +83,6 @@ static UINT32 Testcase(VOID)
             ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, MEM_FREE, (UINTPTR)m_aucSysMem0, 0), -1, 0, EXIT);
             ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, MEM_INFO, (UINTPTR)m_aucSysMem0, 0), -1, 0, EXIT);
         } else {
-            /* 陷阱窗(100=0x64)/恢复窗(默认 0x60): MEM 类帧==0(含无基线帧) */
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_ALLOC, TRACE_SCN_ID_ANY), 0, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_FREE, TRACE_SCN_ID_ANY), 0, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MEM_INFO, TRACE_SCN_ID_ANY), 0, 0, EXIT);

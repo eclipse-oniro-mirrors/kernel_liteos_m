@@ -32,8 +32,6 @@
 
 #include "It_los_rwsem.h"
 
-/* rwsem 仅在 LOSCFG_BASE_IPC_RWSEM=1 时有实现(仿真板开启,物理单板未开);
-   聚合体恒定义, 内部用例函数在未编入侧为空体, 保证两板链接一致 */
 VOID ItSuiteLosRwsem(VOID)
 {
     ItLosRwsem001();
@@ -55,7 +53,7 @@ VOID ItSuiteLosRwsem(VOID)
 #if (LOS_KERNEL_HWI_TEST == 1)
     ItLosRwsem015();
     ItLosRwsem016();
-    ItLosRwsem017(); /* 无竞争快路径 + swtmr 系统任务告警分支 */
+    ItLosRwsem017();
 #endif
 #endif
 }

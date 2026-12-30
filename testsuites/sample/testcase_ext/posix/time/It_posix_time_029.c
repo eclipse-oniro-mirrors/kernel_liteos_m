@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: times(&tmsBuf); expects clk!=(clock_t)-1. */
 static UINT32 Testcase(VOID)
 {
     clock_t clk;

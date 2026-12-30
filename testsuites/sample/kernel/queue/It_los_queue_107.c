@@ -33,6 +33,7 @@
 
 
 
+/* Summary: QueueCreate/QueueWriteCopy/QueueRead/QueueDelete("Q1", QUEUE_BASE_NUM, &s); expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

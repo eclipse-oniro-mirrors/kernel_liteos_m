@@ -30,6 +30,7 @@
 /* ItDriverNet208: promisc=0 (station MAC filtered) configuration accepted */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetGetStats/NetStop(&cfg); expects OK. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

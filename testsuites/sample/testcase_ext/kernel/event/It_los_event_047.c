@@ -31,8 +31,6 @@
 #include "osTest.h"
 #include "It_los_event.h"
 
-/* EventCondRead 声明被死宏 LOSCFG_COMPAT_POSIX 门控, 按工程先例(It_los_event_044.c)在用例内
- * extern 声明; 说明详见 It_los_event_045.c。 */
 extern UINT32 EventCondRead(PEVENT_CB_S eventCB, UINT32 *timeout);
 extern UINT32 LOS_EventCondWrite(PEVENT_CB_S eventCB);
 
@@ -41,7 +39,7 @@ static volatile UINT32 g_condRet047 = 0xFFFFFFFF;
 static VOID TaskF047(VOID)
 {
     UINT32 ret;
-    UINT32 timeout = 3; /* 3 ticks: 无人写事件, 必然超时 */
+    UINT32 timeout = 3;
 
     g_testCount = 1;
     ret = EventCondRead(&g_pevent, &timeout);
@@ -53,7 +51,7 @@ static VOID TaskF047(VOID)
     return;
 }
 
-/* 用例简要描述: EventCondRead 等待期内无人写事件, 超时后返回 LOS_ERRNO_EVENT_READ_TIMEOUT */
+/* Summary: EventInit/EventDestroy/EventCondWrite; expects OK, g_condRet047=LOS_ERRNO_EVENT, g_testCount 1..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -79,10 +77,8 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_testTaskID01, &task1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 高优任务先于主任务运行: 已进入条件读阻塞(计数==1) */
     ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT);
 
-    /* 有界等待超时到期(3 tick), 期间不写事件 */
     loop = 0;
     while ((g_testCount < 2) && (loop < 100)) {
         loop++;

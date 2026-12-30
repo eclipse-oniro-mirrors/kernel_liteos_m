@@ -36,6 +36,7 @@
 #include "tcb_verify.h"
 #include "los_task_pri.h"
 
+/* Summary: API; expects ret & TCB_VERIFY_ERR_SP_ALIG. */
 static UINT32 TestCase(VOID)
 {
     UINT32 intSave;

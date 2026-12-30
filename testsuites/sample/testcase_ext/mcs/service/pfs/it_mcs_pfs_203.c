@@ -29,7 +29,7 @@
  */
 #include "it_mcs.h"
 
-/* 用例简要描述: ItMcsPfs203 pfs_getcwd/pfs_chdir 工作目录往返与绝对路径恢复 */
+/* Summary: API; expects OK/1, ret >= 0=1. */
 static UINT32 Testcase(VOID)
 {
     char base[256];
@@ -39,7 +39,6 @@ static UINT32 Testcase(VOID)
     (void)memset(base, 0, sizeof(base));
     (void)memset(now, 0, sizeof(now));
 
-    /* 记住初始 cwd。实现契约：成功返回 cwd 字符串长度（>=0）而非 0 */
     ret = pfs_getcwd(base, sizeof(base));
     ICUNIT_GOTO_EQUAL(ret >= 0, 1, ret, EXIT);
     ret = pfs_chdir("/mnt");
@@ -48,20 +47,18 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret >= 0, 1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(strcmp(now, "/mnt"), 0, 1, EXIT);
 
-    /* 用记录的绝对路径恢复原 cwd 并复核 */
     ret = pfs_chdir(base);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = pfs_getcwd(now, sizeof(now));
     ICUNIT_GOTO_EQUAL(ret >= 0, 1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(strcmp(now, base), 0, 1, EXIT);
 
-    /* path=NULL：从核侧 -EINVAL */
     ret = pfs_chdir(NULL);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
     return LOS_OK;
 EXIT:
     if (base[0] != '\0') {
-        (void)pfs_chdir(base); /* best-effort 恢复，避免残留影响后续用例 */
+        (void)pfs_chdir(base);
     }
     return LOS_NOK;
 }

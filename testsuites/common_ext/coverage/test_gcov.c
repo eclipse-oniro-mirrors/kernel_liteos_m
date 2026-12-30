@@ -123,10 +123,6 @@ static volatile int g_gcovDumped = 0;
  * gcov runtime symbols expected by -fprofile-arcs instrumented code.
  * ========================================================================== */
 
-/* ============================================================================
- * B64 流式编码器类型与前置声明（clang/GCC 两个 gcov 分支共用；
- * 实现定义于本文件后段的 B64* 函数族）
- * ========================================================================== */
 typedef struct {
     unsigned int buf;    /* 3-byte accumulation (low 24 bits used) */
     unsigned int nbits;  /* number of bits pending (0/8/16) */
@@ -138,15 +134,6 @@ static void B64PushU64(B64Ctx *c, long long v);
 static void B64Final(B64Ctx *c);
 static unsigned int GcovStrLen(const char *s);
 
-/* ============================================================================
- * clang/BiSheng 分支: -fprofile-arcs 插桩代码引用的是 llvm_gcov_init +
- * llvm_gcda_* 流式回调（每个 TU 的 writeout 回调里逐文件逐函数吐数据），
- * 与 GCC 的 __gcov_init + gcov_info 链表模型不同。这里实现同一套
- * GCOV_BEGIN/GCOV_DATA/GCOV_END UART 载荷，但用流式格式 GCOV_DATA2
- * （载荷: stamp, 每函数 {ident, lnck, cfgck, n_ctrs, n_ctrs*i64} 直到帧尾，
- *  无函数计数——clang 回调不预先告知函数数）。宿主侧 parse_gcov_log.py
- *  按帧头标记区分 DATA/DATA2。
- * ========================================================================== */
 #ifdef LOSCFG_COMPILER_CLANG_LLVM
 
 typedef void (*llvm_gcov_callback_t)(void);
@@ -157,7 +144,6 @@ static int g_llvmNTu = 0;
 static B64Ctx g_llvmCtx;
 static int g_llvmInFrame = 0;
 
-/* 注册每个 TU 的 writeout/reset/flush 回调（只关心 writeout=a0） */
 VOID llvm_gcov_init(llvm_gcov_callback_t writeout, llvm_gcov_callback_t reset,
                     llvm_gcov_callback_t flush)
 {
@@ -240,10 +226,6 @@ VOID __gcov_init(struct gcov_info *info)
         return;
     }
     intSave = LOS_IntLock();
-    /* 幂等：同一 gcov_info 已注册则直接忽略。头插法无脑再插一次会把链表
-     * 接成环（.init_array 被多条走链者重复执行时必然发生），环会让 dump 的
-     * while (info != NULL) 无限循环（仿真板/物理单板全量实证：
-     * 361MB 日志 ≈ 245 文件 ×1235 圈，无 GCOV_DUMP_DONE）。 */
     for (it = g_gcovHead; it != NULL; it = GCOV_INFO_NEXT(it)) {
         if (it == info) {
             LOS_IntRestore(intSave);
@@ -270,7 +252,7 @@ VOID __gcov_merge_add(gcov_type_t *counters, gcov_unsigned_t n)
  * at exit, but the linker still collects the section, so the reference must
  * link. It must NOT trigger a dump though: ItLosCppsupport005 deliberately
  * walks .fini_array (global-dtor semantics test), which would fire this once
- * per instrumented TU — the first call would dump the whole registry mid-case
+ * per instrumented TU - the first call would dump the whole registry mid-case
  * and latch g_gcovDumped, leaving the end-of-suite dump empty. The framework
  * calls TEST_GcovDump() explicitly after all cases, so a no-op is safe. */
 VOID __gcov_exit(VOID)
@@ -293,11 +275,6 @@ VOID TEST_GcovRunConstructors(VOID)
     VOID (**ctor)(VOID);
     UINT32 intSave;
 
-    /* 已有 gcov 注册 = .init_array 已被执行过（LOSCFG_KERNEL_CPPSUPPORT 下
-     * 板级 main() 的 LOS_CppSystemInit 先走了一遍）——跳过，防止构造器重复
-     * 执行：重复会双重注册 gcov_info（头插成环）并让 C++ 全局构造跑两遍
-     * （ItLosCppsupport004/005 断言 ctorCount==1 实得 2，Errline 27/36）。
-     * 板级未走链的板型（cppsupport 关/未接入）注册表为空 → 照走，兼容不变。 */
 #ifdef LOSCFG_COMPILER_CLANG_LLVM
     if (g_llvmNTu > 0) {
         return;

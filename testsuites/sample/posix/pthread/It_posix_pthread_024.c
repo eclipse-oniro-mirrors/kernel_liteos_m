@@ -41,6 +41,7 @@ static VOID *PthreadF01(VOID *arg)
     return NULL;
 }
 
+/* Summary: pthread_attr_init/pthread_attr_getstacksize; expects OK, ssize=PTHREAD_DEFAULT_STACK_. */
 static UINT32 Testcase(VOID)
 {
     pthread_t newTh;

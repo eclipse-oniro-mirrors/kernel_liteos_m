@@ -31,7 +31,6 @@
 #include "osTest.h"
 #include "It_los_hpl.h"
 
-/* 用例简要描述: HPL 压力测试——8 任务并发高量记录 240 条守恒、10 轮任务增删 churn（每轮 6 任务×8 条=480 条）遍历句柄槽位复用与 preDelete 回收路径，总条目 720 精确守恒且零遗弃零泄漏 */
 
 #define HPL_043_HI_TASKS       8
 #define HPL_043_HI_EACH        30
@@ -71,6 +70,7 @@ static VOID TaskF43Ch(VOID)
     g_testCount++;
 }
 
+/* Summary: logs(staging-full alway); expects OK, delta=HPL_043_HI_TASKS * HPL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 i;

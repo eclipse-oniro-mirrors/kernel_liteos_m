@@ -50,6 +50,7 @@ static void TaskF02Preempt(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: TaskCreate(&g_testTaskID01); expects OK, g_testCount 2. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

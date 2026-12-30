@@ -32,6 +32,7 @@
 #include "pthread.h"
 #include <errno.h>
 
+/* Summary: pthread_condattr_init/pthread_mutex_init/pthread_condattr_setclock(&cattr); expects OK/ENOTSUP/ETIMEDOUT. */
 static UINT32 Testcase(VOID)
 {
     pthread_cond_t cond;

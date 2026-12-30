@@ -32,16 +32,10 @@
 
 #ifdef LOSCFG_MEM_MUL_POOL_ALLOC
 
-/* [loop-fix r4] 外源池隔离 helper(测试侧新增, 内核零改动, 见头文件注) */
 
-/* [loop-fix r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
- * DeInit 无条件安全, 但其 LOS_MuxDelete(g_mulPoolMux) 不查注册态: 未注册时
- * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——可穿戴SoC首轮曾
- * 因此 LOS_FsLock 全线失败(1430
- * 次)。g_poolFlag!=0 时句柄必为 Register 创建的有效自有锁, 清理安全。 */
 static VOID MulPoolUnRegisterIfRegistered(VOID)
 {
-    extern UINT32 g_poolFlag; /* los_multipool.c: 0=未注册, 1=已注册 */
+    extern UINT32 g_poolFlag;
 
     if (g_poolFlag != 0) {
         TEST_MulPoolUnRegister();
@@ -55,13 +49,8 @@ static UINT32 TestCaseInner(VOID)
     VOID *filler = NULL;
     UINT32 ret;
 
-    /* [loop-fix] 循环自愈: 入口全量清理(与 001 尾部、005 入口
-     * 清理同款), 防上轮断言中途退出导致的钩子/槽位/池链残留。
-     * r2: 仅残留注册态才执行, 未注册态删锁会误杀 0 号 mux(见上)。 */
     MulPoolUnRegisterIfRegistered();
 
-    /* [loop-fix diag] r2+ 连挂取证: 入口池槽快照, 验证 001 失败
-     * 留下的池是否被本入口守卫清掉(占用池 DeInit 失败会残留) */
     dprintf("[MulPoolDiag] 002 entry: slots 0=%p 1=%p 2=%p\n", g_poolMem[0], g_poolMem[1], g_poolMem[2]);
 
     g_poolNum = 0;
@@ -104,8 +93,7 @@ static UINT32 TestCaseInner(VOID)
     return LOS_OK;
 }
 
-/* [loop-fix r4] 外源池隔离外壳(同 it_los_mulpool_001: 循环 r2+ 链上
- * yaffs 测试盘承接分配, 扩池钩子不可达, :86 账本断言失真)。 */
+/* Summary: Mem; expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     VOID *foreignPools[MULPOOL_FOREIGN_POOL_MAX];
@@ -130,7 +118,7 @@ static UINT32 TestCase(VOID)
  * @par TestCase_Test_Steps
  * step1: Pre-allocate buffers from system pool, register hooks.
  * step2: Allocate 64 bytes (pool 0), fill with 0xBB, then allocate large block to fill pool 0.
- * step3: Realloc the 64-byte block to half-pool size — pool 0 cannot fit, triggers expand pool 1 + data copy.
+ * step3: Realloc the 64-byte block to half-pool size - pool 0 cannot fit, triggers expand pool 1 + data copy.
  * step4: Verify data preserved and new pointer in g_poolAddr[1] range.
  * step5: Free all, shrink, unregister, return buffers.
  * @par TestCase_Expected_Result

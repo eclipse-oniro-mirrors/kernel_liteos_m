@@ -32,6 +32,7 @@
 #include "it_los_exc.h"
 
 #if (LOS_KERNEL_TEST_MANUAL == 1)
+/* Summary: Reboot; expects the calls to behave as documented. */
 static UINT32 Testcase(VOID)
 {
     PRINTF("[EXC-TEST009] calling LOS_Reboot...\n");

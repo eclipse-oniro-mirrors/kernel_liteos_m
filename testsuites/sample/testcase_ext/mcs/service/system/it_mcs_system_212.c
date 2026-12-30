@@ -46,14 +46,13 @@ static void Svc007Cb(const void *data, int data_len, void *priv)
     g_svc013CbCnt++;
 }
 
+/* Summary: mica_umt_register_rcv_cb/mica_rpc_call/mica_umt_unregister_rcv_cb; expects OK, g_svc013CbCnt!=0. */
 static UINT32 Testcase(VOID)
 {
     uint8_t buf[128];
     size_t len = sizeof(buf);
     int ret;
 
-    /* 1. 回调路径: 注册后 rpc 触发主核按需发一帧（0x304 协议，避免
-     * 周期下行耗尽 vring 池——从核 passive 模式 hold buffer 不归还） */
     g_svc013CbCnt = 0;
     ret = mica_umt_register_rcv_cb(Svc007Cb, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
@@ -65,14 +64,13 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     }
     for (len = 0; len < 50 && g_svc013CbCnt == 0; len++) {
-        LOS_TaskDelay(100); /* 0.2s 等回调（帧在途） */
+        LOS_TaskDelay(100);
     }
     ICUNIT_GOTO_NOT_EQUAL(g_svc013CbCnt, 0, g_svc013CbCnt, EXIT);
     if (g_svc013CbLen < 8 || memcmp(g_svc013CbData, "E2E-UMT", 7) != 0) {
         ICUNIT_GOTO_EQUAL(1, 0, g_svc013CbLen, EXIT);
     }
 
-    /* 2. 注销 → 转被动收（rpc 再触发一帧，mica_rcv_data 阻塞收取） */
     ret = mica_umt_unregister_rcv_cb();
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     {
@@ -90,7 +88,6 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(1, 0, (int)len, EXIT);
     }
 
-    /* 3. 注销后可再次注册（生命周期可循环） */
     ret = mica_umt_register_rcv_cb(Svc007Cb, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     (void)mica_umt_unregister_rcv_cb();

@@ -57,7 +57,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsReadvOK, Function | MediumTest | Leve
     offset = lseek(fd, 0, SEEK_SET);
     ICUNIT_GOTO_EQUAL((int)offset, 0, (int)offset, EXIT);
 
-    /* 分段读: 第一段 4 字节 + 第二段 6 字节 */
     iov[0].iov_base = buf1;
     iov[0].iov_len = 4; /* 4, first segment length */
     iov[1].iov_base = buf2;
@@ -109,7 +108,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsReadvPartial, Function | MediumTest |
     offset = lseek(fd, 0, SEEK_SET);
     ICUNIT_GOTO_EQUAL((int)offset, 0, (int)offset, EXIT);
 
-    /* 请求长度(8 + 8)超过文件长度(10), 第二段只填充剩余 2 字节 */
     iov[0].iov_base = buf1;
     iov[0].iov_len = 8; /* 8, first segment length */
     iov[1].iov_base = buf2;
@@ -157,19 +155,15 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsReadvEINVAL, Function | MediumTest | 
     iov[1].iov_base = buf2;
     iov[1].iov_len = TEST_RW_SIZE;
 
-    /* iov 为 NULL */
     ret = readv(fd, NULL, 2); /* 2, iov count */
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-    /* iovcnt 为 0 */
     ret = readv(fd, iov, 0);
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-    /* iovcnt 超过 IOV_MAX_CNT(4) */
     ret = readv(fd, iov, 5); /* 5, iov count over IOV_MAX_CNT */
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-    /* 所有段长度均为 0: 成功的空操作 */
     zeroIov[0].iov_base = buf1;
     zeroIov[0].iov_len = 0;
     zeroIov[1].iov_base = buf2;
@@ -177,7 +171,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsReadvEINVAL, Function | MediumTest | 
     ret = readv(fd, zeroIov, 2); /* 2, iov count */
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 非法 fd */
     ret = readv(POSIX_FS_IS_ERROR, iov, 2); /* 2, iov count */
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 

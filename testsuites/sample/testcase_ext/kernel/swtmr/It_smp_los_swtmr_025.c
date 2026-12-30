@@ -64,6 +64,7 @@ static void TaskF01(UINT32 index)
     return;
 }
 
+/* Summary: SwtmrStart/SwtmrDelete(g_szId[i]); expects OK, g_testSwtmtCount=LOSCFG_KERN. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

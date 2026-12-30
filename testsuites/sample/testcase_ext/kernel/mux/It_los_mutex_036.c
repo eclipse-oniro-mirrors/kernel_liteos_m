@@ -33,11 +33,6 @@
 
 #ifdef LOSCFG_MUTEX_WAITMODE_PRIO
 
-/* 用例简要描述: WAITMODE_PRIO 模式下 4 任务按优先级受控 pend。主任务持锁，
- * 4 个 DETACHED 任务经独立信号量按序（10/28/20/20）pend 同一互斥锁，覆盖
- * OsMuxPendFindPosSub 全三分支（prio<run→continue、prio>run→前插、prio==run→后插）
- * 与 OsMuxPendFindPos 非首非尾的中间路径；最终验证按优先级唤醒顺序 10→20→20→28。
- * 只调对外接口。 */
 
 #define TEST_TASK_NUM 4
 #define TASK_IDX_HIGH 0 // priority 10
@@ -50,7 +45,6 @@ static UINT32 g_gateSem[TEST_TASK_NUM];
 static volatile UINT32 g_wakeOrder[TEST_TASK_NUM];
 static volatile UINT32 g_wakeIdx;
 
-/* 每个任务：等自己的门闸信号量 → pend 互斥锁（阻塞）→ 获得后记录序号 → 释放。 */
 static VOID TaskFunc036(UINT32 taskIdx)
 {
     (VOID)LOS_SemPend(g_gateSem[taskIdx], LOS_WAIT_FOREVER);
@@ -79,6 +73,7 @@ static VOID TaskFuncMid2(VOID)
     TaskFunc036(TASK_IDX_MID2);
 }
 
+/* Summary: MuxCreate/MuxPend/MuxPost/MuxDelete(&g_testMux036); expects OK, g_wakeIdx=TEST_TASK_NUM. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -103,7 +98,6 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     }
 
-    /* 主任务先持锁，使所有 worker pend 阻塞。 */
     ret = LOS_MuxPend(g_testMux036, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -134,10 +128,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&taskId[TASK_IDX_MID2], &task);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 受控放行：每个门闸放行后让出 1 tick，保证 pend 顺序确定。
-     * High(10) 首个 pend（空表路径）；Low(28) 次之（尾插路径）；
-     * Mid(20) 第三（触发 OsMuxPendFindPosSub：<continue + >前插）；
-     * Mid2(20) 最后（触发 Sub 相等分支：==后插）。 */
     (VOID)LOS_SemPost(g_gateSem[TASK_IDX_HIGH]);
     (VOID)LOS_TaskDelay(1);
     (VOID)LOS_SemPost(g_gateSem[TASK_IDX_LOW]);
@@ -147,7 +137,6 @@ static UINT32 Testcase(VOID)
     (VOID)LOS_SemPost(g_gateSem[TASK_IDX_MID2]);
     (VOID)LOS_TaskDelay(1);
 
-    /* 主任务释放锁：按优先级顺序 High(10)→Mid(20)→Mid2(20)→Low(28) 依次获得。 */
     ret = LOS_MuxPost(g_testMux036);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 

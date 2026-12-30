@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosTick002 软件定时器回调在启动核执行（每核 swtmr 任务归属） */
 #include "It_los_swtmr.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -46,11 +45,11 @@ static void TickF02(void)
     if (ret != LOS_OK) { return; }
     ret = LOS_SwtmrStart(swTmrId);
     if (ret != LOS_OK) { return; }
-    /* 帮手在核 other 启动：回调应跑在核 other 的 swtmr 任务 */
     LOS_TaskDelay(30);
     (void)LOS_SwtmrDelete(swTmrId);
 }
 
+/* Summary: SWTMR_CREATE (from a helper task); expects OK, g_cbCpu=other. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;
@@ -71,7 +70,7 @@ static UINT32 Testcase(void)
         UINT64 tEnd = TestTickCountGet() + 200;
         while (g_cbCpu == 0xFF && TestTickCountGet() < tEnd) { }
     }
-    ICUNIT_ASSERT_EQUAL(g_cbCpu, other, g_cbCpu);   /* 回调核 = 启动核 */
+    ICUNIT_ASSERT_EQUAL(g_cbCpu, other, g_cbCpu);
     return LOS_OK;
 }
 

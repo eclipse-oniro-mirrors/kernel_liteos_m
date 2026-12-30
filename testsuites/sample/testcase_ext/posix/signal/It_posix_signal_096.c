@@ -28,28 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixSignal096
- * 用例描述: 信号接口参数错误与查询模式回读
- *
- * 覆盖目标:
- *   lib/posix/src/signal.c:
- *     signal      :69-70   非法信号号(>LOS_SIGNAL_SUPPORT_MAX=31) → SIG_ERR + EINVAL
- *     sigaction   :95-96   非法信号号 → -1/EINVAL
- *     sigaction   :102-103 act==NULL 查询模式: 回读原 handler 再回填
- *     sigprocmask :84-85   LOS_SignalMask 失败 → -1/EINVAL
- *   (仅仿真板/ARM: signal 套件注册被 posix_test.c 的 LOSCFG_ARCH_ARM 守卫)
- *
- * 断言口径:
- *   - signal(999, handler) == SIG_ERR 且 errno==EINVAL
- *   - sigaction(999, &act, NULL) == -1 且 errno==EINVAL
- *   - signal(SIGUSR2, H) 注册后 sigaction(SIGUSR2, NULL, &old) == 0
- *     且 old.sa_handler == H(查询模式不改变注册值)
- *   - sigprocmask(999, NULL, NULL) == -1 且 errno==EINVAL(实现拒绝对 set==NULL
- *     的查询, 与 POSIX 惯例差异按现实现断言)
- */
 
-/* 用例简要描述: 信号接口参数错误与查询回读 */
 #include "It_posix_signal.h"
 
 static VOID Sig096Handler(INT32 sig)
@@ -57,6 +36,7 @@ static VOID Sig096Handler(INT32 sig)
     (VOID)sig;
 }
 
+/* Summary: signal/SIGNAL_SUPPORT_MAX(999); expects OK/(UINTPTR)SIG_ERR/-1/..., errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     struct sigaction act = {0};
@@ -64,20 +44,17 @@ static UINT32 Testcase(VOID)
     VOID (*prev)(INT32) = NULL;
     INT32 ret;
 
-    /* 1. signal 非法信号号: :69-70 → SIG_ERR/EINVAL */
     errno = 0;
     prev = signal(999, Sig096Handler); /* 999: > LOS_SIGNAL_SUPPORT_MAX(31) */
     ICUNIT_ASSERT_EQUAL((UINTPTR)prev, (UINTPTR)SIG_ERR, (UINTPTR)prev);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 2. sigaction 非法信号号: :95-96 → -1/EINVAL */
     act.sa_handler = Sig096Handler;
     errno = 0;
     ret = sigaction(999, &act, NULL); /* 999: invalid signo */
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 3. sigaction 查询模式: :102-103 act==NULL 回读原 handler */
     prev = signal(SIGUSR2, Sig096Handler);
     ICUNIT_ASSERT_NOT_EQUAL((UINTPTR)prev, (UINTPTR)SIG_ERR, (UINTPTR)prev);
     (VOID)memset_s(&old, sizeof(old), 0, sizeof(old));
@@ -85,7 +62,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     ICUNIT_ASSERT_EQUAL((UINTPTR)old.sa_handler, (UINTPTR)Sig096Handler, (UINTPTR)old.sa_handler);
 
-    /* 4. sigprocmask 参数失败: :84-85 → -1/EINVAL(set==NULL 被实现拒绝) */
     errno = 0;
     ret = sigprocmask(999, NULL, NULL); /* 999: invalid how */
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);

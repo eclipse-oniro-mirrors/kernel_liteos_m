@@ -28,7 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* it_driver_net.h — net 驱动域自持头（自 It_mcs_drv.h 拆分，域间解耦） */
 #ifndef _IT_DRIVER_NET_H_
 #define _IT_DRIVER_NET_H_
 
@@ -57,16 +56,10 @@ static inline void ItDriverNetCfgAutoneg(netConfig *cfg)
  * ethertype 0x88AB test protocol), len must be 14..1514 */
 static inline void ItDriverNetFillFrame(uint8_t *frame, uint32_t len)
 {
-    /* 以太网帧头模板（IEEE 802.3，14 字节）：
-     * 目的 MAC = FF:FF:FF:FF:FF:FF：全 1 广播地址，验证驱动广播收发路径；
-     * 源 MAC = 02:11:22:33:44:55：本地管理测试地址，首字节 0x02 置
-     * locally administered 位，避免占用真实厂商 OUI；
-     * EtherType = 0x88AB：测试自定义私有协议号（大端），与真实业务报文区分。
-     * 帧头按模板整体拷入，避免逐字节下标魔数 */
     static const uint8_t ethHdr[] = {
-        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, /* 目的 MAC：广播地址 */
-        0x02, 0x11, 0x22, 0x33, 0x44, 0x55, /* 源 MAC：本地管理测试地址 */
-        0x88, 0xAB,                         /* EtherType：测试私有协议 */
+        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+        0x02, 0x11, 0x22, 0x33, 0x44, 0x55,
+        0x88, 0xAB,
     };
     uint32_t i;
     for (i = 0; i < len; i++) {
@@ -75,9 +68,7 @@ static inline void ItDriverNetFillFrame(uint8_t *frame, uint32_t len)
     (void)memcpy_s(frame, len, ethHdr, sizeof(ethHdr));
 }
 
-/* 域聚合 */
 VOID ItDriverNetSuite(VOID);
-/* 用例（api 001-005 / 功能 201-214 / 压力 301-303） */
 VOID ItDriverNet001(VOID);
 VOID ItDriverNet002(VOID);
 VOID ItDriverNet003(VOID);

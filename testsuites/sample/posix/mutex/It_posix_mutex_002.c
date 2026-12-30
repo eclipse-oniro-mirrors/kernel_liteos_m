@@ -40,6 +40,7 @@
  *     the return number should be 0.
  */
 
+/* Summary: pthread_mutexattr_init/pthread_mutexattr_destroy(mta); expects EINVAL. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutexattr_t *mta = NULL;

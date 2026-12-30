@@ -28,23 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixRwlock082
- * 用例描述: rwlock 读锁交互回归看护（读后写 EDEADLK 误报 / 读持有 trywrlock
- *           异常成功 / 组合操作后 rdlock 永久阻塞——三联形态）
- *
- * 断言口径（修复后契约，对应问题记录）:
- *   - rdlock→unlock 后 trywrlock 返回 0（owner 节点随 unlock 移除，不再误报 EDEADLK）;
- *   - 他线程持读锁期间 trywrlock 返回 EBUSY（读写互斥，readers 对 trywrlock 可见）;
- *   - 上述组合操作完成后，新线程 timedrdlock 在时限内成功（节点链状态无残留）。
- *
- * 【失败安全设计】（卡死教训：断言失败不放行同步标志→join 永等 300s）:
- *   子线程只记录返回值、不在中途断言；所有阻塞调用均带时限（timed 变体），
- *   主线程全程有界等待，失败路径统一经 EXIT 放行同步标志后再 join——
- *   任何断言失败都不会挂死批次。
- */
 
-/* 用例简要描述: rwlock 读锁交互回归看护（读后写/读持有/组合后限时可达） */
 #include "It_posix_rwlock.h"
 #ifdef LOSCFG_KERNEL_SMP
 #include <sched.h>
@@ -101,6 +85,7 @@ static void *Rwl082LateReader(void *arg)
     return NULL;
 }
 
+/* Summary: pthread_rwlock_init/pthread_rwlock_rdlock; expects OK/EBUSY, g_rwl082HolderRdlockRet=0. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

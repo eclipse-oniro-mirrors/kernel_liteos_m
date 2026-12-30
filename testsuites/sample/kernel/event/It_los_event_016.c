@@ -53,6 +53,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventRead (AND 0x11) in a self-suspended task, released by LOS_EventWrite(0x11); expects count 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

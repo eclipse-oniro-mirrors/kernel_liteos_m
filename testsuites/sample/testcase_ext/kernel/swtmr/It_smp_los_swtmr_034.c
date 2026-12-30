@@ -99,6 +99,7 @@ EXIT:
     return;
 }
 
+/* Summary: SwtmrDelete(g_sztmrId[i]); expects OK. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

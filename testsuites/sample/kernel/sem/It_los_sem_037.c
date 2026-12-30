@@ -53,6 +53,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: A task pends and is woken by LOS_SemPost in a loop; expects g_testCount i + 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

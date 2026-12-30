@@ -41,6 +41,7 @@ static VOID TaskF01(VOID)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: TaskCreate (from a helper task)(&g_testTaskID01, &task1); expects TSK_NO_MEMORY. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

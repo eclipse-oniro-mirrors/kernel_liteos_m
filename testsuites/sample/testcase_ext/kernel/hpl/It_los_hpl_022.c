@@ -50,6 +50,7 @@ static VOID TaskF22(VOID)
     g_testCount = 1;
 }
 
+/* Summary: API; expects OK/1, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

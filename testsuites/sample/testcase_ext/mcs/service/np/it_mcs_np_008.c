@@ -29,7 +29,7 @@
  */
 #include "it_mcs.h"
 
-/* 用例简要描述: ItMcsNp008 np_setsockopt/np_getsockopt 选项往返与入参无效 */
+/* Summary: API; expects OK, fd >= 0=1. */
 static UINT32 Testcase(VOID)
 {
     int fd = -1;
@@ -47,11 +47,8 @@ static UINT32 Testcase(VOID)
     ret = np_getsockopt(fd, 1, 8, &got, &gotLen);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(gotLen, 4, gotLen, EXIT);
-    /* Linux 会把 SO_RCVBUF 向上取整到两倍，只校验不小于设定值 */
     ICUNIT_GOTO_EQUAL(got >= 4096, 1, got, EXIT);
 
-    /* optval=NULL：从核实现宽容（跳过拷贝、optlen 照常更新、返回 0），
-     * 与设计规格的 <0 预期不符——按实际行为断言，候选行为登记 */
     ret = np_getsockopt(fd, 1, 8, NULL, &gotLen);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 

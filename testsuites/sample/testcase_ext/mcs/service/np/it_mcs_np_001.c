@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: API; expects OK/1, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     int fd, ret;
@@ -38,18 +39,15 @@ static UINT32 Testcase(VOID)
     dprintf("[ApiNpClose01] fd=-1 ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* 极端值 */
     ret = np_close(0x7FFFFFFF);
     dprintf("[ApiNpClose01] fd=INT_MAX ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* 正常开→关 */
     fd = np_socket(2, 1, 0);
     ICUNIT_GOTO_NOT_EQUAL(fd, -1, fd, EXIT);
     ret = np_close(fd);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 双重 close */
     ret = np_close(fd);
     dprintf("[ApiNpClose01] double close ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);

@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: API; expects pErrno!=NULL. */
 static UINT32 Testcase(VOID)
 {
     int *pErrno = NULL;

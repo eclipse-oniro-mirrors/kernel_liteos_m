@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage022: RISC-V jalr 间接站点与 beq 目标调用测试 (补充 U6)."""
+'ItStackusage022: RISC-V jalr indirect sites and beq-target calls (U6).'
 from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, funcs,
                      load_json, mk, record, run, test_add_case)
 
@@ -35,10 +35,10 @@ def test_case():
     d = mk("ItStackusage022")
     r = run(["--asm", f"{FX}/riscv_syn2.asm", "-j"])
     m = funcs(load_json(d)) if r.returncode == 0 else {}
-    checks = [("jalr a5 记为间接调用站点", "Miss_funcptr:<RvP>",
-               "在" if "Miss_funcptr:<RvP>" in r.stdout else "无",
+    checks = [('jalr a5 recorded as an indirect call site', "Miss_funcptr:<RvP>",
+               'present' if "Miss_funcptr:<RvP>" in r.stdout else 'none',
                "Miss_funcptr:<RvP>" in r.stdout),
-              ("beq→函数起始按普通调用边 RvC Max=24", "24",
+              ('beq to a function start counted as a normal call edge, RvC Max=24', "24",
                str(m.get("RvC", [{}])[0].get("MaxCost")),
                m.get("RvC", [{}])[0].get("MaxCost") == 24)]
     record("ItStackusage022", checks)

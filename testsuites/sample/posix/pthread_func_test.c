@@ -324,10 +324,11 @@ EXIT:
 static pthread_cond_t g_pthread_cond;
 static pthread_mutex_t g_pthread_mutex;
 #define TEST_THREAD_COUNT 5
-/* 右值化并发线程栈: 等待者/轻量线程为浅调用链(锁/条件等待/退出路径), 0x800 足够
- * (同族先例 It_posix_pthread_036); 须再创建子线程的 worker 因 pthread_create 调用链
- * 较深, 用平台默认栈 0x1000。避免 5x8KB 并发足迹在堆余量紧张的构建(如 gcov -O0)
- * 下耗尽堆, 使后续用例的线程创建失败。 */
+/* Right-sized stacks for concurrent threads: waiters and light threads have shallow call chains (lock,
+ * condition wait, exit path) and fit in 0x800 (as in It_posix_pthread_036); the worker that creates a
+ * child thread needs the deeper pthread_create call chain and keeps the 0x1000 platform default. This
+ * avoids exhausting the heap with 5 x 8 KB stacks on tight builds (for example gcov -O0), which would make
+ * thread creation fail in later cases. */
 #define TEST_WAITER_STACK_SIZE  0x800
 #define TEST_WORKER_STACK_SIZE  0x1000
 static void *PthreadCondFunc001(void *arg)
@@ -403,7 +404,7 @@ static VOID *PthreadFunc06(void *argument)
         createdCount++;
     }
 
-    /* 新建线程优先级低于本线程: 让出 CPU, 有界等待各线程完成首次累加 */
+    /* The new threads have lower priority: yield and wait, bounded, for each thread's first increment */
     for (i = 0; (i < 100) && (g_testCount != 5); i++) { /* 100: poll up to 100 x 10 ms */
         usleep(10000); /* 10000: poll every 10 ms */
     }
@@ -418,7 +419,7 @@ static VOID *PthreadFunc06(void *argument)
     ret = pthread_mutex_unlock(&g_pthread_mutex);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 被唤醒线程需重新获得 CPU 才能完成第二次累加: 有界等待, 调度时机因板而异 */
+    /* A woken thread needs the CPU again for its second increment: bounded wait, timing differs per board */
     for (i = 0; (i < 100) && (g_testCount != 10); i++) { /* 100: poll up to 100 x 10 ms */
         usleep(10000); /* 10000: poll every 10 ms */
     }

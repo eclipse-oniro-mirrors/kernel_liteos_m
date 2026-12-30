@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace053
- * @tc.desc      stop 封窗同步 flush 与帧稳定。
- * @tc.coverage branch: LOS_TraceStop 锁外 OsTraceFlush 同步搬空 lite 环 + STOPPED 态 dump 门禁(补差)
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -45,7 +41,7 @@ static UINT32 Testcase(VOID)
     UINT32 i;
     UINT32 round;
     UINT32 cap;
-    static UINT32 snapA[64]; /* 64: 帧容量上限快照(eventType+curTask+params 摘要) */
+    static UINT32 snapA[64];
     static UINT32 snapB[64];
     UINT32 snapCnt;
     OfflineHead *head = NULL;
@@ -54,18 +50,15 @@ static UINT32 Testcase(VOID)
 
     testTid = LOS_CurTaskIDGet();
 
-    /* 步骤1: 归一(TASK)→STARTED 态 dump(拒绝路径, 不 fault) */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    LOS_TraceRecordDump(FALSE); /* 非 STOPPED 态: TRACE_ERROR 拒绝, 须不崩溃 */
+    LOS_TraceRecordDump(FALSE);
 
-    /* 步骤2: 紧密灌入 K=20 条后立即 Stop(不等 packer 周期) */
-    for (i = 0; i < 20; i++) { /* 20: K 条灌入 */
-        LOS_TRACE(TASK_DELAY, testTid, 1); /* 1: 直接注入 */
+    for (i = 0; i < 20; i++) {
+        LOS_TRACE(TASK_DELAY, testTid, 1);
     }
     LOS_TraceStop();
 
-    /* 步骤3: 遍历一(Stop 内同步 flush 已搬空 lite 环) */
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
@@ -78,19 +71,17 @@ static UINT32 Testcase(VOID)
                 valid++;
             }
         }
-        ICUNIT_GOTO_EQUAL(valid >= 20, TRUE, valid, EXIT); /* lite 残留全部落环 */
+        ICUNIT_GOTO_EQUAL(valid >= 20, TRUE, valid, EXIT);
         snapCnt = valid;
-        /* 快照: eventType/curTask/identity/params 摘要 */
         for (i = 0; i < frameCnt && i < 64; i++) {
             snapA[i] = frames[i].eventType ^ (frames[i].curTask << 8) ^ ((UINT32)frames[i].identity << 16) ^
                        frames[i].params[0];
         }
     }
 
-    /* 步骤4: 二次遍历逐帧比对 + 间隔 5 tick 三次遍历比对(帧稳定) */
-    for (round = 0; round < 2; round++) { /* 2: 二/三次遍历 */
+    for (round = 0; round < 2; round++) {
         if (round == 1) {
-            LOS_TaskDelay(5); /* 5: 间隔若干 tick 再验 */
+            LOS_TaskDelay(5);
         }
         head = LOS_TraceRecordGet();
         ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -100,9 +91,9 @@ static UINT32 Testcase(VOID)
         for (i = 0; i < frameCnt && i < 64; i++) {
             snapB[i] = frames[i].eventType ^ (frames[i].curTask << 8) ^ ((UINT32)frames[i].identity << 16) ^
                        frames[i].params[0];
-            ICUNIT_GOTO_EQUAL(snapB[i], snapA[i], i, EXIT); /* 逐帧快照一致 */
+            ICUNIT_GOTO_EQUAL(snapB[i], snapA[i], i, EXIT);
         }
-        LOS_TraceRecordDump(FALSE); /* dump 重复输出(兜底 flush 无新增, 稳定) */
+        LOS_TraceRecordDump(FALSE);
     }
     (VOID)snapCnt;
 

@@ -33,6 +33,7 @@
 #include "It_los_mux.h"
 
 
+/* Summary: MuxCreate/MuxPend/MuxPost/MuxDelete(&muxHandle); expects LOS_OK, MUX_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 maxSem = LOSCFG_BASE_IPC_MUX_LIMIT - 1;

@@ -31,10 +31,6 @@
 #include "osTest.h"
 #include "It_los_event.h"
 
-/* los_event.h:338 的 EventCondRead 声明与其 LOS_EventCondRead 宏(L342-352)同被
- * #ifdef LOSCFG_COMPAT_POSIX 门控, 该宏在本树无任何 Kconfig/板级 config 定义源;
- * 函数本体不受门控、无条件编译。按工程先例(It_los_event_044.c 对 LOS_EventCondWrite
- * 的处理)在用例内 extern 声明; 上游修复声明门控后应移除本 extern。 */
 extern UINT32 EventCondRead(PEVENT_CB_S eventCB, UINT32 *timeout);
 
 static volatile UINT32 g_condIsrRet045 = 0xFFFFFFFF;
@@ -49,7 +45,7 @@ static VOID HwiF045(VOID)
     g_condIsrDone045 = 1;
 }
 
-/* 用例简要描述: EventCondRead 参数与上下文校验:NULL 控制块/零超时/持任务锁/中断上下文 均被拒绝且不阻塞 */
+/* Summary: LOS_EventInit/ERRNO_EVENT_PTR_NULL; expects OK/EVENT_PTR_NULL/EVENT_READ_TIMEOUT/..., timeout=10. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -62,16 +58,13 @@ static UINT32 Testcase(VOID)
     ret = LOS_EventInit(&g_pevent);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Inv: NULL 控制块 -> LOS_ERRNO_EVENT_PTR_NULL (los_event.c:327) */
     ret = EventCondRead(NULL, &timeout);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_EVENT_PTR_NULL, ret, EXIT);
 
-    /* F-Inv: 超时预算为 0 -> LOS_ERRNO_EVENT_READ_TIMEOUT, 不进入等待 (los_event.c:339) */
     timeout = 0;
     ret = EventCondRead(&g_pevent, &timeout);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_EVENT_READ_TIMEOUT, ret, EXIT);
 
-    /* F-Inv: 调用方持任务锁 -> 不可抢占, LOS_ERRNO_EVENT_READ_IN_LOCK, 超时预算不被改写 (los_event.c:346) */
     timeout = 10;
     LOS_TaskLock();
     ret = EventCondRead(&g_pevent, &timeout);
@@ -79,7 +72,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_EVENT_READ_IN_LOCK, ret, EXIT);
     ICUNIT_GOTO_EQUAL(timeout, 10, timeout, EXIT);
 
-    /* F-Inv: 中断上下文 -> LOS_ERRNO_EVENT_READ_IN_INTERRUPT (los_event.c:331) */
     g_condIsrRet045 = 0xFFFFFFFF;
     g_condIsrDone045 = 0;
     g_condIsrTimeout045 = 10;
@@ -91,7 +83,7 @@ static UINT32 Testcase(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
     loop = 0;
-    while ((g_condIsrDone045 == 0) && (loop < 100)) { /* 中断已触发, 有界等待其执行完 */
+    while ((g_condIsrDone045 == 0) && (loop < 100)) {
         loop++;
         (VOID)LOS_TaskDelay(1);
     }

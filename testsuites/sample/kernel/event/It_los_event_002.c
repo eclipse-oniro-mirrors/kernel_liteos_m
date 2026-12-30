@@ -53,6 +53,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventRead with a 3-tick timeout then a blocking read in a task; expects g_testCount 4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

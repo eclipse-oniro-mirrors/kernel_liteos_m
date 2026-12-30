@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemAlloc until the pool is exhausted; expects NULL once no node is available. */
 static UINT32 TestCase(VOID)
 {
     UINT32 size;

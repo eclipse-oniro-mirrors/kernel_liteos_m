@@ -46,6 +46,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_SemDelete while a task is pended; expects LOS_ERRNO_SEM_PENDED, then LOS_OK after cleanup. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

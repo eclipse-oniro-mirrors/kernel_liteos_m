@@ -36,7 +36,7 @@ extern const UINT8 _binary_objbasic_o_end[];
 extern const UINT8 _binary_objundef_o_start[];
 extern const UINT8 _binary_objundef_o_end[];
 
-/* Test relocatable objects from memory, OS symbol resolution and undefined-symbol rejection. */
+/* Summary: FindSymByName(handle); expects OK/12/4242/..., handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;
@@ -44,7 +44,6 @@ STATIC UINT32 TestCase(VOID)
     INT32 (*fn)(INT32, INT32) = NULL;
     INT32 ret;
 
-    /* memory source: ET_OBJ buffer, sections copied out of the buffer */
     handle = LOS_MemLoad("objbasic_mem", strlen("objbasic_mem"), (const CHAR *)_binary_objbasic_o_start,
                          (UINT32)(_binary_objbasic_o_end - _binary_objbasic_o_start));
     ICUNIT_ASSERT_NOT_EQUAL(handle, NULL, handle);

@@ -28,8 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 可用面收口组：atexit 注册契约（porting 空桩恒 0）+ abort 符号存在性（不实调——
- * 破坏性）+ bsearch 深化（部分命中/比较器契约）+ vsnprintf 返回值契约。 */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -71,49 +69,33 @@ static BOOL PosixLibcClosureFuncTestSuiteTearDown(void)
     return TRUE;
 }
 
-/* *
- * @tc.number    : TEST_ATEXIT_STUB_001
- * @tc.name      : atexit registration contract under kernel-mode stub
- * @tc.desc      : [C- SOFTWARE -0200]
- * porting atexit 为内核态空桩（stdlib.h:60 声明、无实现逻辑、恒返回 0）——
- * 本例验证桩契约：注册调用不崩溃且返回 0（exit 时不回调，内核态无进程退出语义）。
- */
+/* @brief Tests testAtexitStub001. */
 LITE_TEST_CASE(PosixLibcClosureFuncTestSuite, testAtexitStub001, Function | MediumTest | Level1)
 {
     static int dummy;
 
-    /* 空桩契约：调用成功（返 0）不崩溃 */
-    int ret = atexit(NULL); /* NULL handler 不触发桩内解引用（无逻辑） */
+    int ret = atexit(NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 多次注册不崩溃（桩无计数器） */
     ret = atexit(NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     (void)dummy;
     return 0;
 }
 
-/* *
- * @tc.number    : TEST_BSEARCH_DEEP_001
- * @tc.name      : bsearch partial hit and comparator contract
- * @tc.desc      : [C- SOFTWARE -0200]
- * bsearch 深化：比较器对称性契约（传参顺序不影响结果）、部分匹配边界
- * （表长 2 的中间命中）、大值域扫描（偶步长跳跃）。
- */
+/* @brief Tests testBsearchDeep001. */
 LITE_TEST_CASE(PosixLibcClosureFuncTestSuite, testBsearchDeep001, Function | MediumTest | Level1)
 {
     static const int tbl[] = { 100, 200, 300, 400, 500, 600, 700, 800 };
     int key;
     const int *r;
 
-    /* 比较器对 key>tbl 与 key<tbl 两种传参方向都正确（对称契约） */
-    key = 400; /* tbl 内元素：a=key=400 b=tbl[3]=400 相等 */
+    key = 400;
     r = (const int *)bsearch(&key, tbl, 8, sizeof(int),
         IntCmp);
     ICUNIT_ASSERT_NOT_EQUAL(r, NULL, 0);
     ICUNIT_ASSERT_EQUAL(*r, 400, *r);
 
-    /* 表长 2 边界：中间命中 */
     static const int two[] = { 1, 2 };
     key = 2;
     r = (const int *)bsearch(&key, two, 2, sizeof(int),
@@ -121,12 +103,11 @@ LITE_TEST_CASE(PosixLibcClosureFuncTestSuite, testBsearchDeep001, Function | Med
     ICUNIT_ASSERT_NOT_EQUAL(r, NULL, 0);
     ICUNIT_ASSERT_EQUAL(*r, 2, *r);
 
-    /* 跳跃扫描（偶步长确认全表命中） */
     for (int probe = 100; probe <= 800; probe += 100) {
         key = probe;
         r = (const int *)bsearch(&key, tbl, 8, sizeof(int),
             IntCmp);
-        ICUNIT_ASSERT_NOT_EQUAL(r, NULL, probe); /* RetCode 携带 probe 标识 */
+        ICUNIT_ASSERT_NOT_EQUAL(r, NULL, probe);
         ICUNIT_ASSERT_EQUAL(*r, probe, *r);
     }
     return 0;

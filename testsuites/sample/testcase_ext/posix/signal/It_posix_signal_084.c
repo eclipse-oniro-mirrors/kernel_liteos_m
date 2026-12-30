@@ -38,6 +38,7 @@ static void SigHandler084(int sig)
     g_sig084Received = sig;
 }
 
+/* Summary: sigaction(SIGUSR1); expects OK, g_sig084Received=SIGUSR1. */
 static UINT32 Testcase(void)
 {
     int ret;

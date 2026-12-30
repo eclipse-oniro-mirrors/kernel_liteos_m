@@ -31,7 +31,6 @@
 #include "osTest.h"
 #include "It_los_hpl.h"
 
-/* 用例简要描述: HPL 接口重复调用——SetLogLevel 交替 200 次读回一致、SetLogRecordHook 交替 200 次后日志计数正常、RecordCustomString 重复 200 次 hook 守恒、TaskHplSizeSet 重复设置错误码稳定且句柄可用、TaskHplPeakSizeGet 重复查询峰值单调稳定、HP_LOG 同站点 400 次快速重复条目守恒 */
 
 #define HPL_041_LEVEL_LOOPS    200
 #define HPL_041_HOOK_LOOPS     200
@@ -86,6 +85,7 @@ STATIC UINT32 TestHpl41WaitEntries(UINT32 before, UINT32 want, UINT32 capTicks, 
     return ((*delta) == want) ? LOS_OK : LOS_NOK;
 }
 
+/* Summary: LOS_HplSetLogLevel; expects OK/level/HPL_TEST_LOG_LEVEL/... */
 static UINT32 TestCase(VOID)
 {
     UINT32 i;

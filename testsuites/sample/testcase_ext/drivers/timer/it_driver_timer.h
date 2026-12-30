@@ -28,7 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* it_driver_timer.h — timer 驱动域自持头（自 It_mcs_drv.h 拆分，域间解耦） */
 #ifndef _IT_DRIVER_TIMER_H_
 #define _IT_DRIVER_TIMER_H_
 
@@ -74,9 +73,9 @@ static inline int ItDriverTimerWaitCount(ItDriverTimerCtx *c, uint32_t want,
     return 0;
 }
 
-/* 域聚合 */
+/* Domain aggregation */
 VOID ItDriverTimerSuite(VOID);
-/* 用例（功能 201-211） */
+/* Cases (function 201-211) */
 VOID ItDriverTimer201(VOID);
 VOID ItDriverTimer202(VOID);
 VOID ItDriverTimer203(VOID);

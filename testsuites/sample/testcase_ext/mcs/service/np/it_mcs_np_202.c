@@ -28,10 +28,9 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: ItMcsNp202 np 用例打 server 内置 echo（UDP 7000/TCP 7001——原 0 覆盖的
- * udp/tcp_echo_thread 路径；主核 IP 从从核 np 视角=对端协议栈可达（server 进程回显） */
 #include "it_mcs.h"
 
+/* Summary: memcmp(rxb); expects OK/23, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t addr[IT_NP_SOCKADDR_LEN];
@@ -39,7 +38,6 @@ static UINT32 Testcase(VOID)
     uint8_t rxb[32];
     int fd, ret;
 
-    /* server 的 UDP echo 监听 :7000（np_connect 由主核执行 → 打主核本机即达） */
     ItNpBuildAddr(addr, 127, 0, 0, 1, 7000);
     fd = np_socket(2, 2, 0);
     ICUNIT_GOTO_NOT_EQUAL(fd, -1, fd, EXIT);

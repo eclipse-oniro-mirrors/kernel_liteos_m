@@ -36,6 +36,7 @@
 #include "tcb_verify.h"
 #include "los_task_pri.h"
 
+/* Summary: status(0x001..0x100) or f); expects tcb!=NULL. */
 static UINT32 TestCase(VOID)
 {
     LosTaskCB *tcb = NULL;

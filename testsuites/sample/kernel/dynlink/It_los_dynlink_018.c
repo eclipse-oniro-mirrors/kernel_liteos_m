@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test shared library with align 0x10000 */
+/* Summary: LOS_SoLoad of dynamic_align10000.so (align 0x10000); expects test_api(1, 1) to return 14. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

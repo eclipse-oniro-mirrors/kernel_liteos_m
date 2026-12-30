@@ -27,12 +27,12 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* ItMcsUmt201: 主核 UMT ctx 生命周期（远程执行：create/destroy/复用） */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_call(RPC_FUNC_EXEC_UMT_); expects OK, ok.ok=1. */
 static UINT32 Testcase(VOID)
 {
-    struct rpc_exec_umt_ctx_create_args ca = {0, 0} /* ped=0: baremetal（主核 MCS_KM_PED_BAREMETAL） */;
+    struct rpc_exec_umt_ctx_create_args ca = {0, 0} ;
     struct rpc_exec_umt_ok_resp ok;
     uint32_t rl = 0;
     int ret;
@@ -46,7 +46,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(ok.ok, 1, ok.ok, EXIT);
 
-    /* destroy 后再 create（ctx 复用路径） */
     ret = mica_rpc_call(RPC_FUNC_EXEC_UMT_CTX_CREATE, &ca, sizeof(ca), &ok, sizeof(ok), &rl, 5000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(ok.ok, 1, ok.ok, EXIT);

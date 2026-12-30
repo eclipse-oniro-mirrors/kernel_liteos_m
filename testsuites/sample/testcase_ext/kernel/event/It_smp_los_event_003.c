@@ -67,6 +67,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: EventInit/EventDestroy(&g_pevent); expects OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid;

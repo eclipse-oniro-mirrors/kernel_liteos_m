@@ -31,9 +31,6 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
-/* 用例简要描述: 通过 LOS_LmsAddrProtect 投毒后, 编译器插桩的 2/4 字节越界读写
- * 触发 __asan_load2/load4/store2 回调并命中错误钩子; 解除投毒后访问正常,
- * 覆盖 __asan_load2_noabort/__asan_store2_noabort 真实调用路径。 */
 
 static volatile UINT32 g_lms029HookHit = 0;
 static UINT32 g_lms029LastErrMod = 0xFFFF;
@@ -46,6 +43,7 @@ static VOID Lms029ErrHook(UINTPTR p, UINT32 size, UINT32 errMod)
     g_lms029LastErrMod = errMod;
 }
 
+/* Summary: MemAlloc/MemFree(g_testLmsPool); expects 1, mem!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 hits;

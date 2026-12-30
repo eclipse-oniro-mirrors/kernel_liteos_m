@@ -43,6 +43,7 @@
  *
  */
 
+/* Summary: pthread_mutex_lock/unlock/trylock/destroy sequence on an initialized mutex; expects OK. */
 static UINT32 Testcase(VOID)
 {
     int rc;

@@ -31,24 +31,21 @@
 
 #include "It_los_mem.h"
 
-/* ItLosTick011: LOS_SysTickClockFreqAdjust 只测错误路径(成功路径会修改 g_sysClock 漂移崩溃) */
 static UINT32 TickFreqDummyHandler(UINTPTR param)
 {
     (VOID)param;
-    return 0; /* freq=0,触发早返,不实际变频 */
+    return 0;
 }
 
-/* 用例简要描述: LOS_SysTickClockFreqAdjust NULL/零 freq 早返错误码 */
+/* Summary: SysTickClockFreqAdjust(NULL); expects SYS_HOOK_IS_NULL/SYS_CLOCK_INVALID. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
 
-    /* F-Inv: NULL handler → LOS_ERRNO_SYS_HOOK_IS_NULL(los_tick.c:263) */
+    /* F-Inv: NULL handler -> LOS_ERRNO_SYS_HOOK_IS_NULL(los_tick.c:263) */
     ret = LOS_SysTickClockFreqAdjust(NULL, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_HOOK_IS_NULL, ret);
 
-    /* F-Inv: handler 返回 0 → LOS_ERRNO_SYS_CLOCK_INVALID(los_tick.c:274),
-       仅 lock/unlock 真实 timer,不修改 g_sysClock/g_cyclesPerTick,不破坏系统 */
     ret = LOS_SysTickClockFreqAdjust(TickFreqDummyHandler, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_CLOCK_INVALID, ret);
 

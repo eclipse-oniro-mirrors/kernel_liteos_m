@@ -48,6 +48,7 @@ static INT32 TcBufCmp(const CHAR *a, const CHAR *b, INT32 len)
     return 0;
 }
 
+/* Summary: lseek(fd); expects OK/16/4/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

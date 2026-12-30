@@ -38,6 +38,7 @@
 static BOOL g_tc019Unmounted = FALSE;
 static BOOL g_tc019RoRemount = FALSE;
 
+/* Summary: close(fd); expects OK/-1, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

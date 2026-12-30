@@ -67,6 +67,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventRead (AND 0x1FFFF) in a task, released by a periodic software timer's LOS_EventWrite. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -85,12 +86,11 @@ static UINT32 Testcase(VOID)
 #endif
 
     g_testCount = 0;
-    g_testCount1 = 0; /* 循环重入: TaskF01 尾部 g_testCount1++ 跨轮残留, 轮 2 断言 2!=1 */
+    g_testCount1 = 0; /* TaskF01 increments this; reset it so repeated runs start clean */
     g_uwEventMask = 1;
 
     LOS_EventInit(&g_pevent);
 
-    /* 2, Timeout interval of a periodic software timer. */
     ret = LOS_SWTMR_CREATE(2, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)SwtmrF01, &swTmrID, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 

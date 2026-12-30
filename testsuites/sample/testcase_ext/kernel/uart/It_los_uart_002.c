@@ -36,6 +36,7 @@
 #include "iCunit.h"
 #include "osTest.h"
 
+/* Summary: UartCase002/UartTestAttrDefault(VOID); expects UART_ERR_NOT_SUP/UART_ERR_PARAM/... */
 static UINT32 UartCase002(VOID)
 {
     UINT32 ret;

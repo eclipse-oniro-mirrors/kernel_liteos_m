@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosAtomic003 双核并发递减到零精确停止（无下溢） */
 #include "it_los_atomic.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -43,6 +42,7 @@ static void AtmF03(void)
     LOS_AtomicInc((Atomic *)&g_decDone);
 }
 
+/* Summary: AtomicRead(&g_atmVal); expects OK/1000, g_decDone=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;
@@ -65,7 +65,7 @@ static UINT32 Testcase(void)
         while (g_decDone == 0 && TestTickCountGet() < tEnd) { }
     }
     ICUNIT_ASSERT_EQUAL(g_decDone, 1, g_decDone);
-    ICUNIT_ASSERT_EQUAL(LOS_AtomicRead(&g_atmVal), 1000, LOS_AtomicRead(&g_atmVal));   /* 2000-1000 精确 */
+    ICUNIT_ASSERT_EQUAL(LOS_AtomicRead(&g_atmVal), 1000, LOS_AtomicRead(&g_atmVal));
     return LOS_OK;
 }
 

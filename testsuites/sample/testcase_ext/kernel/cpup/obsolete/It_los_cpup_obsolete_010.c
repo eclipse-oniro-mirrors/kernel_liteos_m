@@ -28,29 +28,21 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例简要描述: LOS_TaskInfoMonitor(los_task.h 对外接口)经 OsGetAllTskInfo →
- * GetAllTskCpupInfo 触达任务级 CPUP 统计聚合路径:
- * 1) F-Pos: cpup 运行态下 LOS_TaskInfoMonitor → LOS_OK,
- *    覆盖 GetAllTskCpupInfo 三档 CPUP 数组分配/填充主路径 + 任务信息表打印;
- * 2) F-Pos: 系统级/历史档(含旧实现独有的 CPUP_LESS_THAN_1S)查询抽样, 确认统计窗口数据有效性。
- * (旧实现没有 Start/Stop, 对应的 F-Inv 段落不适用。) */
 
 #include "It_los_cpup_obsolete.h"
 #include "los_task.h"
 
 #if defined(LOSCFG_BASE_CORE_CPUP) && defined(LOSCFG_OBSOLETE_API)
 
+/* Summary: HistorySysCpuUsage(CPUP_IN_1S); expects OK, usage=0. */
 static UINT32 TestCase010(VOID)
 {
     UINT32 ret;
     UINT32 usage;
 
-    /* F-Pos: 运行态监控聚合成功(打印任务表 + 三档 CPUP 数组填充) */
     ret = LOS_TaskInfoMonitor();
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: 统计窗口数据有效性抽样 */
     usage = LOS_SysCpuUsage();
     ICUNIT_ASSERT_WITHIN_EQUAL(usage, 0, LOS_CPUP_PRECISION, usage);
 

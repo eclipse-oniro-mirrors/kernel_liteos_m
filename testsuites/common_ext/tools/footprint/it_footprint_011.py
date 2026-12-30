@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint011: --sizeof-table fail-closed 负面测试 (含 F0002)."""
+'ItFootprint011: negative --sizeof-table cases with fail-closed behaviour (incl. F0002).'
 from os_test import (OUT, QOUT, TEST_FN_TESTTOOL_FOOTPRINT, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS,
                      mk, record, run, test_add_case)
 
@@ -35,10 +35,10 @@ def test_case():
     d = mk("ItFootprint011")
     fx = f"{OUT}/fx"
     cases = [
-        ("JSON 数组", f"{fx}/st_array.json", "must be a JSON object"),
-        ("字符串值", f"{fx}/st_str.json", "must be a JSON object"),
-        ("文件缺失", "/nonexistent_st.json", "cannot load --sizeof-table"),
-        ("值 0(缺陷 F0002)", f"{fx}/st_zero.json", "可通过(仅 isinstance 校验)"),
+        ('JSON array', f"{fx}/st_array.json", "must be a JSON object"),
+        ('string value', f"{fx}/st_str.json", "must be a JSON object"),
+        ('file missing', "/nonexistent_st.json", "cannot load --sizeof-table"),
+        ('value 0 (defect F0002)', f"{fx}/st_zero.json", 'passes (isinstance check only)'),
     ]
     checks = []
     for name, tbl, msg in cases:

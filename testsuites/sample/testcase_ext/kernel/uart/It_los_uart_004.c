@@ -36,6 +36,7 @@
 #include "iCunit.h"
 #include "osTest.h"
 
+/* Summary: UartCase004/UartTestAttrDefault/UartTestMcrLoopOn(VOID); expects UART_OK/UART_TEST_LEN. */
 static UINT32 UartCase004(VOID)
 {
     UINT32 ret;

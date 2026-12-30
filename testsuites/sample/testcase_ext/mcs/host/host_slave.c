@@ -28,11 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * host_slave.c — host 侧从核测试调度实现（2026-11-09 新架构）
- * 以 mcs_e2e.c 客户端骨架为底（NS match/bind + ept rx 回调 + 生命周期守卫：
- * start 失败的 client 不可 mica_stop（rsc_table NULL 崩溃），只能 remove）。
- */
 #include "host_slave.h"
 #include "host_passive.h"
 #include <stdio.h>
@@ -49,7 +44,7 @@ static bool test_match(struct rpmsg_device *rdev, const char *name,
     return name && strncmp(name, MCS_TEST_EPT_NAME, RPMSG_NAME_SIZE) == 0;
 }
 
-static int rx_count; /* 0: 期待 ACK；1: 期待 DONE（由 slave_cmd_wait_ack 重置） */
+static int rx_count;
 
 static int slave_rx_cb2(struct rpmsg_endpoint *ept, void *data,
                         size_t len, uint32_t src, void *priv)
@@ -76,7 +71,6 @@ static int slave_rx_cb2(struct rpmsg_endpoint *ept, void *data,
     return 0;
 }
 
-/* bind 回调需要 ctx —— 包装：全局唯一 slave_ctx（测试线程互斥保证单实例） */
 static struct slave_ctx *g_ctx;
 
 static void test_bind2(struct rpmsg_device *rdev, const char *name,
@@ -88,8 +82,6 @@ static void test_bind2(struct rpmsg_device *rdev, const char *name,
            (remote_addr != RPMSG_ADDR_ANY) ? remote_addr : remote_dest);
     if (rpmsg_create_ept(&s->ept, rdev, MCS_TEST_EPT_NAME, remote_dest,
                          remote_addr, slave_rx_cb2, NULL) == 0) {
-        /* RK 定制 openAMP：create_ept 第 7 参是 ns_unbind_cb 而非 priv
-         * （标准版是 priv）——priv 须挂到 ept 字段，rx 派发用 ept->priv */
         s->ept.priv = s;
         s->ept_ok = 1;
         sem_post(&s->ept_ready);
@@ -144,7 +136,7 @@ struct slave_ctx *slave_create_start(const char *fw_path, int wait_sec)
     ret = mica_start(c);
     if (ret != 0) {
         printf("    [slave] mica_start=%d\n", ret);
-        goto err_remove; /* start 失败：只能 remove，不可 stop */
+        goto err_remove;
     }
     s->started = 1;
 
@@ -157,12 +149,9 @@ struct slave_ctx *slave_create_start(const char *fw_path, int wait_sec)
         printf("    [slave] register_service=%d\n", ret);
         goto err_stop;
     }
-    /* 被动服务端点（rpmsg-rpc/tty/umt）挂同一 client：从核 announce 后
-     * passive_bind 建端点，np/pfs/echo/E2E 配合服务就位 */
     ret = host_passive_attach(c);
     if (ret != 0) {
-        printf("    [slave] passive attach=%d（np/pfs 配合不可用）\n", ret);
-        /* 不致命：调度端点已可用，被动域用例会 -EAGAIN */
+        printf("    [slave] passive attach=%d (np/pfs services unavailable)\n", ret);
     }
     if (!s->ept_ok && ms_timeout_wait(&s->ept_ready, wait_sec * 1000) != 0) {
         printf("    [slave] bind timeout (%ds)\n", wait_sec);
@@ -193,11 +182,11 @@ void slave_stop_delete(struct slave_ctx *s)
     if (!s) {
         return;
     }
-    host_passive_detach(); /* 先解被动端点：防残留帧派发/响应到将销毁的 rdev */
+    host_passive_detach();
     if (s->started) {
         ret = mica_stop(s->cli);
         if (ret != 0) {
-            printf("    [teardown] mica_stop=%d (CPU3 可能残留 RUNNING，需 reboot!)\n", ret);
+            printf("    [teardown] mica_stop=%d (CPU3 may stay RUNNING, reboot needed!)\n", ret);
         }
     }
     mica_remove(s->cli);
@@ -217,10 +206,10 @@ int slave_cmd_wait_ack(struct slave_ctx *s, struct mcs_test_msg *msg, int timeou
     pthread_mutex_t *txl = host_passive_tx_lock();
     msg->magic = MCS_TEST_MAGIC;
     msg->ver = 1;
-    pthread_mutex_lock(txl); /* 与 passive worker 响应帧共用 vring，须互斥 */
+    pthread_mutex_lock(txl);
     ret = rpmsg_send(&s->ept, msg, sizeof(*msg));
     pthread_mutex_unlock(txl);
-    if (ret < 0) { /* rpmsg_send 成功返回字节数（>0），负数才是错误 */
+    if (ret < 0) {
         return ret;
     }
     if (ms_timeout_wait(&s->ack_ready, timeout_ms) != 0) {

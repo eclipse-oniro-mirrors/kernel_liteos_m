@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_get_diag/mica_rpc_call(&d0); expects OK, delta_tx=5. */
 static UINT32 Testcase(VOID)
 {
     struct mica_rpc_diag d0, d1;
@@ -48,8 +49,6 @@ static UINT32 Testcase(VOID)
     mica_rpc_get_diag(&d1);
     delta_rx = d1.rx_cnt - d0.rx_cnt;
     delta_tx = d1.tx_cnt - d0.tx_cnt;
-    /* 5 次请求 + 5 次响应都走 rpc 端点: rx 增量含响应帧。从核视角:
-     * tx = 发出的请求(5), rx = 收到的响应(5)。 */
     ICUNIT_GOTO_EQUAL(delta_tx, 5, (int)delta_tx, EXIT);
     ICUNIT_GOTO_EQUAL(delta_rx, 5, (int)delta_rx, EXIT);
     ICUNIT_GOTO_EQUAL(d1.timeout_cnt - d0.timeout_cnt, 0, (int)(d1.timeout_cnt - d0.timeout_cnt), EXIT);

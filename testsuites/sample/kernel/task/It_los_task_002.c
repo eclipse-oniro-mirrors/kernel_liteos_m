@@ -39,6 +39,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: TaskCreate(&g_testTaskID01, &task1); expects LOS_OK, TSK_ENTRY_NULL, TSK_NAME_EMPTY. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

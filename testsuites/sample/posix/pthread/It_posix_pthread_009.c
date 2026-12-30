@@ -30,6 +30,7 @@
 
 #include "It_posix_pthread.h"
 
+/* Summary: pthread_condattr_init/pthread_condattr_destroy(&condattr); expects OK. */
 static UINT32 Testcase(VOID)
 {
     pthread_condattr_t condattr;

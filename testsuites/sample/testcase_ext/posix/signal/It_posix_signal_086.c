@@ -31,6 +31,7 @@
 
 #include "It_posix_signal.h"
 
+/* Summary: sigprocmask(SIG_BLOCK); expects OK. */
 static UINT32 Testcase(void)
 {
     int ret;

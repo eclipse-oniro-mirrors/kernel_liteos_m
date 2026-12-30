@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test Align4_dynamic_align4.so */
+/* Summary: LOS_SoLoad of the same DSO twice; expects the same handle, test_api = 14 and a failed 2nd unload. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle1 = NULL;

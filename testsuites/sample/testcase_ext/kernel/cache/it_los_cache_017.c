@@ -40,13 +40,13 @@
 
 #define CACHE_INTSAFE_LOOPS 500
 
+/* Summary: Cache; expects buf[i]=loop * 32U + i. */
 static UINT32 TestCase(VOID)
 {
     static volatile UINT32 buf[32];
     UINT32 i;
     UINT32 loop;
 
-    /* 规范调用: 改尺寸前先退使能并双清, 使能后再清(同 ItLosCache001 序列) */
     ArchICacheDisable();
     ArchICacheFlush();
     ArchDCacheFlush();

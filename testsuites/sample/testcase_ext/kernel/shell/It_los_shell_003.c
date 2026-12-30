@@ -36,6 +36,7 @@
 #define SHELL_TEST_DMESG_BUF_SIZE 64
 #define SHELL_TEST_DMESG_MARKER "lk_dmesg_roundtrip_marker_0042"
 
+/* Summary: DmesgLvSet(TRACE_WARN); expects OK, readRet=0. */
 static UINT32 Testcase(VOID)
 {
     static CHAR dmesgBuf[SHELL_TEST_DMESG_BUF_SIZE];
@@ -43,10 +44,9 @@ static UINT32 Testcase(VOID)
     UINT32 ret;
     UINT32 savedLevel;
     INT32 readRet;
-    const CHAR *argvLvErr[2] = {"level", "2"};  /* 2 = TRACE_ERROR, 默认 LK 级别 */
+    const CHAR *argvLvErr[2] = {"level", "2"};
 
     LOS_LkRegHook(OsLkDefaultFunc);
-    /* step2 的过滤结果依赖 LK 级别低于 TRACE_INFO, 显式设为默认值, 不依赖前序用例 */
     (VOID)CmdLog(2, argvLvErr);
     savedLevel = OsDmesgLvGet();
 
@@ -89,7 +89,7 @@ EXIT:
  * ItLosShell003
  * @par TestCase_TestCase_Type
  * Function test
- * @brief Test lk→dmesg end-to-end data flow and level filtering
+ * @brief Test lk->dmesg end-to-end data flow and level filtering
  * @par TestCase_Pretreatment_Condition
  * LOSCFG_SHELL_LK and LOSCFG_SHELL_DMESG enabled
  * @par TestCase_Test_Steps

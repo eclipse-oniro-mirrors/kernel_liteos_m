@@ -35,6 +35,7 @@
 
 #define TC006_FILE  FAT_TEST_MOUNT_POINT "/tc006_a.txt"
 
+/* Summary: close(fd); expects OK/8/2/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

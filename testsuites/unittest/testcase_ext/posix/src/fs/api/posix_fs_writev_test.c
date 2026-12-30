@@ -51,7 +51,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsWritevOK, Function | MediumTest | Lev
     int32_t fd = open(tmpFileName, O_CREAT | O_RDWR, TEST_MODE_HIGH);
     ICUNIT_ASSERT_NOT_EQUAL(fd, POSIX_FS_IS_ERROR, fd);
 
-    /* 两段 iov 聚集写入: "readv" + "writev" */
     iov[0].iov_base = buf1;
     iov[0].iov_len = strlen(buf1);
     iov[1].iov_base = buf2;
@@ -100,7 +99,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsWritevZeroLen, Function | MediumTest 
     int32_t fd = open(tmpFileName, O_CREAT | O_RDWR, TEST_MODE_HIGH);
     ICUNIT_ASSERT_NOT_EQUAL(fd, POSIX_FS_IS_ERROR, fd);
 
-    /* 第二段长度为 0, 应被跳过, 只写入第一段 */
     iov[0].iov_base = buf1;
     iov[0].iov_len = strlen(buf1);
     iov[1].iov_base = buf2;
@@ -151,19 +149,15 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsWritevEINVAL, Function | MediumTest |
     iov[1].iov_base = buf2;
     iov[1].iov_len = strlen(buf2);
 
-    /* iov 为 NULL */
     ret = writev(fd, NULL, 2); /* 2, iov count */
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-    /* iovcnt 为 0 */
     ret = writev(fd, iov, 0);
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-    /* iovcnt 超过 IOV_MAX_CNT(4) */
     ret = writev(fd, iov, 5); /* 5, iov count over IOV_MAX_CNT */
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-    /* 所有段长度均为 0: 成功的空操作 */
     zeroIov[0].iov_base = buf1;
     zeroIov[0].iov_len = 0;
     zeroIov[1].iov_base = buf2;
@@ -171,7 +165,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsWritevEINVAL, Function | MediumTest |
     ret = writev(fd, zeroIov, 2); /* 2, iov count */
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 非法 fd */
     ret = writev(POSIX_FS_IS_ERROR, iov, 2); /* 2, iov count */
     ICUNIT_GOTO_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 

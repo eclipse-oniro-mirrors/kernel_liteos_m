@@ -68,6 +68,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate on HWI_NUM_TEST, TEST3 and TEST1 with counting handlers; expects g_testCount 5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

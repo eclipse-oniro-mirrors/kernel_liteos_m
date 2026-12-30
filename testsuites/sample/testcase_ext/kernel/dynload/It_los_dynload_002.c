@@ -30,7 +30,7 @@
 #include "los_ld_elflib.h"
 #include "It_los_dynload.h"
 
-/* Test loading a shared object from the filesystem, calling it and unloading */
+/* Summary: SoLoad(DSO_FULL_PATH("bas); expects OK/100/105, handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

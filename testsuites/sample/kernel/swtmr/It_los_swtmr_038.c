@@ -61,6 +61,7 @@ static VOID SwtmrF02(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(1t, period, aligned) + start/delete; expects LOS_OK or 0xFFFF. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -68,10 +69,8 @@ static UINT32 Testcase(VOID)
     g_testCount = 0;
     g_eventCB0.uwEventID = 0;
     LOS_EventInit(&g_eventCB0);
-    // 1, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(1, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)SwtmrF02, &g_swtmrId1, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT1);
-    // 20, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(20, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)SwtmrF01, &g_swtmrId2, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT1);
 
@@ -84,7 +83,6 @@ static UINT32 Testcase(VOID)
     while (1) {
         ret = LOS_EventRead(&g_eventCB0, 0xFFFF, LOS_WAITMODE_AND, LOS_WAIT_FOREVER);
         ICUNIT_GOTO_EQUAL(ret, 0xFFFF, ret, EXIT1);
-        // 200, Here, check that g_testCount is equal to this .
         if (g_testCount >= 200) {
             ret = LOS_SwtmrDelete(g_swtmrId1);
             ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT1);

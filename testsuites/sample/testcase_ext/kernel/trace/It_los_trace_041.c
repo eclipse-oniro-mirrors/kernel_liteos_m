@@ -32,15 +32,7 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace041
- * @tc.desc      中断嵌套 LIFO 帧形态（板级依赖：NVIC 优先级抢占）。
- * @tc.coverage scenario: 嵌套中断帧序 IN(A)→IN(B)→OUT(B)→OUT(A) LIFO 形态
- */
 
-/* [物理单板编译门控] 本用例需两个可软件触发测试中断号(HWI_NUM_TEST1/2)实现
- * 嵌套; 物理单板仅提供单一 HWI_NUM_TEST(TIMER_1_IRQN)且
- * LOS_KERNEL_MULTI_HWI_TEST=0——按 queue/mux 等套件多 HWI 用例同型门控编译与注册。 */
 #if (LOS_KERNEL_MULTI_HWI_TEST == 1)
 
 
@@ -53,9 +45,10 @@ static VOID Scn041HwiA(VOID *parm)
 {
     (VOID)parm;
     g_traceFlag[0] = 1;
-    LOS_HwiTrigger(HWI_NUM_TEST2); /* ISR 内触发更高优先级 B → 嵌套 */
+    LOS_HwiTrigger(HWI_NUM_TEST2);
 }
 
+/* Summary: HwiEnable(HWI_NUM_TEST1); expects OK/TRUE/&frames[idxInA])/..., g_traceFlag[0]=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -68,32 +61,27 @@ static UINT32 Testcase(VOID)
 
     g_traceFlag[0] = 0;
 
-    /* 步骤1: 归一(HWI) */
     ret = TraceScnSessionBegin(TRACE_HWI_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 双中断: A 低优先级(2)/B 高优先级(1) */
-    ret = LOS_HwiCreate(HWI_NUM_TEST1, 2, 0, (HWI_PROC_FUNC)Scn041HwiA, NULL); /* 2: A 优先级 */
+    ret = LOS_HwiCreate(HWI_NUM_TEST1, 2, 0, (HWI_PROC_FUNC)Scn041HwiA, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_HwiCreate(HWI_NUM_TEST2, 1, 0, (HWI_PROC_FUNC)Scn041HwiB, NULL); /* 1: B 更高优先级 */
+    ret = LOS_HwiCreate(HWI_NUM_TEST2, 1, 0, (HWI_PROC_FUNC)Scn041HwiB, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_HwiEnable(HWI_NUM_TEST2);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 任务级触发 A(A 内再触发 B 形成嵌套) */
     LOS_HwiTrigger(HWI_NUM_TEST1);
-    LOS_TaskDelay(1); /* 1: 等嵌套派发完成 */
+    LOS_TaskDelay(1);
     ICUNIT_GOTO_EQUAL(g_traceFlag[0], 1, g_traceFlag[0], EXIT);
     (VOID)TestHwiDelete(HWI_NUM_TEST1);
     (VOID)TestHwiDelete(HWI_NUM_TEST2);
 
-    /* 步骤3: Stop 后遍历 */
     frames = TraceScnCapture(&head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 帧序恰: TRIGGER(A 任务态)→IN(vecA)→TRIGGER(B, ISR 内 hwiActive=1)→IN(vecB)→OUT(vecB)→OUT(vecA) */
     idxTrigA = TraceScnIndex(frames, frameCnt, HWI_TRIGGER, HWI_NUM_TEST1, 0);
     idxInA = TraceScnIndex(frames, frameCnt, HWI_RESPONSE_IN, vecA, 0);
     idxTrigB = TraceScnIndex(frames, frameCnt, HWI_TRIGGER, HWI_NUM_TEST2, 0);
@@ -107,21 +95,17 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(idxOutB, -1, idxOutB, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(idxOutA, -1, idxOutA, EXIT);
 
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxTrigB], 1), TRUE, 0, EXIT); /* ISR 内发出 */
-    ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxTrigA], 0), TRUE, 0, EXIT); /* 任务态发出 */
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxTrigB], 1), TRUE, 0, EXIT);
+    ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxTrigA], 0), TRUE, 0, EXIT);
 
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxTrigA], &frames[idxInA]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxInA], &frames[idxTrigB]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxTrigB], &frames[idxInB]), TRUE, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxInB], &frames[idxOutB]), TRUE, 0, EXIT);
     if (TraceScnBefore(&frames[idxOutB], &frames[idxOutA]) == TRUE) {
-        /* 嵌套形态成立: IN(A)→TRIG(B)→IN(B)→OUT(B)→OUT(A) LIFO——板实现了 NVIC 优先级抢占 */
         ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxInA], &frames[idxInB]), TRUE, 0, EXIT);
         ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxInB], 1), TRUE, 0, EXIT);
     } else {
-        /* 仿真板(mps2_an386) 不模拟软 pending 的 NVIC 优先级抢占: B 在 A 的 ISR 退出后才派发,
-         * 帧序退化为顺序对 IN(A)→TRIG(B)→OUT(A)→IN(B)→OUT(B)(预判的退化形态,
-         * 用例按 FAIL 揭示改为按板能力自适应断言——嵌套形态需在支持抢占的真板验证) */
         ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idxOutA], &frames[idxInB]), TRUE, 0, EXIT);
         ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxInB], 1), TRUE, 0, EXIT);
         ICUNIT_GOTO_EQUAL(TRACE_SCN_HWI_ACTIVE_IS(frames[idxOutB], 1), TRUE, 0, EXIT);

@@ -46,13 +46,12 @@
 #define TC14_N2      "/littlefs/tc14/n2/f.txt"
 #define TC14_DD      "/littlefs/tc14/dd"
 #define SRC14        "/littlefs/src14.txt"
-#define CP_FD_MAX    280 /* NR_OPEN_DEFAULT(253)+余量 */
+#define CP_FD_MAX    280
 
-static CHAR g_deepDir[150]; /* "/littlefs/" + 139 字符名 = 149 字符路径 */
+static CHAR g_deepDir[150];
 static CHAR g_deepSrc[150];
 static int g_fds[CP_FD_MAX];
 
-/* 拷贝文件内容并校验(dst 内容应为 expect 的 len 字节); fd 在断言前关闭,失败路径不泄漏 */
 static UINT32 CheckFileContent(const CHAR *path, const CHAR *expect, INT32 len)
 {
     INT32 fd;
@@ -69,9 +68,7 @@ static UINT32 CheckFileContent(const CHAR *path, const CHAR *expect, INT32 len)
     return LOS_OK;
 }
 
-/* 用例简要描述: cp 命令全分支直调: 常规复制/同文件/源为目录/源不存在/目标父目录缺失/
- * 目标为文件+尾斜杠/目标为目录(基名拼接)/通配符多匹配拒绝/单匹配/零匹配/
- * 嵌套通配符多匹配/深路径基名拼接规范化失败/fd 耗尽 open 失败/目标同名子目录 open 失败 */
+/* Summary: OsShellCmdCp(2); expects OK/4/3/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
@@ -95,7 +92,6 @@ static UINT32 Testcase(VOID)
     const CHAR *argvFd[2] = {TC14_A, "/littlefs/tc14/xfdst"};
     const CHAR *argvDstDir[2] = {TC14_A, TC14_DD};
 
-    /* 前置: 构造目录/文件夹具 */
     ret = mkdir(TC14_DIR, 0777);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     fd = open(TC14_A, O_CREAT | O_RDWR, 0666);
@@ -138,67 +134,54 @@ static UINT32 Testcase(VOID)
     fd = -1;
     ret = mkdir(TC14_DD, 0777);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    ret = mkdir("/littlefs/tc14/dd/a.txt", 0777); /* 与源同名的目录,构造 open(EISDIR) */
+    ret = mkdir("/littlefs/tc14/dd/a.txt", 0777);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    /* F-Pos: 常规单文件复制 + 内容校验 */
     ret = OsShellCmdCp(2, argvBasic);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = CheckFileContent(TC14_C, "AAAA", 4);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 源与目标为同一文件 */
     ret = OsShellCmdCp(2, argvSame);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* F-Inv: 源为目录 */
     ret = OsShellCmdCp(2, argvSrcDir);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* F-Inv: 源文件不存在(stat 失败) */
     ret = OsShellCmdCp(2, argvSrcMiss);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* F-Inv: 目标父目录不存在(open 目标失败) */
     ret = OsShellCmdCp(2, argvDstNoDir);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* F-Inv: 目标为已存在文件且带尾斜杠 */
     ret = OsShellCmdCp(2, argvDstRegSlash);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* F-Pos: 目标为已存在目录(基名拼接复制) */
     ret = OsShellCmdCp(2, argvToDir);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = CheckFileContent("/littlefs/tc14/src14.txt", "SRC", 3);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 通配符源多匹配(count>1 拒绝) */
     ret = OsShellCmdCp(2, argvWcMulti);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* F-Pos: 通配符源单匹配(复制到新文件) */
     ret = OsShellCmdCp(2, argvWcSingle);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = CheckFileContent("/littlefs/tc14/wout", "WWWW", 4);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 通配符源零匹配(无动作,尾部未匹配项的 -1 透传,目标不产生) */
     ret = OsShellCmdCp(2, argvWcZero);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ret = stat("/littlefs/tc14/zout", &st);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* F-Pos: 通配符源 + 目标为目录(逐基名拼接复制) */
     ret = OsShellCmdCp(2, argvWcToDir);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = CheckFileContent("/littlefs/tc14/w1.txt", "WWWW", 4);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 嵌套通配符多匹配(count>1 中断) */
     ret = OsShellCmdCp(2, argvWcNest);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* F-Pos: 嵌套通配符单匹配(递归 s==NULL 叶走 OsShellCmdDoCp 基名复制) */
     ret = mkdir("/littlefs/tc14/solo", 0777);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     fd = open("/littlefs/tc14/solo/a.txt", O_CREAT | O_RDWR, 0666);
@@ -209,22 +192,18 @@ static UINT32 Testcase(VOID)
     fd = -1;
     {
         const CHAR *argvWcNest1[2] = {"/littlefs/tc14/sol?/a.txt", "/littlefs/tc14/soloout"};
-        /* 嵌套通配符单匹配: 递归 s==NULL 叶走 OsShellCmdDoCp 完成复制,
-         * 但遍历尾部未匹配项的 -1 会透传为返回值, 以内容校验为准 */
         ret = OsShellCmdCp(2, argvWcNest1);
         ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
         ret = CheckFileContent("/littlefs/tc14/soloout", "NEST", 4);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     }
 
-    /* F-Inv: 目标目录不存在且带尾斜杠(stat 失败 + 尾 '/' 拒绝) */
     {
         const CHAR *argvDstMissSlash[2] = {TC14_A, "/littlefs/tc14/nodir2/"};
         ret = OsShellCmdCp(2, argvDstMissSlash);
         ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     }
 
-    /* F-Inv: 深路径目标(目录 149 字符 + 源基名 139 字符,拼接后 289 >= PATH_MAX) */
     (VOID)memset_s(g_deepDir, sizeof(g_deepDir), 'D', sizeof(g_deepDir) - 1);
     (VOID)memcpy_s(g_deepDir, sizeof(g_deepDir), "/littlefs/", 10); /* 10, sizeof "/littlefs/" */
     g_deepDir[sizeof(g_deepDir) - 1] = '\0';
@@ -244,7 +223,6 @@ static UINT32 Testcase(VOID)
     ret = OsShellCmdCp(2, argvDeep);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
-    /* F-Inv: fd 表耗尽后 cp(OsShellCmdDoCp open 源失败 ENFILE) */
     for (i = 0; i < CP_FD_MAX; i++) {
         fd = open(TC14_A, O_RDONLY);
         if (fd == -1) {
@@ -260,18 +238,15 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT_FD);
 
 EXIT_FD:
-    /* fd 耗尽段专用清理: 释放全部持有 fd 后再走通用清理 */
     for (i = 0; i < opened; i++) {
         (VOID)close(g_fds[i]);
     }
     opened = 0;
 
-    /* F-Inv: 目标目录下存在同名子目录(open 目标 EISDIR 失败) */
     ret = OsShellCmdCp(2, argvDstDir);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
 
 EXIT:
-    /* 异常路径同样清理: 释放 fd 耗尽段持有的 fd, 关闭残留 fd, 删除全部夹具(尽力而为) */
     for (i = 0; i < opened; i++) {
         (VOID)close(g_fds[i]);
     }
@@ -302,14 +277,6 @@ EXIT:
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell014
- * @tc.desc     验证 cp 对外接口全分支: 常规复制内容校验/同文件拒绝/源目录拒绝/
- *              源不存在 stat 失败/目标父目录缺失 open 失败/目标文件带尾斜杠拒绝/
- *              目标目录基名拼接/通配符多匹配拒绝/单匹配/零匹配/嵌套通配符/
- *              深路径基名拼接规范化失败(ENAMETOOLONG)/fd 耗尽 open 源失败/
- *              目标同名子目录 open 失败(EISDIR)。依赖仿真板 /littlefs 挂载
- */
 VOID ItLosShell014(VOID)
 {
     TEST_ADD_CASE("ItLosShell014", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

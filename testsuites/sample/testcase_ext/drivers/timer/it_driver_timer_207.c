@@ -28,7 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* ItDriverTimer207: ISR-context TimerSetInterval: callback shrinks its own period 10ms→5ms, new rate takes effect without deadlock */
+/* ItDriverTimer207: ISR-context TimerSetInterval: callback shrinks its own period 10ms->5ms, new rate takes effect without deadlock */
 #include "it_driver_timer.h"
 
 /* ISR return-code relay: assertions cannot run in interrupt context,
@@ -46,6 +46,7 @@ static void ItDriverTimer207Cb(void *arg)
     }
 }
 
+/* Summary: TimerInit/TimerStart/TimerStop/TimerDeinit(&cfg); expects OK/1, g_isrSetRet=0. */
 static UINT32 Testcase(VOID)
 {
     timerConfig cfg;

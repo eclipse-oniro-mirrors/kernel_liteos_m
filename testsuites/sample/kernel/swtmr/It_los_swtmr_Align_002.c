@@ -40,14 +40,13 @@ static VOID Case1(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(4t, period) + delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 swtmrId1, swtmrId2;
-    // 4, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_PERIOD, Case1, &swtmrId1, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    // 4, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, Case1, &swtmrId2, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 

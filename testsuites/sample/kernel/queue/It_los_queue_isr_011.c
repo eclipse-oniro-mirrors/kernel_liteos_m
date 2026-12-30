@@ -47,6 +47,7 @@ static VOID HwiF01(VOID)
     }
 }
 
+/* Summary: QueueCreate/QueueWrite/QueueDelete("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

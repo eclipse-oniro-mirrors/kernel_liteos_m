@@ -27,18 +27,18 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosHwiIpiMask01 LOS_HwiSendIpi cpuMask 边界校验（0/越界/有效） */
 #include "It_smp_hwi.h"
 #ifdef LOSCFG_KERNEL_SMP
 
+/* Summary: HwiSendIpi(1); expects OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;
-    ret = LOS_HwiSendIpi(1, 0);                      /* mask=0：无目标核 */
+    ret = LOS_HwiSendIpi(1, 0);
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
-    ret = LOS_HwiSendIpi(1, 0x8);                    /* 越出双核 0x3 */
+    ret = LOS_HwiSendIpi(1, 0x8);
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
-    ret = LOS_HwiSendIpi(1, 0x3);                     /* 有效：双核各得一份（D7） */
+    ret = LOS_HwiSendIpi(1, 0x3);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_HwiSendIpi(1, CPUID_TO_AFFI_MASK((ArchCurrCpuid() + 1) % LOSCFG_KERNEL_CORE_NUM));
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);

@@ -34,6 +34,7 @@
 
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
 
+/* Summary: MemLastUsedGet/MemAlloc/MemTaskIdGet/MemFree(g_memPool); expects OK/1/LOS_NOK, lastUsedBefore!=LOS_NOK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

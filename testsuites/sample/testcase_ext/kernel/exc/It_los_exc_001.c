@@ -32,6 +32,7 @@
 #include "it_los_exc.h"
 
 #if (LOSCFG_BACKTRACE_TYPE != 0)
+/* Summary: TaskBackTrace(invalidId); expects 1=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 invalidId;

@@ -47,7 +47,7 @@ EXIT:
     return;
 }
 
-/* 用例简要描述: LOS_TaskUnlockNoSched Lock×2→UnlockNoSched 不调度→Unlock */
+/* Summary: TaskLock/TaskCreate/TaskUnlockNoSched/TaskUnlock; expects OK/2, lockCnt=1, g_testCount 0..1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

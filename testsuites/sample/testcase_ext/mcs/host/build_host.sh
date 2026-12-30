@@ -26,10 +26,10 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-# build_host.sh — mcs host 工具编译（新架构）
-# 产物：host_server + mcs_cmd（板 /data）
-# 工具链：OH clang + musl sysroot（MUSL 环境变量可覆盖）
-# libmica：master-code staging（RK3568_MASTER_ROOT 可覆盖）
+# build_host.sh - build of the mcs host tools
+# Artifacts: host_server and mcs_cmd (to /data on the board)
+# Toolchain: OH clang with a musl sysroot (override with the MUSL environment variable)
+# libmica: master-code staging (override with RK3568_MASTER_ROOT)
 set -eu
 HOST_SRC=$(cd "$(dirname "$0")" && pwd)
 MASTER=${RK3568_MASTER_ROOT:-/home/t30028416/test/MAINTEST/master-code}

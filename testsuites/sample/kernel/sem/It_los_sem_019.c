@@ -43,6 +43,7 @@ static VOID TaskF01(void)
     g_testCount++;
 }
 
+/* Summary: A task pends on a count-0 semaphore; expects LOS_SemPost to wake it, g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

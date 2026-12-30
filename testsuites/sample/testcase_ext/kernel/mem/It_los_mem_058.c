@@ -34,43 +34,8 @@
 
 #if defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_FREE_BY_TASKID)
 
-/*
- * testcasename: TLSF 按任务 ID 批量释放内存（LOS_MemFreeByTaskID）功能与边界验证
- * testcasecode: ItLosMem058
- * level:        LEVEL1
- * type:         FUNCTION
- *
- * precond（预置条件）
- *   1. g_testCount = 0
- *   2. defined(LOSCFG_KERNEL_MEM_TLSF) && defined(LOSCFG_MEM_FREE_BY_TASKID)（仅 TLSF+按任务释放下编译/注册）
- *   3. MemStart() 已从系统堆申请 g_memPool，MemInit() 完成初始化
- *   4. g_memPool 为全新池，无当前任务的既有分配
- *
- * step（测试步骤）
- *   1. MemStart() 与 MemInit() 初始化 g_memPool
- *   2. LOS_CurTaskIDGet() 取当前任务 ID
- *   3. LOS_MemAlloc(g_memPool, 0x100) 与 LOS_MemAlloc(g_memPool, 0x100)（记录当前 taskId）
- *   4. LOS_MemTotalUsedGet(g_memPool) 取基线
- *   5. LOS_MemFreeByTaskID(g_memPool, taskId)
- *   6. LOS_MemTotalUsedGet(g_memPool) 取释放后用量
- *   7. LOS_MemFreeByTaskID(g_memPool, LOSCFG_BASE_CORE_TSK_LIMIT)（边界：非法 taskId）
- *   8. LOS_MemFreeByTaskID(NULL, taskId)（边界：NULL pool）
- *
- * exp（预期结果）
- *   1. g_memPool 初始化成功
- *   2. taskId 为有效值（> 0）
- *   3. 两次 alloc 返回 != NULL
- *   4. usedBefore > 0
- *   5. 返回 LOS_OK
- *   6. usedAfter < usedBefore
- *   7. 返回 LOS_NOK
- *   8. 返回 LOS_NOK
- *
- * rstenv（环境清理）
- *   1. EXIT 标签执行 MemFree() 反初始化 g_memPool
- *   2. MemEnd() 将 g_memPool 释放回系统堆
- */
 
+/* Summary: MemAlloc/MemTotalUsedGet/MemFreeByTaskID(g_memPool); expects OK/1/LOS_NOK, p1!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -83,10 +48,10 @@ static UINT32 TestCase(VOID)
     MemStart();
     MemInit();
 
-    /* Get the current task ID — allocations record this ID in node->taskId */
+    /* Get the current task ID - allocations record this ID in node->taskId */
     taskId = LOS_CurTaskIDGet();
 
-    /* Alloc two blocks — they record this task's ID */
+    /* Alloc two blocks - they record this task's ID */
     p1 = LOS_MemAlloc(g_memPool, 0x100);
     ICUNIT_GOTO_NOT_EQUAL(p1, NULL, 0, EXIT);
     p2 = LOS_MemAlloc(g_memPool, 0x100);

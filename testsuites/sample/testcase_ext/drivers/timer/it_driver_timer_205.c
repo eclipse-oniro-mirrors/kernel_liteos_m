@@ -32,6 +32,7 @@
  * portId, zero interval, re-init while running, deinit-then-start */
 #include "it_driver_timer.h"
 
+/* Summary: TimerInit/TimerStart/TimerSetInterval/TimerStop(NULL); expects OK/TIMER_EINVAL/TIMER_ENODEV/... */
 static UINT32 Testcase(VOID)
 {
     timerConfig cfg;

@@ -77,6 +77,7 @@ static void TaskF01(void const * argument)
     }
 }
 
+/* Summary: TaskCreate/TaskDelay/TaskDelete(&testTaskIDSmp[i]); expects OK, ret=OS_TASK_STATUS_RUNNING |. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

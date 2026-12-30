@@ -30,6 +30,7 @@
 
 #include "It_posix_pthread.h"
 
+/* Summary: pthread_condattr_init/pthread_condattr_getpshared; expects OK/EINVAL, pshared=PTHREAD_PROCESS_PRIV. */
 static UINT32 Testcase(VOID)
 {
     pthread_condattr_t condattr;

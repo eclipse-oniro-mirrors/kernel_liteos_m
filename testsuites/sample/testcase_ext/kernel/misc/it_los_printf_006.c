@@ -31,20 +31,13 @@
 #include "it_los_misc.h"
 #include "los_printf.h"
 
-/* 用例简要描述: LOS_Printf 公共入口的非法格式串错误分支——不受支持的格式说明符
- * 与尾部孤立 '%' 使 vsnprintf_s 返回 -1 且输出空串,LOSCFG_KERNEL_PRINTF_SIZE_EXTEND
- * 分支走 ErrorMsg() 兜底打印后安全返回;错误分支走完后常规输出不受影响(与
- * ItLosPrintf002 的 NULL fmt 场景互补,覆盖同一公共入口的其余非法格式形态) */
+/* Summary: Printf(LOG_MODULE_KERNEL); expects 1=1. */
 static UINT32 TestCase(VOID)
 {
-    /* F-Inv: 不受支持的格式说明符 %q → vsnprintf_s 失败 → ErrorMsg 分支
-     * (补足实参 42 对齐 stdio_func_test 的 %q 既有写法, 实参在解析失败前不被消费) */
     LOS_Printf(LOG_MODULE_KERNEL, LOG_COMMON_LEVEL, "[ItLosPrintf006] illegal fmt: %q end\n", 42);
 
-    /* F-Inv: 尾部孤立 '%' → 解析失败 → 同一错误分支 */
     LOS_Printf(LOG_MODULE_KERNEL, LOG_COMMON_LEVEL, "[ItLosPrintf006] trailing pct: 100%\n");
 
-    /* F-Pos: 错误分支走完后常规输出链路不受影响 */
     LOS_Printf(LOG_MODULE_KERNEL, LOG_COMMON_LEVEL, "[ItLosPrintf006] recovered, normal line %d\n", 1);
 
     ICUNIT_ASSERT_EQUAL(1, 1, 0);

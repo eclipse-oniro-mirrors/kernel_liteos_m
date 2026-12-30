@@ -52,6 +52,7 @@ static void *threadFunc(void *arg)
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_join(&thread); expects OK, g_cleanupCalled=1. */
 static UINT32 Testcase(VOID)
 {
     int ret;

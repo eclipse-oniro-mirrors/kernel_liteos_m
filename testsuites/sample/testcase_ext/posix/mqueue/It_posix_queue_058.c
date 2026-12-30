@@ -28,20 +28,19 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* 用例简要描述: mq_open 名字保存失败时已建内核队列须删除归还(槽位/缓冲不泄漏) */
 #include "It_posix_queue.h"
 #include <mqueue.h>
 #include <fcntl.h>
 #include <errno.h>
 #include "los_memory.h"
 
-#define MQ058_NAME_LEN     254 /* 含斜杠总长 255 = PATH_MAX-1, 通过 MqNameCheck 后名字串分配 256B */
+#define MQ058_NAME_LEN     254
 #define MQ058_DRAIN_BIG    8192
 #define MQ058_DRAIN_MID    256
 #define MQ058_DRAIN_SMALL  64
 #define MQ058_MAX_BLOCKS   4096
-#define MQ058_FILL_SIZE    192 /* 回填块 0xC0: 节点 0xD0 > 0x50, 只可能取自造出的洞 */
-#define MQ058_NAME_NODE    0x110 /* 256B 名字串所需节点 = 256 + 0x10 节点头 */
+#define MQ058_FILL_SIZE    192
+#define MQ058_NAME_NODE    0x110
 
 static VOID Mq058DrainPass(UINT32 size, VOID **blocks, UINT32 *used, UINT32 cap)
 {
@@ -56,6 +55,7 @@ static VOID Mq058DrainPass(UINT32 size, VOID **blocks, UINT32 *used, UINT32 cap)
     }
 }
 
+/* Summary: mq_open/mq_close/mq_unlink(mqName); expects queueAfter=queueBefore. */
 static UINT32 Testcase(VOID)
 {
     mqd_t mqd;
@@ -64,7 +64,7 @@ static UINT32 Testcase(VOID)
     UINT32 queueBefore;
     UINT32 queueAfter;
     UINT32 drainUsed = 0;
-    CHAR mqName[MQ058_NAME_LEN + 2]; /* 2: 斜杠与结束符 */
+    CHAR mqName[MQ058_NAME_LEN + 2];
     static VOID *drainBlocks[MQ058_MAX_BLOCKS];
     LOS_MEM_POOL_STATUS memSt = {0};
 
@@ -76,20 +76,10 @@ static UINT32 Testcase(VOID)
 
     queueBefore = QueueUsedCountGet();
 
-    /* 多粒度耗尽堆: 8KB -> 256B -> 64B, 全部记账待还。
-     * 64B 轮以 ENOMEM 收尾 => 此刻全池空闲节点均 < 0x50 */
     Mq058DrainPass(MQ058_DRAIN_BIG, drainBlocks, &drainUsed, MQ058_MAX_BLOCKS);
     Mq058DrainPass(MQ058_DRAIN_MID, drainBlocks, &drainUsed, MQ058_MAX_BLOCKS);
     Mq058DrainPass(MQ058_DRAIN_SMALL, drainBlocks, &drainUsed, MQ058_MAX_BLOCKS);
 
-    /* 确定性造洞(与前置用例遗留碎片状态解耦):
-     * 1) 释放数组末块 —— 三轮由大到小依次入账, 末块必属实际分到块的最小粒度轮
-     *    (节点 >= 0x50), 邻居或在用或 < 0x50, 释放后全池仅此一个 >= 0x50 的洞;
-     * 2) LOS_MemInfoGet 实测驱动回填: 只要最大空闲节点 >= 0x110(名字串节点)就
-     *    再填一块 0xC0(节点 0xD0, 大于排水块只能取自该洞), 退出时洞径恒在
-     *    [0x40, 0x110) —— 容得下 LOS_QueueCreate 消息缓冲(len*maxMsgSize=5,
-     *    节点 0x18) 而容不下 256B 名字串, mq_open 必然停在 SaveMqueueName 的
-     *    ENOMEM 分支(BUG_22 暴露路径), 不再依赖 64B 轮恰好分到块的前提。 */
     if (drainUsed > 0) {
         (VOID)LOS_MemFree(m_aucSysMem0, drainBlocks[drainUsed - 1]);
         drainBlocks[drainUsed - 1] = NULL;
@@ -118,7 +108,6 @@ static UINT32 Testcase(VOID)
     queueAfter = QueueUsedCountGet();
     dprintf("[Queue058] queueUsed before=%u after=%u (expect equal)\n", queueBefore, queueAfter);
 
-    /* 无论成败先归还全部排水块恢复堆, 保持环境无污染 */
     for (i = 0; i < drainUsed; i++) {
         if (drainBlocks[i] != NULL) {
             (VOID)LOS_MemFree(m_aucSysMem0, drainBlocks[i]);
@@ -127,14 +116,10 @@ static UINT32 Testcase(VOID)
     }
 
     if (mqd != (mqd_t)-1) {
-        /* 名字分配失败时 mq_open 必然失败; 若成功说明造洞异常(理论上不可达,
-         * 洞径已由 LOS_MemInfoGet 封顶在名字串节点以内), 关闭句柄保持用例
-         * 自清理, 队列计数断言仍交由下方统一判定 */
         (VOID)mq_close(mqd);
         (VOID)mq_unlink(mqName);
     }
 
-    /* 修复后契约: 失败的 mq_open 不得残留已创建的内核队列 */
     ICUNIT_ASSERT_EQUAL(queueAfter, queueBefore, queueAfter);
 
     return LOS_OK;

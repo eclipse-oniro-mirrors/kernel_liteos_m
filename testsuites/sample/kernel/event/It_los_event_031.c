@@ -33,6 +33,7 @@
 #include "osTest.h"
 #include "It_los_event.h"
 
+/* Summary: LOS_EventDestroy with a NULL event; expects LOS_ERRNO_EVENT_PTR_NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

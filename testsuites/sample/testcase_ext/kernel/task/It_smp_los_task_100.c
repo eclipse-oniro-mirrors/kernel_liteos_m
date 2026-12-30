@@ -56,6 +56,7 @@ static void TaskF01(void)
     }
 }
 
+/* Summary: TaskCreate/TaskLock/TaskSuspend/TaskUnlock(&g_testTaskID01); expects OK, g_testCount 0. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

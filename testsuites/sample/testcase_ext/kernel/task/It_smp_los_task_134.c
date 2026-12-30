@@ -51,6 +51,7 @@ static void TaskF01(void)
     }
 }
 
+/* Summary: TaskCreate/TaskYield/TaskDelete; expects OK/OS_TASK_STATUS_UNUSED, timesliceCount1!=timesliceCo. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

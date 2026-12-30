@@ -52,6 +52,7 @@ static void TaskF01(void)
     };
 }
 
+/* Summary: TaskCreate/TaskDelay/TaskSuspend/TaskResume(&testid); expects OK, ret & OS_TASK_STATUS_SUSPEND. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

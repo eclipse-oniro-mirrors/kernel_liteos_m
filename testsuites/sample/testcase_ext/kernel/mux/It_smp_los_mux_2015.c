@@ -90,6 +90,7 @@ static VOID HwiF02(VOID)
     TestDumpCpuid();
     return;
 }
+/* Summary: MuxCreate/MuxDelete(&g_mutexkernelTest); expects OK, g_testCount 3..7. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid;

@@ -40,62 +40,24 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/*
- * 判断 caseName 是否应执行。
- * 返回 TRUE  = 执行该用例；
- * 返回 FALSE = 跳过（遍历但不进入执行）。
- * 过滤表为空时永远返回 TRUE（执行全量用例）。
- */
 #ifdef LOSCFG_TEST_CASE_FILTER
 
 extern iUINT32 IcFilterHit(const iCHAR *caseName);
 
-/*
- * 在所有用例跑完后调用，打印过滤表中"未找到"的条目
- * （名字写错或用例未编译进来）。过滤表为空时为 no-op。
- */
 extern void IcFilterReportNotFound(void);
 
-/*
- * 崩溃/卡死续跑判定。
- * 返回 TRUE  = 执行该用例；
- * 返回 FALSE = 跳过该用例（崩溃点之前或崩溃点本身）。
- * 未配置续跑点（ICUNIT_RESUME_CASE 为 NULL）时永远返回 TRUE。
- * 命中崩溃用例名时，该条跳过并计入 g_crashResult，之后所有用例正常执行。
- */
 extern iUINT32 IcResumeHit(const iCHAR *caseName);
 
-/*
- * 在所有用例跑完后调用，报告续跑状态：
- * 未配置续跑点、已越过续跑点、或续跑点未找到（用例名写错/未编译进来）。
- */
 extern void IcResumeReport(void);
 
-/*
- * 用例屏蔽（skip 组件）判定：命中跳过表的用例跳过（遍历但不进入）。
- * 返回 TRUE  = 执行该用例；
- * 返回 FALSE = 跳过该用例。
- * 跳过表为空时永远返回 TRUE。建议调用序：IcFilterHit -> IcResumeHit -> IcSkipHit
- * （续跑未达恢复点前 IcResumeHit 已拦下全部用例，恢复点后本表照常生效）。
- */
 extern iUINT32 IcSkipHit(const iCHAR *caseName);
 
-/*
- * 在所有用例跑完后调用，打印跳过表中"未找到"的条目——名字写错、用例未
- * 编译进来、或在前置检查中被拦下（包含表过滤/续跑点之前）未到达 skip
- * 判定。跳过表为空时为 no-op。
- */
 extern void IcSkipReport(void);
 
 extern iUINT32 g_crashResult;
 
 #else /* !LOSCFG_TEST_CASE_FILTER */
 
-/*
- * 用例过滤 / 跳过 / 崩溃续跑功能关闭（Kconfig TEST_CASE_FILTER=n）：
- * icunit_filter.c 不参与编译，以下空实现使所有用例照常从头执行，
- * 三张配置表（白名单 / 屏蔽名单 / 续跑点）不再生效。
- */
 #define g_crashResult 0
 
 static inline iUINT32 IcFilterHit(const iCHAR *caseName)

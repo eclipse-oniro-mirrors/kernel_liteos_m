@@ -55,6 +55,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_rwlock_init/pthread_rwlock_rdlock/pthread_attr_init(&g_rwl071); expects OK, g_rwl071Readers=2. */
 static UINT32 Testcase(void)
 {
     int ret;

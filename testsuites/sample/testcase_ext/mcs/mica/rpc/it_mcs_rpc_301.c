@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_get_diag/mica_rpc_call(&d0); expects 1, fails=0. */
 static UINT32 Testcase(VOID)
 {
     uint8_t req[8] = "stress1!";
@@ -57,7 +58,6 @@ static UINT32 Testcase(VOID)
             i, fails, delta_tx, delta_rx,
             d1.drop_cnt - d0.drop_cnt, d1.timeout_cnt - d0.timeout_cnt);
     ICUNIT_GOTO_EQUAL(fails, 0, fails, EXIT);
-    /* diag 计数含并发探活等外部调用：用 >= 下界断言（实测 1000 次全过 dTx=1003） */
     ICUNIT_GOTO_EQUAL((delta_tx >= (uint32_t)i), 1, (int)delta_tx, EXIT);
     ICUNIT_GOTO_EQUAL((delta_rx >= (uint32_t)i), 1, (int)delta_rx, EXIT);
     ICUNIT_GOTO_EQUAL(d1.drop_cnt - d0.drop_cnt, 0, (int)(d1.drop_cnt - d0.drop_cnt), EXIT);

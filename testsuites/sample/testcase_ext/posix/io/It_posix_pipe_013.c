@@ -28,28 +28,12 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPipe013
- * 用例描述: 调度锁下管道读写阻塞拒绝
- *
- * 覆盖目标:
- *   lib/posix/src/pipe.c:
- *     PipeRead  :521-522  空管道 LOS_SemPend 失败(调度锁内 PEND_IN_LOCK) → errno=EINVAL
- *     PipeWrite :587-588,600  满管道 LOS_SemPend 失败(调度锁内) → errno=EINVAL
- *
- * 断言口径:
- *   LOS_TaskLock 后: read(空管道) == -1 且 errno==EINVAL;
- *                    write(满管道) == -1 且 errno==EINVAL
- *   解锁后: 正常读写恢复(读存量/写入均成功)
- * 注: 调度锁内失败路径伴随内核 PRINT_ERR 告警(与 It_posix_mutex_041 调度锁先例一致);
- *     本用例写满前无读操作, 读写信号量计数为 0, 不会进入 PIPE_RW_WAIT 自旋。
- */
 
-/* 用例简要描述: 调度锁下管道读写阻塞拒绝 */
 #include "It_posix_io.h"
 
-#define PIPE013_BUF_SIZE 1024 /* 1024: PIPE_DEV_BUF_SIZE 环形缓冲容量 */
+#define PIPE013_BUF_SIZE 1024
 
+/* Summary: write(fds[1]); expects OK/-1/PIPE013_BUF_SIZE/..., errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     INT32 fds[2] = {0}; /* 2: pipe fd pair */
@@ -61,7 +45,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     (VOID)memset_s(wbuf, sizeof(wbuf), 'a', sizeof(wbuf));
 
-    /* --- 阶段 1: 调度锁内读空管道 → PipeRead :521-522 --- */
     LOS_TaskLock();
     errno = 0;
     ret = read(fds[0], rbuf, sizeof(rbuf));
@@ -69,7 +52,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT_UNLOCK);
     LOS_TaskUnlock();
 
-    /* --- 阶段 2: 写满 1024 后, 调度锁内写满管道 → PipeWrite :587-588,600 --- */
     ret = write(fds[1], wbuf, PIPE013_BUF_SIZE);
     ICUNIT_GOTO_EQUAL(ret, PIPE013_BUF_SIZE, ret, EXIT);
 
@@ -80,7 +62,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT_UNLOCK);
     LOS_TaskUnlock();
 
-    /* --- 阶段 3: 解锁后恢复正常读写 --- */
     ret = read(fds[0], rbuf, sizeof(rbuf));
     ICUNIT_GOTO_EQUAL(ret, sizeof(rbuf), ret, EXIT);
     ret = write(fds[1], rbuf, sizeof(rbuf));

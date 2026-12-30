@@ -38,6 +38,7 @@ static void SigHandler085(int sig)
     g_sig085Count++;
 }
 
+/* Summary: sigaction(SIGUSR2); expects OK, g_sig085Count=2. */
 static UINT32 Testcase(void)
 {
     int ret;

@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint016: R10 零依赖审计测试 (import 白名单=标准库+src 四模块)."""
+'ItFootprint016: R10 zero-dependency audit (import whitelist = the standard library plus the four src modules).'
 import ast
 import os
 import sys
@@ -57,7 +57,7 @@ def test_case():
                     mod = node.module.split(".")[0]
                     if mod not in allowed_std and mod not in allowed_local:
                         bad.append(f"{fn}:{mod}")
-    checks = [("import 白名单(标准库+src 四模块)", "无第三方依赖", "违规: " + str(bad) if bad else "无第三方依赖", not bad)]
+    checks = [('import whitelist (standard library plus the four src modules)', 'no third-party dependency', 'violation: ' + str(bad) if bad else 'no third-party dependency', not bad)]
     record("ItFootprint016", checks)
 
 

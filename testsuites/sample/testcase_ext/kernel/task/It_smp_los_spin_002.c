@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosSpin002 LOS_SpinTrylock 非阻塞语义（他核持锁立即失败） */
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -39,12 +38,12 @@ static void SpinF02(void)
 {
     LOS_SpinLock(&g_spinLock);
     g_locked = 1;
-    /* 持锁自旋一段，保证主任务有机会 Trylock */
     while (g_tryRet == -1) { }
     LOS_SpinUnlock(&g_spinLock);
     g_locked = 0;
 }
 
+/* Summary: TaskCreate(&taskId); expects OK, g_tryRet!=LOS_OK. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;
@@ -64,12 +63,12 @@ static UINT32 Testcase(void)
     ret = LOS_TaskCreate(&taskId, &testTask);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    while (g_locked != 1) { }          /* 帮手已持锁 */
+    while (g_locked != 1) { }
     g_tryRet = LOS_SpinTrylock(&g_spinLock);
-    ICUNIT_ASSERT_NOT_EQUAL(g_tryRet, LOS_OK, g_tryRet);   /* 非阻塞：立即失败 */
+    ICUNIT_ASSERT_NOT_EQUAL(g_tryRet, LOS_OK, g_tryRet);
     while (g_locked != 0) { }
     g_tryRet = LOS_SpinTrylock(&g_spinLock);
-    ICUNIT_ASSERT_EQUAL(g_tryRet, LOS_OK, g_tryRet);       /* 已释放：可获取 */
+    ICUNIT_ASSERT_EQUAL(g_tryRet, LOS_OK, g_tryRet);
     LOS_SpinUnlock(&g_spinLock);
     return LOS_OK;
 }

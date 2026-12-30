@@ -42,7 +42,7 @@ STATIC VOID MemTc325MallocHook(VOID)
     g_tc325HookCount++;
 }
 
-/* 用例简要描述: malloc挂钩后分配触发hook一次 */
+/* Summary: MemPoolInit/MemAlloc/MemFree/MemDeInit(g_memTcPoolA); expects OK, ptr!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -54,15 +54,12 @@ static UINT32 TestCase(VOID)
     ret = LOS_MemPoolInit(g_memTcPoolA, MEM_TC325_POOL_SIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 公开全局 g_MALLOC_HOOK 挂 static hook 后分配 -> 每次分配触发一次
-     * (bestfit los_memory.c:1605-1608), 计数差值==1 */
     g_MALLOC_HOOK = MemTc325MallocHook;
     countBefore = g_tc325HookCount;
     ptr = LOS_MemAlloc(g_memTcPoolA, 0x10);
     ICUNIT_GOTO_NOT_EQUAL(ptr, NULL, 0, EXIT);
     ICUNIT_GOTO_EQUAL(g_tc325HookCount - countBefore, 1, g_tc325HookCount - countBefore, EXIT);
 
-    /* 置 NULL 恢复后计数不再增长, 分配/释放正常 */
     g_MALLOC_HOOK = NULL;
     countBefore = g_tc325HookCount;
     ptr2 = LOS_MemAlloc(g_memTcPoolA, 0x10);
@@ -79,7 +76,7 @@ static UINT32 TestCase(VOID)
     ret = LOS_MemDeInit(g_memTcPoolA);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    g_MALLOC_HOOK = oldHook; /* 恢复入口原值(NULL) */
+    g_MALLOC_HOOK = oldHook;
     return LOS_OK;
 
 EXIT:
@@ -90,7 +87,7 @@ EXIT:
         (VOID)LOS_MemFree(g_memTcPoolA, ptr2);
     }
     (VOID)LOS_MemDeInit(g_memTcPoolA);
-    g_MALLOC_HOOK = oldHook; /* 失败路径也恢复 hook 为入口原值 */
+    g_MALLOC_HOOK = oldHook;
     return LOS_OK;
 }
 

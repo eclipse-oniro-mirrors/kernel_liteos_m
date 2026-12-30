@@ -38,7 +38,6 @@ static VOID HwiF01(VOID)
 }
 
 #ifndef LOSCFG_PLATFORM_WS63_M
-/* 仿真板注入桩：使 setIrqPriority 固定失败，驱动 LOS_HwiCreate 走失败回退分支 */
 static UINT32 HwiSetPriorityFail(HWI_HANDLE_T hwiNum, HWI_PRIOR_T priority)
 {
     (VOID)hwiNum;
@@ -47,21 +46,16 @@ static UINT32 HwiSetPriorityFail(HWI_HANDLE_T hwiNum, HWI_PRIOR_T priority)
 }
 #endif
 
-/* 用例简要描述: LOS_HwiCreate（对外接口）优先级设置失败回退路径（los_hwi.c 148-153）——
- * 物理单板传越界优先级（>=7）真实触发 setIrqPriority 失败；仿真板通过对外接口
- * LOS_HwiOpsGet 临时替换 setIrqPriority 为失败桩；均验证失败后 OsHwiDel
- * 回退清理表项（同号再创建成功，无 ALREADY_CREATED 残留），最后删除恢复 */
+/* Summary: HwiCreate/HwiSetAffinity/HwiOpsGet(HWI_NUM_TEST); expects OK/HWI_PRIO_INVALID/LOS_NOK, g_testCount 0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     HWI_MODE_T mode = 0;
 
     g_testCount = 0;
-    /* 前置防御：清理 HWI_NUM_TEST 可能的历史残留（物理单板顺带停 timer1） */
     (VOID)TestHwiDelete(HWI_NUM_TEST);
 
 #ifdef LOSCFG_PLATFORM_WS63_M
-    /* F-Inv: 优先级 7 越界 → setIrqPriority 失败 → OsHwiDel 回退清理表项 */
     ret = LOS_HwiCreate(HWI_NUM_TEST, 7, mode, (HWI_PROC_FUNC)HwiF01, NULL); // 7 = PLIC_PRIO_LEVELS
     #ifdef LOSCFG_KERNEL_SMP
     (VOID)LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
@@ -73,18 +67,16 @@ static UINT32 Testcase(VOID)
         UINT32 (*origSetPri)(HWI_HANDLE_T, HWI_PRIOR_T) = ops->setIrqPriority;
         HWI_PRIOR_T hwiPrio = 3; // 3, valid priority.
 
-        /* F-Inv: setIrqPriority 失败桩 → LOS_HwiCreate 走 OsHwiDel 回退分支 */
         ops->setIrqPriority = HwiSetPriorityFail;
         ret = LOS_HwiCreate(HWI_NUM_TEST, hwiPrio, mode, (HWI_PROC_FUNC)HwiF01, NULL);
         #ifdef LOSCFG_KERNEL_SMP
         (VOID)LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
         #endif
-        ops->setIrqPriority = origSetPri; /* 先恢复 ops 再断言，保证异常路径也不污染全局 */
+        ops->setIrqPriority = origSetPri;
         ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
     }
 #endif
 
-    /* F-Pos: 失败回退已清理表项，同号再创建应成功（证明无资源泄漏残留） */
     ret = LOS_HwiCreate(HWI_NUM_TEST, 3, mode, (HWI_PROC_FUNC)HwiF01, NULL); // 3, valid priority.
     #ifdef LOSCFG_KERNEL_SMP
     (VOID)LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
@@ -93,7 +85,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_HwiDisable(HWI_NUM_TEST);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     TestHwiDelete(HWI_NUM_TEST);
-    ICUNIT_ASSERT_EQUAL(g_testCount, 0, g_testCount); // 全程未派发真实中断
+    ICUNIT_ASSERT_EQUAL(g_testCount, 0, g_testCount);
 
     return LOS_OK;
 }

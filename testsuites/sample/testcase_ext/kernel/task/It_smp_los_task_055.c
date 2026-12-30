@@ -74,6 +74,7 @@ static void TaskF01(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01); expects OK, g_testCount 2..4. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

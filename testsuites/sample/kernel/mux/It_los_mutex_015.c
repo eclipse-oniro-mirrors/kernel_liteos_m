@@ -58,6 +58,7 @@ static VOID TaskF01(void)
     g_testCount++;
 }
 
+/* Summary: MuxCreate/MuxPost/MuxDelete; expects LOS_OK, MUX_INVALID, TSK_NOT_CREATED, g_testCount 0..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

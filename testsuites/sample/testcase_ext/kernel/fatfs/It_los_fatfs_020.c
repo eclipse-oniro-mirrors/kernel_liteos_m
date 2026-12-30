@@ -36,6 +36,7 @@
 #define TC020_DIR  FAT_TEST_MOUNT_POINT "/tc020_d"
 #define TC020_FILE TC020_DIR "/tc020_f.bin"
 
+/* Summary: remove(TC020_FILE); expects OK/6/(INT32)S_IFREG/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

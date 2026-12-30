@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace063
- * @tc.desc      stop 后负向：停后用户事件不入窗。
- * @tc.coverage branch: g_enableTrace=FALSE 后 hook 静默拒绝(ItLosTrace004 补差)
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -46,16 +42,13 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
 
-    /* 步骤1: 归一+清窗 */
     ret = TraceScnSessionBegin(TRACE_DEFAULT_MASK);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 停前事件→Stop→停后事件 */
-    LOS_TRACE_EASY(0xA, 0xA11); /* 0xA: 停前事件 */
+    LOS_TRACE_EASY(0xA, 0xA11);
     LOS_TraceStop();
-    LOS_TRACE_EASY(0xB, 0xB22); /* 0xB: 停后事件(应被静默拒绝) */
+    LOS_TRACE_EASY(0xB, 0xB22);
 
-    /* 步骤3: dump+遍历 */
     LOS_TraceRecordDump(FALSE);
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -63,7 +56,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
     ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0xA, 0xA11, 0), -1, 0, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0xB, 0xB22), 0, 0, EXIT);
-    { /* 用户型值域(>=0xFFFFFFF0)全量恰 1 条(停后事件不入窗) */
+    {
         UINT32 userTotal = 0;
         for (i = 0; i < frameCnt; i++) {
             if (frames[i].eventType >= TRACE_USER_DEFAULT_FLAG) {
@@ -74,7 +67,6 @@ static UINT32 Testcase(VOID)
     }
 
 EXIT:
-    /* 步骤4: 清理——恢复 STARTED(不残留 STOPPED 影响后续用例) */
     LOS_TraceReset();
     LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
     ret = LOS_TraceStart();

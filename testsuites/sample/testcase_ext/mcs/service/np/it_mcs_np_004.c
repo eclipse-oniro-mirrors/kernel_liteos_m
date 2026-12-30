@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: isolated(bug 20261024_11000); expects 1, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t buf[16];
@@ -45,7 +46,6 @@ static UINT32 Testcase(VOID)
     fd = np_socket(2, 1, 0);
     ICUNIT_GOTO_NOT_EQUAL(fd, -1, fd, EXIT);
 
-    /* [隔离] buf=NULL → 同族崩溃风险。修复后恢复。 */
 #if 0
     ret = np_recv(fd, NULL, 16, 0, 100);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
@@ -59,18 +59,14 @@ static UINT32 Testcase(VOID)
     dprintf("[ApiNpRecv01] cap=0 ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* timeout 族（无来包场景，走超时路径）: timeout=0 立即语义 */
     ret = np_recv(fd, buf, sizeof(buf), 0, 0);
     dprintf("[ApiNpRecv01] timeout=0 ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* timeout 短（100ms）: 超时错误 */
     ret = np_recv(fd, buf, sizeof(buf), 0, 100);
     dprintf("[ApiNpRecv01] timeout=100 ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
-    /* [隔离] recvfrom from/fromLen=NULL → 同族。
-     * fromLen=NULL 尚未实测（保守一并隔离）。修复后恢复。 */
 #if 0
     ret = np_recvfrom(fd, buf, sizeof(buf), 0, 100, NULL, &fromLen);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);

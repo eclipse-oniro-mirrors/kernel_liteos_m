@@ -22,7 +22,7 @@ index 95940fc5..39608fc6 100644
      MICA_SERVICE_TTY,
      MICA_SERVICE_UMT,
 +#ifdef LOSCFG_TEST_MCS_SUITE
-+    MICA_SERVICE_TEST, /* 测试调度服务（rpmsg-mcs-test，testsuites 侧实现） */
++    MICA_SERVICE_TEST, /* test scheduling service (rpmsg-mcs-test, implemented in testsuites) */
 +#endif
      MICA_SERVICE_MAX
  };
@@ -48,7 +48,7 @@ index 6da13695..a6585329 100644
          mica_log("WARN: RPC service init failed: %d\n", ret_rpc);
  
 +#ifdef LOSCFG_TEST_MCS_SUITE
-+    /* 测试调度服务（2026-11-09 新架构：rpmsg-mcs-test 端点，host 命令驱动从核用例） */
++    /* Test scheduling service: the rpmsg-mcs-test endpoint; host commands drive the slave-core cases. */
 +    mica_log("Creating MCS test service thread...\n");
 +    ret = mcs_test_init_service();
 +    if (ret != 0)

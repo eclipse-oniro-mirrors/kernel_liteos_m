@@ -32,11 +32,6 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace013
- * @tc.desc      会话边界：reset 清窗与多会话叙事隔离。
- * @tc.coverage branch: trace_offline.c OsTraceReset 帧区清零 + 多会话隔离/追加续写
- */
 
 static UINT32 Scn013TaskE(UINT32 arg)
 {
@@ -48,18 +43,17 @@ static UINT32 Scn013TaskE(UINT32 arg)
     } else {
         g_traceFlag[2] = 1;
     }
-    LOS_TaskDelay(100); /* 100: 停车, 由清理段删除 */
+    LOS_TaskDelay(100);
     return 0;
 }
 
-/* 会话负载: 创建一个 E 任务(抢占执行后停车), 返回任务 id */
 static UINT32 Scn013CreateE(UINT32 arg, const CHAR *name)
 {
     UINT32 tid = (UINT32)-1;
     TSK_INIT_PARAM_S taskParam = {0};
 
     taskParam.pfnTaskEntry = (TSK_ENTRY_FUNC)Scn013TaskE;
-    taskParam.usTaskPrio = TASK_PRIO_TEST - 5; /* 5: 抢占本任务 */
+    taskParam.usTaskPrio = TASK_PRIO_TEST - 5;
     taskParam.pcName = (CHAR *)name;
     taskParam.uwStackSize = TASK_STACK_SIZE_TEST;
     taskParam.uwResved = LOS_TASK_STATUS_DETACHED;
@@ -70,6 +64,7 @@ static UINT32 Scn013CreateE(UINT32 arg, const CHAR *name)
     return tid;
 }
 
+/* Summary: TraceStop/TraceRecordGet/TraceReset/TraceStart; expects OK/&frames[ret]), e1Tid!=(UINT32)-1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -86,7 +81,6 @@ static UINT32 Testcase(VOID)
     g_traceFlag[1] = 0;
     g_traceFlag[2] = 0;
 
-    /* 步骤1: 归一化+会话 1(E1 帧链在窗) */
     ret = TraceScnSessionBegin(TRACE_TASK_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     e1Tid = Scn013CreateE(1, "scn013E1");
@@ -106,7 +100,6 @@ static UINT32 Testcase(VOID)
     ret = (UINT32)TraceScnAfter(frames, frameCnt, &frames[idx], TASK_DELAY, e1Tid);
     ICUNIT_GOTO_NOT_EQUAL(ret, (UINT32)-1, ret, EXIT);
 
-    /* 步骤2: Stop 态 Reset→帧区全零断言(全部槽位逐字段全零) */
     LOS_TraceReset();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
@@ -125,7 +118,6 @@ static UINT32 Testcase(VOID)
 #endif
     }
 
-    /* 步骤3: 会话 2(E2 在窗, E1 不在——叙事隔离) */
     ret = LOS_TraceStart();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     e2Tid = Scn013CreateE(2, "scn013E2");
@@ -139,7 +131,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TASK_CREATE, e1Tid), 0, e1Tid, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, TASK_RESUME, e1Tid), 0, e1Tid, EXIT);
 
-    /* 步骤4: 追加语义(不 reset): E3 与 E2 同窗共存(eventCount 序) */
     ret = LOS_TraceStart();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     e3Tid = Scn013CreateE(3, "scn013E3");
@@ -153,9 +144,8 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(idx, -1, idx, EXIT);
     ret = (UINT32)TraceScnIndex(frames, frameCnt, TASK_CREATE, e3Tid, 0);
     ICUNIT_GOTO_NOT_EQUAL(ret, (UINT32)-1, ret, EXIT);
-    ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idx], &frames[ret]), TRUE, 0, EXIT); /* E2 先于 E3(追加续写) */
+    ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[idx], &frames[ret]), TRUE, 0, EXIT);
 
-    /* 步骤5: 用户侧对账 */
     ICUNIT_GOTO_EQUAL(g_traceFlag[0], 1, g_traceFlag[0], EXIT);
     ICUNIT_GOTO_EQUAL(g_traceFlag[1], 1, g_traceFlag[1], EXIT);
     ICUNIT_GOTO_EQUAL(g_traceFlag[2], 1, g_traceFlag[2], EXIT);

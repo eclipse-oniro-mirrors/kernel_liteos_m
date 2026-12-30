@@ -36,6 +36,7 @@
 #define TC011_DIR  FAT_TEST_MOUNT_POINT "/tc011_d"
 #define TC011_FILE TC011_DIR "/f.txt"
 
+/* Summary: mkdir(FAT_TEST_MOUNT_POI); expects OK/-1, errno=ENOENT. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

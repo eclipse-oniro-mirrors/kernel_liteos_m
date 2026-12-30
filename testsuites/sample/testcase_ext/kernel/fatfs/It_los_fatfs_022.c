@@ -37,6 +37,7 @@
 
 #define TC022_FILE FAT_TEST_MOUNT_POINT "/tc022_ctl.bin"
 
+/* Summary: fcntl(fd); expects OK/(INT32)O_RDWR/(INT32)O_APPEND/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

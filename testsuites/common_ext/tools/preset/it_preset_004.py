@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItPreset004: allnoconfig 平台保留测试 (preset_全量用例.md 1004/FT-03, D3 两步法)."""
+'ItPreset004: platform retention under allnoconfig (1004/FT-03, D3 two-step method).'
 import os
 import shutil
 
@@ -46,9 +46,9 @@ def test_case():
         cfg = open(f"{KLM}/.config").read() if os.path.exists(f"{KLM}/.config") else ""
         plat = "LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4=y" if board == "qemu" else "LOSCFG_PLATFORM_WS63_M=y"
         checks.append((f"{board} allnoconfig rc", "0", str(r.returncode), r.returncode == 0))
-        checks.append((f"{board} 平台保留", plat, plat if plat in cfg else "丢失", plat in cfg))
+        checks.append((f"{board} platform retained", plat, plat if plat in cfg else 'lost', plat in cfg))
         for sym in ("LOSCFG_SHELL=y", "LOSCFG_FS_VFS=y", "LOSCFG_KERNEL_TEST=y"):
-            checks.append((f"{board} 功能项 {sym} 关闭", "not set", sym if sym in cfg else "off", sym not in cfg))
+            checks.append((f"{board} feature items {sym} off", "not set", sym if sym in cfg else "off", sym not in cfg))
     record("ItPreset004", checks)
     if bak:
         shutil.copy(bak, saved)

@@ -45,6 +45,7 @@ EXIT:
     return;
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01, &task1); expects LOS_OK, TSK_NOT_CREATED, g_testCount 2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

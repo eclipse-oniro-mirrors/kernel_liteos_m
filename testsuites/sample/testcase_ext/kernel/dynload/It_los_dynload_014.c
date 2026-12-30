@@ -33,7 +33,6 @@
 #include "securec.h"
 #include "string.h"
 
-/* 用例简要描述: 损坏 ELF 与参数不一致负面注入 */
 typedef struct {
     unsigned char eIdent[16];
     unsigned short eType;
@@ -104,8 +103,6 @@ extern const UINT8 _binary_basic_so_end[];
 
 #define DYNLOAD_MUTBUF_SIZE 3072
 
-/* 变异缓冲从系统堆临时分配（TestCase 入口申请、全路径释放），避免 .bss 常驻
- * 压缩全周程堆预算（可穿戴SoC系统堆仅 ~197KB，Shell/FS 域堆敏感用例会被压垮） */
 STATIC UINT8 *g_mutBuf = NULL;
 
 STATIC UINT8 *MutCopy(const UINT8 *start, const UINT8 *end)
@@ -135,7 +132,6 @@ STATIC TestElf32Shdr *MutFindScn(UINT8 *img, const CHAR *name)
     return NULL;
 }
 
-/* 定位 PT_DYNAMIC 内指定 tag 的条目（basic.so 为 identity 映射，vaddr 即文件偏移） */
 STATIC TestElf32Dyn *MutFindDynEntry(UINT8 *img, UINT32 tag)
 {
     TestElf32Ehdr *ehdr = (TestElf32Ehdr *)img;
@@ -158,6 +154,7 @@ STATIC TestElf32Dyn *MutFindDynEntry(UINT8 *img, UINT32 tag)
     return NULL;
 }
 
+/* Summary: MemLoad("mut1"); expects g_mutBuf!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     UINT8 *img = NULL;
@@ -172,7 +169,6 @@ STATIC UINT32 TestCase(VOID)
     g_mutBuf = LOS_MemAlloc((VOID *)m_aucSysMem0, DYNLOAD_MUTBUF_SIZE);
     ICUNIT_GOTO_NOT_EQUAL(g_mutBuf, NULL, 0, EXIT);
 
-    /* 未知重定位类型被拒绝 */
     img = MutCopy(_binary_objbasic_o_start, _binary_objbasic_o_end);
     ICUNIT_GOTO_NOT_EQUAL(img, NULL, img, EXIT);
     scn = MutFindScn(img, ".rela.text");
@@ -183,17 +179,15 @@ STATIC UINT32 TestCase(VOID)
     badHandle = LOS_MemLoad("mut1", strlen("mut1"), (const CHAR *)img, imgLen);
     ICUNIT_GOTO_EQUAL(badHandle, NULL, badHandle, EXIT);
 
-    /* 符号表 0 号表项被占用被拒绝（stInfo 须为 NOTYPE） */
     img = MutCopy(_binary_objbasic_o_start, _binary_objbasic_o_end);
     ICUNIT_GOTO_NOT_EQUAL(img, NULL, img, EXIT);
     scn = MutFindScn(img, ".symtab");
     ICUNIT_GOTO_NOT_EQUAL(scn, NULL, scn, EXIT);
     sym = (TestElf32Sym *)(img + scn->shOffset);
-    sym->stInfo = 0x12; /* GLOBAL FUNC: 非 NOTYPE */
+    sym->stInfo = 0x12;
     badHandle = LOS_MemLoad("mut4", strlen("mut4"), (const CHAR *)img, imgLen);
     ICUNIT_GOTO_EQUAL(badHandle, NULL, badHandle, EXIT);
 
-    /* DT_NEEDED 依赖名不可解析被拒绝 */
     img = MutCopy(_binary_dep_a_so_start, _binary_dep_a_so_end);
     ICUNIT_GOTO_NOT_EQUAL(img, NULL, img, EXIT);
     imgLen = (UINT32)(_binary_dep_a_so_end - _binary_dep_a_so_start);
@@ -206,16 +200,13 @@ STATIC UINT32 TestCase(VOID)
     badHandle = LOS_MemLoad("mut5", strlen("mut5"), (const CHAR *)img, imgLen);
     ICUNIT_GOTO_EQUAL(badHandle, NULL, badHandle, EXIT);
 
-    /* 文件名长度与内容不一致被拒绝 */
     img = MutCopy(_binary_objbasic_o_start, _binary_objbasic_o_end);
     ICUNIT_GOTO_NOT_EQUAL(img, NULL, img, EXIT);
     imgLen = (UINT32)(_binary_objbasic_o_end - _binary_objbasic_o_start);
     badHandle = LOS_MemLoad("mismatch", 3, (const CHAR *)img, imgLen);
     ICUNIT_GOTO_EQUAL(badHandle, NULL, badHandle, EXIT);
 
-    /* ---- 以下针对 ET_DYN（basic.so）：动态段/重定位表变异 ---- */
 
-    /* DT_SYMENT 值非法被拒绝 */
     img = MutCopy(_binary_basic_so_start, _binary_basic_so_end);
     ICUNIT_GOTO_NOT_EQUAL(img, NULL, img, EXIT);
     imgLen = (UINT32)(_binary_basic_so_end - _binary_basic_so_start);
@@ -225,7 +216,6 @@ STATIC UINT32 TestCase(VOID)
     badHandle = LOS_MemLoad("mut6", strlen("mut6"), (const CHAR *)img, imgLen);
     ICUNIT_GOTO_EQUAL(badHandle, NULL, badHandle, EXIT);
 
-    /* DT_RELAENT 值非法被拒绝 */
     img = MutCopy(_binary_basic_so_start, _binary_basic_so_end);
     ICUNIT_GOTO_NOT_EQUAL(img, NULL, img, EXIT);
     dyn = MutFindDynEntry(img, 0x09 /* DT_RELAENT */);
@@ -234,7 +224,6 @@ STATIC UINT32 TestCase(VOID)
     badHandle = LOS_MemLoad("mut8", strlen("mut8"), (const CHAR *)img, imgLen);
     ICUNIT_GOTO_EQUAL(badHandle, NULL, badHandle, EXIT);
 
-    /* ET_DYN 重定位条目类型未知被拒绝 */
     img = MutCopy(_binary_basic_so_start, _binary_basic_so_end);
     ICUNIT_GOTO_NOT_EQUAL(img, NULL, img, EXIT);
     dyn = MutFindDynEntry(img, 0x07 /* DT_RELA */);
@@ -244,9 +233,7 @@ STATIC UINT32 TestCase(VOID)
     badHandle = LOS_MemLoad("mut9", strlen("mut9"), (const CHAR *)img, imgLen);
     ICUNIT_GOTO_EQUAL(badHandle, NULL, badHandle, EXIT);
 
-    /* ---- 以下针对 ET_REL（objbasic.o）：头/节表变异 ---- */
 
-    /* ELF 类型非 ET_REL 被拒绝 */
     img = MutCopy(_binary_objbasic_o_start, _binary_objbasic_o_end);
     ICUNIT_GOTO_NOT_EQUAL(img, NULL, img, EXIT);
     imgLen = (UINT32)(_binary_objbasic_o_end - _binary_objbasic_o_start);
@@ -254,7 +241,6 @@ STATIC UINT32 TestCase(VOID)
     badHandle = LOS_MemLoad("mut10", strlen("mut10"), (const CHAR *)img, imgLen);
     ICUNIT_GOTO_EQUAL(badHandle, NULL, badHandle, EXIT);
 
-    /* 重定位节 shLink 越界被拒绝 */
     img = MutCopy(_binary_objbasic_o_start, _binary_objbasic_o_end);
     ICUNIT_GOTO_NOT_EQUAL(img, NULL, img, EXIT);
     scn = MutFindScn(img, ".rela.text");
@@ -263,7 +249,6 @@ STATIC UINT32 TestCase(VOID)
     badHandle = LOS_MemLoad("mut11", strlen("mut11"), (const CHAR *)img, imgLen);
     ICUNIT_GOTO_EQUAL(badHandle, NULL, badHandle, EXIT);
 
-    /* 重定位类型在处理表内但无处理器（未注册槽位）被拒绝 */
     img = MutCopy(_binary_objbasic_o_start, _binary_objbasic_o_end);
     ICUNIT_GOTO_NOT_EQUAL(img, NULL, img, EXIT);
     scn = MutFindScn(img, ".rela.text");

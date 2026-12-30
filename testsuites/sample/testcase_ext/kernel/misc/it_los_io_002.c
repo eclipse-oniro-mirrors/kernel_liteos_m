@@ -30,6 +30,7 @@
 
 #include "it_los_misc.h"
 
+/* Summary: Misc; expects tmp.data8=(UINT8)value. */
 static UINT32 TestCase(VOID)
 {
     TestWidth tw;
@@ -40,7 +41,7 @@ static UINT32 TestCase(VOID)
     for (count = 0; count < TEST_COUNT; count++) {
         value = (UINT64)count;
 
-        /* 8-bit: WRITE8_MB(addr, value) + READ8_MB(addr) — with dsb() barrier */
+        /* 8-bit: WRITE8_MB(addr, value) + READ8_MB(addr) - with dsb() barrier */
         WRITE8_MB(&tw, (UINT8)value);
         tmp.data8 = READ8_MB(&tw);
         ICUNIT_ASSERT_EQUAL(tmp.data8, (UINT8)value, tmp.data8);

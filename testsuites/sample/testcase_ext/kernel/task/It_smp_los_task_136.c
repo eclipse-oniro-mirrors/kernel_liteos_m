@@ -63,6 +63,7 @@ static void TaskF02(void)
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 }
 
+/* Summary: TaskCreate/TaskYield/TaskDelete(&g_testTaskIdsmp[i); expects OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

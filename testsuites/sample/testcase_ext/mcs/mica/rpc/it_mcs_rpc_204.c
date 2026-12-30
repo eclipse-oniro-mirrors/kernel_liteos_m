@@ -31,6 +31,7 @@
  * PRECONDITION: the master netproxy worker (netproxy_demo) is running. */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_call(RPC_FUNC_PING); expects OK/req, respLen=sizeof(req). */
 static UINT32 Testcase(VOID)
 {
     uint8_t req[RPC_MAX_PAYLOAD];

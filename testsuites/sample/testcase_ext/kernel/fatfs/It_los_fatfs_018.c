@@ -47,6 +47,7 @@ static INT32 TcBufCmp(const CHAR *a, const CHAR *b, INT32 len)
     return 0;
 }
 
+/* Summary: close(fd); expects OK/8/(INT32)S_IFREG/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
@@ -60,7 +61,6 @@ static UINT32 Testcase(VOID)
     ret = write(fd, "01801801", 8);
     ICUNIT_GOTO_EQUAL(ret, 8, ret, EXIT);
 
-    /* FatFs 在 fsync/close 时才把最新尺寸写回目录项, 先落盘再断言 fstat 尺寸 */
     ret = fsync(fd);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
@@ -70,7 +70,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL((INT32)st.st_size, 8, st.st_size, EXIT);
     ICUNIT_GOTO_EQUAL((INT32)(st.st_mode & S_IFMT), (INT32)S_IFREG, st.st_mode, EXIT);
 
-    /* FatFs FS_LOCK 语义: 写模式句柄持有期间, 同文件重复打开(含只读)被拒绝 */
     errno = 0;
     rd = open(TC018_FILE, O_RDONLY);
     ICUNIT_GOTO_EQUAL(rd, -1, rd, EXIT);

@@ -31,6 +31,7 @@
  * PRECONDITION: the master netproxy worker (netproxy_demo) is running. */
 #include "it_mcs.h"
 
+/* Summary: mica_rpc_call(RPC_FUNC_GET_TICK); expects OK, respLen=8. */
 static UINT32 Testcase(VOID)
 {
     uint8_t resp[8];

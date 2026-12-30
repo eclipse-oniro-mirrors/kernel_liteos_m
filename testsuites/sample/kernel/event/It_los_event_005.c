@@ -33,6 +33,7 @@
 #include "osTest.h"
 #include "It_los_event.h"
 
+/* Summary: LOS_EventWrite with NULL event, mask 0 and mask 0xFFFFFFFF; expects PTR_NULL, no change, SETBIT_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

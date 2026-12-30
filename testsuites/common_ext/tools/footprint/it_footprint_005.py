@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItFootprint005: summary.json 契约测试."""
+'ItFootprint005: summary.json contract.'
 import json
 
 from os_test import (OUT, TEST_FN_TESTTOOL_FOOTPRINT, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, mk,
@@ -43,10 +43,10 @@ def test_case():
     groups = j.get("groups", {})
     numeric = all(isinstance(v, (int, float)) for v in j.get("totals", {}).values()) and \
               all(isinstance(v, (int, float)) for g in groups.values() for v in (g.values() if isinstance(g, dict) else [g]))
-    checks = [("inputs 四键", str(sorted(need_in)), str(sorted(inputs_keys)), need_in <= inputs_keys),
-              ("totals 七键", str(sorted(need_tot)), str(sorted(totals_keys)), need_tot <= totals_keys),
-              ("groups 非空组覆盖", "11~12 组", f"{len(groups)} 组", len(groups) >= 11),
-              ("数值型", "是", "是" if numeric else "否", numeric)]
+    checks = [('inputs has four keys', str(sorted(need_in)), str(sorted(inputs_keys)), need_in <= inputs_keys),
+              ('totals has seven keys', str(sorted(need_tot)), str(sorted(totals_keys)), need_tot <= totals_keys),
+              ('groups covers the non-empty groups', '11-12 groups', f"{len(groups)} groups", len(groups) >= 11),
+              ('numeric', 'yes', 'yes' if numeric else 'no', numeric)]
     json.dump(j, open(f"{d}/summary_echo.json", "w"), indent=1)
     record("ItFootprint005", checks)
 

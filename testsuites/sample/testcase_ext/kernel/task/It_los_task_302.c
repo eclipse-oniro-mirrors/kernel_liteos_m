@@ -46,7 +46,7 @@ EXIT:
     return;
 }
 
-/* 用例简要描述: LOS_TaskStatusGet F-Pos/F-Inv/F-State */
+/* Summary: LOS_TaskCreate/TaskStatusGet; expects OK/TSK_PTR_NULL/TSK_ID_INVALID, status & OS_TASK_STATUS_SUSP. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -88,7 +88,6 @@ static UINT32 TestCase(VOID)
 
 EXIT:
     (VOID)LOS_TaskDelete(g_testTaskID02);
-    /* 同 task_301: DETACHED 栈回收需 idle 先调度,防 ResLeak 采到未回收栈 */
     (VOID)LOS_TaskDelay(2); /* 2, delay ticks */
 
     return LOS_OK;

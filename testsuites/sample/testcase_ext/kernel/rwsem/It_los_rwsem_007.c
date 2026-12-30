@@ -34,7 +34,7 @@
 
 #ifdef LOSCFG_BASE_IPC_RWSEM
 
-/* 用例简要描述: 多读互斥写闭环(计数 2 下写不可得→释放→可得→删除) */
+/* Summary: RwsemCreate/RwsemPendRead/RwsemPendWrite/RwsemPostRead(&rwsemHandle); expects OK/RWSEM_UNAVAILABLE. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -43,23 +43,19 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemCreate(&rwsemHandle);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 多读持有(count=2) */
     ret = LOS_RwsemPendRead(rwsemHandle, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemPendRead(rwsemHandle, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 写锁 NO_WAIT 不可得 -> UNAVAILABLE */
     ret = LOS_RwsemPendWrite(rwsemHandle, 0); /* 0, NO_WAIT */
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_UNAVAILABLE, ret, EXIT);
 
-    /* 释放全部读锁 */
     ret = LOS_RwsemPostRead(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemPostRead(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 写锁可得并释放 */
     ret = LOS_RwsemPendWrite(rwsemHandle, 0); /* 0, NO_WAIT */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemPostWrite(rwsemHandle);

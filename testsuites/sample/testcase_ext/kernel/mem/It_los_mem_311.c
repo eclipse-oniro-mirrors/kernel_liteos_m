@@ -32,19 +32,19 @@
 #include "los_membox.h"
 
 #ifdef LOSCFG_KERNEL_MEMBOX
-/* 用例简要描述: LOS_MemboxClr 将已分配块内容清零(逐字节断言) + 块间清零独立性 + NULL 入参防御不崩溃, 兼容 static/dynamic 双实现 */
 #define MEMBOX_TC311_BLK_SIZE   0x20
 #define MEMBOX_TC311_FILL_BYTE  0xAA
 #define MEMBOX_TC311_FILL_BYTE2 0x5A
 
 #ifdef LOSCFG_KERNEL_MEMBOX_STATIC
-#define MEMBOX_TC311_POOL_SIZE  LOS_MEMBOX_SIZE(MEMBOX_TC311_BLK_SIZE, 2) /* 2, static: 精确 2 块池 */
+#define MEMBOX_TC311_POOL_SIZE  LOS_MEMBOX_SIZE(MEMBOX_TC311_BLK_SIZE, 2)
 #else
 #define MEMBOX_TC311_POOL_SIZE  (MEMBOX_TC311_BLK_SIZE * 2) /* 2, dynamic: uwBlkNum = poolSize / blkSize */
 #endif
 
 STATIC UINT8 g_memboxPoolTC311[MEMBOX_TC311_POOL_SIZE] __attribute__((aligned(8)));
 
+/* Summary: MemboxInit/MemboxAlloc/MemboxClr/MemboxFree(g_memboxPoolTC311); expects OK, box1!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -58,18 +58,15 @@ static UINT32 TestCase(VOID)
     box1 = (UINT8 *)LOS_MemboxAlloc(g_memboxPoolTC311);
     ICUNIT_GOTO_NOT_EQUAL(box1, NULL, 0, EXIT);
 
-    /* F-Inv: NULL 入参防御, 不清任何内存、不崩溃(实现早退 los_membox.c:220 / los_membox_dyn.c:116; VOID 返回无值可断言, 由后续逐字节断言兜底) */
     LOS_MemboxClr(NULL, box1);
     LOS_MemboxClr(g_memboxPoolTC311, NULL);
 
-    /* F-Pos: 写满 0xAA 后 Clr, 逐字节断言为 0(STATIC 清用户区 uwBlkSize-NODE_HEAD >= blkSize los_membox.c:225; DYNAMIC 清 uwBlkSize=blkSize los_membox_dyn.c:122) */
     (VOID)memset_s(box1, MEMBOX_TC311_BLK_SIZE, MEMBOX_TC311_FILL_BYTE, MEMBOX_TC311_BLK_SIZE);
     LOS_MemboxClr(g_memboxPoolTC311, box1);
     for (i = 0; i < MEMBOX_TC311_BLK_SIZE; i++) {
         ICUNIT_GOTO_EQUAL(box1[i], 0, i, EXIT);
     }
 
-    /* F-BVA: 块间独立性, Clr box2 不影响 box1 内容 */
     box2 = (UINT8 *)LOS_MemboxAlloc(g_memboxPoolTC311);
     ICUNIT_GOTO_NOT_EQUAL(box2, NULL, 0, EXIT);
     (VOID)memset_s(box1, MEMBOX_TC311_BLK_SIZE, MEMBOX_TC311_FILL_BYTE, MEMBOX_TC311_BLK_SIZE);
@@ -83,7 +80,6 @@ static UINT32 TestCase(VOID)
     }
 
 EXIT:
-    /* D1: 归还全部持有块 */
     if (box1 != NULL) {
         (VOID)LOS_MemboxFree(g_memboxPoolTC311, box1);
         box1 = NULL;

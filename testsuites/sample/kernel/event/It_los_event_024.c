@@ -46,6 +46,7 @@ static VOID HwiF01(VOID)
     g_testCount++;
 }
 
+/* Summary: LOS_EventRead with a 10-tick timeout called from an interrupt handler; expects g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

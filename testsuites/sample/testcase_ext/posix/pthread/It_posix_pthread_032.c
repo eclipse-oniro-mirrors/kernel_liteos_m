@@ -31,7 +31,7 @@
 
 
 #ifndef _GNU_SOURCE
-#define _GNU_SOURCE 1 /* sched affinity 族声明受 _GNU_SOURCE 守卫(musl sched.h) */
+#define _GNU_SOURCE 1
 #endif
 
 #include "It_posix_pthread.h"
@@ -39,7 +39,7 @@
 extern int sched_getaffinity(pid_t, size_t, cpu_set_t *);
 extern int sched_setaffinity(pid_t, size_t, const cpu_set_t *);
 
-/* 用例简要描述: sched_setaffinity/getaffinity 单核 no-op 契约 */
+/* Summary: API; expects OK. */
 static UINT32 Testcase(VOID)
 {
     cpu_set_t set;
@@ -48,11 +48,9 @@ static UINT32 Testcase(VOID)
     (VOID)memset_s(&set, sizeof(set), 0, sizeof(set));
     set.__bits[0] = 1; /* cpu0 */
 
-    /* F-Pos: 单核(非 SMP)下 setaffinity 为 no-op 恒成功(sched.c:73-105 #else 分支) */
     ret = sched_setaffinity(0, sizeof(cpu_set_t), &set);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* F-Pos: 单核下 getaffinity 同为 no-op 成功 */
     ret = sched_getaffinity(0, sizeof(cpu_set_t), &set);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 

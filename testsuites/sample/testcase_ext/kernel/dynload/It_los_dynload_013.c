@@ -33,12 +33,11 @@
 extern const UINT8 _binary_reloc_o_start[];
 extern const UINT8 _binary_reloc_o_end[];
 
-/* 内核侧重定位存储目标（It_los_dynload_dso.c 定义并经 OS 符号表导出） */
 extern INT32 g_dynload_krel_branch_hit;
 extern INT32 g_dynload_krel_jal_hit;
 extern INT32 g_dynload_krel_store;
 
-/* 用例简要描述: ObjLoad 重定位类型全覆盖与 RELATIVE 指针校正 */
+/* @brief Tests TestCase. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;
@@ -59,16 +58,13 @@ STATIC UINT32 TestCase(VOID)
     UINTPTR targetAddr;
     INT32 ret;
 
-    /* ET_REL：reloc.o 覆盖 LO12_S/JAL/BRANCH/ADD/SUB 重定位族（PCREL 族见 It_los_dynload_017） */
     handle = LOS_MemLoad("reloc_mem", strlen("reloc_mem"), (const CHAR *)_binary_reloc_o_start,
                          (UINT32)(_binary_reloc_o_end - _binary_reloc_o_start));
     ICUNIT_GOTO_NOT_EQUAL(handle, NULL, handle, EXIT);
 
-    /* 不存在的可重定位文件被拒绝（同名二次加载的引用计数语义见 It_los_dynload_018） */
     badHandle = LOS_ObjLoad(DSO_FULL_PATH("no_such_reloc.o"));
     ICUNIT_GOTO_EQUAL(badHandle, NULL, badHandle, EXIT);
 
-    /* W^X 板：加载后窗口为 RW，必须在首次调用模块代码前切 RX */
     IT_DYNLOAD_WX_ON();
 
     fnTargetAddr = (INT32 *(*)(VOID))LOS_FindSymByName(handle, "reloc_target_addr");
@@ -100,7 +96,6 @@ STATIC UINT32 TestCase(VOID)
     fnSub32 = (unsigned int (*)(VOID))LOS_FindSymByName(handle, "sub32_get");
     ICUNIT_GOTO_NOT_EQUAL(fnSub32, NULL, fnSub32, EXIT);
 
-    /* ADD 族：字长截断后的符号地址；SUB 族：0 - 截断符号地址 */
     ICUNIT_GOTO_EQUAL(fnAdd8(), (unsigned char)targetAddr, fnAdd8(), EXIT);
     ICUNIT_GOTO_EQUAL(fnAdd16(), (unsigned short)targetAddr, fnAdd16(), EXIT);
     ICUNIT_GOTO_EQUAL(fnAdd32(), (unsigned int)targetAddr, fnAdd32(), EXIT);
@@ -108,16 +103,12 @@ STATIC UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(fnSub16(), (unsigned short)(0 - (unsigned int)targetAddr), fnSub16(), EXIT);
     ICUNIT_GOTO_EQUAL(fnSub32(), (unsigned int)(0 - (unsigned int)targetAddr), fnSub32(), EXIT);
 
-    /* LO12_S 存储路径：写入目标为内核侧导出符号（W^X 板模块数据不可写） */
-    /* PCREL_LO12_S 断言见 It_los_dynload_017（注册点隔离，需手动打开验证） */
     fnLo12sStore(9);
     ICUNIT_GOTO_EQUAL(g_dynload_krel_store, 9, g_dynload_krel_store, EXIT);
 
-    /* ET_DYN：basic.so 内静态指针生成 R_RISCV_RELATIVE，加载后指向模块自身数据；
-     * 经解引用读取初值验证（写无关，兼容 W^X 板） */
     soHandle = LOS_SoLoad(DSO_FULL_PATH("basic.so"));
     ICUNIT_GOTO_NOT_EQUAL(soHandle, NULL, soHandle, EXIT);
-    IT_DYNLOAD_WX_ON(); /* W^X 板：本次加载已将窗口翻回 RW，调用前重新切 RX */
+    IT_DYNLOAD_WX_ON();
     fnDeref = (INT32 (*)(VOID))LOS_FindSymByName(soHandle, "rel_ptr_deref");
     ICUNIT_GOTO_NOT_EQUAL(fnDeref, NULL, fnDeref, EXIT);
     ret = fnDeref();

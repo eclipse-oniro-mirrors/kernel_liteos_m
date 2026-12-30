@@ -30,6 +30,7 @@
 /* ItDriverCan208: CAN FD legal DLC length sweep (0..8/12/16/20/24/32/48/64) */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanStop(&cfg); expects OK, rx.len=lens[i]. */
 static UINT32 Testcase(VOID)
 {
     static const uint8_t lens[] = {0, 1, 8, 12, 16, 20, 24, 32, 48, 64};

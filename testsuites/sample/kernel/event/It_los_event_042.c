@@ -49,6 +49,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: LOS_EventRead on g_pevent while LOS_EventWrite targets another event first; expects wake-up only on 0x11. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

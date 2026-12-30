@@ -26,19 +26,19 @@
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# 让渡驱动用例库（与 mcs 框架用例解耦， 目录重组）：
-#   can/   board CAN driver（控制器内自回环，无需外接线）
-#   ge/    board NIC driver（GMAC1 网段，Net010 需 host ping 从核 IP）
-#   uart/  让渡 uart driver（uart_drv.h 直调）
-#   timer/ 让渡 timer（tick/swtmr/ENABLE 边沿）
-# 依赖：mcs_km/mcs_net/mcs_can ko 的硬件让渡；不依赖 mica 服务框架
+# Concession driver test library (decoupled from the mcs framework cases):
+#   can/    board CAN driver (in-controller loopback, no external wiring)
+#   ge/     board NIC driver (GMAC1 network; Net010 needs the host to ping the slave-core IP)
+#   uart/  concession UART driver (called through uart_drv.h)
+#   timer/  concession timer (tick, software timer and ENABLE edge)
+# Depends on the hardware concession of the mcs_km/mcs_net/mcs_can kernel modules; not on the mica framework
 
 import("//kernel/liteos_m/liteos.gni")
 
 kernel_module("test_mcs_drv") {
   visibility += [ "//kernel/liteos_m/testsuites:*" ]
   sources = [
-    # 总聚合 + 域聚合（整套件含入口都在本目标内，随 TEST_MCS_DRV_SUITE dep 门控）
+    # Top-level and domain aggregation (the whole suite incl. the entry lives in this target, gated by TEST_MCS_DRV_SUITE)
     "it_driver.c",
     "can/it_driver_can.c",
     "ge/it_driver_net.c",

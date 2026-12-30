@@ -37,6 +37,7 @@ static VOID Timer010Callback(union sigval sv)
     g_timer010Fired = 1;
 }
 
+/* Summary: timer_create/timer_settime/timer_getoverrun/timer_delete(CLOCK_REALTIME); expects OK, overrun!=-1. */
 static UINT32 Testcase(VOID)
 {
     timer_t timerID;

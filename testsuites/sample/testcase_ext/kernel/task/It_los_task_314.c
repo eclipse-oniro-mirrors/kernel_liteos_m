@@ -112,7 +112,7 @@ static VOID TaskF01(UINT32 taskIdx)
     g_fpDoneCount++;
 }
 
-/* 用例简要描述: 任务切换间按任务保存/恢复浮点寄存器 S16-S31 及浮点累加值 */
+/* Summary: TaskLock/TASK_PARAM_INIT_ARG/TaskCreate/TaskUnlock; expects OK, g_fpRegFail[i]=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

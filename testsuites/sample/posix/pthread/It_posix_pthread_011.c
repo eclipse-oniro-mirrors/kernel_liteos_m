@@ -30,6 +30,7 @@
 
 #include "It_posix_pthread.h"
 
+/* Summary: pthread_condattr_init/pthread_condattr_setpshared/pthread_condattr_destroy(&attr); expects OK/EINVAL. */
 static UINT32 Testcase(VOID)
 {
     pthread_condattr_t attr;

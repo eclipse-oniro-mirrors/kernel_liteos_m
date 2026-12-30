@@ -28,7 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* it_driver_can.h — can 驱动域自持头（自 It_mcs_drv.h 拆分，域间解耦） */
 #ifndef _IT_DRIVER_CAN_H_
 #define _IT_DRIVER_CAN_H_
 
@@ -54,7 +53,7 @@ static inline int ItDriverCanRecvWait(canDevice *dev, canFrame *frame, uint32_t 
         if (waited >= timeoutMs) {
             break;
         }
-        LOS_TaskDelay(2); /* 2 tick：500Hz tick 下即 4ms，与下方 waited += 4 对齐 */
+        LOS_TaskDelay(2); /* 2 ticks = 4 ms at a 500 Hz tick, matching waited += 4 below */
         waited += 4; /* tick 500Hz: one delay = 4ms */
     }
     return ret;
@@ -72,9 +71,9 @@ static inline void ItDriverCanFillFrame(canFrame *f, uint32_t id, uint8_t flags,
     }
 }
 
-/* 域聚合 */
+/* Domain aggregation */
 VOID ItDriverCanSuite(VOID);
-/* 用例（api 001-005 / 功能 201-221 / 压力 301-304） */
+/* Cases (API 001-005 / function 201-221 / stress 301-304) */
 VOID ItDriverCan001(VOID);
 VOID ItDriverCan002(VOID);
 VOID ItDriverCan003(VOID);

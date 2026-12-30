@@ -82,6 +82,7 @@ EXIT:
     return;
 }
 
+/* Summary: TaskCreate (from a helper task)(&g_testTaskID01); expects OK, g_testCount 2..5. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

@@ -36,6 +36,7 @@
 #include "iCunit.h"
 #include "osTest.h"
 
+/* Summary: UartCase001/UartTestAttrDefault(VOID); expects UART_OK/UART_ERR_STATE. */
 static UINT32 UartCase001(VOID)
 {
     UINT32 ret;

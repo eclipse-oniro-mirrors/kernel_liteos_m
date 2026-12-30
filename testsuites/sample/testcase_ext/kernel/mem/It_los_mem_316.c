@@ -39,21 +39,11 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: LOS_MemInit/LOS_MemPoolInit 参数校验分支 + 内存池 Show/Debug 对外接口一揽子。
- * TLSF(仿真板):
- * 1) F-Inv: LOS_MemInit 池地址未对齐 → LOS_NOK; size 未对齐 → LOS_NOK; size<=MIN → LOS_NOK;
- * 2) F-Pos: 合法静态池 LOS_MemInit OK 后, 小块(0x10)+大块(0x400)各分配再释放制造
- *    小/大桶空闲节点, LOS_MemFreeNodeShow 覆盖小/大桶两条打印分支;
- * 3) F-Inv: LOS_MemUsedNodeShow(NULL) → OsAllMemNodeDoHandle 池空保护分支;
- * 4) F-Pos: LOS_MemUsedNodeShow(pool)/LOS_MemPoolList 冒烟 + LOS_MemDeInit 收尾。
- * BESTFIT(the board):
- * 5) F-Inv: LOS_MemPoolInit(NULL/size 越界) → LOS_NOK; 地址未对齐自动对齐告警分支继续初始化;
- * 6) F-Pos: 合法池上 LOS_MemUsedBlksGet/LOS_MemFreeBlksGet 空闲/占用块计数契约
- *    (分配增/释放减), LOS_MemUsedNodeShow(pool) 冒烟。 */
 
 #define MEM_TC316_POOL_SIZE 0x1000
 
 
+/* Summary: MemInit/MemAlloc/MemFree/MemFreeNodeShow(g_memTcPoolA + 1); expects OK/LOS_NOK/OS_INVALID, ptr!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -66,23 +56,18 @@ static UINT32 TestCase(VOID)
 
     /* ---- 1/2/3/4: TLSF ---- */
 #ifdef LOSCFG_KERNEL_MEM_TLSF
-    /* F-Inv: 池地址未按 OS_MEM_ALIGN_SIZE 对齐 → LOS_NOK(tlsf los_memory.c:903-908) */
     ret = LOS_MemInit(g_memTcPoolA + 1, MEM_TC316_POOL_SIZE - 8);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
-    /* F-Inv: size 未对齐 → LOS_NOK */
     ret = LOS_MemInit(g_memTcPoolA, MEM_TC316_POOL_SIZE - 1);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
-    /* F-Inv: size <= 最小池阈值(传入 0) → LOS_NOK */
     ret = LOS_MemInit(g_memTcPoolA, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
-    /* F-Pos: 合法初始化 */
     ret = LOS_MemInit(g_memTcPoolA, MEM_TC316_POOL_SIZE);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: 制造小桶 + 大桶空闲节点后 LOS_MemFreeNodeShow, 覆盖两类桶打印分支 */
     ptr = LOS_MemAlloc(g_memTcPoolA, 0x10);
     ICUNIT_ASSERT_NOT_EQUAL(ptr, NULL, 0);
     ptrBig = LOS_MemAlloc(g_memTcPoolA, 0x400);
@@ -94,13 +79,11 @@ static UINT32 TestCase(VOID)
     ptr = NULL;
     ptrBig = NULL;
 
-    /* F-Pos: 同尺寸 4 连块 A/B/C/D + 前后哨兵, free A、free C 入同桶空闲链(链序 C→A),
-     * free B 触发 B 与 A/C 合并, 删除非链头节点 A → OsMemFreeListDelete else 分支(tlsf L755) */
     {
         VOID *blk[4] = {NULL};
         UINT32 idx;
         VOID *guard = NULL;
-        guard = LOS_MemAlloc(g_memTcPoolA, 0x10); /* 哨兵防跨块合并 */
+        guard = LOS_MemAlloc(g_memTcPoolA, 0x10);
         ICUNIT_ASSERT_NOT_EQUAL(guard, NULL, 0);
         for (idx = 0; idx < 4; idx++) {
             blk[idx] = LOS_MemAlloc(g_memTcPoolA, 0x20);
@@ -108,9 +91,9 @@ static UINT32 TestCase(VOID)
         }
         ret = LOS_MemFree(g_memTcPoolA, blk[0]); /* A free */
         ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-        ret = LOS_MemFree(g_memTcPoolA, blk[2]); /* C free, 链: C→A */
+        ret = LOS_MemFree(g_memTcPoolA, blk[2]);
         ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-        ret = LOS_MemFree(g_memTcPoolA, blk[1]); /* B 合并 A/C, 删非链头 A */
+        ret = LOS_MemFree(g_memTcPoolA, blk[1]);
         ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
         ret = LOS_MemFree(g_memTcPoolA, blk[3]);
         ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
@@ -120,37 +103,30 @@ static UINT32 TestCase(VOID)
 
     LOS_MemFreeNodeShow(g_memTcPoolA);
 #ifdef LOSCFG_MEM_LEAKCHECK
-    /* LOS_MemUsedNodeShow 仅 LEAKCHECK=1 编译 */
     LOS_MemUsedNodeShow(g_memTcPoolA);
     LOS_MemUsedNodeShow(NULL);
 #endif
 
-    /* F-Pos: LOS_MemPoolList 冒烟(多池链表遍历打印) */
     (VOID)LOS_MemPoolList();
 
-    /* 收尾: 释放本用例自建池 */
     ret = LOS_MemDeInit(g_memTcPoolA);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 #endif
 
     /* ---- 5/6: BESTFIT ---- */
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
-    /* F-Inv: LOS_MemPoolInit NULL 池 → LOS_NOK(bestfit L1562-1566) */
     ret = LOS_MemPoolInit(NULL, MEM_TC316_POOL_SIZE, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
-    /* F-Inv: size 超过最大池 → LOS_NOK */
     ret = LOS_MemPoolInit(g_memTcPoolA, 0xFFFFFFFF, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
-    /* F-Pos: 地址未对齐 → 告警后自动对齐继续初始化(非失败) */
     ret = LOS_MemPoolInit(g_memTcPoolA + 4, MEM_TC316_POOL_SIZE - 8, 0);
     if (ret == LOS_OK) {
         ret = LOS_MemDeInit(g_memTcPoolA + 4);
         ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     }
 
-    /* F-Pos: 合法池上 UsedBlks/FreeBlks 计数契约 */
     ret = LOS_MemPoolInit(g_memTcPoolA, MEM_TC316_POOL_SIZE, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
@@ -162,11 +138,9 @@ static UINT32 TestCase(VOID)
 
     freeAfter = LOS_MemFreeBlksGet(g_memTcPoolA);
     usedAfter = LOS_MemUsedBlksGet(g_memTcPoolA);
-    /* bestfit 分裂语义: 占用块 +1; 空闲块可能 -1(整块占用)或不变(分裂后余块) */
     ICUNIT_ASSERT_EQUAL(usedAfter, usedBefore + 1, usedAfter);
     ICUNIT_ASSERT_WITHIN_EQUAL(freeAfter, freeBefore - 1, freeBefore, freeAfter);
 
-    /* F-Inv: NULL 池入参错误码契约 */
     ICUNIT_ASSERT_EQUAL(LOS_MemFreeBlksGet(NULL), LOS_NOK, 0);
     ICUNIT_ASSERT_EQUAL(LOS_MemUsedBlksGet(NULL), OS_INVALID, 0);
 
@@ -174,10 +148,8 @@ static UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ptr = NULL;
 
-    /* 注: LOS_MemUsedNodeShow 仅 TLSF+LEAKCHECK 编译, bestfit 无此符号 */
     LOS_MemFreeNodeShow(g_memTcPoolA);
 
-    /* F-Pos: LOS_MemPoolList 冒烟 */
     (VOID)LOS_MemPoolList();
 
     ret = LOS_MemDeInit(g_memTcPoolA);
@@ -185,7 +157,6 @@ static UINT32 TestCase(VOID)
 #endif
 
 #ifdef LOSCFG_KERNEL_MEMBOX_STATIC
-    /* F-Inv: membox 静态实现——池空间不足以容纳一个块 → uwBlkNum==0 → LOS_NOK(los_membox.c:139-142) */
     ret = LOS_MemboxInit(g_memTcPoolB, sizeof(LOS_MEMBOX_INFO) + 4, 0x100);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 #endif

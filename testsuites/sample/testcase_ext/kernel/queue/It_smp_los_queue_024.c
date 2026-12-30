@@ -72,6 +72,7 @@ static VOID TaskF01(VOID)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
     return;
 }
+/* Summary: QueueCreate/QueueDelete("Q1"); expects OK, g_testCount 1..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid;

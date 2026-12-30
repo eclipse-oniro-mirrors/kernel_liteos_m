@@ -30,6 +30,7 @@
 /* ItDriverCan213: acceptance filter (code/mask): only matching ids delivered */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanRecv(&cfg); expects OK/CAN_EAGAIN, rx.id=0x200. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

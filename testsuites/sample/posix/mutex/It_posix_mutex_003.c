@@ -40,6 +40,7 @@
  *
  */
 
+/* Summary: pthread_mutexattr_init/pthread_mutexattr_destroy(&mta); expects OK. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutexattr_t mta;

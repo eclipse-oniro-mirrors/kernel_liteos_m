@@ -29,23 +29,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixQueue053
- * 用例描述: 消息队列空名字参数拒绝
- *
- * 覆盖目标:
- *   lib/posix/src/mqueue.c:
- *     MqNameCheck :81-82  mqName==NULL → errno=EINVAL, return -1
- *     (mq_open/mq_unlink 入口统一走 MqNameCheck, 现有 52 例无 NULL 名用例)
- *
- * 断言口径:
- *   mq_open(NULL, O_CREAT|O_RDWR, S_IRUSR|S_IWUSR, NULL) == (mqd_t)-1 且 errno==EINVAL
- *   mq_unlink(NULL) == -1 且 errno==EINVAL
- */
 
-/* 用例简要描述: 消息队列空名字参数拒绝 */
 #include "It_posix_queue.h"
 
+/* Summary: mq_open/mq_unlink(NULL); expects -1, mqdes=(mqd_t)-1. */
 static UINT32 Testcase(VOID)
 {
     mqd_t mqdes;

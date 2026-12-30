@@ -36,6 +36,7 @@
  *
  */
 
+/* Summary: pthread_mutex_init/pthread_mutex_trylock/pthread_mutex_unlock/pthread_mutex_destroy(&mutex); expects OK. */
 static UINT32 Testcase(VOID)
 {
     int rc;

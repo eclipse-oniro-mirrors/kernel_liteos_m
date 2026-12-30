@@ -30,7 +30,7 @@
 #include "los_ld_elflib.h"
 #include "It_los_dynload.h"
 
-/* Test invalid inputs and reject cases */
+/* Summary: SoLoad(NULL); expects handle=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

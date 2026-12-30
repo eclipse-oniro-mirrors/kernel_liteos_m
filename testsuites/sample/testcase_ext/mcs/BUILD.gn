@@ -26,24 +26,24 @@
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# mcs 框架用例库（目录重组，从核侧）：
-#   mica/     init(预留) framework(预留) tty umt rpc
+# mcs framework test library (slave-core side):
+#   mica/     init (reserved), framework (reserved), tty, umt, rpc
 #   service/  np pfs system(Svc/ApiSys/StressSvc)
-#   rpmsg/    预留（协议本身用例）
-#   combo/    跨服务组合
-# 依赖：mica 服务框架（rpc/np/svc 域需主核被动服务配合）
+#   rpmsg/    reserved (cases for the protocol itself)
+#   combo/    cross-service combinations
+# Depends on the mica service framework (the rpc, np and svc domains need the host-side passive services)
 
 import("//kernel/liteos_m/liteos.gni")
 
 kernel_module("test_mcs") {
   visibility += [ "//kernel/liteos_m/testsuites:*" ]
   sources = [
-    # 总入口 + stress 聚合（阶段 A 保留串行链；阶段 B 由模块数组调度接管）
-    # 域聚合
-    # 模块注册（阶段 B 调度器的二级数组表）
-    # 测试调度服务（独立 rpmsg-mcs-test 端点，host 命令驱动）
+    # Entry point and stress aggregation (stage A keeps the serial chain; stage B is driven by the module array)
+    # Domain aggregation
+    # Module registry (the second-level array table of the stage B scheduler)
+    # Test scheduling service (its own rpmsg-mcs-test endpoint, driven by host commands)
     "mcs_test_service.c",
-    # 模块注册文件（各域目录手工维护：加用例=extern+数组行各一行）
+    # Module registry file (maintained by hand per domain: adding a case means one extern and one array row)
     "mica/tty/it_mcs_tty.c",
     "mica/umt/it_mcs_umt.c",
     "mica/rpc/it_mcs_rpc.c",
@@ -55,7 +55,7 @@ kernel_module("test_mcs") {
 
   if (defined(LOSCFG_MCS_RPC)) {
     sources += [
-      # mica/rpc 域
+      # mica/rpc domain
       "mica/rpc/it_mcs_rpc_201.c",
       "mica/rpc/it_mcs_rpc_202.c",
       "mica/rpc/it_mcs_rpc_203.c",
@@ -75,10 +75,10 @@ kernel_module("test_mcs") {
       "mica/rpc/it_mcs_rpc_301.c",
       "mica/rpc/it_mcs_rpc_302.c",
       "mica/rpc/it_mcs_rpc_303.c",
-      # mica/tty 域
+      # mica/tty domain
       "mica/tty/it_mcs_tty_001.c",
       "mica/tty/it_mcs_tty_301.c",
-      # mica/umt 域
+      # mica/umt domain
       "mica/umt/it_mcs_umt_001.c",
       "mica/umt/it_mcs_umt_201.c",
       "mica/umt/it_mcs_umt_202.c",
@@ -86,7 +86,7 @@ kernel_module("test_mcs") {
       "mica/umt/it_mcs_umt_204.c",
       "mica/umt/it_mcs_umt_205.c",
       "mica/umt/it_mcs_umt_301.c",
-      # service/np 域
+      # service/np domain
       "service/np/it_mcs_np_203.c",
       "service/np/it_mcs_np_204.c",
       "service/np/it_mcs_np_205.c",
@@ -109,14 +109,14 @@ kernel_module("test_mcs") {
       "service/np/it_mcs_np_007.c",
       "service/np/it_mcs_np_005.c",
       "service/np/it_mcs_np_301.c",
-      # service/pfs 域
+      # service/pfs domain
       "service/pfs/it_mcs_pfs_201.c",
       "service/pfs/it_mcs_pfs_202.c",
       "service/pfs/it_mcs_pfs_203.c",
       "service/pfs/it_mcs_pfs_204.c",
       "service/pfs/it_mcs_pfs_001.c",
       "service/pfs/it_mcs_pfs_002.c",
-      # service/system 域（Svc/ApiSys/StressSvc）
+      # service/system domain (Svc/ApiSys/StressSvc)
       "service/system/it_mcs_system_201.c",
       "service/system/it_mcs_system_202.c",
       "service/system/it_mcs_system_203.c",
@@ -132,7 +132,7 @@ kernel_module("test_mcs") {
       "service/system/it_mcs_system_001.c",
       "service/system/it_mcs_system_002.c",
       "service/system/it_mcs_system_301.c",
-      # combo 域
+      # combo domain
       "combo/it_mcs_combo_401.c",
       "combo/it_mcs_combo_402.c",
       "combo/it_mcs_combo_403.c",
@@ -151,17 +151,17 @@ kernel_module("test_mcs") {
   }
 
   include_dirs = [
-    # 公共测试头（本目录）
+    # Common test headers (this directory)
     "//kernel/liteos_m/testsuites/sample/testcase_ext/mcs",
-    # board driver contracts（timer.h——Timer 域用例在 drivers，此处留作 combo/stress 引用）
+    # Board driver contracts (timer.h: the Timer cases live in drivers; kept here for combo/stress references)
     "//kernel/liteos_m/targets/rk3568_m/liteos_m/board/timer",
     "//kernel/liteos_m/targets/rk3568_m/liteos_m/board/include",
-    # board driver contracts（it_mcs.h 公共头 include can.h/net.h）
+    # Board driver contracts (the common header it_mcs.h includes can.h and net.h)
     "//kernel/liteos_m/targets/rk3568_m/liteos_m/board/can",
     "//kernel/liteos_m/targets/rk3568_m/liteos_m/board/net",
     # mica service framework headers
     "//kernel/liteos_m/compat/mcs/mica/libmica/src/include",
-    # mica platform 头（mica/platform/log.h 等，根=compat/mcs）
+    # mica platform headers (mica/platform/log.h and others, rooted at compat/mcs)
     "//kernel/liteos_m/compat/mcs",
   ]
 

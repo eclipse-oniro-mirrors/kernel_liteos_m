@@ -28,7 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* it_driver_uart.h — uart 驱动域自持头（自 It_mcs_drv.h 拆分，域间解耦） */
 #ifndef _IT_DRIVER_UART_H_
 #define _IT_DRIVER_UART_H_
 
@@ -40,11 +39,11 @@
 #include "los_task.h"
 
 #ifdef LOSCFG_RK3568_UART
-/* UART 驱动域（board 头 uart_drv.h 由用例文件自行 include） */
+/* UART driver domain (the case files include the board header uart_drv.h themselves) */
 
-/* 域聚合 */
+/* Domain aggregation */
 VOID ItDriverUartSuite(VOID);
-/* 用例（api 001-006 / 功能 201-204 / 压力 301-302） */
+/* Cases (API 001-006 / function 201-204 / stress 301-302) */
 VOID ItDriverUart001(VOID);
 VOID ItDriverUart002(VOID);
 VOID ItDriverUart003(VOID);

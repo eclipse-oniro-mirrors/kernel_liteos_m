@@ -45,12 +45,7 @@ VOID ItDriverNetSuite(VOID)
     ItDriverNet207();
     ItDriverNet208();
     ItDriverNet209();
-    // ItDriverNet210();   /* 临时屏蔽：GE PHY 协商 timing 高概率失败（Net010），后续单独调 */
-    // ItDriverNet211();   /* 临时屏蔽：Scn/Stress 压力族，后续单独调 */
-    // ItDriverNet212();   /* 临时屏蔽：Scn/Stress 压力族，后续单独调 */
-    // ItDriverNet213();   /* 临时屏蔽：Scn/Stress 压力族，后续单独调 */
-    // ItDriverNet214();   /* 临时屏蔽：Scn/Stress 压力族，后续单独调 */
-    // ItDriverNet301();   /* 临时屏蔽：Scn/Stress 压力族，后续单独调 */
-    // ItDriverNet302();   /* 临时屏蔽：Scn/Stress 压力族，后续单独调 */
-    // ItDriverNet303();   /* 临时屏蔽：Scn/Stress 压力族，后续单独调 */
+    /* ItDriverNet210 is not run yet: GE PHY negotiation timing fails with high probability (see Net010). */
+    /* ItDriverNet211 to ItDriverNet214 (Scn/Stress family) are tuned separately. */
+    /* ItDriverNet301 to ItDriverNet303 (Stress family) are tuned separately. */
 }

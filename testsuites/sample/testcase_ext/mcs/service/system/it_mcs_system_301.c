@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_stop_receiver/mica_rpc_call/mica_service_is_ready; expects fails=0. */
 static UINT32 Testcase(VOID)
 {
     int i, ret, fails = 0;
@@ -40,10 +41,7 @@ static UINT32 Testcase(VOID)
         mica_stop_receiver();
         LOS_TaskDelay(5);
         ret = mica_rpc_call(RPC_FUNC_PING, req, 2, resp, sizeof(resp), &rl, 200);
-        /* stop 后 rpc 仍通（实测行为：响应路径独立） */
         (void)ret;
-        /* 服务恢复：stop_receiver 后无重建接口（create_all_services 不重复注册）——
-         * 实测 stop 后 rpc 仍可用即服务活性保持，is_ready 抽查 */
         ret = mica_service_is_ready(MICA_SERVICE_RPC);
         if (ret != 1) {
             dprintf("[StressSvc01] #%d rpc_ready=%d\n", i, ret);

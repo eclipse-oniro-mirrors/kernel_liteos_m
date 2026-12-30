@@ -30,13 +30,12 @@
 
 #include "It_los_mem.h"
 
-/* 尾节点 magic 校验分支要求 LOSCFG_MEM_DEBUG 或 LOSCFG_MEM_TASK_STAT(bestfit 1291-1299) */
 #if defined(LOSCFG_KERNEL_MEM_BESTFIT) && (defined(LOSCFG_MEM_DEBUG) || defined(LOSCFG_MEM_TASK_STAT))
 
 #define MEM_TC328_POOL_SIZE     0x1000
 
 
-/* 用例简要描述: 尾节点magic破坏后InfoGet返回NOK */
+/* Summary: MemPoolInit/MemPoolSizeGet/MemPoolList(g_memTcPoolA); expects OK/LOS_NOK, poolNumDuring=poolNumBefore. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -50,27 +49,21 @@ static UINT32 TestCase(VOID)
     ret = LOS_MemPoolInit(g_memTcPoolA, MEM_TC328_POOL_SIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* END 节点 = pool + poolSize - 节点头大小(白盒偏移, 结构副本见 It_los_mem.h) */
     endNode = (TestMemDynNodeBF *)(VOID *)((UINTPTR)g_memTcPoolA +
         LOS_MemPoolSizeGet(g_memTcPoolA) - TEST_BF_NODE_HEAD_SIZE);
 
     poolNumBefore = LOS_MemPoolList();
 
-    /* ---- fuzz: 保存 -> 破坏 END 节点 magic -> 断言安全失败 ---- */
     magicBackup = endNode->selfNode.magic;
     corrupted = 1;
-    endNode->selfNode.magic = 0; /* 破坏地址异或 magic */
+    endNode->selfNode.magic = 0;
 
-    /* OsMemInfoGet 尾节点 magic 校验失败 -> PRINT_ERR + LOS_NOK(bestfit 1295-1297) */
     ret = LOS_MemInfoGet(g_memTcPoolA, &poolStatus);
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 
-    /* 破坏窗口内 LOS_MemPoolList: OsMemInfoPrint 对坏池早退(1332-1333),
-     * 池链遍历不受影响, 返回池数不变 */
     poolNumDuring = LOS_MemPoolList();
     ICUNIT_GOTO_EQUAL(poolNumDuring, poolNumBefore, poolNumDuring, EXIT);
 
-    /* ---- 恢复 -> 断言功能正常 ---- */
     endNode->selfNode.magic = magicBackup;
     corrupted = 0;
 
@@ -82,7 +75,6 @@ static UINT32 TestCase(VOID)
 
 EXIT:
     if (corrupted == 1) {
-        /* 破坏态下断言失败跳转至此: 先恢复原值再返回, 保证池不被污染 */
         endNode->selfNode.magic = magicBackup;
     }
     (VOID)LOS_MemDeInit(g_memTcPoolA);

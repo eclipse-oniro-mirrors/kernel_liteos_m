@@ -77,6 +77,7 @@ static VOID C3TcpTask(UINT32 arg)
     }
 }
 
+/* Summary: memcmp(rxb); expects OK, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     TSK_INIT_PARAM_S p = {0};
@@ -96,7 +97,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tid, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 本任务: UDP echo */
+    /* this task: UDP echo */
     ItNpBuildAddr(addr, IT_NP_ECHO_IP0, IT_NP_ECHO_IP1,
                   IT_NP_ECHO_IP2, IT_NP_ECHO_IP3, IT_NP_ECHO_PORT_UDP);
     fd = np_socket(2, 2, 0);

@@ -30,15 +30,14 @@
 
 
 #ifndef _GNU_SOURCE
-#define _GNU_SOURCE 1 /* pthread_attr_setstackaddr 等声明受特性宏守卫 */
+#define _GNU_SOURCE 1
 #endif
 
 #include "It_posix_pthread.h"
 
-/* musl porting 头未声明(POSIX.1-2008 已移除),B 侧实现存在于 pthread_attr.c:204 */
 extern int pthread_attr_setstackaddr(pthread_attr_t *attr, void *stackAddr);
 
-/* 用例简要描述: pthread_attr_getstack 未设返回 EINVAL+设置后对称回读 */
+/* Summary: pthread_attr_init/pthread_attr_getstack; expects OK/EINVAL, stackSize=sizeof(stackBuf). */
 static UINT32 Testcase(VOID)
 {
     pthread_attr_t a;
@@ -50,11 +49,9 @@ static UINT32 Testcase(VOID)
     ret = pthread_attr_init(&a);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* F-Inv: 未设置栈地址/大小时 getstack 返回 EINVAL(实现要求 stacksize_set && stackaddr_set) */
     ret = pthread_attr_getstack(&a, &stackAddr, &stackSize);
     ICUNIT_GOTO_EQUAL(ret, EINVAL, ret, EXIT);
 
-    /* F-Pos: setstacksize/setstackaddr 后 getstack 对称回读 */
     ret = pthread_attr_setstacksize(&a, sizeof(stackBuf));
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 

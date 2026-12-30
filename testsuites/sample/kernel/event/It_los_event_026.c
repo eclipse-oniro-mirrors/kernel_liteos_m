@@ -61,6 +61,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead in a task while main holds LOS_TaskLock and writes 0x11; expects it to run after unlock. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

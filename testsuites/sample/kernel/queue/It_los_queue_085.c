@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 
+/* Summary: QueueCreate/QueueWrite/QueueRead/QueueDelete("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -47,12 +48,9 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueRead(g_testQueueID01, &buff2, QUEUE_BASE_MSGSIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* [loop-fix r6] 顺序依赖断言加固: 原硬编码 LOS_QueueDelete(1) 假设本用例
-     * 自建队列落在 0 号槽; 轮内若前序用例瞬态泄漏一个队列槽(实测物理单板隔轮
-     * 复现, 池为升序 first-fit), 自建队列将取得 id=1, delete(1) 删中的是
-     * 自己的队列而误判成功(实测 Errline 51 RetCode 0x0)。改为删除"自建槽
-     * 之外的首个未建 id": 自建为 0 槽保持原语义 delete(1), 否则删除
-     * 自建 id+1(升序 first-fit 池下该槽必未被建), 断言不再随池状态漂移。 */
+    /* Delete the first uncreated id after our own queue instead of a hardcoded 1: the id pool is
+     * first-fit, so if an earlier case leaked a slot transiently our queue gets id 1 and delete(1)
+     * would hit our own queue and pass by mistake. */
     ret = LOS_QueueDelete((g_testQueueID01 == 0) ? 1 : (g_testQueueID01 + 1));
     ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
 

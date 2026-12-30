@@ -58,6 +58,7 @@ static VOID TaskF01(VOID)
 }
 
 
+/* Summary: MuxCreate/MuxPend/MuxPost/MuxDelete(&g_mutexkernelTest); expects OK/-1/OS_TASK_STATUS_UNUSED. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid, i, j;

@@ -43,7 +43,7 @@ static UINT32 OneBaudRound(uint32_t baud)
 
     a.baudrate = baud;
     a.data_bits = 8;
-    a.parity = UART_PARITY_EVEN; /* 合法线制 E-1（N 必须 2 停止位） */
+    a.parity = UART_PARITY_EVEN; /* valid line settings E-1 (N requires 2 stop bits) */
     a.stop_bits = 1;
 
     for (i = 0; i < 32; i++) {
@@ -78,6 +78,7 @@ static UINT32 OneBaudRound(uint32_t baud)
     return LOS_OK;
 }
 
+/* Summary: Uart; expects 1=0. */
 static UINT32 Testcase(VOID)
 {
     static const uint32_t bauds[] = {1200, 9600, 115200};

@@ -64,7 +64,7 @@ LITE_TEST_CASE(TimeUtilsTestSuite, testMktime, Function | MediumTest | Level2)
     INIT_TM(timeptr, 2000, 6, 9, 10, 10, 0, 7); /* 2000, 6, 9, 10, 7, common data for test, no special meaning */
     time_t timeRet = mktime(&timeptr);
     ICUNIT_ASSERT_EQUAL(sysTimezone, timeptr.__tm_gmtoff, sysTimezone);
-    ICUNIT_ASSERT_EQUAL(timeRet, 963137400 - timeptr.__tm_gmtoff, timeRet); /* 963137400, common data for test, no special meaning */
+    ICUNIT_ASSERT_EQUAL(timeRet, 963137400 - timeptr.__tm_gmtoff, timeRet);
     localTime = localtime(&g_time);
     ICUNIT_ASSERT_NOT_EQUAL(localTime, NULL, localTime);
     time_t timep = mktime(localTime);

@@ -36,6 +36,7 @@
 
 static volatile UINT32 g_mdMwTestVar = 0xDEADBEEF;
 
+/* Summary: OsShellInit; expects OK/(UINT32)OS_ERROR, g_mdMwTestVar=0x12345678. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -76,11 +77,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell023
- * @tc.desc     验证 md/mw 命令: mw 写入内存后读取验证一致性; md 读取内存返回成功;
- *              无参数时返回 OS_ERROR
- */
 VOID ItLosShell023(VOID)
 {
     TEST_ADD_CASE("ItLosShell023", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

@@ -37,11 +37,11 @@
 VOID ItSuiteLosPmExt(VOID)
 {
     ItLosPm004();
-    ItLosPm005(); /* PM 深覆盖: sysctrl 全字段/prepare 失败分支/三档模式/tickless 定时器链 */
+    ItLosPm005();
 #ifdef LOSCFG_KERNEL_TICK_PERIODIC
-    ItLosPm006(); /* PM tickless 停表链契约: 修复后 timerStart 计数>=1 且周期合理 */
+    ItLosPm006();
 #endif
     /* Isolated: a normal case that must be enabled manually to verify. */
     TEST_CASE_ISOLATE(ItLosPm007());
-    ItLosPm008(); /* 模式设置钩子缺失拒绝分支 + 中断上下文 LOS_PmReadLock */
+    ItLosPm008();
 }

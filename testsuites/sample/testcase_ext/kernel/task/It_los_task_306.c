@@ -58,7 +58,7 @@ EXIT:
     return;
 }
 
-/* 用例简要描述: LOS_TaskSwitchHookReg 注册→触发→注销隔离 */
+/* Summary: TaskSwitchHookReg/TaskCreate/TaskDelete(SwitchHook); expects OK, g_switchCount!=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

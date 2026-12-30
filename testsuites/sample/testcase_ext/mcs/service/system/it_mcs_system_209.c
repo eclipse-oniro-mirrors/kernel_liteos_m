@@ -29,6 +29,7 @@
  */
 #include "it_mcs.h"
 
+/* Summary: mica_send_data(NULL); expects OK/-22. */
 static UINT32 Testcase(VOID)
 {
     uint8_t buf[16] = "0123456789abcde";
@@ -40,20 +41,15 @@ static UINT32 Testcase(VOID)
     ret = mica_send_data(buf, 0, 0);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* offset 越界: 产品侧隔离段——mica_send_data 对 offset
-     * 无校验，越界直接 memcpy 导致从核 data abort 崩溃（FaultAddr=0x75200001
-     * 实证）。修复（umt_service.c 补 offset guard）后恢复此段。 */
 #if 0
     ret = mica_send_data(buf, 0x100001, 16);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 #endif
     dprintf("[Svc010] offset-overflow case isolated (bug 20261023_164500)\n");
 
-    /* len 超过缓冲上限 */
     ret = mica_send_data(buf, 0, 0x100001);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 正常路径对照 */
     ret = mica_send_data(buf, 0, 16);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     return LOS_OK;

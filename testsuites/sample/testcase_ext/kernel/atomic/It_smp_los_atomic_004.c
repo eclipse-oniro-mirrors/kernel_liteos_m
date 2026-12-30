@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosAtomic004 64 位原子跨核并发自增（A7 32 位总线拆写风险实证） */
 #include "it_los_atomic.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -44,6 +43,7 @@ static void AtmF04(void)
     LOS_AtomicInc((Atomic *)&g_atmDone);
 }
 
+/* Summary: Atomic64Read(&g_atm64Val); expects OK/2000. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

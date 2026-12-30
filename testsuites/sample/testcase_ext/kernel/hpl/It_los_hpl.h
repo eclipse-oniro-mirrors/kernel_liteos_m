@@ -75,27 +75,6 @@ extern volatile UINT32 g_hplCheckpointCnt; /* HplCheckPoint (version 1) count */
 
 UINT32 TestHplRecordHook(const UINT8 *buf, UINT32 size);
 
-/* TestHplPrepare: install the statistics record hook + open all log levels.
- *
- * NOTE: calling it first is a TEST-SIDE MITIGATION for a registered product
- * issue (hpl_test_design 问题记录), NOT a product contract --
- * the functional design and los_hpl.h nowhere require a record hook to be
- * registered before using HPL. Root cause: with recordHook NULL,
- * OsHplDoCompressLog bails out at the checkpoint write (goto ERR,
- * los_hpl_compression.c:273-275) and skips the whole cycle body, including
- * the handle scan that frees preDelete'd staging buffers (a free that has
- * no dependency on the output sink). Consequences without the hook:
- *   - staging buffers of deleted tasks leak (ItLosHpl004 standalone run:
- *     asserts pass, +1040B ResLeak report; masked in full-suite runs where
- *     earlier cases installed the hook);
- *   - the format ring buffer is never drained, so new format registrations
- *     eventually fail and recording silently stops.
- * Until the product side decouples the reclaim scan from the sink, a case
- * MUST call it (or install any valid private hook, It_los_hpl_031.c style)
- * when it: 1) asserts on the g_hpl* statistics; 2) logs entries whose
- * delivery is counted; 3) creates a staging buffer freed via preDelete.
- * Pure level/readback/error-code probes (001/002) do not need it. Once the
- * product fix lands, requirement 3) disappears (keep it for 1)/2) only). */
 VOID TestHplPrepare(VOID);
 
 /* Raw compressed-stream capture used by the byte-layout verification cases.

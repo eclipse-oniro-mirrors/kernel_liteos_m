@@ -32,11 +32,6 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace035
- * @tc.desc      互斥锁临界区 PEND→POST 配对不交叉。
- * @tc.coverage scenario: 临界区帧区间互不重叠(锁语义在帧叙事上的投影)+sharedCnt 无丢更新
- */
 
 #define SCN035_ROUNDS 2
 
@@ -53,13 +48,13 @@ static UINT32 Scn035Producer(UINT32 arg)
         if (ret != LOS_OK) {
             return LOS_NOK;
         }
-        ret = LOS_QueueWriteCopy(g_traceQueue, &msg, sizeof(UINT32), 0); /* 临界区写 */
+        ret = LOS_QueueWriteCopy(g_traceQueue, &msg, sizeof(UINT32), 0);
         if (ret != LOS_OK) {
             (VOID)LOS_MuxPost(g_traceMux);
             return LOS_NOK;
         }
         g_scn035Shared++;
-        LOS_TaskDelay(1); /* 1: 临界区内让出制造真实抢锁交错 */
+        LOS_TaskDelay(1);
         ret = LOS_MuxPost(g_traceMux);
         if (ret != LOS_OK) {
             return LOS_NOK;
@@ -82,17 +77,17 @@ static UINT32 Scn035Consumer(UINT32 arg)
             return LOS_NOK;
         }
         rsize = sizeof(UINT32);
-        ret = LOS_QueueReadCopy(g_traceQueue, &buf, &rsize, 0); /* 临界区读 */
+        ret = LOS_QueueReadCopy(g_traceQueue, &buf, &rsize, 0);
         if (ret != LOS_OK) {
             (VOID)LOS_MuxPost(g_traceMux);
             return LOS_NOK;
         }
-        if (buf != 0xC1) { /* 读出值==写入值 */
+        if (buf != 0xC1) {
             (VOID)LOS_MuxPost(g_traceMux);
             return LOS_NOK;
         }
         g_scn035Shared--;
-        LOS_TaskDelay(1); /* 1: 临界区内让出制造交错 */
+        LOS_TaskDelay(1);
         ret = LOS_MuxPost(g_traceMux);
         if (ret != LOS_OK) {
             return LOS_NOK;
@@ -102,6 +97,7 @@ static UINT32 Scn035Consumer(UINT32 arg)
     return LOS_SemPost(g_traceSem[0]);
 }
 
+/* Summary: TraceStop/TraceRecordGet; expects OK/frameCnt/&frames[postP[i]])/..., g_scn035Shared=0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -111,8 +107,8 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
     UINT32 i;
-    INT32 pendP[SCN035_ROUNDS], postP[SCN035_ROUNDS]; /* 生产者按 eventCount 序的 PEND/POST 下标 */
-    INT32 pendC[SCN035_ROUNDS], postC[SCN035_ROUNDS]; /* 消费者 */
+    INT32 pendP[SCN035_ROUNDS], postP[SCN035_ROUNDS];
+    INT32 pendC[SCN035_ROUNDS], postC[SCN035_ROUNDS];
     UINT32 pendPCnt = 0, postPCnt = 0, pendCCnt = 0, postCCnt = 0;
 
     g_scn035Shared = 0;
@@ -122,7 +118,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_SemCreate(0, &g_traceSem[0]);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 步骤1: 归一(MUX|QUE) */
     ret = TraceScnSessionBegin(TRACE_MUX_FLAG | TRACE_QUE_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_MuxCreate(&g_traceMux);
@@ -130,7 +125,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueCreate("scn035q", 2, &g_traceQueue, 0, 4); /* 2: len; 4: msgSize */
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 两同优先级任务(高于主控) */
     ret = TraceScnTaskCreate("scn035P", (TSK_ENTRY_FUNC)Scn035Producer, (TASK_PRIO_TEST - 2),
                              (TASK_STACK_SIZE_TEST), &prodTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
@@ -138,23 +132,20 @@ static UINT32 Testcase(VOID)
                              (TASK_STACK_SIZE_TEST), &consTid);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤3: 主控等双方完成 */
     ret = LOS_SemPend(g_traceSem[0], 100);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SemPend(g_traceSem[0], 100);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ICUNIT_GOTO_EQUAL(g_scn035Shared, 0, g_scn035Shared, EXIT); /* 互斥保护无丢更新 */
+    ICUNIT_GOTO_EQUAL(g_scn035Shared, 0, g_scn035Shared, EXIT);
     ICUNIT_GOTO_EQUAL(g_traceFlag[0], 1, g_traceFlag[0], EXIT);
     ICUNIT_GOTO_EQUAL(g_traceFlag[1], 1, g_traceFlag[1], EXIT);
 
-    /* 步骤4: Stop 后遍历 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 4-1 PEND/POST 各 2K 条 identity==mux, 按 task 二分各 K 条 */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MUX_PEND, g_traceMux), 2 * SCN035_ROUNDS,
                       2 * SCN035_ROUNDS, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MUX_POST, g_traceMux), 2 * SCN035_ROUNDS,
@@ -183,7 +174,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(postPCnt, SCN035_ROUNDS, postPCnt, EXIT);
     ICUNIT_GOTO_EQUAL(postCCnt, SCN035_ROUNDS, postCCnt, EXIT);
 
-    /* 4-2 同任务交替: PEND_i < POST_i < PEND_{i+1}(锁语义强制), POST 帧 ownerId==释放者 */
     for (i = 0; i < SCN035_ROUNDS; i++) {
         ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[pendP[i]], &frames[postP[i]]), TRUE, i, EXIT);
         ICUNIT_GOTO_EQUAL(TraceScnBefore(&frames[pendC[i]], &frames[postC[i]]), TRUE, i, EXIT);
@@ -195,11 +185,8 @@ static UINT32 Testcase(VOID)
         }
     }
 
-    /* 4-3 临界区帧区间不交叉(锁语义在帧叙事上的投影): 写帧/读帧按 eventCount 序严格交替
-     * W,R,W,...——阻塞获取使等待者的 [PEND,POST] 区间嵌套持有者的区间, "区间端点不相交"
-     * 不可断言(首版实证); 交替性等价证明读写临界区不交错且轮转配对 */
     {
-        UINT32 expectWrite = 1; /* 1: 期望下一条是写帧(生产者先持锁) */
+        UINT32 expectWrite = 1;
         for (i = 0; i < frameCnt; i++) {
             if ((frames[i].eventType != QUEUE_RW) || (frames[i].identity != g_traceQueue)) {
                 continue;
@@ -222,8 +209,6 @@ static UINT32 Testcase(VOID)
         }
     }
 
-    /* 4-4 临界区内 RW 帧归属: 写帧(op=3)夹在某个生产者 [PEND,POST] 区间且 curTask==prod;
-     * 读帧(0)夹在某个消费者区间且 curTask==cons */
     for (i = 0; i < frameCnt; i++) {
         if ((frames[i].eventType != QUEUE_RW) || (frames[i].identity != g_traceQueue)) {
             continue;

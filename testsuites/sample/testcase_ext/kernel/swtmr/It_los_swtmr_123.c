@@ -36,13 +36,6 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* 用例简要描述: 超长周期软件定时器触达排序链 rollnum 饱和钳位分支:
- * OsSwtmrStart → OsSchedAddSortLink → OsAdd2SortLink 中
- * `if (sortList->idxRollNum > OS_TSK_MAX_ROLLNUM) SET_SORTLIST_VALUE(sortList, MAX)`
- * (los_sortlink.c:249-251)。interval=0x7FFFFFFF(约 2^31 tick)换算 delta 超过
- * OS_TSK_MAX_ROLLNUM(0xFFFFFFFF - SORTLINK_LEN) → 钳位分支执行。
- * 生命周期闭环: Create → Start(钳位) → Stop → Delete, 无资源残留;
- * 定时器周期远超用例时长, Stop 前不会到期, 回调不执行。 */
 
 static VOID SwtmrFunc123(UINT32 param)
 {
@@ -50,6 +43,7 @@ static VOID SwtmrFunc123(UINT32 param)
     return;
 }
 
+/* Summary: SWTMR_CREATE/SwtmrStart/SwtmrStop/SwtmrDelete(0x7FFFFFFF); expects OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -58,11 +52,9 @@ static UINT32 TestCase(VOID)
     ret = LOS_SWTMR_CREATE(0x7FFFFFFF, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)SwtmrFunc123, &swtmrId, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: 启动超长周期定时器 → rollnum 超限钳位分支(OsAdd2SortLink) */
     ret = LOS_SwtmrStart(swtmrId);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: 停止 + 删除, 资源闭环(周期约 248 天@100Hz, 不会在用例内到期) */
     ret = LOS_SwtmrStop(swtmrId);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_SwtmrDelete(swtmrId);

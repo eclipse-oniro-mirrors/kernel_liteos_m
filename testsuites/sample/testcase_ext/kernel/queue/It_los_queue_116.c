@@ -31,10 +31,8 @@
 #include "osTest.h"
 #include "It_los_queue.h"
 
-/* 用例简要描述: LOS_Queue 负参数校验：读缓冲 NULL / 读长度指针 NULL →
- * READ_PTR_NULL；写长度 0 → WRITESIZE_ISZERO；InfoGet 输出指针 NULL →
- * PTR_NULL。只调对外接口。 */
 
+/* Summary: QueueCreate/QueueRead/QueueWriteCopy("queue116"); expects OK/QUEUE_READ_PTR_NUL/QUEUE_WRITESIZE_IS/... */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -45,19 +43,15 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueCreate("queue116", 1, &queueId, 0, sizeof(UINTPTR));
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Inv: 读缓冲为 NULL → READ_PTR_NULL。 */
     ret = LOS_QueueRead(queueId, NULL, sizeof(UINT32), LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_QUEUE_READ_PTR_NULL, ret, EXIT);
 
-    /* F-Inv: 写长度为 0（Copy 变体做参数校验）→ WRITESIZE_ISZERO。 */
     ret = LOS_QueueWriteCopy(queueId, &msg, 0, LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_QUEUE_WRITESIZE_ISZERO, ret, EXIT);
 
-    /* F-Inv: InfoGet 输出指针为 NULL → PTR_NULL。 */
     ret = LOS_QueueInfoGet(queueId, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_QUEUE_PTR_NULL, ret, EXIT);
 
-    /* F-Pos: 队列仍可正常读写（负参数不破坏状态）。 */
     ret = LOS_QueueWrite(queueId, &msg, sizeof(UINT32), LOS_NO_WAIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueRead(queueId, &buf, sizeof(UINT32), LOS_NO_WAIT);

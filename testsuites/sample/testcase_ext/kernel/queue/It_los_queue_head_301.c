@@ -33,7 +33,7 @@
 #include "osTest.h"
 #include "It_los_queue.h"
 
-/* 用例简要描述: LOS_QueueWriteHeadCopy 头插 LIFO 语义(先读 B 再读 A) */
+/* Summary: QueueCreate/QueueWriteCopy/QueueWriteHeadCopy/QueueReadCopy("Q_H301"); expects OK, readBuff[i]=buffB[i]. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -47,22 +47,19 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueCreate("Q_H301", QUEUE_BASE_NUM, &queueID, 0, QUEUE_BASE_MSGSIZE);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 尾部写 A */
     ret = LOS_QueueWriteCopy(queueID, buffA, QUEUE_BASE_MSGSIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Pos: 头部 Copy 写 B */
     ret = LOS_QueueWriteHeadCopy(queueID, buffB, QUEUE_BASE_MSGSIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 头插先出(LIFO): 先读 B 再读 A(ReadCopy 数据语义与写入匹配) */
     ret = LOS_QueueReadCopy(queueID, readBuff, &msgSize, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     for (i = 0; i < QUEUE_BASE_MSGSIZE; i++) {
         ICUNIT_GOTO_EQUAL(readBuff[i], buffB[i], readBuff[i], EXIT);
     }
 
-    msgSize = QUEUE_BASE_MSGSIZE; /* ReadCopy 的 msgSize 为 IN/OUT, 二次读前重置容量 */
+    msgSize = QUEUE_BASE_MSGSIZE;
     ret = LOS_QueueReadCopy(queueID, readBuff, &msgSize, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     for (i = 0; i < QUEUE_BASE_MSGSIZE; i++) {

@@ -29,7 +29,7 @@
  */
 #include "it_mcs.h"
 
-/* 用例简要描述: ItMcsNp007 np_shutdown 半关写端后发送失败且不关闭 fd */
+/* Summary: API; expects OK/1, fd >= 0=1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t echo[IT_NP_SOCKADDR_LEN];
@@ -44,16 +44,14 @@ static UINT32 Testcase(VOID)
     ret = np_connect(fd, echo, IT_NP_SOCKADDR_LEN);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    ret = np_shutdown(fd, 1); /* SHUT_WR：只关写端 */
+    ret = np_shutdown(fd, 1);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 半关写端后 send 应失败（主核 EPIPE 转回），fd 本身仍可关闭 */
     ret = np_send(fd, buf, sizeof(buf), 0);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
 
     ret = np_close(fd);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    /* 关闭后再 close：主核 EBADF 转回（半关不改变 fd 生命周期） */
     ret = np_close(fd);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
     fd = -1;

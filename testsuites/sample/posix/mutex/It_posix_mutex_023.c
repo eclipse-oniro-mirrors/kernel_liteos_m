@@ -30,6 +30,7 @@
 
 #include "It_posix_mutex.h"
 
+/* Summary: pthread_mutexattr_init/pthread_mutexattr_settype/pthread_mutex_init(&ma); expects OK. */
 static UINT32 Testcase(VOID)
 {
     int ret;

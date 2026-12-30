@@ -60,6 +60,7 @@ static void HwiF01(void)
     ICUNIT_ASSERT_EQUAL_VOID(g_testRet, LOS_ERRNO_TSK_DELAY_IN_INT, g_testRet);
 }
 
+/* Summary: TaskDelay (from a helper task); expects OK, g_testRet=LOS_ERRNO_TSK_DELA. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

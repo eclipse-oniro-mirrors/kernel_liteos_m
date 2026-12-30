@@ -32,6 +32,7 @@
 #include "It_los_sem.h"
 
 
+/* Summary: LOS_SemCreate with count 0, 1 and IT_SEM_COUNT_MAX, each followed by LOS_SemDelete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

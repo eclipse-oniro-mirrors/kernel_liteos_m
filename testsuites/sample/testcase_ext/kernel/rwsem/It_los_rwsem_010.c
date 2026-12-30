@@ -49,6 +49,7 @@ static VOID TaskF01(VOID)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: RwsemCreate/RwsemPendRead/RwsemPostRead/RwsemDelete(&g_rwsemHandle014); expects OK, g_testCount 1..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -78,7 +79,7 @@ static UINT32 Testcase(VOID)
     TEST_DELAY(g_testCount, 1, TEST_WAIT_TIMEOUT);
     ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT);
 
-    /* Release the read lock — should wake the writer */
+    /* Release the read lock - should wake the writer */
     ret = LOS_RwsemPostRead(g_rwsemHandle014);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 

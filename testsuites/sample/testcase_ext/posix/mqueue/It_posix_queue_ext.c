@@ -28,7 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 /*
- * Extension test cases split from It_posix_queue.c: ItSuitePosixMqueue() calls only cases that are not part of the
  * LINUX baseline. osTest.c reaches it through the extension entry points when LOSCFG_TEST_SUITE_EXTENSION is set.
  */
 #include "stdio.h"

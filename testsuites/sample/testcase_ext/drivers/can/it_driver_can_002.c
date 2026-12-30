@@ -29,6 +29,7 @@
  */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanGetBusState/CanGetStats/CanStart(&cfg); expects OK/-22, info.state=CAN_BUS_STOPPED. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;
@@ -45,18 +46,18 @@ static UINT32 Testcase(VOID)
     ret = CanInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* NULL → -EINVAL */
+    /* NULL -> -EINVAL */
     ret = CanGetBusState(dev, NULL);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
     ret = CanGetStats(dev, NULL);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 非 RUNNING: state==STOPPED 且计数 0 */
+    /* not RUNNING: state is STOPPED and the counters are 0 */
     ret = CanGetBusState(dev, &info);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(info.state, CAN_BUS_STOPPED, info.state, EXIT);
 
-    /* 对照: RUNNING 快照有效 */
+    /* control: the RUNNING snapshot is valid */
     ret = CanStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ret = CanGetBusState(dev, &info);

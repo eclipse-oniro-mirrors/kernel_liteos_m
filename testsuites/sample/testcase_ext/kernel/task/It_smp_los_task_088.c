@@ -73,6 +73,7 @@ static void TaskF01(void)
     }
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01); expects OK, ret=(OS_TASK_STATUS_READY | , g_testCount 0..2. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

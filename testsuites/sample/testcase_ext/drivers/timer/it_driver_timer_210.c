@@ -31,6 +31,7 @@
 /* ItDriverTimer210: conversion floor and post-deinit handle invalidation: SetInterval(1us) accepted (24MHz floor), all calls on a deinit'd handle fail */
 #include "it_driver_timer.h"
 
+/* Summary: TimerInit/TimerSetInterval/TimerStart/TimerStop(&cfg); expects OK/TIMER_EINVAL. */
 static UINT32 Testcase(VOID)
 {
     timerConfig cfg;

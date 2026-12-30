@@ -33,6 +33,7 @@
 #include "It_los_swtmr.h"
 
 
+/* Summary: LOS_SwtmrCreate + start/delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

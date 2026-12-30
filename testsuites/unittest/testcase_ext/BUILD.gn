@@ -217,14 +217,11 @@ static_library("fs_ext") {
       "posix/src/fs/yaffs/posix_fs_yaffs_test.c",
     ]
   }
-  # fs 用例归属：layer=TEST_VFS, module=TEST_FN_FS_VFS
   defines = [
     "POSIX_CASE_LAYER=TEST_VFS",
     "POSIX_CASE_MODULE=TEST_FN_FS_VFS",
     "POSIX_CASE_LEVEL=TEST_LEVEL0",
   ]
-  # yaffs 域用例：LOSCFG_FS_YAFFS 门控（kernel/liteos_m/fs/yaffs2/Kconfig；
-  # testsuits 产品 debug.config 已开，yaffs-off 配置不编入本源）
   include_dirs = [
     "//kernel/liteos_m/testsuites/unittest/posix/src/fs/api",
     "//kernel/liteos_m/testsuites/unittest/posix/src/fs/yaffs",

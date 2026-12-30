@@ -83,6 +83,7 @@ static void TaskF01(void)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
 }
 
+/* Summary: LOS_TaskCreate/TaskLock; expects OK/TSK_NOT_CREATED, ret=(OS_TASK_STATUS_READY | . */
 static UINT32 Testcase(void)
 {
     UINT32 ret;

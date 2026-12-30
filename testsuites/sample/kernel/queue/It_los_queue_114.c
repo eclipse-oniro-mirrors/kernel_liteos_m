@@ -34,6 +34,7 @@
 
 
 
+/* Summary: QueueCreate/QueueWriteCopy/QueueWrite("Q1", QUEUE_BASE_NUM, &s); expects LOS_OK, QUEUE_ISFULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, i;

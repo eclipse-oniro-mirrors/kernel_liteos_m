@@ -43,10 +43,6 @@ extern "C" {
 #endif /* __cplusplus */
 
 #ifdef LOSCFG_SUPPORT_FATFS
-/*
- * g_diskDrv 由各板级 ff_gen_drv.c 定义(third_party diskio.c 经该表分发磁盘请求),
- * 各板结构定义一致; 此处内联最小声明, 使套件不依赖具体板级目录的 include 路径。
- */
 typedef struct {
     DSTATUS (*disk_initialize)(BYTE);
     DSTATUS (*disk_status)(BYTE);
@@ -65,11 +61,6 @@ typedef struct {
 extern DiskDrvTypeDef g_diskDrv;
 #endif
 
-/*
- * FAT 挂载点首段必须等于 ffconf/板级 fs_config 的 FatFs 卷字符串
- * (FF_VOLUME_STRS: "system","inner","update","user"), FatfsStatfs 等
- * 经 FsChangeDrive("//<卷名>")->f_chdrive 定位逻辑卷, 与 g_volPath 对齐
- */
 #define FAT_TEST_MOUNT_POINT    "/system"
 #define FAT_TEST_PART_NAME      "flashp0"
 #define FAT_TEST_DISK_SIZE      (256 * 1024)

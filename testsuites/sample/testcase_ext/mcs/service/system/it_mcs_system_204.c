@@ -30,6 +30,7 @@
 /* ItMcsSystem204: mica_send_data (UMT) 16 bytes at offset 0 succeeds */
 #include "it_mcs.h"
 
+/* Summary: mica_send_data(buf); expects OK. */
 static UINT32 Testcase(VOID)
 {
     uint8_t buf[16];

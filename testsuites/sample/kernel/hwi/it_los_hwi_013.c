@@ -58,6 +58,7 @@ static VOID HwiF01(VOID)
     g_testCount++;
 }
 
+/* Summary: LOS_HwiCreate with ordered priorities on three IRQ numbers under LOS_IntLock; expects g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -75,6 +75,7 @@ static VOID TaskF01(VOID)
     LOS_AtomicInc((Atomic *)&g_testCount);
     return;
 }
+/* Summary: MuxCreate/MuxDelete(&g_mutexkernelTest); expects OK, g_testCount 4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid;

@@ -29,6 +29,7 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStop(&cfg); expects OK/-22. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;
@@ -42,23 +43,23 @@ static UINT32 Testcase(VOID)
     cfg.speedMbps = 100;
     cfg.fullDuplex = 1;
 
-    /* mode 越界（合法 0-2）→ -EINVAL */
+    /* mode out of range (valid 0-2): -EINVAL */
     cfg.mode = 99;
     ret = NetInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 强制速率模式下 speed=0 → -EINVAL */
+    /* speed=0 in forced-speed mode: -EINVAL */
     cfg.mode = NET_MODE_POLL;
     cfg.speedMbps = 0;
     ret = NetInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* speed=50（非 10/100）→ -EINVAL */
+    /* speed=50 (not 10 or 100): -EINVAL */
     cfg.speedMbps = 50;
     ret = NetInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 对照: speed=100 → 0 */
+    /* control: speed=100 returns 0 */
     cfg.autoneg = 0;
     cfg.speedMbps = 100;
     ret = NetInit(&cfg, &dev);

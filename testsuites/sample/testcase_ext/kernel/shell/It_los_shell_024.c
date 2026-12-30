@@ -33,6 +33,7 @@
 
 #ifdef LOSCFG_SHELL
 
+/* Summary: OsShellInit/OsShellCmdMemCheck; expects OK/(UINT32)OS_ERROR. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -50,11 +51,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell024
- * @tc.desc     验证 memcheck 命令: 无参调用 LOS_MemIntegrityCheck 返回 LOS_OK;
- *              带参返回 OS_ERROR
- */
 VOID ItLosShell024(VOID)
 {
     TEST_ADD_CASE("ItLosShell024", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

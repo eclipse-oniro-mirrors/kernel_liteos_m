@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace038
- * @tc.desc      掩码组合 0x1E00 一次全放开与负向静默。
- * @tc.coverage scenario: 四通道同窗齐备 + mask 未含通道静默(功能不受影响)
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -53,8 +49,7 @@ static UINT32 Testcase(VOID)
 
     (VOID)memset_s(&eventCb, sizeof(EVENT_CB_S), 0, sizeof(EVENT_CB_S));
 
-    for (phase = 0; phase < 2; phase++) { /* 2: 正向窗+负向窗 */
-        /* 开窗: 正向 0x1E00 / 负向 0xA00(仅 QUE|SEM) */
+    for (phase = 0; phase < 2; phase++) {
         if (phase == 0) {
             LOS_TraceEventMaskSet(0x1E00); /* QUE|EVENT|SEM|MUX = 0x200|0x400|0x800|0x1000 */
         } else {
@@ -65,7 +60,6 @@ static UINT32 Testcase(VOID)
         ret = LOS_TraceStart();
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-        /* 四通道全部执行(对象每窗重建) */
         ret = LOS_QueueCreate("scn038q", 2, &queueId, 0, 4); /* 2: len; 4: msgSize */
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
         ret = LOS_SemCreate(0, &sem);
@@ -93,25 +87,21 @@ static UINT32 Testcase(VOID)
         ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
         if (phase == 0) {
-            /* 正向窗: 四类帧同窗齐备(0x1E00 一次放开的用户习惯用法成立) */
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_RW, queueId) >= 1, TRUE, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_POST, sem) >= 1, TRUE, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_WRITE, (UINTPTR)&eventCb) >= 1, TRUE, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MUX_PEND, mux) >= 1, TRUE, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MUX_POST, mux) >= 1, TRUE, 0, EXIT);
         } else {
-            /* 负向窗: EVENT/MUX 通道静默(帧数==0, 审计不误报) */
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_CREATE, TRACE_SCN_ID_ANY), 0, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, EVENT_WRITE, TRACE_SCN_ID_ANY), 0, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MUX_CREATE, TRACE_SCN_ID_ANY), 0, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MUX_PEND, TRACE_SCN_ID_ANY), 0, 0, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, MUX_POST, TRACE_SCN_ID_ANY), 0, 0, EXIT);
-            /* 未静默通道帧数与操作数相等; 被静默通道功能不受 mask 影响(API 已断言 LOS_OK) */
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_RW, queueId), 1, 1, EXIT);
             ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_POST, sem), 1, 1, EXIT);
         }
 
-        /* 逐窗清理对象(下一窗重建) */
         (VOID)LOS_QueueDelete(queueId);
         (VOID)LOS_SemDelete(sem);
         (VOID)LOS_EventDestroy(&eventCb);

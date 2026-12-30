@@ -28,9 +28,10 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* ItDriverTimer211: 500ms medium-period timing: four expiries within ±2 ticks across the 24MHz conversion */
+/* ItDriverTimer211: 500ms medium-period timing: four expiries within +/-2 ticks across the 24MHz conversion */
 #include "it_driver_timer.h"
 
+/* Summary: TimerInit/TimerStart/TimerStop/TimerDeinit(&cfg); expects OK/1. */
 static UINT32 Testcase(VOID)
 {
     timerConfig cfg;

@@ -30,6 +30,7 @@
 /* ItMcsSystem205: mica_rcv_data / umt callback parameter validation */
 #include "it_mcs.h"
 
+/* Summary: mica_rcv_data/mica_umt_register_rcv_cb() path blocks unti); expects -22. */
 static UINT32 Testcase(VOID)
 {
     uint8_t buf[16];

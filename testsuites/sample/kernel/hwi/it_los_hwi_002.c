@@ -33,6 +33,7 @@
 #include "it_los_hwi.h"
 
 
+/* Summary: LOS_HwiCreate with a NULL handler; expects OS_ERRNO_HWI_PROC_FUNC_NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

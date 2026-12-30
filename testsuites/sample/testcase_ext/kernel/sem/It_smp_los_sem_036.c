@@ -82,6 +82,7 @@ static VOID TaskF02(VOID)
     (VOID)LOS_AtomicInc((Atomic *)&g_testCount);
     return;
 }
+/* Summary: SemCreate/SemDelete(0); expects OK, ret & OS_TASK_STATUS_PEND!=0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, currCpuid, i, j;

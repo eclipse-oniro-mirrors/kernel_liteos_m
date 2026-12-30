@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosHwiIsrNeg01 ISR 内调用 LOS_TaskCpuAffiSet 允许成功（以实测为准） */
 #include "It_smp_hwi.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -39,6 +38,7 @@ static VOID HwiF01(UINT32 arg)
     g_isrRet = LOS_TaskCpuAffiSet(LOS_CurTaskIDGet(), CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
 }
 
+/* Summary: HwiCreate/HwiSetAffinity(HWI_NUM_TEST); expects OK, g_isrRet=LOS_OK. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;
@@ -51,7 +51,7 @@ static UINT32 Testcase(void)
 
     TestHwiTrigger(HWI_NUM_TEST);
     TestHwiDelete(HWI_NUM_TEST);
-    ICUNIT_ASSERT_EQUAL(g_isrRet, LOS_OK, g_isrRet);   /* ISR 内改亲和性：实现允许（不阻塞，无 guard 属设计选择） */
+    ICUNIT_ASSERT_EQUAL(g_isrRet, LOS_OK, g_isrRet);
     return LOS_OK;
 }
 

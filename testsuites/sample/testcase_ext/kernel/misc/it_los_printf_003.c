@@ -32,18 +32,12 @@
 #include "los_printf.h"
 
 #if (LOS_KERNEL_TEST_MANUAL == 1)
-/* 用例简要描述: LOS_Panic（对外接口）致命错误输出路径（破坏性/不返回，仅供
- * MANUAL 模式手工执行，参考 It_los_exc_004~009 惯例）：
- * LOS_Panic 经 UartVprintf 直接输出 panic 信息（los_printf.c 中 UartVprintf
- * 的唯一调用链），随后 OsDoExcHook(EXC_PANIC) → LOS_BackTrace 打印回溯 →
- * ArchTaskExit 关中断死循环：物理单板由看门狗约 10s 后复位；仿真板无看门狗，
- * 需手工终止仿真板进程。 */
+/* Summary: Panic("[ItLosPrintf003] ); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
-    /* F-Pos: 验证 panic 文本经 UartVprintf 原样输出 + 回溯打印后系统停机 */
     LOS_Panic("[ItLosPrintf003] manual LOS_Panic: expect UartVprintf output + backtrace\n");
 
-    return LOS_OK; /* 不可达：LOS_Panic 为 NORETURN */
+    return LOS_OK;
 }
 #endif /* LOS_KERNEL_TEST_MANUAL == 1 */
 

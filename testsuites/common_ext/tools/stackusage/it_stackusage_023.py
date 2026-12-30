@@ -26,7 +26,7 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""ItStackusage023: 同名多实例单点展开测试 (补充 U8, D7)."""
+'ItStackusage023: single-point expansion of same-name instances (U8, D7).'
 from os_test import (FX, TEST_FN_TESTTOOL_STACKUSAGE, TEST_FUNCTION, TEST_LEVEL0, TEST_LOS, mk,
                      record, run, test_add_case)
 
@@ -36,8 +36,8 @@ def test_case():
     r = run(["--asm", f"{FX}/arm_syn.asm", "-sp", "-t", "dup", "-out"])
     rows = [ln for ln in r.stdout.splitlines() if ln.startswith("dup ")]
     checks = [("rc=0", "0", str(r.returncode), r.returncode == 0),
-              ("表格双实例两行", "2", str(len(rows)), len(rows) == 2),
-              ("峰值 24 与 8 各一行", "24/8",
+              ('two rows for the two instances in the table', "2", str(len(rows)), len(rows) == 2),
+              ('one row each for peaks 24 and 8', "24/8",
                "/".join(ln.split()[1] for ln in rows),
                sorted(ln.split()[1] for ln in rows) == ["24", "8"])]
     record("ItStackusage023", checks)

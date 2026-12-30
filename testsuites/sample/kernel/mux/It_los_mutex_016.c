@@ -45,6 +45,7 @@ static VOID HwiF01(void)
     g_testCount++;
 }
 
+/* Summary: MuxCreate/MuxPend/MuxPost/MuxDelete(&g_mutexTest); expects LOS_OK, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

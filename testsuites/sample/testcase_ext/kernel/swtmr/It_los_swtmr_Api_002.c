@@ -37,6 +37,7 @@ static VOID SwtmrApi002Func(UINTPTR arg)
     g_testCount++;
 }
 
+/* Summary: SWTMR_CREATE/SwtmrDelete(0); expects OK/SWTMR_INTERVAL_NOT/SWTMR_MODE_INVALID/... */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

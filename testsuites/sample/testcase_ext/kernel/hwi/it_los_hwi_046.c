@@ -42,6 +42,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: HwiCreate/HwiSetAffinity(HWI_NUM_TEST); expects OK, OS_INT_ACTIVE=0. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -81,6 +81,7 @@ EXIT2:
     return NULL;
 }
 
+/* Summary: mq_open/mq_close/mq_unlink(g_gqname); expects OK, g_gqueue!=(mqd_t)-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

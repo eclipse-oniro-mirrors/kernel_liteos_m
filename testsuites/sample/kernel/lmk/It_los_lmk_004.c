@@ -62,6 +62,7 @@ STATIC UINT32 restore_OK_Third(VOID)
     return LOS_OK;
 }
 
+/* Summary: LOS_LmkOpsNodeInfoShow after registering and unregistering ops nodes in different orders; expects LOS_OK. */
 STATIC UINT32 TestCase(VOID)
 {
     UINT32 ret;

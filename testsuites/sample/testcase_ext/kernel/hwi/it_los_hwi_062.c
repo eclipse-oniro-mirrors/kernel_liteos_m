@@ -74,6 +74,7 @@ static VOID HwiTickPreHook(HWI_HANDLE_T hwiNum)
     return;
 }
 
+/* Summary: HwiCreate/HwiEnable/HwiPreHookReg(HWI_NUM_TEST2); expects OK, g_tickLowDepth=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

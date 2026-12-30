@@ -45,6 +45,7 @@ static VOID TaskF01(VOID)
     ++g_testCount;
 }
 
+/* Summary: LOS_Atomic64Inc called 10 times in a task; expects the task to finish and the counter to reach 10. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

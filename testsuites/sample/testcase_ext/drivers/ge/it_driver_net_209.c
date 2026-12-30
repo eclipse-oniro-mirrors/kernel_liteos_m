@@ -30,6 +30,7 @@
 /* ItDriverNet209: forced 100M full-duplex link policy accepted */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetGetLinkInfo/NetStop(&cfg); expects OK, li.valid=1. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

@@ -31,6 +31,7 @@
 #include "osTest.h"
 #include "it_los_hwi.h"
 
+/* Summary: LOS_MDelay measured against LOS_TickCountGet; expects the tick delta to match the elapsed milliseconds. */
 static UINT32 Testcase(VOID)
 {
     UINT32 deltaTicks;

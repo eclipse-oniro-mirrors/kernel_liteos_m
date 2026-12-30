@@ -31,6 +31,7 @@
 /* ItDriverTimer208: oneshot expiry state machine: after expiry Stop is idempotent and a fresh Start rearms exactly once more */
 #include "it_driver_timer.h"
 
+/* Summary: TimerInit/TimerStart/TimerStop/TimerDeinit(&cfg); expects OK, ctx.count=1. */
 static UINT32 Testcase(VOID)
 {
     timerConfig cfg;

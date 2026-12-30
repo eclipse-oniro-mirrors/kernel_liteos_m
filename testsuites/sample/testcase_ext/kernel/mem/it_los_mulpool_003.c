@@ -38,31 +38,17 @@ extern "C" {
 #endif /* __cplusplus */
 #endif /* __cplusplus */
 
-/* [loop-fix r2] 仅残留注册态才反注册。TEST_MulPoolUnRegister 的槽位
- * DeInit 无条件安全, 但其 LOS_MuxDelete(g_mulPoolMux) 不查注册态: 未注册时
- * 句柄为 0, 无条件调用会误删 0 号 mux(如 fs 锁 g_fsMutex)——可穿戴SoC首轮曾
- * 因此 LOS_FsLock 全线失败(1430
- * 次)。g_poolFlag!=0 时句柄必为 Register 创建的有效自有锁, 清理安全。 */
 static VOID MulPoolUnRegisterIfRegistered(VOID)
 {
-    extern UINT32 g_poolFlag; /* los_multipool.c: 0=未注册, 1=已注册 */
+    extern UINT32 g_poolFlag;
 
     if (g_poolFlag != 0) {
         TEST_MulPoolUnRegister();
     }
 }
 
-/* 用例简要描述: LOS_MulPoolRealloc / LOS_MulPoolFree 对外接口分支一揽子
- * (复用 it_los_mulpool_001 的注册/预分配基础设施):
- * 1) F-Pos: LOS_MulPoolRealloc(NULL, size) 等价 LOS_MulPoolAlloc;
- * 2) F-Pos: 合法 ptr 正常重分配(同池内), 数据保持;
- * 3) F-Pos: size=0 等价释放(LOS_MemRealloc(pool, ptr, 0) 路径);
- * 4) F-Inv: 非 mulpool 管辖指针 → 池链遍历尽 → 返回 NULL(Realloc)/LOS_NOK(Free);
- * 5) F-Inv: LOS_MulPoolFree(NULL) → LOS_NOK; 合法 ptr → LOS_OK;
- * 6) F-Pos: 超大 size 池内 Realloc 失败 → LOS_MulPoolAlloc 兜底路径(同样失败返回 NULL,
- *    不崩溃, 资源不泄漏)。
- * 收尾: 全部释放 + LOS_MulPoolShrink + 注销注册。 */
 
+/* Summary: MulPoolRealloc(NULL); expects OK/(UINTPTR)NULL/LOS_NOK, ptr1!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -72,23 +58,18 @@ static UINT32 TestCase(VOID)
     UINT32 i;
     STATIC UINT8 outBuf[64] = {0};
 
-    /* [loop-fix] 循环自愈: 入口全量清理(与 001 尾部、005 入口
-     * 清理同款), 防上轮断言中途退出导致的钩子/槽位/池链残留。
-     * r2: 仅残留注册态才执行, 未注册态删锁会误杀 0 号 mux(见上)。 */
     MulPoolUnRegisterIfRegistered();
 
     g_poolNum = 0;
     ret = LOS_MulPoolRegister(TestGetAddrSize, TestReleaseAddrSize);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 1 F-Pos: NULL ptr 等价 Alloc */
     ptr1 = LOS_MulPoolRealloc(NULL, 0x40);
     ICUNIT_ASSERT_NOT_EQUAL(ptr1, NULL, 0);
     for (i = 0; i < 0x40; i++) {
         *((UINT8 *)ptr1 + i) = (UINT8)(0x5A ^ i);
     }
 
-    /* 2 F-Pos: 正常扩容重分配, 数据保持 */
     ptrRe = LOS_MulPoolRealloc(ptr1, 0x80);
     ICUNIT_ASSERT_NOT_EQUAL(ptrRe, NULL, 0);
     for (i = 0; i < 0x40; i++) {
@@ -96,18 +77,15 @@ static UINT32 TestCase(VOID)
     }
     ptr1 = ptrRe;
 
-    /* 3 F-Pos: size=0 等价释放 */
     ptrRe = LOS_MulPoolRealloc(ptr1, 0);
     ptr1 = NULL;
 
-    /* 4 F-Inv: 非管辖指针(静态缓冲) */
     ptrRe = LOS_MulPoolRealloc((VOID *)outBuf, 0x40);
     ICUNIT_ASSERT_EQUAL((UINTPTR)ptrRe, (UINTPTR)NULL, (UINTPTR)ptrRe);
 
     ret = LOS_MulPoolFree((VOID *)outBuf);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
-    /* 5 F-Inv/F-Pos: Free NULL 与合法指针 */
     ret = LOS_MulPoolFree(NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_NOK, ret);
 
@@ -117,16 +95,11 @@ static UINT32 TestCase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ptr2 = NULL;
 
-    /* 6 F-Pos: 超大 size 池内 Realloc 失败 → 兜底 Alloc 亦失败 → NULL(不崩溃)。
-     * 注: 跨池搬移分支(OsMulPoolCopyToNewNode)依赖运行时多池布局——前序 mulpool
-     * 用例遗留的已注册池使扩展槽位/池余量不可确定性控制(实测反复 address overlaps
-     * 或无可用池), 详见覆盖率分析报告。 */
     ptr1 = LOS_MulPoolAlloc(0x40);
     ICUNIT_ASSERT_NOT_EQUAL(ptr1, NULL, 0);
     ptrRe = LOS_MulPoolRealloc(ptr1, TEST_EACH_POOL_SIZE * (TEST_POOL_MAX_NUM + 1));
     ICUNIT_ASSERT_EQUAL((UINTPTR)ptrRe, (UINTPTR)NULL, (UINTPTR)ptrRe);
 
-    /* 收尾: 释放 + 收缩 + 注销 */
     ret = LOS_MulPoolFree(ptr1);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ptr1 = NULL;

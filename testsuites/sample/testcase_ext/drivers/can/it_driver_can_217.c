@@ -29,6 +29,7 @@
  */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanGetStats(&cfg); expects OK/-110, st.txTimeouts=1. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;
@@ -40,7 +41,7 @@ static UINT32 Testcase(VOID)
     (void)memset_s(&cfg, sizeof(cfg), 0, sizeof(cfg));
     cfg.portId = CAN_PORT_CAN1_RK3568;
     cfg.mode = CAN_MODE_POLL;
-    cfg.workMode = CAN_WORK_NORMAL; /* 单节点无 ACK */
+    cfg.workMode = CAN_WORK_NORMAL; /* single node, so there is no ACK */
     cfg.bitrate = 500000;
 
     ret = CanInit(&cfg, &dev);
@@ -53,17 +54,17 @@ static UINT32 Testcase(VOID)
     f.len = 8;
     (void)memset_s(f.data, sizeof(f.data), 0x55, 8);
 
-    /* NORMAL 单节点：无 ACK → TX 悬挂 → -ETIMEDOUT（预期） */
+    /* NORMAL mode with a single node: no ACK, TX hangs, -ETIMEDOUT is expected */
     ret = CanSend(dev, &f, 5000);
     dprintf("[CanScn01] NORMAL no-ack send ret=%d (expect -110)\n", ret);
     ICUNIT_GOTO_EQUAL(ret, -110, ret, EXIT);
 
-    /* txTimeouts 计数 */
+    /* txTimeouts counter */
     ret = CanGetStats(dev, &st);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(st.txTimeouts, 1, st.txTimeouts, EXIT);
 
-    /* 无副作用证明：切回 LOOPBACK 重 Init → 收发正常 */
+    /* no side effects: switching back to LOOPBACK and re-initializing works again */
     (void)CanStop(dev, 100000);
     cfg.workMode = CAN_WORK_LOOPBACK;
     ret = CanInit(&cfg, &dev);

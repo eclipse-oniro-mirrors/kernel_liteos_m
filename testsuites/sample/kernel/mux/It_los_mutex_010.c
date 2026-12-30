@@ -33,6 +33,7 @@
 #include "It_los_mux.h"
 
 
+/* Summary: MuxCreate/MuxPend/MuxDelete/MuxPost(&g_mutexTest); expects LOS_OK, MUX_PENDED. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

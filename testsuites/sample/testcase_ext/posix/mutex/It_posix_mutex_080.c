@@ -55,6 +55,7 @@ EXIT:
     return NULL;
 }
 
+/* Summary: pthread_mutex_init/pthread_attr_init/pthread_attr_setschedparam(&g_mux080); expects OK, g_mux080Step=2. */
 static UINT32 Testcase(void)
 {
     int ret;

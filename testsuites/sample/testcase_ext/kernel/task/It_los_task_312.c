@@ -83,7 +83,7 @@ EXIT2:
     return;
 }
 
-/* 用例简要描述: 老方式 stackAddr：两个用户栈任务挂起 / 交叉恢复 / 运行态自删除（原版 It_los_task_130 移植） */
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01); expects OK, g_testCount 1..5. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

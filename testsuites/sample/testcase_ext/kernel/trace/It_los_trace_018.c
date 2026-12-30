@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace018
- * @tc.desc      队列族生命周期审计失败路径（不产 CREATE 假账）。
- * @tc.coverage branch: los_queue.c OsQueueCreateInternal 成功尾部埋点/越界删除守卫/重复删除 state 参数
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -51,32 +47,27 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
 
-    /* 步骤1: 预备——取一个确定 UNUSED 的有效索引(创建后删除, 过程帧不进审计窗) */
     ret = LOS_QueueCreate("scn018d", 2, &deadId, 0, 8);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_QueueDelete(deadId);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 步骤2: 归一 */
     ret = TraceScnSessionBegin(TRACE_QUE_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤3: 创建失败三连(均提前 return, 不产 CREATE 帧) */
     ret = LOS_QueueCreate("scn018", 2, NULL, 0, 8);
     ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueCreate("scn018", 0, &queueId, 0, 8);
     ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
-    ret = LOS_QueueCreate("scn018", 2, &queueId, 0, 0xFFFF); /* 越界 msgSize(长度超限提前返回) */
+    ret = LOS_QueueCreate("scn018", 2, &queueId, 0, 0xFFFF);
     ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤4: 正常创建 Q1 + 越界删除(索引==LIMIT, 守卫在帧前) */
     ret = LOS_QueueCreate("scn018q", 2, &queueId, 0, 8);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     outOfRangeId = (UINT32)LOSCFG_BASE_IPC_QUEUE_LIMIT;
     ret = LOS_QueueDelete(outOfRangeId);
     ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤5: 未创建索引删除(有效索引 UNUSED)→失败帧; Q1 成功删除→USED 帧; 重复删除 Q1→失败帧 */
     ret = LOS_QueueDelete(deadId);
     ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueDelete(queueId);
@@ -84,17 +75,14 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueDelete(queueId);
     ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤6: Stop 后遍历审计 */
     LOS_TraceStop();
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 6-1 有效 CREATE==1——三次失败创建 0 假账(埋点在成功尾部) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_CREATE, TRACE_SCN_ID_ANY), 1, 1, EXIT);
 
-    /* 6-2 DELETE 按 state 分账: 成功(USED)==1, 失败尝试(UNUSED)==2; 越界删除 0 帧(总数==3) */
     for (i = 0; i < frameCnt; i++) {
         if (frames[i].eventType != QUEUE_DELETE) {
             continue;
@@ -109,7 +97,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(deleteUnusedCnt, 2, deleteUnusedCnt, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_DELETE, TRACE_SCN_ID_ANY), 3, 3, EXIT);
 
-    /* 6-3 Q1 配对: 成功删除帧 identity==Q1 且 state==USED */
     for (i = 0; i < frameCnt; i++) {
         if ((frames[i].eventType == QUEUE_DELETE) && (frames[i].identity == queueId) &&
             (frames[i].params[0] == LOS_USED)) {

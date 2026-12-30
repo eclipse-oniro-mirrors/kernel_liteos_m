@@ -74,6 +74,7 @@ static VOID HwiF01(VOID *arg)
     return;
 }
 
+/* Summary: HwiPreHookReg/HwiPostHookReg/HwiCreate(PreHookFunc); expects OK, g_preHookHit=1, g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

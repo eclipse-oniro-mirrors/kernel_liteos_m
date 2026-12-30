@@ -28,20 +28,12 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixMutex092
- * 用例描述: 懒初始化锁 destroy 失败保持状态且成功销毁清理完整
- *
- * 断言口径:
- *   - 持锁时 destroy 返回 EBUSY，magic/handle 保持不变
- *   - unlock 后可正常 destroy，magic 清 0 且 handle 置 INVALID
- *   - destroy 后的零初始化对象可再次走懒初始化正常加锁/解锁/销毁
- */
 
 #include "It_posix_mutex.h"
 
 static pthread_mutex_t g_mux092;
 
+/* Summary: pthread_mutex_lock/pthread_mutex_destroy; expects OK/EBUSY, g_mux092.magic=_MUX_MAGIC. */
 static UINT32 Testcase(VOID)
 {
     UINT32 oldHandle;
@@ -53,7 +45,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_NOT_EQUAL(g_mux092.handle, _MUX_INVALID_HANDLE, g_mux092.handle, EXIT);
     oldHandle = g_mux092.handle;
 
-    /* 持锁时 destroy 应返回 EBUSY，且不能破坏对象状态 */
     ret = pthread_mutex_destroy(&g_mux092);
     ICUNIT_GOTO_EQUAL(ret, EBUSY, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_mux092.magic, _MUX_MAGIC, g_mux092.magic, EXIT);
@@ -62,13 +53,11 @@ static UINT32 Testcase(VOID)
     ret = pthread_mutex_unlock(&g_mux092);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 成功销毁后 magic/handle 均清理 */
     ret = pthread_mutex_destroy(&g_mux092);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_mux092.magic, 0, g_mux092.magic, EXIT);
     ICUNIT_GOTO_EQUAL(g_mux092.handle, _MUX_INVALID_HANDLE, g_mux092.handle, EXIT);
 
-    /* 销毁后的零初始化对象可再次懒初始化 */
     ret = pthread_mutex_lock(&g_mux092);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     ICUNIT_GOTO_EQUAL(g_mux092.magic, _MUX_MAGIC, g_mux092.magic, EXIT);

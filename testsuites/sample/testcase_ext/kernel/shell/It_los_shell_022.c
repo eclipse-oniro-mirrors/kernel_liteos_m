@@ -33,6 +33,7 @@
 
 #ifdef LOSCFG_SHELL
 
+/* Summary: OsShellInit/OsShellCmdSystemInfo; expects OK/(INT32)-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
@@ -50,11 +51,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell022
- * @tc.desc     验证 systeminfo 命令: 无参打印 Task/Sem/Mutex/Queue/Swtmr 资源用量(返回 0);
- *              带参返回 -1 (invalid option)
- */
 VOID ItLosShell022(VOID)
 {
     TEST_ADD_CASE("ItLosShell022", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

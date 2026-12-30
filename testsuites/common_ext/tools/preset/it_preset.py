@@ -26,14 +26,13 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""preset 模块套件入口 (ICUNIT It_los_task.c 套件注册的 python 镜像).
+"""Entry point of the preset module suite (a Python mirror of the ICUNIT It_los_task.c suite registration).
 
-结构对齐 it_los_atomic_001.c + It_los_task.c:
-  - it_preset_nnn.py 内 it_preset_nnn() 仅做 test_add_case 自注册
-  - 本入口依序调用注册函数, 再由 icunit_run 统一执行并输出板端同款日志
-结果 -> testresult/preset/<case>/result.md; ItPreset002 挡位产物 -> itp002/.
-用法:  python3 it_preset.py [用例名...]   (默认全部)
-"""
+Structure mirrors it_los_atomic_001.c and It_los_task.c:
+  - it_preset_nnn() in it_preset_nnn.py only self-registers with test_add_case
+  - this entry calls the registration functions in order, then icunit_run executes them and prints the board-style log
+Results go to testresult/preset/<case>/result.md; the ItPreset002 tier outputs go to itp002/.
+Usage:  python3 it_preset.py [case ...]   (all by default)"""
 import sys
 
 from os_test import icunit_run
@@ -49,7 +48,7 @@ from it_preset_009 import it_preset_009
 from it_preset_013 import it_preset_013
 from it_preset_014 import it_preset_014
 
-it_preset_001()   # test_add_case 自注册 (镜像 It_los_task.c 中 ItLosXxx() 注册调用)
+it_preset_001()
 it_preset_002()
 it_preset_003()
 it_preset_004()

@@ -79,6 +79,7 @@ static VOID C8UartTask(UINT32 arg)
     g_c8UartFails = (UINT32)fails;
 }
 
+/* Summary: mica_rpc_call(RPC_FUNC_PING); expects OK, g_c8PingOk=C8_PING_N. */
 static UINT32 Testcase(VOID)
 {
     uart_attr_t a;
@@ -100,7 +101,7 @@ static UINT32 Testcase(VOID)
     a.stop_bits = 1;
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
-    *UART1_MCR |= 0x10; /* MCR bit4 内环 */
+    *UART1_MCR |= 0x10; /* MCR bit4 internal loopback */
 
     p.pfnTaskEntry = (TSK_ENTRY_FUNC)C8UartTask;
     p.pcName = "c8uart";
@@ -109,7 +110,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tid, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT_UART);
 
-    /* 本任务: PING 流 */
+    /* this task: PING stream */
     for (i = 0; i < C8_PING_N; i++) {
         rl = 0;
         ret = mica_rpc_call(RPC_FUNC_PING, req, 4, resp, sizeof(resp), &rl, 8000);

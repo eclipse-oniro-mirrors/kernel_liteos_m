@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: TaskLock/TaskDelay/TaskUnlock; expects LOS_OK, TSK_DELAY_IN_LOCK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

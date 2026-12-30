@@ -41,15 +41,16 @@
  * destructor:
  *  - its ctor ran from the .init_array walk in board main()
  *    (LOS_CppSystemInit, NO_SCATTER) exactly once, BEFORE the scheduler
- *    started — asserted via the ctor counter and the magic it stores;
+ *    started - asserted via the ctor counter and the magic it stores;
  *  - its dtor registration resolved through the cppsupport
  *    __cxa_atexit/__dso_handle stubs (without them the link would fail with
- *    undefined symbols) — asserted by calling the stub the same way the
+ *    undefined symbols) - asserted by calling the stub the same way the
  *    compiler-emitted ctor code does;
- *  - the destructor itself NEVER runs (no exit()/fini_array walk) — nothing
+ *  - the destructor itself NEVER runs (no exit()/fini_array walk) - nothing
  *    to assert positively; the dtor counter staying at 0 over the whole
  *    suite run is the ongoing evidence. */
 
+/* Summary: Cpp; expects OK/1/0xC0DEC0DE. */
 static UINT32 TestCase(VOID)
 {
     /* Constructor ran exactly once, before the scheduler started. */

@@ -32,6 +32,7 @@
 
 #define UART_TEST_PORT 1
 
+/* Summary: Uart; expects OK/-2/7. */
 static UINT32 Testcase(VOID)
 {
     uart_attr_t a;
@@ -40,10 +41,10 @@ static UINT32 Testcase(VOID)
 
     a.baudrate = 115200;
     a.data_bits = 8;
-    a.parity = UART_PARITY_EVEN; /* 合法线制 E-1（N 必须 2 停止位） */
+    a.parity = UART_PARITY_EVEN; /* valid line settings E-1 (N requires 2 stop bits) */
     a.stop_bits = 1;
 
-    /* 未 init → -2 */
+    /* before init: -2 */
     ret = uart_tx_flush(UART_TEST_PORT);
     ICUNIT_GOTO_EQUAL(ret, -2, ret, EXIT);
     ret = uart_rx_flush(UART_TEST_PORT);
@@ -52,13 +53,13 @@ static UINT32 Testcase(VOID)
     ret = uart_init(UART_TEST_PORT, &a);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 写后 tx_flush → 0（阻塞至 TEMT） */
+    /* tx_flush after write returns 0 (blocks until TEMT) */
     ret = uart_write(UART_TEST_PORT, buf, 7, 1000);
     ICUNIT_GOTO_EQUAL(ret, 7, ret, EXIT);
     ret = uart_tx_flush(UART_TEST_PORT);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* rx_flush → 0 */
+    /* rx_flush -> 0 */
     ret = uart_rx_flush(UART_TEST_PORT);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 

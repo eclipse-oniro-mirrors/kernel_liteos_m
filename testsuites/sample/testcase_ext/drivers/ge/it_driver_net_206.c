@@ -30,6 +30,7 @@
 /* ItDriverNet206: NetGetLinkInfo: snapshot valid, NULL info rejected */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetGetLinkInfo/NetStop(&cfg); expects OK/NET_EINVAL, li.valid=1. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

@@ -44,6 +44,7 @@ static VOID TaskF01(VOID)
     ++g_testCount;
 }
 
+/* Summary: LOS_AtomicCmpXchg64bits from three tasks; expects all to finish and the counter at 0x7ffffffffffffffe. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret, i;
@@ -85,27 +86,6 @@ EXIT:
     }
     return LOS_OK;
 }
-
- /**
- * @ingroup TEST_FN_KERNEL_DATASTRUCT
- * @par TestCase_Number
- * ItLosAtomic008
- * @par TestCase_TestCase_Type
- * Function test
- * @brief Test interface LOS_AtomicCmpXchg64bits
- * @par TestCase_Pretreatment_Condition
- * NA.
- * @par TestCase_Test_Steps
- * step1: Invoke the LOS_AtomicCmpXchg64bits interface in different task.
- * @par TestCase_Expected_Result
- * 1.LOS_AtomicCmpXchg64bits return expected result.
- * @par TestCase_Level
- * Level 0
- * @par TestCase_Automated
- * true
- * @par TestCase_Remark
- * null
- */
 
 VOID ItLosAtomic008(VOID)
 {

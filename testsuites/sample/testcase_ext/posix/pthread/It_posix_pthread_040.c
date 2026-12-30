@@ -28,25 +28,7 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPthread040
- * 用例描述: 线程 key 上限/失效 EAGAIN/删除析构/取消类型回写
- *
- * 覆盖目标:
- *   lib/posix/src/pthread.c:
- *     pthread_key_create   :703-704  key 数达 PTHREAD_KEYS_MAX(128) → EAGAIN
- *     pthread_setspecific  :792-794  key 未用(已删) → EAGAIN
- *     pthread_key_delete   :749-752  删 key 时对在用值调用 dtor 并清零
- *     pthread_setcanceltype :402     *oldType 回写原类型
- *
- * 断言口径(key 族必须在 pthread 上下文调用, 用子线程执行):
- *   - 连续 key_create 前 128 个成功, 第 129 个返回 EAGAIN
- *   - key_delete 后 setspecific(该 key) 返回 EAGAIN
- *   - key_delete 时 dtor 恰收到在线设置的值
- *   - setcanceltype 两次回写: 默认 DEFERRED → ASYNC 后回写 DEFERRED, 再回写 ASYNC
- */
 
-/* 用例简要描述: 线程 key 上限析构与回写 */
 #include "It_posix_pthread.h"
 #ifdef LOSCFG_KERNEL_SMP
 #include <sched.h>
@@ -82,7 +64,6 @@ static VOID *Pthread040KeyThread(VOID *arg)
         keys[i] = (pthread_key_t)-1;
     }
 
-    /* 1. setcanceltype 回写: 默认类型应为 DEFERRED */
     ret = pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, &oldType);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_THREAD);
     ICUNIT_GOTO_EQUAL(oldType, PTHREAD_CANCEL_DEFERRED, oldType, EXIT_THREAD);
@@ -90,8 +71,7 @@ static VOID *Pthread040KeyThread(VOID *arg)
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_THREAD);
     ICUNIT_GOTO_EQUAL(oldType2, PTHREAD_CANCEL_ASYNCHRONOUS, oldType2, EXIT_THREAD);
 
-    /* 2. key 上限: 前 128 个成功, 第 129 个 EAGAIN */
-    for (i = 0; i <= PTHREAD_KEYS_MAX; i++) { /* 129 次尝试 */
+    for (i = 0; i <= PTHREAD_KEYS_MAX; i++) {
         if (i < PTHREAD_KEYS_MAX) {
             ret = pthread_key_create(&keys[i], NULL);
             if (ret != 0) {
@@ -109,7 +89,6 @@ static VOID *Pthread040KeyThread(VOID *arg)
     ICUNIT_GOTO_EQUAL(okCount, PTHREAD_KEYS_MAX, okCount, EXIT_THREAD);
     ICUNIT_GOTO_EQUAL(eagainSeen, 1, eagainSeen, EXIT_THREAD);
 
-    /* 3. 删除 key[0] 后 setspecific → EAGAIN(:792-794) */
     pthread_key_t keyDeleted = keys[0];
     ret = pthread_key_delete(keyDeleted);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_THREAD);
@@ -117,21 +96,19 @@ static VOID *Pthread040KeyThread(VOID *arg)
     ret = pthread_setspecific(keyDeleted, PTHREAD040_KEY_VALUE);
     ICUNIT_GOTO_EQUAL(ret, EAGAIN, ret, EXIT_THREAD);
 
-    /* 4. 重建 key(带 dtor) → setspecific → getspecific → delete 时 dtor 收到在用值 */
     ret = pthread_key_create(&keyNew, Pthread040Dtor);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_THREAD);
     ret = pthread_setspecific(keyNew, PTHREAD040_KEY_VALUE);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_THREAD);
     valueGot = pthread_getspecific(keyNew);
     ICUNIT_GOTO_EQUAL((UINTPTR)valueGot, (UINTPTR)PTHREAD040_KEY_VALUE, (UINTPTR)valueGot, EXIT_THREAD);
-    ret = pthread_key_delete(keyNew); /* 触发 dtor(在用值) */
+    ret = pthread_key_delete(keyNew);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_THREAD);
     ICUNIT_GOTO_EQUAL(g_pthread040DtorCount, 1, g_pthread040DtorCount, EXIT_THREAD);
     ICUNIT_GOTO_EQUAL((UINTPTR)g_pthread040DtorValue, (UINTPTR)PTHREAD040_KEY_VALUE,
                       (UINTPTR)g_pthread040DtorValue, EXIT_THREAD);
 
 EXIT_THREAD:
-    /* 回收全部已建 key */
     for (i = 0; i < PTHREAD_KEYS_MAX; i++) {
         if (keys[i] != (pthread_key_t)-1) {
             (VOID)pthread_key_delete(keys[i]);
@@ -141,6 +118,7 @@ EXIT_THREAD:
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_join(&thread); expects OK. */
 static UINT32 Testcase(VOID)
 {
     pthread_t thread;

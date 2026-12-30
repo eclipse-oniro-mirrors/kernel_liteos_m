@@ -97,6 +97,7 @@ static UINT32 Uart006Roundtrip(UINT32 baudrate, uart_parity_t parity, UINT8 stop
     return UART_OK;
 }
 
+/* Summary: UartCase006/UartTestAttrDefault/Uart006Roundtrip(VOID); expects UART_OK. */
 static UINT32 UartCase006(VOID)
 {
     UINT32 ret;
@@ -117,7 +118,6 @@ static UINT32 UartCase006(VOID)
     ret = Uart006Roundtrip(300, UART_PARITY_EVEN, 1);
     ICUNIT_ASSERT_EQUAL(ret, UART_OK, ret);
 
-    /* newly legal combos (previously Modbus-RTU 11-bit restricted) */
     ret = Uart006Roundtrip(115200, UART_PARITY_EVEN, 2);
     ICUNIT_ASSERT_EQUAL(ret, UART_OK, ret);
     ret = Uart006Roundtrip(115200, UART_PARITY_ODD, 2);

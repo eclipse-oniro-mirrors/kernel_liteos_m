@@ -32,12 +32,8 @@
 #include "It_los_trace.h"
 #include "It_los_trace_scn.h"
 
-/*
- * @tc.name      ItLosTrace022
- * @tc.desc      多会话：reset 后第二遍起停仍配对。
- * @tc.coverage scenario: 多会话审计可重复 + reset 清空无残留(原 ItLosTrace007（旧编号）未验证项, 该用例已归并裁撤)
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -54,11 +50,9 @@ static UINT32 Testcase(VOID)
     TraceEventFrame *frames = NULL;
     UINT32 frameCnt = 0;
 
-    /* 步骤1: 归一 */
     ret = TraceScnSessionBegin(TRACE_SEM_FLAG | TRACE_QUE_FLAG);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: 第一遍旅程(sem+queue 各 1) */
     ret = LOS_SemCreate(1, &s1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_QueueCreate("scn022a", 2, &q1, 0, 4);
@@ -78,7 +72,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     LOS_TraceStop();
 
-    /* 第一遍配对断言 */
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
@@ -88,12 +81,10 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_CREATE, q1), 1, q1, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_DELETE, q1), 1, q1, EXIT);
 
-    /* 步骤3: Reset 清空(帧区与 lite 环)→重开窗 */
     LOS_TraceReset();
     ret = LOS_TraceStart();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤4: 第二遍旅程(等价类变化: 2 信号量+1 队列) */
     ret = LOS_SemCreate(1, &s2);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_SemCreate(1, &s3);
@@ -117,19 +108,16 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     LOS_TraceStop();
 
-    /* 步骤5: 第二遍审计断言 */
     head = LOS_TraceRecordGet();
     ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
     frames = TraceScnFrames(head, &frameCnt);
     ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
 
-    /* 5-1 第二遍两族配对率 100%(SEM_CREATE==2/QUEUE_CREATE==1 与有效 DELETE 相等) */
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_CREATE, TRACE_SCN_ID_ANY), 2, 2, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_DELETE, TRACE_SCN_ID_ANY), 2, 2, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_CREATE, TRACE_SCN_ID_ANY), 1, 1, EXIT);
     ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_DELETE, TRACE_SCN_ID_ANY), 1, 1, EXIT);
 
-    /* 5-2 第二遍帧区无第一遍残留: identity 属第一遍对象(s1/q1)的任何帧不存在 */
     for (i = 0; i < frameCnt; i++) {
         if (frames[i].eventType == 0) {
             continue;

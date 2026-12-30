@@ -54,6 +54,7 @@ static BOOL ShellCmdFindInList(const CHAR *cmdKey)
     return FALSE;
 }
 
+/* Summary: OsShellInit; expects OK, count > 0=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -101,12 +102,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell026
- * @tc.desc     验证 SHELLCMD_ENTRY 链接段表注册机制: 段表元素数 > 0;
- *              date/task/free/help/memcheck/systeminfo/md/mw/watch 均在注册表中可找到;
- *              不存在的命令名返回 FALSE
- */
 VOID ItLosShell026(VOID)
 {
     TEST_ADD_CASE("ItLosShell026", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

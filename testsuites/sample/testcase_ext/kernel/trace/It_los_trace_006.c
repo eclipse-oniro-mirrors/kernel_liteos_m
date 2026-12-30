@@ -32,23 +32,7 @@
 #include "osTest.h"
 #include "It_los_trace.h"
 
-/*
- * @tc.name      ItLosTrace006
- * @tc.desc      LOS_TraceStart branch coverage: repeated start (TRACE_STARTED),
- *               stop -> restart normal path, restart repeatability.
- * @tc.coverage interface: LOS_TraceStart / LOS_TraceStop / OsTraceIsEnable;
- *              branch: TRACE_STARTED -> start no-op (los_trace.c:407),
- *              TRACE_STOPPED -> start normal path (los_trace.c:417-424).
- *              The TRACE_UNINIT branch (los_trace.c:411-415) is NOT reachable
- *              here: the boot SYS_INIT has already run LOS_TraceInit, and no
- *              public API can move the state back to TRACE_UNINIT.
- *              Placement note: runs before ItLosTrace004, which intentionally
- *              leaves trace STOPPED at the tail of the suite; this case ends
- *              in the STARTED state, same as the boot-time default (OFFLINE).
- * 场景包含归并: 原 ItLosTrace002（旧编号）(已启动态重复 start 幂等)经包含分析确认
- *              其全部内容(TRACE_STARTED 分支 no-op → LOS_OK)即本例 F-Pos 第 1 段,
- *              该用例裁撤归档于批次目录 去重合并归档/。
- */
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

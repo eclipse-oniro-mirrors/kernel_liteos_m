@@ -47,6 +47,7 @@ static BOOL KernelVerifyTestSuiteTearDown(void)
 }
 
 /* Probe: assert the running OS is liteos_m. */
+/* @brief Tests testKernelVerify. */
 LITE_TEST_CASE(KernelVerifyTestSuite, testKernelVerify, Function | MediumTest | Level0)
 {
     UINT32 ret = KernelVerifyAll();

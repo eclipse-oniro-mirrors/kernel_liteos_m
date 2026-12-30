@@ -39,13 +39,13 @@ static VOID Case1(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(1t, mode) + delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 swtmrId1 = LOSCFG_BASE_CORE_SWTMR_LIMIT;
     g_testCount = 0;
 
-    // 1, Timeout interval of a periodic software timer. 10, mode of swtmr.
     ret = LOS_SWTMR_CREATE(1, 10, Case1, &swtmrId1, 0xffff);
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
 

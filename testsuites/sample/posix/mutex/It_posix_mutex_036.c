@@ -86,6 +86,7 @@ static void *TaskF01(void *parm)
     return (void *)(LOS_OK);
 }
 
+/* Summary: pthread_attr_init/pthread_attr_setdetachstate; expects OK, g_value=(THREAD_NUM) * LOOPS. */
 static UINT32 Testcase(VOID)
 {
     int i, rc;

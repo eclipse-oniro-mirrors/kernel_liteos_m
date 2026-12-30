@@ -33,32 +33,27 @@
 #include "It_los_shell.h"
 #include "shcmd.h"
 
-/* 用例简要描述: DumpTask/Free/Date 命令正路径+DumpTask 多参负路径 */
+/* Summary: OsShellCmdDumpTask/OsShellCmdSwtmrInfoGet/OsShellCmdFree(0); expects OK/(INT32)OS_ERROR, retU=LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;
     UINT32 retU;
     const CHAR *argvDate[1] = {"date"};
 
-    /* F-Pos: task 命令无参模式(全部任务信息),OsShellCmdTskInfoGet 路径 */
     ret = OsShellCmdDumpTask(0, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: swtmr 命令无参模式(全部定时器信息),受 LOSCFG_DEBUG_SWTMR 守卫(两板未开,编译旁路) */
 #if defined(LOSCFG_DEBUG_SWTMR)
     retU = OsShellCmdSwtmrInfoGet(0, NULL);
     ICUNIT_ASSERT_EQUAL(retU, LOS_OK, retU);
 #endif
 
-    /* F-Pos: free 命令无参模式(内存水位信息) */
     retU = OsShellCmdFree(0, NULL);
     ICUNIT_ASSERT_EQUAL(retU, LOS_OK, retU);
 
-    /* F-Pos: date 命令单参模式(打印当前时间,gettimeofday 路径) */
     ret = OsShellCmdDate(1, argvDate);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Inv: task 命令多参模式(Usage 提示+错误返回) */
     ret = OsShellCmdDumpTask(2, NULL);
     ICUNIT_ASSERT_EQUAL(ret, (INT32)OS_ERROR, ret);
 

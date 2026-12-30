@@ -34,6 +34,7 @@
 #define UART_TEST_PORT 1
 #define UART1_MCR ((volatile uint32_t *)(RK3568_UART1_BASE + 0x10))
 
+/* Summary: memcmp(rxbuf); expects OK, fails=0. */
 static UINT32 Testcase(VOID)
 {
     uart_attr_t a;

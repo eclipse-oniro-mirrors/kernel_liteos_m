@@ -39,6 +39,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01, &task1); expects TSK_PRIOR_ERROR, g_testCount 0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

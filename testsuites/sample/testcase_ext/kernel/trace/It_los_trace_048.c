@@ -34,38 +34,29 @@
 
 #if (LOSCFG_SHELL == 1)
 
-/*
- * @tc.name      ItLosTrace048
- * @tc.desc      trace 命令包装函数 argc 分支直调。
- * @tc.coverage branch: los_trace.c OsShellCmdTraceStart/Stop/Reset 的 argc>=1 Usage 分支(经真实 shell 派发不可达的回归防线)
- */
 
+/* @brief Tests Testcase. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     static const CHAR *argvOne[] = { "x" };
 
-    /* 步骤1: Start 无参正常路径 */
     ret = OsShellCmdTraceStart(0, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤2: Start 超参分支(argc>=1 → Usage + OS_ERROR) */
-    ret = OsShellCmdTraceStart(1, argvOne); /* 1: 超参 */
+    ret = OsShellCmdTraceStart(1, argvOne);
     ICUNIT_GOTO_EQUAL(ret, OS_ERROR, ret, EXIT);
 
-    /* 步骤3: Stop 超参/无参 */
-    ret = OsShellCmdTraceStop(1, argvOne); /* 1: 超参 */
+    ret = OsShellCmdTraceStop(1, argvOne);
     ICUNIT_GOTO_EQUAL(ret, OS_ERROR, ret, EXIT);
     ret = OsShellCmdTraceStop(0, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤4: Reset 超参/无参 */
-    ret = OsShellCmdTraceReset(1, argvOne); /* 1: 超参 */
+    ret = OsShellCmdTraceReset(1, argvOne);
     ICUNIT_GOTO_EQUAL(ret, OS_ERROR, ret, EXIT);
     ret = OsShellCmdTraceReset(0, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 步骤5: 清理——恢复默认态 */
     LOS_TraceEventMaskSet(TRACE_DEFAULT_MASK);
     ret = LOS_TraceStart();
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);

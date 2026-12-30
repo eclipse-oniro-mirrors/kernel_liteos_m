@@ -64,6 +64,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
     return;
 }
+/* Summary: Interrupt handler that deletes a task which takes LOS_TaskLock; expects g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -32,6 +32,7 @@
  * 192.168.101.0/24 subnet; ambient SSDP/ARP traffic usually suffices) */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetGetLinkInfo/NetRecv(&cfg); expects OK/1, linkUp=1. */
 static UINT32 Testcase(VOID)
 {
     netConfig cfg;

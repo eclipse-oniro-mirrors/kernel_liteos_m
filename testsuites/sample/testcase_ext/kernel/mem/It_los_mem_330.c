@@ -32,7 +32,7 @@
 
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
 
-/* 用例简要描述: 空闲节点与END地址TaskIdGet均无效 */
+/* Summary: LOS_MemFree on an already freed pointer (free-node branch); expects OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 taskId;
@@ -41,8 +41,6 @@ static UINT32 TestCase(VOID)
     VOID *endPtr = NULL;
     VOID *sysPool = (VOID *)LOSCFG_SYS_HEAP_ADDR;
 
-    /* F-State: 系统堆分配(尺寸>SLAB 上限, 走 bestfit 节点)后释放,
-     * LOS_MemTaskIdGet(已释放指针) 命中空闲节点分支(bestfit 1964-1967) */
     memPtr = LOS_MemAlloc(sysPool, 0x100);
     ICUNIT_GOTO_NOT_EQUAL(memPtr, NULL, 0, EXIT);
     freePtr = memPtr;
@@ -50,12 +48,10 @@ static UINT32 TestCase(VOID)
     ICUNIT_GOTO_EQUAL(LOS_MemFree(sysPool, memPtr), LOS_OK, LOS_OK, EXIT);
     memPtr = NULL;
 
-    taskId = LOS_MemTaskIdGet(freePtr); /* 已释放: 归属空闲节点 -> OS_INVALID */
+    taskId = LOS_MemTaskIdGet(freePtr);
     ICUNIT_GOTO_EQUAL(taskId, OS_INVALID, taskId, EXIT);
     freePtr = NULL;
 
-    /* F-State: END 节点地址(= 池首+池尺寸-节点头大小, 白盒偏移):
-     * 过范围检查(<=END)但节点遍历未命中 -> OS_INVALID(bestfit 1972-1973) */
     endPtr = (VOID *)((UINTPTR)sysPool + LOS_MemPoolSizeGet(sysPool) - TEST_BF_NODE_HEAD_SIZE);
     taskId = LOS_MemTaskIdGet(endPtr);
     ICUNIT_GOTO_EQUAL(taskId, OS_INVALID, taskId, EXIT);

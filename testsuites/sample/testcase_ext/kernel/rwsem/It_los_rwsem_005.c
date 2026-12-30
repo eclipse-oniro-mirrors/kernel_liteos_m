@@ -34,7 +34,7 @@
 
 #ifdef LOSCFG_BASE_IPC_RWSEM
 
-/* 用例简要描述: DowngradeWrite 写降级读与非法降级 INVALID_STATUS */
+/* Summary: RwsemCreate/RwsemPendWrite/RwsemDowngradeWrite(&rwsemHandle); expects OK/RWSEM_INVALID_STAT. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -43,7 +43,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemCreate(&rwsemHandle);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* F-Pos: 写锁 -> 降级读锁 -> PostRead 完整释放 */
     ret = LOS_RwsemPendWrite(rwsemHandle, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -53,7 +52,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemPostRead(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 非写持有(count=1 > RWSEM_INITIAL)时降级 -> INVALID_STATUS(los_rwsem.c:393) */
     ret = LOS_RwsemPendRead(rwsemHandle, LOS_WAIT_FOREVER);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 

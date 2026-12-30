@@ -33,8 +33,6 @@
 #include "los_debug.h" /* EXC_TYPE/ExcHookFn */
 #include "los_debug_pri.h" /* OsExcHookRegister */
 
-/* exchook 头目录不在 testsuites include 路径(仿真板侧),按工程先例 extern 声明
-   (实现: kernel/extended/exchook/los_exchook.c) */
 extern UINT32 LOS_RegExcHook(EXC_TYPE excType, ExcHookFn excHookFn);
 extern UINT32 LOS_UnRegExcHook(EXC_TYPE excType, ExcHookFn excHookFn);
 
@@ -47,18 +45,15 @@ static VOID ExcDispatchHook(EXC_TYPE excType)
     g_excDispatchType = (UINT32)excType;
 }
 
-/* 用例简要描述: 双路径异常钩子派发(LOSCFG_PLATFORM_EXC 决定路径:组件级 Reg/UnReg 或内核级单例) */
+/* Summary: RegExcHook/OsDoExcHook/UnRegExcHook(EXC_ASSERT); expects OK/SYS_PTR_NULL, g_excDispatchCnt=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
 
 #if defined(LOSCFG_PLATFORM_EXC)
-    /* ===== 组件路径: exchook 组件编入(分级钩子链) ===== */
-    /* F-Inv: NULL 钩子 -> LOS_ERRNO_SYS_PTR_NULL(los_exchook.c:95) */
     ret = LOS_RegExcHook(EXC_ASSERT, NULL);
     ICUNIT_ASSERT_EQUAL(ret, LOS_ERRNO_SYS_PTR_NULL, ret);
 
-    /* F-Pos: 组件级注册 -> 内核级派发精确透传类型 */
     g_excDispatchCnt = 0;
     g_excDispatchType = 0xFF;
     ret = LOS_RegExcHook(EXC_ASSERT, ExcDispatchHook);
@@ -68,16 +63,13 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(g_excDispatchCnt, 1, g_excDispatchCnt);
     ICUNIT_ASSERT_EQUAL(g_excDispatchType, (UINT32)EXC_ASSERT, g_excDispatchType);
 
-    /* F-Pos: 注销后不再派发 */
     ret = LOS_UnRegExcHook(EXC_ASSERT, ExcDispatchHook);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     OsDoExcHook(EXC_ASSERT);
     ICUNIT_ASSERT_EQUAL(g_excDispatchCnt, 1, g_excDispatchCnt);
 #else
-    /* ===== 内核路径: exchook 组件未编入,内核级单例机制(los_debug.c) ===== */
-    (VOID)ret; /* 本路径无返回值接口 */
-    /* F-Pos: 注册 -> 派发精确透传类型 */
+    (VOID)ret;
     g_excDispatchCnt = 0;
     g_excDispatchType = 0xFF;
     OsExcHookRegister(ExcDispatchHook);
@@ -86,7 +78,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(g_excDispatchCnt, 1, g_excDispatchCnt);
     ICUNIT_ASSERT_EQUAL(g_excDispatchType, (UINT32)EXC_ASSERT, g_excDispatchType);
 
-    /* 契约: 首注册不可覆盖(los_debug.c:68 if(!g_excHook)),二次注册(NULL)为 no-op */
     OsExcHookRegister(NULL);
     OsDoExcHook(EXC_ASSERT);
     ICUNIT_ASSERT_EQUAL(g_excDispatchCnt, 2, g_excDispatchCnt);

@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: clock; expects clock1!=(clock_t)-1. */
 static UINT32 Testcase(VOID)
 {
     clock_t clock1;

@@ -39,6 +39,7 @@
 #define TC004_D2    FAT_TEST_MOUNT_POINT "/tc004_d2"
 #define TC004_INNER TC004_D2 "/in.txt"
 
+/* Summary: close(fd); expects OK/6/-1, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

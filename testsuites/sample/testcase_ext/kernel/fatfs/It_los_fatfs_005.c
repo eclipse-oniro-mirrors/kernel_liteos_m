@@ -35,6 +35,7 @@
 
 #define TC005_FILE  FAT_TEST_MOUNT_POINT "/tc005_a.txt"
 
+/* Summary: lseek(fd); expects OK/10/2/..., fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

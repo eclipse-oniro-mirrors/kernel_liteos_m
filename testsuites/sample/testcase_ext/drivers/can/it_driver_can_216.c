@@ -30,6 +30,7 @@
 /* ItDriverCan216: HYBRID rx mode: loopback with IRQ + recv() reaping */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanRecv(&cfg); expects OK, rx.id=0x500. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

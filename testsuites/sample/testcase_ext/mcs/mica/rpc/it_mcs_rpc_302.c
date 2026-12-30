@@ -40,7 +40,6 @@ static VOID SrpcTask(UINT32 arg)
     int i, ret;
 
     for (i = 0; i < 500; i++) {
-        /* 交替令牌（契约内串行化：同一时刻仅一方 call） */
         while (g_srpcTurn != arg) {
             LOS_TaskDelay(1);
         }
@@ -53,6 +52,7 @@ static VOID SrpcTask(UINT32 arg)
     }
 }
 
+/* Summary: mica_rpc_call(RPC_FUNC_PING); expects OK, g_srpcN[0]=500. */
 static UINT32 Testcase(VOID)
 {
     TSK_INIT_PARAM_S p = {0};
@@ -72,7 +72,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tid, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 本任务当 A 方 */
     for (i = 0; i < 500; i++) {
         while (g_srpcTurn != 0) {
             LOS_TaskDelay(1);
@@ -89,7 +88,6 @@ static UINT32 Testcase(VOID)
         }
         g_srpcTurn = 1;
     }
-    /* 等 B 方收尾 */
     for (i = 0; i < 3000; i++) {
         if (g_srpcN[1] == 500) {
             break;

@@ -29,6 +29,7 @@
  */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanRecv(&cfg); expects OK, 1=0. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;
@@ -48,8 +49,8 @@ static UINT32 Testcase(VOID)
     ret = CanStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 交替收发 8 轮（原连发版实测 HW RX FIFO 深度<8 覆盖丢帧——超深部分
-     * 由 Scn03 溢出行为覆盖；本用例验证 FIFO 内逐帧正确性） */
+    /* Alternate send and receive for 8 rounds (a burst beyond the HW RX FIFO depth of 8 loses frames; that
+     * overflow is covered by Scn03, this case checks each frame within the FIFO) */
     for (i = 0; i < 8; i++) {
         (void)memset_s(&tx[i], sizeof(tx[i]), 0, sizeof(tx[i]));
         tx[i].id = 0x100 + i;
@@ -67,7 +68,7 @@ static UINT32 Testcase(VOID)
             LOS_TaskDelay(10);
         }
         if (j >= 200) {
-            ICUNIT_GOTO_EQUAL(1, 0, (int)i, EXIT); /* 第 i 帧未到 */
+            ICUNIT_GOTO_EQUAL(1, 0, (int)i, EXIT); /* frame i did not arrive */
         }
         ICUNIT_GOTO_EQUAL(rx.id, tx[i].id, rx.id, EXIT);
         ICUNIT_GOTO_EQUAL(rx.len, tx[i].len, rx.len, EXIT);

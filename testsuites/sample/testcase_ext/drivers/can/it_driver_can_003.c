@@ -29,6 +29,7 @@
  */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanRecv/CanStart/CanStop(&cfg); expects OK/-22/-5/... */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;
@@ -46,18 +47,18 @@ static UINT32 Testcase(VOID)
 
     (void)memset_s(&f, sizeof(f), 0, sizeof(f));
 
-    /* frame NULL → -EINVAL */
+    /* frame NULL -> -EINVAL */
     ret = CanRecv(dev, NULL);
     ICUNIT_GOTO_EQUAL(ret, -22, ret, EXIT);
 
-    /* 非 RUNNING → -EIO */
+    /* not RUNNING: -EIO */
     ret = CanRecv(dev, &f);
     ICUNIT_GOTO_EQUAL(ret, -5, ret, EXIT);
 
     ret = CanStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* RUNNING 空队列 → -EAGAIN（非阻塞） */
+    /* RUNNING with an empty queue: -EAGAIN (non-blocking) */
     ret = CanRecv(dev, &f);
     ICUNIT_GOTO_EQUAL(ret, -11, ret, EXIT);
 

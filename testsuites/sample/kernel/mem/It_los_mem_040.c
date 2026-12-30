@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemTotalUsedGet around LOS_MemAlloc/LOS_MemFree; expects the used size to grow then return. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

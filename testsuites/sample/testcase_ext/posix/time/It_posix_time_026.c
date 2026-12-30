@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: gettimeofday(&tvOld); expects OK, tv.tv_sec!=0. */
 static UINT32 Testcase(VOID)
 {
     struct timeval tv = {0, 0};

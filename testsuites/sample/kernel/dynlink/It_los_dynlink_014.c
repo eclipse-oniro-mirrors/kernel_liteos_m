@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test that global and static symbol to find */
+/* Summary: LOS_FindSym on dynamic_static.so; expects add_test(55, 66) = 122, g_param = 10 and static symbols NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

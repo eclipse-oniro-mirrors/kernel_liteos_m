@@ -28,27 +28,9 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixTime041
- * 用例描述: 软件定时器资源耗尽与回收
- *
- * 覆盖目标:
- *   lib/posix/src/time.c:
- *     timer_create :166-167  LOS_SwtmrCreate 返回 LOS_ERRNO_SWTMR_MAXSIZE →
- *                             errno=EAGAIN(liteos-m 单次触发 swtmr 池上限:
- *                             the emulated arm SWTMR_LIMIT=48 / the board SWTMR_LIMIT=16)
- *
- * 断言口径:
- *   循环 timer_create 至耗尽(池内可能已有前序用例留下的定时器, 也可能为空,
- *   故至多创建 LOSCFG_BASE_CORE_SWTMR_LIMIT + 1 次):
- *   - 失败那次返回 -1 且 errno==EAGAIN
- *   - 逐个 timer_delete 全部回收后可再建(资源恢复)
- */
 
-/* 用例简要描述: 软件定时器资源耗尽与回收 */
 #include "It_posix_time.h"
 
-/* 池空时需 LIMIT 次成功 + 1 次失败才触发耗尽 */
 #define TIME041_CREATE_MAX  (LOSCFG_BASE_CORE_SWTMR_LIMIT + 1)
 
 static VOID Time041Callback(union sigval v)
@@ -56,6 +38,7 @@ static VOID Time041Callback(union sigval v)
     (VOID)v;
 }
 
+/* Summary: timer_create/timer_delete(CLOCK_REALTIME); expects OK/-1, created!=0. */
 static UINT32 Testcase(VOID)
 {
     timer_t timers[TIME041_CREATE_MAX];
@@ -70,7 +53,6 @@ static UINT32 Testcase(VOID)
     evp.sigev_notify = SIGEV_THREAD;
     evp.sigev_notify_function = Time041Callback;
 
-    /* 循环创建至 swtmr 池耗尽 */
     for (i = 0; i < TIME041_CREATE_MAX; i++) {
         ret = timer_create(CLOCK_REALTIME, &evp, &timers[i]);
         if (ret != 0) {
@@ -82,7 +64,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, EAGAIN, errno, EXIT);
 
-    /* 逐个删除回收 */
     for (i = 0; i < created; i++) {
         ret = timer_delete(timers[i]);
         ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
@@ -90,7 +71,6 @@ static UINT32 Testcase(VOID)
     }
     created = 0;
 
-    /* 资源恢复后可再建 */
     timer_t timerNew = (timer_t)0;
     ret = timer_create(CLOCK_REALTIME, &evp, &timerNew);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);

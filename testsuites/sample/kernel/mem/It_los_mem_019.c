@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemRealloc to the same size in a loop; expects the block to stay in place. */
 static UINT32 TestCase(VOID)
 {
     UINT32 size = 0x500;

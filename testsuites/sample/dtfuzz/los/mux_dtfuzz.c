@@ -48,7 +48,7 @@ static int MuxPendOneInput(const uint8_t *data, size_t size)
     if (LOS_MuxCreate(&h) != LOS_OK) { return 0; }
     UINT32 rounds = 1 + (data[0] % 4);
     for (UINT32 i = 0; i < rounds; i++) {
-        (VOID)LOS_MuxPend(h, 0); /* 递归锁：同任务重复 pend 成功 */
+        (VOID)LOS_MuxPend(h, 0); /* recursive lock: a second pend by the same task succeeds */
         (VOID)LOS_MuxPost(h);
     }
     (VOID)LOS_MuxDelete(h);
@@ -67,7 +67,7 @@ static int MuxPostOneInput(const uint8_t *data, size_t size)
     if (LOS_MuxCreate(&h) != LOS_OK) { return 0; }
     (VOID)LOS_MuxPend(h, 1);
     (VOID)LOS_MuxPost(h);
-    (VOID)LOS_MuxPost(h); /* 未持有再 post：错误分支 */
+    (VOID)LOS_MuxPost(h); /* post without holding it: error branch */
     (VOID)LOS_MuxDelete(h);
     return 0;
 }

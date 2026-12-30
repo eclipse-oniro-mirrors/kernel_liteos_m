@@ -51,7 +51,7 @@ static int SemDeleteOneInput(const uint8_t *data, size_t size)
     if (LOS_SemCreate(1, &h) != LOS_OK) { return 0; }
     UINT32 mId = FuzzGuardSemId(DtfuzzRdU32(data, size, 0), h);
     (VOID)LOS_SemDelete(mId);
-    (VOID)LOS_SemDelete(h); /* 同 exec 兜底（mId 可能已删 h） */
+    (VOID)LOS_SemDelete(h); /* same-exec safety net (mId may already have deleted h) */
     return 0;
 }
 static const UINT8 kSemDeleteSeed[] = { 0x00, 0x00, 0x00, 0x00 };
@@ -70,7 +70,7 @@ static int SemGetValueOneInput(const uint8_t *data, size_t size)
     UINT32 ret = LOS_SemGetValue(h, &val);
     (VOID)LOS_SemDelete(h);
     if ((ret == LOS_OK) && (val != (INT32)count)) {
-        return 1; /* 契约违约：新建信号量计数 != 创建值 */
+        return 1; /* contract violated: a new semaphore's count differs from its creation value */
     }
     return 0;
 }
@@ -88,7 +88,7 @@ static int SemPendOneInput(const uint8_t *data, size_t size)
         (VOID)LOS_SemPend(h, 0);
         (VOID)LOS_SemDelete(h);
     }
-    if ((data[4] & 0x7) == 0) { /* 阻塞路径低频采样，防睡眠主导 */
+    if ((data[4] & 0x7) == 0) { /* sample the blocking path rarely so sleeping does not dominate */
         UINT32 s2 = 0;
         if (LOS_SemCreate(0, &s2) == LOS_OK) {
             (VOID)LOS_SemPend(s2, 1);
@@ -96,7 +96,7 @@ static int SemPendOneInput(const uint8_t *data, size_t size)
             (VOID)LOS_SemDelete(s2);
         }
     }
-    (VOID)LOS_SemPend(LOSCFG_BASE_IPC_SEM_LIMIT + 1, 0); /* 超限错误分支 */
+    (VOID)LOS_SemPend(LOSCFG_BASE_IPC_SEM_LIMIT + 1, 0); /* out-of-range error branch */
     return 0;
 }
 static const UINT8 kSemPendSeed[] = { 0x01, 0x00, 0x00, 0x00, 0x00 };
@@ -119,7 +119,7 @@ static int SemPostOneInput(const uint8_t *data, size_t size)
     UINT32 ret = LOS_SemGetValue(h, &val);
     (VOID)LOS_SemDelete(h);
     if ((ret == LOS_OK) && (val != expect)) {
-        return 2; /* 契约违约：post 成功但计数未按次递增 */
+        return 2; /* contract violated: post succeeded but the count did not increase */
     }
     return 0;
 }

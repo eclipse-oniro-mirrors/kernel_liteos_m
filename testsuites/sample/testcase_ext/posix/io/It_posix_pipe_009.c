@@ -29,37 +29,20 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixPipe009
- * 用例描述: 管道设备 open 错误分支(非法标志/不存在设备)
- *
- * 覆盖目标:
- *   lib/posix/src/pipe.c:
- *     PipeOpen :357-358  openFlag 非 O_RDONLY/O_WRONLY → EINVAL(标志校验先于设备查找)
- *     PipeOpen :363-364  PipeDevFind 失败(设备不存在) → ENODEV
- *
- * 断言口径:
- *   open("/dev/pipe999", O_RDWR)    == -1 且 errno==EINVAL
- *   open("/dev/pipe999", O_RDONLY)  == -1 且 errno==ENODEV
- * 说明: 设备编号 999 超出 PIPE_DEV_NUM(32), PipeDevFind 必然失败;
- *       O_RDWR 分支在路径查找之前被拒绝, 与真实设备名上的行为等价。
- */
 
-/* 用例简要描述: 管道设备非法标志与不存在路径打开 */
 #include "It_posix_io.h"
 #include <fcntl.h>
 
+/* Summary: API; expects fd=-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 fd;
 
-    /* 非法打开标志: O_RDWR → PipeOpen :357-358 EINVAL */
     errno = 0;
     fd = open("/dev/pipe999", O_RDWR);
     ICUNIT_ASSERT_EQUAL(fd, -1, fd);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 不存在的管道设备: O_RDONLY → PipeOpen :363-364 ENODEV */
     errno = 0;
     fd = open("/dev/pipe999", O_RDONLY);
     ICUNIT_ASSERT_EQUAL(fd, -1, fd);

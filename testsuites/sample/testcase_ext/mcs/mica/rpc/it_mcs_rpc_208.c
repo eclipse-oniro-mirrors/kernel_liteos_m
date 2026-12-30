@@ -39,7 +39,7 @@ static int Handler008(uint32_t func_id, const void *req, uint32_t req_len,
     uint32_t n;
 
     if (func_id != RPC_FUNC_E2E_HANDLER) {
-        return -95; /* EOPNOTSUPP: 非本用例 func */
+        return -95;
     }
     g_rpc008Called++;
     n = (req_len < sizeof(g_rpc008Echo)) ? req_len : sizeof(g_rpc008Echo);
@@ -54,6 +54,7 @@ static int Handler008(uint32_t func_id, const void *req, uint32_t req_len,
     return (int)n;
 }
 
+/* Summary: mica_rpc_register_handler/mica_rpc_call(Handler008); expects OK, tr.handler_called=1. */
 static UINT32 Testcase(VOID)
 {
     struct {

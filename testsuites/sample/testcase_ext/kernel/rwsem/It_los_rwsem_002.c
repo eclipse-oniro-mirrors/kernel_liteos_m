@@ -34,13 +34,12 @@
 
 #ifdef LOSCFG_BASE_IPC_RWSEM
 
-/* 用例简要描述: LOS_RwsemDelete 已删/越界句柄 INVALID+重建闭环 */
+/* Summary: RwsemCreate/RwsemDelete(&rwsemHandle); expects OK/RWSEM_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
     UINT32 rwsemHandle;
 
-    /* F-Pos: 创建->删除->重建(资源回收闭环) */
     ret = LOS_RwsemCreate(&rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -50,13 +49,11 @@ static UINT32 Testcase(VOID)
     ret = LOS_RwsemCreate(&rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* F-Inv: 已删句柄(状态 UNUSED)再删 -> INVALID(StateVerify) */
     ret = LOS_RwsemDelete(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     ret = LOS_RwsemDelete(rwsemHandle);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_INVALID, ret, EXIT);
 
-    /* F-Inv: 越界句柄 -> INVALID(LOS_RwsemDelete 早返) */
     ret = LOS_RwsemDelete((UINT32)LOSCFG_BASE_IPC_RWSEM_LIMIT);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_INVALID, ret, EXIT);
 

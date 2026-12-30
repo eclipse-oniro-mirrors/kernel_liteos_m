@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: TaskDelete/OsGetIdleTaskId(OsGetIdleTaskId(); expects TSK_OPERATE_SYSTEM. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

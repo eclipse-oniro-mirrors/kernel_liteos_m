@@ -32,13 +32,6 @@
 #ifndef IT_LOS_CPPSUPPORT_ABI_H
 #define IT_LOS_CPPSUPPORT_ABI_H
 
-/*
- * C++ 运行时 ABI 符号集中声明（测试专用，用例统一经本头引用，勿在用例内散落 extern 声明）：
- *   __fini_array_start / __fini_array_end —— 链接脚本定义的 .fini_array 段边界符号，
- *       用例（It_los_cppsupport_005.cpp）白盒遍历全局析构注册表；
- *   __cxa_atexit / __dso_handle —— __cxa_atexit 析构注册 ABI（注册函数 + DSO 标识），
- *       内核 cppsupport（kernel/extended/cppsupport）提供其 C 实现，无对外头文件。
- */
 #ifdef __cplusplus
 extern "C" {
 #endif

@@ -30,7 +30,7 @@
 #include "los_ld_elflib.h"
 #include "It_los_dynload.h"
 
-/* Test the OS symbol table through g_dynload_os_export (see It_los_dynload_dso.c). */
+/* Summary: SoLoad(DSO_FULL_PATH("oss); expects OK/4242, handle!=NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

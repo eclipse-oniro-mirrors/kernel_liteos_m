@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test init fini segment */
+/* Summary: LOS_SoLoad of Align4_dynamic_init_fini.so; expects init code applied, so test_api(1, 1) returns 104. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

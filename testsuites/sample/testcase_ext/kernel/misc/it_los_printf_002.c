@@ -31,18 +31,14 @@
 #include "it_los_misc.h"
 #include "los_printf.h"
 
-/* 用例简要描述: LOS_Printf（对外接口）负路径：1) 日志级别高于 PRINT_LEVEL 被
- * 过滤直接返回；2) fmt 为 NULL 时 vsnprintf_s 失败进入 ErrorMsg 提示路径。 */
 
+/* Summary: Printf(LOG_MODULE_KERNEL); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
-    /* F-Pos: 常规级别正常输出 */
     LOS_Printf(LOG_MODULE_KERNEL, LOG_COMMON_LEVEL, "ItLosPrintf002 common %d\n", 1);
 
-    /* F-Inv: 级别 > PRINT_LEVEL → OsLogLevelCheck 失败，直接返回不输出 */
     LOS_Printf(LOG_MODULE_KERNEL, LOG_DEBUG_LEVEL + 1, "ItLosPrintf002 filtered\n");
 
-    /* F-Inv: fmt = NULL → vsnprintf_s 返回 -1 → ErrorMsg 提示 */
     LOS_Printf(LOG_MODULE_KERNEL, LOG_COMMON_LEVEL, NULL);
 
     return LOS_OK;

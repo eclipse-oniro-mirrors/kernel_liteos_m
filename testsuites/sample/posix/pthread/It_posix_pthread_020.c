@@ -41,6 +41,7 @@ static VOID *PthreadF01(VOID *argument)
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_equal/pthread_join(&newTh1); expects OK. */
 static UINT32 Testcase(VOID)
 {
     pthread_t newTh1, newTh2;

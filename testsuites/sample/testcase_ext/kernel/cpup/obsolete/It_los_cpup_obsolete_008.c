@@ -33,23 +33,20 @@
 #include "It_los_cpup_obsolete.h"
 
 #if defined(LOSCFG_BASE_CORE_CPUP) && defined(LOSCFG_OBSOLETE_API)
-/* 用例简要描述: UsageMonitor 三档成功; (IRQ 统计开启时) OsCpupDaemonInit 幂等 */
+/* Summary: OsCpupDaemonInit/CpupUsageMonitor/OsGetIrqCpupArrayBase; expects OK. */
 static UINT32 TestCase008(VOID)
 {
     UINT32 ret;
 
 #ifdef LOSCFG_CPUP_INCLUDE_IRQ
-    /* F-Pos: 守护初始化重复调用幂等,不报错(仅 IRQ 统计开启时存在) */
     ret = OsCpupDaemonInit();
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = OsCpupDaemonInit();
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 #endif
 
-    /* 让统计跑几个 tick */
     (VOID)LOS_TaskDelay(3); /* 3, delay ticks */
 
-    /* F-Nor: 系统级三档 mode 监控全部成功 */
     ret = LOS_CpupUsageMonitor(SYS_CPU_USAGE, CPUP_IN_10S, 0);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ret = LOS_CpupUsageMonitor(SYS_CPU_USAGE, CPUP_IN_1S, 0);
@@ -58,7 +55,6 @@ static UINT32 TestCase008(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
 #ifdef LOSCFG_CPUP_INCLUDE_IRQ
-    /* F-Pos: IRQ 统计数组基址非空 */
     ICUNIT_ASSERT_NOT_EQUAL(OsGetIrqCpupArrayBase(), NULL, 0);
 #endif
 

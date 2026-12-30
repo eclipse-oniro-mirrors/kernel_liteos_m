@@ -29,13 +29,14 @@
  */
 #include "it_driver_net.h"
 
+/* Summary: NetInit/NetStart/NetStop state machine with NULL and repeated calls; expects OK or -EINVAL. */
 static UINT32 Testcase(VOID)
 {
     netDevice *dev = NULL;
     netConfig cfg;
     int ret;
 
-    /* 未 Init 状态：NetStart(NULL) → -EINVAL */
+    /* before Init: NetStart(NULL) returns -EINVAL */
     ret = NetStart(NULL);
     dprintf("[ApiNetState01] start(NULL) ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL((ret < 0), 1, ret, EXIT);
@@ -49,19 +50,19 @@ static UINT32 Testcase(VOID)
     ret = NetInit(&cfg, &dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* READY → Start = 0 */
+    /* READY -> Start = 0 */
     ret = NetStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* RUNNING 幂等 → 0 */
+    /* RUNNING: idempotent, returns 0 */
     ret = NetStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* Stop（timeoutUs 给足 100ms）→ 0 回 READY */
+    /* Stop with a 100 ms timeout returns 0 and goes back to READY */
     ret = NetStop(dev, 100000);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* READY → 再 Start = 0 */
+    /* READY: Start again returns 0 */
     ret = NetStart(dev);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     (void)NetStop(dev, 100000);

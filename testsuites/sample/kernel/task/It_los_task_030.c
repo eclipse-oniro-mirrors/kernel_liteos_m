@@ -33,6 +33,7 @@
 #include "It_los_task.h"
 
 
+/* Summary: TaskSuspend/TaskResume(LOSCFG_BASE_CORE_TSK_LIM); expects LOS_OK, TSK_NOT_CREATED, TSK_ID_INVALID. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

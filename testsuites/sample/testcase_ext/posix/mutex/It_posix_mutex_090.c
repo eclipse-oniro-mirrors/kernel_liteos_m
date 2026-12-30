@@ -28,17 +28,6 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixMutex090
- * 用例描述: 零初始化静态锁多任务并发懒初始化与互斥保护
- *
- * 断言口径:
- *   两个任务同时首次访问一组 .bss 中的 pthread_mutex_t:
- *   - 所有 lock/unlock 成功，共享计数严格等于任务数 * 轮数
- *   - 每个锁初始化后 magic/handle 有效
- *   - 懒初始化消耗的 mux 槽位恰好等于锁数量，无重复创建泄漏
- *   - destroy 后槽位全部回收
- */
 
 #include "It_posix_mutex.h"
 
@@ -108,6 +97,7 @@ static VOID *Task090(VOID *arg)
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_mutex_destroy/pthread_attr_destroy(&th[i]); expects OK, freeBefore!=0. */
 static UINT32 Testcase(VOID)
 {
     pthread_t th[MUX090_TASK_NUM];

@@ -46,6 +46,7 @@ static VOID TaskF01(VOID)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: RwsemCreate/RwsemPendWrite/RwsemDelete(&g_rwsemHandle013); expects OK/RWSEM_PENDED, g_testCount 1..2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -75,11 +76,11 @@ static UINT32 Testcase(VOID)
     TEST_DELAY(g_testCount, 1, TEST_WAIT_TIMEOUT);
     ICUNIT_GOTO_EQUAL(g_testCount, 1, g_testCount, EXIT);
 
-    /* Delete while a task is waiting on the rwsem → PENDED */
+    /* Delete while a task is waiting on the rwsem -> PENDED */
     ret = LOS_RwsemDelete(g_rwsemHandle013);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_RWSEM_PENDED, ret, EXIT);
 
-    /* Release the write lock — should wake the reader */
+    /* Release the write lock - should wake the reader */
     ret = LOS_RwsemPostWrite(g_rwsemHandle013);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -87,7 +88,7 @@ static UINT32 Testcase(VOID)
     TEST_DELAY(g_testCount, 2, TEST_WAIT_TIMEOUT);
     ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT);
 
-    /* Now delete should succeed — waitList is empty */
+    /* Now delete should succeed - waitList is empty */
     ret = LOS_RwsemDelete(g_rwsemHandle013);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 

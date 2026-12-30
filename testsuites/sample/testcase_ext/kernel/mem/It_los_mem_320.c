@@ -32,12 +32,11 @@
 
 #ifdef LOSCFG_KERNEL_MEM_TLSF
 
-/* tlsf gap 字标志位(los_memory.c:155-167): ALIGNED=0x40000000, USED=0x80000000 */
 #define MEM_TC320_GAP_USED_FLAG        0x80000000U
 #define MEM_TC320_GAP_ALIGNED_FLAG     0x40000000U
 #define MEM_TC320_TRY_MAX              16
 
-/* 用例简要描述: 坏gap字Free安全失败且可恢复 */
+/* Summary: MemAllocAlign/MemFree/MemIntegrityCheck(g_memPool); expects OK/LOS_NOK, ptr!=NULL. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -46,7 +45,7 @@ static UINT32 TestCase(VOID)
     UINT32 gapWord = 0;
     UINT32 gapBackup = 0;
     UINT32 corrupted = 0;
-    UINT32 badGap[3] = { /* 3, bad gap words: USED|ALIGNED / ALIGNED|未对齐6 / 超大对齐值 */
+    UINT32 badGap[3] = {
         MEM_TC320_GAP_USED_FLAG | MEM_TC320_GAP_ALIGNED_FLAG,
         MEM_TC320_GAP_ALIGNED_FLAG | 6,
         MEM_TC320_GAP_ALIGNED_FLAG | 0xFFF0
@@ -61,8 +60,6 @@ static UINT32 TestCase(VOID)
 
     MemInit();
 
-    /* 前置: 分配到带 gap 字的对齐块(gap 字= alignedPtr-4 处 0x40000000|gapSize);
-     * 若本次 AllocAlign 天然对齐无 gap 字, 保留该块换相位重试(有界 16 次) */
     for (try = 0; try < MEM_TC320_TRY_MAX; try++) {
         ptr = LOS_MemAllocAlign(g_memPool, allocSize, alignSize);
         ICUNIT_GOTO_NOT_EQUAL(ptr, NULL, 0, EXIT);
@@ -75,38 +72,33 @@ static UINT32 TestCase(VOID)
     }
     ICUNIT_GOTO_NOT_EQUAL(ptr, NULL, 0, EXIT);
 
-    /* ---- fuzz: 保存原值 -> 破坏 -> 断言安全失败 ---- */
     gapBackup = gapWord;
 
-    /* 坏值 1: USED|ALIGNED 双标志 -> OsGetRealPtr 打印+NULL(1236-1237) */
     corrupted = 1;
     *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = badGap[0];
     ret = LOS_MemFree(g_memPool, ptr);
-    if (ret == LOS_OK) { /* 防御: 非预期成功则避免 EXIT 双重释放 */
+    if (ret == LOS_OK) {
         keep[keepCnt - 1] = NULL;
         ptr = NULL;
     }
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 
-    /* 坏值 2: ALIGNED|6(gapSize 未按 OS_MEM_ALIGN_SIZE 对齐) -> 1244-1245 */
     *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = badGap[1];
     ret = LOS_MemFree(g_memPool, ptr);
-    if (ret == LOS_OK) { /* 防御: 非预期成功则避免 EXIT 双重释放 */
+    if (ret == LOS_OK) {
         keep[keepCnt - 1] = NULL;
         ptr = NULL;
     }
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 
-    /* 坏值 3: ALIGNED|0xFFF0(gapSize 超出 ptr 相对池首偏移) -> 1244-1245 */
     *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = badGap[2];
     ret = LOS_MemFree(g_memPool, ptr);
-    if (ret == LOS_OK) { /* 防御: 非预期成功则避免 EXIT 双重释放 */
+    if (ret == LOS_OK) {
         keep[keepCnt - 1] = NULL;
         ptr = NULL;
     }
     ICUNIT_GOTO_EQUAL(ret, LOS_NOK, ret, EXIT);
 
-    /* ---- 恢复 -> 断言功能正常 ---- */
     *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = gapBackup;
     corrupted = 0;
     ret = LOS_MemFree(g_memPool, ptr);
@@ -121,7 +113,6 @@ static UINT32 TestCase(VOID)
 
 EXIT:
     if ((corrupted == 1) && (ptr != NULL)) {
-        /* 破坏态下断言失败跳转至此: 先恢复原值再返回, 保证池不被污染 */
         *((UINT32 *)((UINTPTR)ptr - sizeof(UINT32))) = gapBackup;
     }
     for (i = 0; i < keepCnt; i++) {

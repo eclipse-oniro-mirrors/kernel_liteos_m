@@ -89,6 +89,7 @@ EXIT:
     return;
 }
 
+/* Summary: SwtmrDelete (from a helper task)(g_sztmrId[i]); expects OK. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

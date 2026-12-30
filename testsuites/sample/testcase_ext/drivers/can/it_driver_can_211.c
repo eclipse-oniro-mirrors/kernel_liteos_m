@@ -30,6 +30,7 @@
 /* ItDriverCan211: extended id (EFF, 29-bit) round-trip */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanStop(&cfg); expects OK, rx.id=0x1ABCDEFF. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

@@ -37,6 +37,7 @@
 
 static CHAR g_tc010Path[64];
 
+/* Summary: close/closedir(fd); expects OK/3, ret > 0=1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret;

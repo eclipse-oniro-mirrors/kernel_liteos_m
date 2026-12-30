@@ -30,6 +30,7 @@
 
 #include "It_posix_time.h"
 
+/* Summary: mktime(&tmVal); expects result=(time_t)-31564800. */
 static UINT32 Testcase(VOID)
 {
     struct tm tmVal = {0};

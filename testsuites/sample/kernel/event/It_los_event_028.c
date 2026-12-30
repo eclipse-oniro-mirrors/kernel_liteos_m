@@ -97,6 +97,7 @@ EXIT:
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 }
 
+/* Summary: Task sequence mixing event reads with queue, semaphore and timer use; expects LOS_OK and clean cleanup. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -122,7 +123,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueCreate("EventTsk28_Queue", QUEUE_MAX_LEN, &g_testQueueID01, 0, QUEUE_MAX_NODE_SIZE);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT1);
 
-    /* 4, Timeout interval of a periodic software timer. */
     ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)SwtmrF01, &swTmrID, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT2);
 

@@ -27,22 +27,21 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosTaskErr02 LOS_TaskCpuAffiSet 掩码越界（超出 CPU_MASK）返回错误码 */
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
+/* Summary: TaskCpuAffiSet/TaskCpuAffiGet(taskId); expects OK/(UINT16)LOSCFG_KERNEL_CPU_MA. */
 static UINT32 Testcase(void)
 {
     UINT32 ret;
     UINT32 taskId = LOS_CurTaskIDGet();
 
-    ret = LOS_TaskCpuAffiSet(taskId, (UINT16)0x4);   /* 无有效核位（双核 0x3 外） */
+    ret = LOS_TaskCpuAffiSet(taskId, (UINT16)0x4);
     ICUNIT_ASSERT_NOT_EQUAL(ret, LOS_OK, ret);
-    /* 只要求至少一个有效核位；越界位不拒绝，保存时过滤掉 */
     ret = LOS_TaskCpuAffiSet(taskId, (UINT16)0xFFFF);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     ICUNIT_ASSERT_EQUAL(LOS_TaskCpuAffiGet(taskId), (UINT16)LOSCFG_KERNEL_CPU_MASK, LOS_TaskCpuAffiGet(taskId));
-    ret = LOS_TaskCpuAffiSet(taskId, (UINT16)0x3);   /* 全核有效位：正常 */
+    ret = LOS_TaskCpuAffiSet(taskId, (UINT16)0x3);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     return LOS_OK;
 }

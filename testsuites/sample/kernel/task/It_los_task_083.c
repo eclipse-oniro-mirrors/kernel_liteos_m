@@ -43,6 +43,7 @@ static VOID TaskF01(VOID)
     LOS_TaskDelete(g_testTaskIdArray[g_index - 1]);
 }
 
+/* Summary: TaskLock/TaskCreate/TaskUnlock/TaskDelay; expects LOS_OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

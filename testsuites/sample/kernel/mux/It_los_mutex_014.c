@@ -51,6 +51,7 @@ static VOID TaskF01(void)
     LOS_TaskDelay(100); // 100, set delay time.
 }
 
+/* Summary: MuxCreate/MuxDelete(&g_mutexTest); expects LOS_OK, g_testCount 3..4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

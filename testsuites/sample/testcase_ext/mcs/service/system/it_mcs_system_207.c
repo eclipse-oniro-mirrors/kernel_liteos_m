@@ -29,28 +29,23 @@
  */
 #include "it_mcs.h"
 
-/* 申报口径为"已实现"，实际被 mica_service.c:84 的 #ifdef EXPERIMENTAL
- * 关闭（固件构建未定义该宏 → 链接无符号，实测 undefined symbol）。
- * 弱符号探测: 未编入时登记跳过；上游启用后本用例自动转为实测定语义。 */
 extern int mica_create_service(enum mica_service_type type) __attribute__((weak));
 
+/* Summary: mica_create_service/mica_send_data(MICA_SERVICE_UMT); expects OK, 1=0. */
 static UINT32 Testcase(VOID)
 {
     int ret;
 
     if (&mica_create_service == NULL) {
         dprintf("[Svc008] mica_create_service not compiled in (EXPERIMENTAL off) - skip\n");
-        return LOS_OK; /* 登记跳过: 编译未启用（源码 #ifdef + 链接无符号双角度实证） */
+        return LOS_OK;
     }
 
-    /* 服务已由 create_all_services 全起。单类型再创建的语义验证:
-     * 预期 -EALREADY 类拒绝或 0 幂等接受——以实测值登记（L2）。 */
     ret = mica_create_service(MICA_SERVICE_UMT);
     dprintf("[Svc008] create_service(UMT, already-up) ret=%d\n", ret);
     if (ret != 0 && ret > 0) {
-        ICUNIT_GOTO_EQUAL(1, 0, ret, EXIT); /* 正数非法返回 */
+        ICUNIT_GOTO_EQUAL(1, 0, ret, EXIT);
     }
-    /* 创建后服务仍可用（send_data 正常） */
     {
         uint8_t buf[8] = "svc008s";
 

@@ -30,7 +30,6 @@
  */
 
 /*
- * Extension test cases split from semaphore_func_test.c (baseline cases stay in the original file).
  */
 
 #include <time.h>
@@ -72,7 +71,7 @@ static void *SemParam004Waiter(void *arg)
 {
     (void)arg;
     g_semParam004Ready = 1;
-    g_semParam004WaitRet = sem_wait(&g_semParam004); /* 阻塞等待 */
+    g_semParam004WaitRet = sem_wait(&g_semParam004);
     g_semParam004Done = 1;
     return NULL;
 }
@@ -92,17 +91,14 @@ static void *SemParam005Poster(void *arg)
         LOS_TaskDelay(1);
     }
     LOS_TaskDelay(2);
-    /* 配对唤醒主任务持有的 sem（经 arg 传入; 原误 post 零初始化全局
-     * g_semParam005, magic 不符报 EINVAL, 主任务 24h 等待不被唤醒——实测修正） */
     (VOID)sem_post((sem_t *)arg);
     g_semParam005Posted = 1;
     return NULL;
 }
 
-/* 用例简要描述: sem_open/close/unlink ENOSYS 桩契约固化 */
+/* @brief Tests testIpcSem_Named001. */
 LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSem_Named001, Function | MediumTest | Level1)
 {
-    /* B 侧具名信号量为 ENOSYS 桩(semaphore.c:209-229),固化桩契约 */
     sem_t *ret = sem_open("test_sem_named", O_CREAT, 0644, 1); /* 0644: mode, 1: value */
     ICUNIT_ASSERT_EQUAL(ret, SEM_FAILED, (UINTPTR)ret);
     ICUNIT_ASSERT_EQUAL(errno, ENOSYS, errno);
@@ -118,16 +114,13 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSem_Named001, Function | Medi
     return 0;
 }
 
-/* 用例简要描述: sem_wait/post/trywait/getvalue/destroy 对 NULL 与失效句柄的错误码映射
- * 覆盖目标: semaphore.c:48-50(MapError SEM_INVALID→EINVAL), :95-97(sem_destroy NULL/
- * 未 init 句柄), :113-115, :131-133, :149-151, :168-170, :196-198（gcov 第 1+2 轮） */
+/* @brief Tests testIpcSemParam001. */
 LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam001, Function | MediumTest | Level2)
 {
-    sem_t sem = {0}; /* 零初始化: s_magic=0 ≠ _SEM_MAGIC, 未 init/已 destroy 状态确定 */
+    sem_t sem = {0};
     int val = -1;
     int ret;
 
-    /* 1. NULL 句柄: 各接口直接走参数校验行, 返回 -1 且 errno==EINVAL */
     errno = 0;
     ret = sem_wait(NULL);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
@@ -148,33 +141,25 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam001, Function | Mediu
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 输出指针为 NULL: 零初始化句柄 magic 不符 → sem_getvalue(sem, NULL) 同样 EINVAL(:196-198) */
     errno = 0;
     ret = sem_getvalue((sem_t *)&sem, NULL);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 2. sem_destroy 参数校验(semaphore.c:95-97): NULL 句柄与未 init(magic 不符)句柄
-     * 均返回 -1 且 errno==EINVAL(纯参数校验, 不触内核删除路径) */
     errno = 0;
     ret = sem_destroy(NULL);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
     errno = 0;
-    ret = sem_destroy(&sem); /* 零初始化 sem: s_magic=0 ≠ _SEM_MAGIC */
+    ret = sem_destroy(&sem);
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 注: "destroy 后失效句柄"段已移除(第 1 轮实测): sem_destroy 不清 s_magic
-     * 且 LOS_SemPend 对已删除句柄实测返回 LOS_OK(句柄失效防线缺失, 属误用/异常路径+内核
-     * 行为待产品侧裁决——建议 destroy 清零 s_magic 并使 LOS 层对 UNUSED 句柄报 INVALID);
-     * 该路径与 MapError 表长尾一并归入异常分支, 本轮不覆盖。 */
     return 0;
 }
 
-/* 用例简要描述: 信号量资源耗尽与销毁恢复
- * 覆盖目标: semaphore.c:51-52(MapError SEM_ALL_BUSY→ENOSPC) + sem_init 失败 :81-82 */
+/* @brief Tests testIpcSemParam002. */
 LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam002, Function | MediumTest | Level2)
 {
     sem_t semPool[LOSCFG_BASE_IPC_SEM_LIMIT + 1];
@@ -182,9 +167,6 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam002, Function | Mediu
     int ret;
     int i;
 
-    /* 循环 init 至 sem 池耗尽(仿真板 48 / 物理单板 32, 扣除运行时存量)。
-     * 池上限即 LOSCFG_BASE_IPC_SEM_LIMIT, 运行时存量可能为 0(此前用例恰好全部
-     * 销毁, 全量跑实测如此), 故多试 1 次保证任意存量下都必触耗尽 */
     for (i = 0; i < LOSCFG_BASE_IPC_SEM_LIMIT + 1; i++) {
         ret = sem_init(&semPool[i], 0, 1);
         if (ret != 0) {
@@ -196,14 +178,12 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam002, Function | Mediu
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, ENOSPC, errno, EXIT);
 
-    /* 全部销毁回收 */
     for (i = 0; i < created; i++) {
         ret = sem_destroy(&semPool[i]);
         ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     }
     created = 0;
 
-    /* 资源恢复后可重建 */
     sem_t semNew;
     ret = sem_init(&semNew, 0, 1);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
@@ -217,22 +197,18 @@ EXIT:
     return LOS_NOK;
 }
 
-/* 用例简要描述: 信号量计数上限溢出报 ENOMEM
- * 覆盖目标: semaphore.c:53-54(MapError SEM_OVERFLOW→ENOMEM) + sem_post 失败 :138-139 */
+/* @brief Tests testIpcSemParam003. */
 LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam003, Function | MediumTest | Level2)
 {
     sem_t sem;
     int ret;
 
-    /* 计数上限 OS_SEM_COUNTING_MAX_COUNT=0xFFFF: init 至 0xFFFF-1 */
     ret = sem_init(&sem, 0, OS_SEM_COUNTING_MAX_COUNT - 1);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 
-    /* 第 1 次 post: 0xFFFF-1 → 0xFFFF 成功 */
     ret = sem_post(&sem);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 第 2 次 post: 已达 maxSemCount → LOS_ERRNO_SEM_OVERFLOW → ENOMEM */
     errno = 0;
     ret = sem_post(&sem);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
@@ -246,8 +222,7 @@ EXIT:
     return LOS_NOK;
 }
 
-/* 用例简要描述: 有等待者时信号量销毁报 EBUSY
- * 覆盖目标: semaphore.c:55-56(MapError SEM_PENDED→EBUSY) + sem_destroy 失败 :102-103 */
+/* @brief Tests testIpcSemParam004. */
 LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam004, Function | MediumTest | Level2)
 {
     pthread_t waiter;
@@ -273,7 +248,6 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam004, Function | Mediu
 #endif
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_SEM);
 
-    /* 等待者就绪并让出 2 tick 确保其已阻塞在 sem_wait 上 */
     for (i = 0; i < 100; i++) { /* 100: poll bound */
         if (g_semParam004Ready == 1) {
             break;
@@ -282,13 +256,11 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam004, Function | Mediu
     }
     ICUNIT_GOTO_EQUAL(g_semParam004Ready, 1, g_semParam004Ready, EXIT_JOIN);
 
-    /* 有等待者时销毁: LOS_ERRNO_SEM_PENDED → EBUSY */
     errno = 0;
     ret = sem_destroy(&g_semParam004);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT_JOIN);
     ICUNIT_GOTO_EQUAL(errno, EBUSY, errno, EXIT_JOIN);
 
-    /* post 唤醒等待者后回收 */
     ret = sem_post(&g_semParam004);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_JOIN);
     for (i = 0; i < 100; i++) { /* 100: poll bound */
@@ -303,7 +275,6 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam004, Function | Mediu
     ret = pthread_join(waiter, NULL);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_SEM);
 
-    /* 等待者退出后销毁成功 */
     ret = sem_destroy(&g_semParam004);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT_SEM);
     return 0;
@@ -315,9 +286,7 @@ EXIT_SEM:
     return LOS_NOK;
 }
 
-/* 用例简要描述: 调度锁与超时钳制下信号量错误码
- * 覆盖目标: semaphore.c:48-50(SEM_INVALID→EINVAL), :57-58(PEND_IN_LOCK→EPERM),
- * :179-181(远超时钳制为 WAIT_FOREVER), :203-204(getvalue 坏句柄→EINVAL) */
+/* @brief Tests testIpcSemParam005. */
 LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam005, Function | MediumTest | Level1)
 {
     sem_t sem;
@@ -332,7 +301,6 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam005, Function | Mediu
     g_semParam005Ready = 0;
     g_semParam005Posted = 0;
 
-    /* 1. 调度锁内空 sem wait: SEM_PEND_IN_LOCK → EPERM(:57-58) */
     ret = sem_init(&sem, 0, 0);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
     LOS_TaskLock();
@@ -341,32 +309,25 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam005, Function | Mediu
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT_UNLOCK);
     ICUNIT_GOTO_EQUAL(errno, EPERM, errno, EXIT_UNLOCK);
 
-    /* 2. 调度锁内空 sem trywait: OsSemValidCheck 的锁检查(los_sem.c:210-213)先于
-           计数检查(los_sem.c:251), NO_WAIT 亦报 SEM_PEND_IN_LOCK → EPERM(实测修正) */
     errno = 0;
     ret = sem_trywait(&sem);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT_UNLOCK);
     ICUNIT_GOTO_EQUAL(errno, EPERM, errno, EXIT_UNLOCK);
     LOS_TaskUnlock();
 
-    /* 2b. 解锁后空 sem trywait: NO_WAIT 空计数 → SEM_UNAVAILABLE → EINVAL
-           (与 POSIX EAGAIN 惯例不同, 语义差异登记项) */
     errno = 0;
     ret = sem_trywait(&sem);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT);
 
-    /* 3. 坏句柄 getvalue: 直接改写 __val[1](公开 ABI 字段)后 → EINVAL(:203-204) */
     handleSave = sem.__val[1];
-    sem.__val[1] = -1; /* -1: (UINT32)-1 ≥ SEM_LIMIT, 必为非法句柄 */
+    sem.__val[1] = -1;
     errno = 0;
     ret = sem_getvalue(&sem, &val);
     ICUNIT_GOTO_EQUAL(ret, -1, ret, EXIT);
     ICUNIT_GOTO_EQUAL(errno, EINVAL, errno, EXIT);
-    sem.__val[1] = handleSave; /* 还原句柄, 保证可销毁 */
+    sem.__val[1] = handleSave;
 
-    /* 4. 远超时钳制: 500 天超时换算 tick 4.32e9(tick=100/s) > LOS_WAIT_FOREVER(0xFFFFFFFF)
-           → 钳为永远等(:179-181), 由配对 post 唤醒(防挂死), 返回 0 */
     ret = pthread_create(&poster, NULL, SemParam005Poster, &sem);
 #ifdef LOSCFG_KERNEL_SMP
 #ifdef LOSCFG_KERNEL_SMP
@@ -379,7 +340,7 @@ LITE_TEST_CASE(PosixSemaphoreFuncTestSuite, testIpcSemParam005, Function | Mediu
 #endif
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
     (VOID)clock_gettime(CLOCK_REALTIME, &tsNow);
-    ts.tv_sec = tsNow.tv_sec + 500 * 24 * 3600; /* 500 days: 换算 tick 必超 LOS_WAIT_FOREVER */
+    ts.tv_sec = tsNow.tv_sec + 500 * 24 * 3600;
     ts.tv_nsec = tsNow.tv_nsec;
     g_semParam005Ready = 1;
     ret = sem_timedwait(&sem, &ts);

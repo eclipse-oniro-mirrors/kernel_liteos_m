@@ -31,6 +31,7 @@
  * PRECONDITION: the master netproxy worker is running. */
 #include "it_mcs.h"
 
+/* Summary: API; expects -111, fd >= 0=1. */
 static UINT32 Testcase(VOID)
 {
     uint8_t addr[IT_NP_SOCKADDR_LEN];

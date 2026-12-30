@@ -29,6 +29,7 @@
  */
 #include "it_driver_can.h"
 
+/* Summary: CanInit/CanStart/CanSend/CanRecv(&cfg); expects OK, fails=0. */
 static UINT32 Testcase(VOID)
 {
     canConfig cfg;

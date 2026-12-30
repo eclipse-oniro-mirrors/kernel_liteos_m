@@ -47,6 +47,7 @@ static VOID TaskF01(VOID)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_TaskCreate/TaskSuspend; expects LOS_OK, TSK_ALREADY_SUSPEN, TSK_SUSPEND_LOCKED, g_testCount 1..2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

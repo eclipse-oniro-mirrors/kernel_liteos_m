@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 
+/* Summary: QueueCreate/QueueWrite/QueueRead("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK, QUEUE_BUFFER_SIZE_. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

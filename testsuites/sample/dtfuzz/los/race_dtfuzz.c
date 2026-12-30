@@ -25,21 +25,21 @@
  */
 
 /*
- * los/race_dtfuzz.c -- 多任务竞争 3 目标（新增深水区，旧模拟 fuzz 未覆盖）。
+ * los/race_dtfuzz.c - multi-task races on three targets that the earlier fuzz did not reach.
  *
- * 形态：helper 任务以超时 T pend 资源，主任务延时 D 后 post/write，
- * 字节流驱动 (T, D) 组合扫描唤醒/超时到期竞争窗口：
- *   sem_race:  LOS_SemPend 阻塞唤醒 vs 超时到期
- *   mux_race:  LOS_MuxPend 所有权转移（含优先级继承路径）
- *   queue_race: LOS_QueueReadCopy 阻塞读唤醒 + 数据完整性
+ * Shape: a helper task pends on a resource with timeout T; the main task posts or writes after a delay D.
+ * The byte stream drives the (T, D) combinations across the wake-up versus timeout-expiry race window:
+ *   sem_race:   LOS_SemPend woken up versus timing out
+ *   mux_race:   LOS_MuxPend ownership transfer (including the priority-inheritance path)
+ *   queue_race: LOS_QueueReadCopy blocking read woken up, plus data integrity
  *
- * 契约（±1 tick 容差吸收调度对齐抖动，仅 |D-T|>=2 时断言）：
- *   D+1 < T  → helper 必须被唤醒成功（post/write 先于超时）
- *   D > T+1  → helper 必须超时返回（超时先于 post/write）
- *   helper 卡死不返回 → 违约 rc=10
+ * Contract (+/-1 tick absorbs scheduling jitter; asserted only when |D-T| >= 2):
+ *   D+1 < T  -> the helper must be woken (the post/write precedes the timeout)
+ *   D > T+1  -> the helper must time out (the timeout precedes the post/write)
+ *   a helper that never returns -> contract violated, rc=10
  *
- * 资源纪律：helper 自删（引擎周期让渡回收栈）；资源主任务同 exec 删除。
- * 每 exec 成本 ~3-6 tick，降档预算 150 次/10s。
+ * Resource discipline: the helper deletes itself (the engine's yield reclaims its stack); the main task
+ * deletes the resource in the same exec. About 3-6 ticks per exec; the downshift budget is 150 execs per 10 s.
  */
 
 #include "dtfuzz.h"
@@ -68,7 +68,7 @@ static VOID RaceParamInit(TSK_INIT_PARAM_S *p, CHAR *name, TSK_ENTRY_FUNC entry)
     p->pcName = name;
     p->pfnTaskEntry = entry;
     p->uwStackSize = 0x400;
-    p->usTaskPrio = 25; /* 低于测试任务：主任务 delay 时才运行 */
+    p->usTaskPrio = 25; /* lower than the test task: runs while the main task delays */
 }
 
 static UINT32 RaceWaitDone(UINT32 bound)
@@ -92,8 +92,8 @@ static VOID SemRaceHelper(UINT32 arg)
 static int SemRaceOneInput(const uint8_t *data, size_t size)
 {
     if (size < 4) { return 0; }
-    UINT32 t = 1 + (data[0] % 5); /* helper 超时 1..5 tick */
-    UINT32 d = data[1] % 4;       /* 主任务 post 延时 0..3 tick */
+    UINT32 t = 1 + (data[0] % 5); /* helper timeout 1..5 ticks */
+    UINT32 d = data[1] % 4;       /* main task posts after 0..3 ticks */
     UINT32 sem = 0;
     if (LOS_SemCreate(0, &sem) != LOS_OK) { return 0; }
     g_race.done = 0; g_race.ret = 0;
@@ -139,7 +139,7 @@ static int MuxRaceOneInput(const uint8_t *data, size_t size)
     UINT32 d = data[1] % 4;
     UINT32 mux = 0;
     if (LOS_MuxCreate(&mux) != LOS_OK) { return 0; }
-    if (LOS_MuxPend(mux, 0) != LOS_OK) { /* 主任务先持有 */
+    if (LOS_MuxPend(mux, 0) != LOS_OK) { /* the main task takes it first */
         (VOID)LOS_MuxDelete(mux);
         return 0;
     }
@@ -154,7 +154,7 @@ static int MuxRaceOneInput(const uint8_t *data, size_t size)
         return 0;
     }
     LOS_TaskDelay(d);
-    (VOID)LOS_MuxPost(mux); /* 释放：helper 可能经所有权转移立即获得 */
+    (VOID)LOS_MuxPost(mux); /* release: the helper may acquire it at once through ownership transfer */
     UINT32 done = RaceWaitDone(t + d + 5);
     UINT32 ret = g_race.ret;
     (VOID)LOS_MuxDelete(mux);
@@ -208,7 +208,7 @@ static int QueueRaceOneInput(const uint8_t *data, size_t size)
     if (done == 0) { return 10; }
     if (d + 1 < t) {
         if (ret != LOS_OK) { return 11; }
-        if (data0 != g_race.pattern) { return 13; } /* 唤醒路径数据损坏 */
+        if (data0 != g_race.pattern) { return 13; } /* data corrupted on the wake-up path */
     }
     if ((d > t + 1) && (ret == LOS_OK)) { return 12; }
     return 0;

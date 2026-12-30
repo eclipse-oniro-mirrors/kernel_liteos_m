@@ -29,31 +29,15 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * 用例名称: ItPosixTime042
- * 用例描述: nanosleep 超范围与调度锁拒绝
- *
- * 覆盖目标:
- *   lib/posix/src/time.c:
- *     nanosleep :126-127  tick >= UINT32_MAX → EINVAL(tv_sec=INT32_MAX 在
- *                          TICK=100Hz 下换算 2.1e11 tick 越界)
- *     nanosleep :140-141  LOS_TaskDelay 在调度锁内失败 → errno=EINTR
- *
- * 断言口径:
- *   - nanosleep({INT32_MAX, 0}, NULL) == -1 且 errno==EINVAL
- *   - LOS_TaskLock 内 nanosleep({0, 20ms}) == -1 且 errno==EINTR
- *   - 解锁后 nanosleep({0, 20ms}) == 0(恢复)
- */
 
-/* 用例简要描述: nanosleep 超范围与调度锁拒绝 */
 #include "It_posix_time.h"
 
+/* Summary: nanosleep(&rq); expects OK/-1, errno=EINVAL. */
 static UINT32 Testcase(VOID)
 {
     struct timespec rq = {0};
     INT32 ret;
 
-    /* 1. 超范围: tv_sec=INT32_MAX → tick 2.1e11 >= UINT32_MAX → EINVAL */
     rq.tv_sec = INT32_MAX;
     rq.tv_nsec = 0;
     errno = 0;
@@ -61,7 +45,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, -1, ret);
     ICUNIT_ASSERT_EQUAL(errno, EINVAL, errno);
 
-    /* 2. 调度锁内: LOS_TaskDelay IN_LOCK → EINTR */
     rq.tv_sec = 0;
     rq.tv_nsec = 20000000; /* 20ms */
     LOS_TaskLock();
@@ -71,7 +54,6 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(errno, EINTR, errno, EXIT_UNLOCK);
     LOS_TaskUnlock();
 
-    /* 3. 解锁后恢复 */
     ret = nanosleep(&rq, NULL);
     ICUNIT_ASSERT_EQUAL(ret, 0, ret);
 

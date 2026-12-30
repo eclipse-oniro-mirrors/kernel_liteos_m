@@ -72,6 +72,7 @@ static VOID Exc007ExcHook(UINT32 type, EXC_CONTEXT_TYPE *context)
 #endif
 }
 
+/* Summary: ExcInfoRegHook/ExcRegHook((UINTPTR); expects the calls to behave as documented. */
 static UINT32 Testcase(VOID)
 {
     void (*volatile fp)(void) = (void (*)(void))0;

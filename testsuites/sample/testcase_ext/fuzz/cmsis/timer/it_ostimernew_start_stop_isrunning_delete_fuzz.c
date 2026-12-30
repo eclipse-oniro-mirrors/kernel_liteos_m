@@ -36,6 +36,7 @@
 static void __attribute__((unused)) FzCmsisTimerCb(void *arg) { (VOID)arg; }
 static void __attribute__((unused)) FzCmsisThreadEntry(void *arg) { (VOID)arg; osDelay(1); }
 
+/* Summary: osTimerNew(FzCmsisTimerCb); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

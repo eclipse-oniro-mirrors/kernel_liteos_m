@@ -37,31 +37,27 @@ static VOID HwiF047(VOID)
     TestHwiClear(HWI_NUM_TEST);
 }
 
-/* 用例简要描述: LOS_HwiCreate NULL handler/越界号/重复创建错误码+删后重建 */
+/* Summary: ERRNO_HWI_PROC_FUNC_NULL/HwiCreate/HwiSetAffinity; expects OK/HWI_PROC_FUNC_NULL/HWI_NUM_INVALID/... */
 static UINT32 Testcase(VOID)
 {
     HWI_PRIOR_T hwiPrio = 3;
     HWI_MODE_T mode = 0;
     HwiIrqParam irqParam;
     UINT32 ret;
-    UINT32 created = 0; /* 已注册中断标记,EXIT 统一注销 */
+    UINT32 created = 0;
 
-    /* F-Inv: NULL 处理函数 -> LOS_ERRNO_HWI_PROC_FUNC_NULL(内核级守卫,los_hwi.c) */
     ret = LOS_HwiCreate(HWI_NUM_TEST, hwiPrio, mode, NULL, NULL);
     #ifdef LOSCFG_KERNEL_SMP
     (VOID)LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
     #endif
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_HWI_PROC_FUNC_NULL, ret, EXIT);
 
-    /* F-Inv: 越界中断号 -> LOS_ERRNO_HWI_NUM_INVALID(两架构 ArchHwiCreate 守卫:
-       arm/riscv 均 hwiNum >= OS_HWI_MAX_NUM 早返) */
     ret = LOS_HwiCreate(0xFFFF, hwiPrio, mode, (HWI_PROC_FUNC)HwiF047, NULL);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_HWI_NUM_INVALID, ret, EXIT);
 
     (VOID)memset_s(&irqParam, sizeof(HwiIrqParam), 0, sizeof(HwiIrqParam));
     irqParam.pDevId = 0;
 
-    /* F-Pos: 合法创建 */
     ret = LOS_HwiCreate(HWI_NUM_TEST, hwiPrio, mode, (HWI_PROC_FUNC)HwiF047, NULL);
     #ifdef LOSCFG_KERNEL_SMP
     (VOID)LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
@@ -69,14 +65,12 @@ static UINT32 Testcase(VOID)
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     created = 1;
 
-    /* F-Inv: 同号重复创建 -> LOS_ERRNO_HWI_ALREADY_CREATED(两架构均断言既有钩子) */
     ret = LOS_HwiCreate(HWI_NUM_TEST, hwiPrio, mode, (HWI_PROC_FUNC)HwiF047, NULL);
     #ifdef LOSCFG_KERNEL_SMP
     (VOID)LOS_HwiSetAffinity(HWI_NUM_TEST, CPUID_TO_AFFI_MASK(ArchCurrCpuid()));
     #endif
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_HWI_ALREADY_CREATED, ret, EXIT);
 
-    /* F-Pos: 删除后重建成功(资源回收闭环;重复 Delete 两架构语义不同不测) */
     ret = LOS_HwiDelete(HWI_NUM_TEST, &irqParam);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     created = 0;

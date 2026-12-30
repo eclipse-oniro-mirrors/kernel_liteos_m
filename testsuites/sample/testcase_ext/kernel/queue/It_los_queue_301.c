@@ -33,7 +33,7 @@
 #include "osTest.h"
 #include "It_los_queue.h"
 
-/* 用例简要描述: 队列防 ABA 行为验证(id 不复用+旧 ID 操作失败) */
+/* Summary: QueueCreate/QueueDelete/QueueWriteCopy("Q1"); expects OK/QUEUE_NOT_CREATE, queueId2!=queueId1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -41,7 +41,6 @@ static UINT32 Testcase(VOID)
     UINT32 queueId2;
     CHAR buff[QUEUE_BASE_MSGSIZE] = "IPCABA01";
 
-    /* Delete 尾插回收, Create 取链头, 不复用同 index */
     ret = LOS_QueueCreate("Q1", QUEUE_BASE_NUM, &queueId1, 0, QUEUE_BASE_MSGSIZE);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -51,10 +50,8 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueCreate("Q2", QUEUE_BASE_NUM, &queueId2, 0, QUEUE_BASE_MSGSIZE);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 防复用断言: 新句柄 != 旧句柄 */
     ICUNIT_GOTO_NOT_EQUAL(queueId2, queueId1, queueId2, EXIT);
 
-    /* 旧句柄操作应失败(CB 已回收, state=LOS_UNUSED) */
     ret = LOS_QueueWriteCopy(queueId1, buff, QUEUE_BASE_MSGSIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_QUEUE_NOT_CREATE, ret, EXIT);
 

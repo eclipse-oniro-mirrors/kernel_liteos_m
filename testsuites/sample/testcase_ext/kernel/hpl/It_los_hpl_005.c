@@ -38,6 +38,7 @@ static VOID TaskF05(VOID)
     }
 }
 
+/* Summary: TaskHplPeakSizeGet(10); expects OK/HPL_PARAM_INVALID/HPL_NOT_CREATED, peakSize=0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

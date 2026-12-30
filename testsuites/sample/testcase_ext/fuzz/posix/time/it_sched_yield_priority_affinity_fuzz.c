@@ -36,6 +36,7 @@
 static void *FzPosixThreadEntry(void *arg) __attribute__((unused));
 static void *FzPosixThreadEntry(void *arg) { (VOID)arg; return NULL; }
 
+/* Summary: sched_yield/sched_get_priority_max/sched_get_priority_min; expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     INIT_FuzzEnvironment();

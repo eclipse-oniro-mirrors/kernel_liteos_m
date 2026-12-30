@@ -26,46 +26,14 @@
 # WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-# ws63_tier_compare.sh - 物理单板三挡位(TINY/SMALL/STANDARD) RAM/ROM 预期 vs 实测对比 → Excel
 #
-# 预期值: kernel/liteos_m/kernel/Kconfig 挡位 help 标称(TINY ~2KB / SMALL ~5KB / STANDARD ~10KB RAM,
-#         脚本动态解析 help 原文, 板无关); ROM 实现与说明书均未定义标称 → N/A 不作符合性判定
-# 实际值: RAM = kernel/liteos_m/tools/footprint/footprint.py 内核域口径
-#               (静态符号 + 栈 + 动态申请 + 节点开销, 堆池不计入)
-#         ROM = 本目录 gen_flash_size.py nm 符号级 text+rodata
-#               (活产物 obj/ 逐 .o 扫描 + map 汇编兜底, 物理单板 flash 512KB, 不含 .data)
-# WS63 ROM 跟踪: 本脚本内联 flash_stat 测量, 按 vendor/hihope/ws63_m/kernel_configs/debug_flash_stat.config
-#               构建物理单板产品(LOSCFG_TEST_KERNEL_FLASH_STAT=y: 测试套不编入, flash_link_ref.c 引用
-#               全部内核对外 API 防链接裁剪, 固件≈纯内核), ROM=链接 map .startup 输出段(.text*/.rodata*
-#               归并入)=.text+.rodata 口径; 历史持久化 preset/ws63_rom_hist.json(脚本同目录, git 仓内
-#               .gitignore 豁免 nightly clean/手动删 testresult 不伤) 每轮追加,
-#               Excel "WS63 ROM" 页签持续跟踪(首条=基线, 后续每轮记与基线偏差); 失败不阻断主流程
-#               (测量方法随本脚本 git 跟踪常驻, 不依赖外部 flash_stat_ws63.sh —— untracked 工具
-#               会被 nightly 阶段2 git clean 清除, "本轮无测量数据" 事故根因)
-# 数据源: tier_meas/ws63_{tiny,small,standard}/ 归档齐备 → 自动复用(footprint 现场重测, ROM 取构建期产物);
-#         缺失/--fresh → 现场构建(挡位纯净 config → 物理清理全量构建 → gen_flash_size → 还原)
-# 零源码侵入: 测量全程不修改任何开发代码(历史"仅测量守卫"已移除, 守卫1锚点经上游重构
-#           消失(g_swtmrExpiryBuf 归属 swtmr 模块, OsSwtmrInit 统一初始化), 守卫2规避的板级
-#           SWTMR 硬编码经 4d6826e5 上游删除, TINY 断链已修; 遗留 workaround.marker
-#           自动清理); 唯一换装面 = vendor kernel_configs config(构建入口, trap EXIT 还原 + diff 核验)
-# 互斥:   与 nightly_case_replay.sh 共用 /tmp/nightly_case_replay.lock(flock -w 7200 自动排队不互踩);
-#         被 nightly 直接调用时以 TIER_CMP_NO_LOCK=1 跳过(锁由父进程持有, 避免同锁自阻塞)
-# 定位:   ROOT 按脚本自身位置自定位(本文件所在 preset 目录上溯 6 级 = 工程根, 同 os_test.py 口径),
-#         全部执行目录均为 ROOT 相对路径, 不绑定机器绝对路径
-# 输出:   当前目录/ws63挡位预期对比.xlsx(默认落在脚本执行时的 $PWD, --out 可覆盖; 超出标称 → ⚠ warning 红底标识)
-# 用法:   bash ws63_tier_compare.sh [--out 路径.xlsx] [--fresh]    # --fresh 强制现场构建
-#         SKIP_REBUILD=1 bash ws63_tier_compare.sh                 # 构建后不重建物理单板基线镜像
-# 前置:   backup/ws63_debug.config.baseline(骨架回退源; 缺失时本脚本自动从 vendor 源自举,
-#         不依赖 nightly 阶段2 刷新);
-#         itp002 挡位 config 可选(ItPreset002 产物, 阶段3 未跑时自动回退基线骨架白名单自生成);
-#         板级 riscv 工具链; backup/ws63_debug.config.baseline; openpyxl
 
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../kernel/liteos_m/testsuites/sample/tools/preset
-ROOT="$(cd "$HERE/../../../../../.." && pwd)"          # preset 上溯 6 级 = 工程根(自定位, 不绑定绝对路径)
-export ROOT                                             # 供内嵌 python heredoc 解析同一 ROOT
-export HERE                                            # 供内嵌 python heredoc 定位本目录(ws63_rom_hist.json 所在)
+ROOT="$(cd "$HERE/../../../../../.." && pwd)"
+export ROOT
+export HERE
 RUN=$ROOT/testresult
 TM=$RUN/tier_meas
 ITP=$RUN/preset/itp002
@@ -77,10 +45,10 @@ WV=$ROOT/vendor/hihope/ws63_m_testsuits/kernel_configs/debug.config
 WBL=$RUN/backup/ws63_debug.config.baseline
 WOUT=$ROOT/out/ws63_m/ws63_m_testsuits
 WPRE=$ROOT/out/preloader/ws63_m_testsuits
-FS_OUT=$ROOT/out/ws63_m/ws63_m                       # flash_stat 构建产物目录(内联测量口径)
-FS_DIR=$TM/ws63_flash_stat                           # flash_stat 测量归档(map + rom.txt)
+FS_OUT=$ROOT/out/ws63_m/ws63_m
+FS_DIR=$TM/ws63_flash_stat
 LOG=$RUN/ws63_tier_compare.log
-XLSX=$PWD/ws63挡位预期对比.xlsx   # 默认输出到执行时所在目录(当前目录), --out 可覆盖
+XLSX=$PWD/ws63_tier_compare.xlsx
 FRESH=0
 
 export PATH=$RV_BIN:/usr/local/bin:/usr/bin:/bin:$PATH
@@ -89,7 +57,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --out)   XLSX=$2; shift 2 ;;
     --fresh) FRESH=1; shift ;;
-    *)       echo "未知参数 $1 (可用: --out 路径.xlsx / --fresh)"; exit 1 ;;
+    *)       echo "unknown argument $1 (usage: --out path.xlsx / --fresh)"; exit 1 ;;
   esac
 done
 
@@ -98,27 +66,23 @@ log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 die() { log "FATAL: $*"; exit 1; }
 
 if [ "${TIER_CMP_NO_LOCK:-0}" = 1 ]; then
-  log "由父流水线(nightly)调用, 跳过任务锁(父进程已持锁)"
+  log "called by the parent pipeline (nightly): skip the task lock (the parent holds it)"
 else
   exec 9>/tmp/nightly_case_replay.lock
-  log "等待任务锁(与 nightly 排队, 最长 2h)..."
-  flock -w 7200 9 || die "任务锁等待超时(nightly 仍在运行?)"
+  log "waiting for the task lock (queued behind nightly, up to 2h)..."
+  flock -w 7200 9 || die "task lock wait timed out (is nightly still running?)"
 fi
 
 for f in "$FP" "$GFS" "$WV"; do
-  [ -f "$f" ] || die "缺少前置文件 $f"
+  [ -f "$f" ] || die "missing prerequisite file $f"
 done
-# baseline 自举: backup/ws63_debug.config.baseline 缺失时从 vendor 源现补, 解除对 nightly
-# 阶段2 刷新动作的硬性依赖; 仅缺失时补、不覆盖 —— baseline 是 restore_all 的还原基准,
-# 每次覆盖会把测量态 vendor config 固化污染还原链; 源 $WV 已由上方前置检查把关
 if [ ! -f "$WBL" ]; then
-  log "baseline 缺失, 从 vendor 源自举: $WV → $WBL"
+  log "baseline missing, bootstrapping from the vendor source: $WV → $WBL"
   mkdir -p "$(dirname "$WBL")"
-  cp "$WV" "$WBL" || die "baseline 自举失败(拷贝 $WV → $WBL)"
+  cp "$WV" "$WBL" || die "baseline bootstrap failed (copy $WV → $WBL)"
 fi
-# itp002 挡位 config 非硬性前置: 缺失(阶段3 未跑)时自动回退 vendor 基线骨架白名单自生成
-[ -d "$RV_BIN" ] || die "缺少 ws63 riscv SDK 工具链 $RV_BIN"
-python3 -c "import openpyxl" 2>/dev/null || die "缺少 openpyxl"
+[ -d "$RV_BIN" ] || die "missing ws63 riscv SDK toolchain $RV_BIN"
+python3 -c "import openpyxl" 2>/dev/null || die "missing openpyxl"
 
 artifacts_complete() {
   [ "$FRESH" = 1 ] && return 1
@@ -138,34 +102,25 @@ flash_stat_complete() {
   return 0
 }
 
-# ---------------- WS63 ROM 测量(debug_flash_stat.config, rom=.text+.rodata)→ 历史跟踪 ----------------
-# 在挡位测量构建前执行(镜像纯净); 方法内联于本脚本(见头注释), vendor config 换装/还原经
-# 子 shell trap 保证; board-test-runner resource 全局锁互斥(子 shell fd 8, 独立于任务锁 fd 9);
-# 产物 $FS_OUT/rom_text_rodata.txt(机器可读 ROM 字节数)+OHOS_Image.map, 归档 tier_meas/ws63_flash_stat/
-# 供 reuse 复用, Excel "WS63 ROM" 页签基线跟踪; 任一环节失败仅 WARNING 跳过, 不阻断主流程
-FSC=$ROOT/vendor/hihope/ws63_m/kernel_configs/debug_flash_stat.config   # 测量配置(=debug.config+FLASH_STAT)
-FSD=$ROOT/vendor/hihope/ws63_m/kernel_configs/debug.config              # 被临时换装的 vendor 原配置
-FS_LOCK="${BOARD_LOCK_DIR:-$HOME/.cache/board_locks}/resource.lock"     # board-test-runner 全局编译/烧写锁
+FSC=$ROOT/vendor/hihope/ws63_m/kernel_configs/debug_flash_stat.config
+FSD=$ROOT/vendor/hihope/ws63_m/kernel_configs/debug.config
+FS_LOCK="${BOARD_LOCK_DIR:-$HOME/.cache/board_locks}/resource.lock"
 FS_TIMEOUT="${FLASH_STAT_TIMEOUT_SEC:-600}"
 
-do_flash_stat() {   # 0=成功(rom_text_rodata.txt 已产出) 1=失败(跳过 ROM 跟踪, 不阻断)
-  [ -f "$FSC" ] || { log "WARNING: 缺少 $FSC, 本轮跳过 WS63 ROM 测量"; return 1; }
-  [ -f "$FSD" ] || { log "WARNING: 缺少 $FSD, 本轮跳过 WS63 ROM 测量"; return 1; }
-  # 换装 → 构建 → 还原(子 shell trap 兜底: 编译失败/超时被杀也恢复 vendor 原状)
+do_flash_stat() {
+  [ -f "$FSC" ] || { log "WARNING: missing $FSC, skipping the WS63 ROM measurement this round"; return 1; }
+  [ -f "$FSD" ] || { log "WARNING: missing $FSD, skipping the WS63 ROM measurement this round"; return 1; }
   (
     exec 8>"$FS_LOCK"
-    flock -w 300 8 || { echo "[flash_stat] resource 锁等待超时 300s, 放弃本轮 ROM 测量"; exit 3; }
+    flock -w 300 8 || { echo "[flash_stat] resource lock wait timed out after 300s, giving up the ROM measurement this round"; exit 3; }
     cp -f "$FSD" "$FSD.bak_flash_stat"
     cp -f "$FSC" "$FSD"
     trap 'mv -f "$FSD.bak_flash_stat" "$FSD" 2>/dev/null' EXIT
-    rm -rf "$FS_OUT" "$ROOT/out/preloader/ws63_m"    # 物理清理防 hb 复用旧解析(假全量)
+    rm -rf "$FS_OUT" "$ROOT/out/preloader/ws63_m"
     cd "$ROOT" && export PATH="$RV_BIN:$PATH" \
       && timeout -k 5 "$FS_TIMEOUT" bash -c "hb set -p ws63_m && hb build -p ws63_m -f"
-  ) >>"$LOG" 2>&1 || { log "WARNING: ws63 flash_stat 编译失败 rc=$? (详见 $LOG), 本轮跳过 ROM 跟踪新增"; return 1; }
-  [ -f "$FS_OUT/OHOS_Image.map" ] || { log "WARNING: 编译成功但 map 缺失: $FS_OUT/OHOS_Image.map"; return 1; }
-  # map 解析: ROM = .startup 输出段头 size(物理单板链接脚本将 .text*/.rodata* 只读输入段全归并入
-  # PROGRAM_STARTUP flash 区, 段头即 rom=.text+.rodata); .text/.rodata 输入段累计为分解参考口径
-  # map 输入段行两种格式: 单行" .name 0xaddr 0xsize obj..." / 双行" .name"换行" 0xaddr 0xsize obj..."
+  ) >>"$LOG" 2>&1 || { log "WARNING: ws63 flash_stat build failed rc=$? (see $LOG), skipping the new ROM tracking entry this round"; return 1; }
+  [ -f "$FS_OUT/OHOS_Image.map" ] || { log "WARNING: build succeeded but the map is missing: $FS_OUT/OHOS_Image.map"; return 1; }
   local STATS ROM FS_TEXT FS_RODATA FS_TOTAL
   STATS=$(awk '
     /^\.startup[ \t]/ { in_sec=1; sec_size=strtonum($3); next }
@@ -182,46 +137,46 @@ do_flash_stat() {   # 0=成功(rom_text_rodata.txt 已产出) 1=失败(跳过 RO
         if (pending ~ /\.rodata/) rodata += sz; else text += sz
         pending = ""; next
     }
-    /^[ \t]*\*fill\*/ { next }     # 对齐填充不计入分解参考
+    /^[ \t]*\*fill\*/ { next }
     END { printf "%d %d %d %d", total, text, rodata, sec_size }' "$FS_OUT/OHOS_Image.map") \
-    || { log "WARNING: flash_stat map 解析失败"; return 1; }
+    || { log "WARNING: failed to parse the flash_stat map"; return 1; }
   read -r FS_TOTAL FS_TEXT FS_RODATA ROM <<< "$STATS"
-  [ -n "$ROM" ] && [ "$ROM" -gt 0 ] 2>/dev/null || { log "WARNING: map 中未找到 .startup 段, ROM 解析失败"; return 1; }
+  [ -n "$ROM" ] && [ "$ROM" -gt 0 ] 2>/dev/null || { log "WARNING: no .startup section in the map, ROM parsing failed"; return 1; }
   printf '%s\n' "$ROM" > "$FS_OUT/rom_text_rodata.txt"
-  log "[flash_stat] ROM(.text+.rodata)=${ROM}B  分解参考: .text=${FS_TEXT}B .rodata=${FS_RODATA}B 输入段累计=${FS_TOTAL}B"
+  log "[flash_stat] ROM(.text+.rodata)=${ROM}B  breakdown: .text=${FS_TEXT}B .rodata=${FS_RODATA}B input sections total=${FS_TOTAL}B"
   return 0
 }
 
 if flash_stat_complete; then
-  log "WS63 ROM 数据源: 复用 $FS_DIR 归档(rom 取构建期 map 解析产物)"
+  log "WS63 ROM data source: reuse $FS_DIR archive (rom comes from the build-time map parse)"
 else
-  log "== 构建 ws63 flash_stat 镜像(debug_flash_stat.config, rom=.text+.rodata, 内联测量) =="
+  log "== build the ws63 flash_stat image (debug_flash_stat.config, rom=.text+.rodata, inline measurement) =="
   if do_flash_stat && [ -s "$FS_OUT/rom_text_rodata.txt" ] && [ -f "$FS_OUT/OHOS_Image.map" ]; then
     rm -rf "$FS_DIR"; mkdir -p "$FS_DIR"
     cp "$FS_OUT/OHOS_Image.map" "$FS_DIR/"
     cp "$FS_OUT/rom_text_rodata.txt" "$FS_DIR/rom.txt"
-    log "WS63 ROM 实测(.text+.rodata): $(cat "$FS_DIR/rom.txt")B (config=vendor/hihope/ws63_m/kernel_configs/debug_flash_stat.config)"
+    log "WS63 ROM measured (.text+.rodata): $(cat "$FS_DIR/rom.txt")B (config=vendor/hihope/ws63_m/kernel_configs/debug_flash_stat.config)"
   else
-    log "WARNING: ws63 flash_stat 构建/解析失败(详见 $LOG), 本轮跳过 WS63 ROM 跟踪新增"
+    log "WARNING: ws63 flash_stat build/parse failed (see $LOG), skipping the new WS63 ROM tracking entry this round"
   fi
 fi
 
 BUILD_MODE=0
 restore_all() {
   if [ "$BUILD_MODE" = 1 ]; then
-    log "== 还原 vendor 基线(开发代码零修改, 无守卫可还原) =="
+    log "== restore the vendor baseline (no source changes, nothing to restore) =="
     cp -f "$WBL" "$WV"
     if diff -q "$WBL" "$WV" >/dev/null 2>&1; then
-      log "vendor 还原核验一致"
+      log "vendor restore verified identical"
     else
-      log "WARNING: vendor 还原后仍有差异, 请人工核对 $WBL vs $WV"
+      log "WARNING: vendor still differs after restore, please check manually $WBL vs $WV"
     fi
     if [ "${SKIP_REBUILD:-0}" != 1 ]; then
-      log "== 终态 ws63 基线重建 =="
+      log "== final ws63 baseline rebuild =="
       if ( cd "$ROOT" && hb build -p ws63_m_testsuits -f >>"$LOG" 2>&1 ); then
-        log "ws63 基线重建完成"
+        log "ws63 baseline rebuild done"
       else
-        log "WARNING: 基线重建失败(详见 $LOG)"
+        log "WARNING: baseline rebuild failed (see $LOG)"
       fi
     fi
   fi
@@ -230,19 +185,19 @@ trap restore_all EXIT
 
 MODE=reuse
 if artifacts_complete; then
-  log "数据源: 复用 $TM/ws63_{tiny,small,standard} 归档(footprint 现场重测, ROM 取构建期 gen_flash_size 产物)"
+  log "data source: reuse $TM/ws63_{tiny,small,standard} archive (footprint is re-measured, ROM comes from the build-time gen_flash_size output)"
 else
   MODE=build
   BUILD_MODE=1
-  log "数据源: 现场构建挡位纯净测量镜像 × 3(零源码侵入: 开发代码不动, 仅换装/还原 vendor config)"
-  rm -f "$TM/workaround.marker"   # 历史守卫遗留规避标记清理(守卫已移除, 防 Excel/摘要误带旧备注)
+  log "data source: build the three clean tier measurement images on the spot (no source changes, only swap/restore the vendor config)"
+  rm -f "$TM/workaround.marker"
 
   if [ -f "$ITP/ws63_tiny.config" ] && [ -f "$ITP/ws63_small.config" ] && [ -f "$ITP/ws63_standard.config" ]; then
-    log "挡位 config 源: itp002(savemenuconfig 产物)"
+    log "tier config source: itp002 (savemenuconfig output)"
   else
-    log "itp002 挡位 config 缺失(阶段3 未跑), 回退 vendor 基线骨架白名单自生成"
+    log "itp002 tier config missing (stage 3 not run), falling back to the vendor baseline skeleton whitelist"
   fi
-  python3 - <<'PYEOF' || die "测量 config 生成失败"
+  python3 - <<'PYEOF' || die "failed to generate the measurement config"
 import os, re
 ROOT = os.environ["ROOT"]
 SRC = f"{ROOT}/testresult/preset/itp002"
@@ -250,8 +205,6 @@ BASE = f"{ROOT}/testresult/backup/ws63_debug.config.baseline"
 OUT = f"{ROOT}/testresult/tier_meas"
 os.makedirs(OUT, exist_ok=True)
 KEEP = re.compile(r"^LOSCFG_(PLATFORM_|ARCH_|CORTEX_M_|DW_APB_TIMER|KERNEL_RAM_PRESET|KERNEL_TICK|BASE_CORE_TSK_DEFAULT_STACK_SIZE)")
-# 回退骨架白名单: 仅板/架构/时基骨架行; 显式排除 PLATFORM_EXC / PLATFORM_HWI_LIMIT 等
-# vendor 调优显式行(否则中断表 96 条/异常钩子显式开, 测量口径改变)
 SKELETON_KEYS = ("LOSCFG_PLATFORM_WS63_M", "LOSCFG_ARCH_CACHE", "LOSCFG_ARCH_INTERRUPT_PREEMPTION",
                  "LOSCFG_KERNEL_TICK_PERIODIC", "LOSCFG_BASE_CORE_TSK_DEFAULT_STACK_SIZE",
                  "LOSCFG_DW_APB_TIMER")
@@ -263,19 +216,15 @@ for tier in ("tiny", "small", "standard"):
     else:
         lines = [l.rstrip("\n") for l in open(BASE) if l.startswith(SKELETON_KEYS)]
         lines += ["LOSCFG_KERNEL_RAM_PRESET=y", f"LOSCFG_KERNEL_RAM_PRESET_{tier.upper()}=y"]
-    # LOSCFG_HWI_WITH_ARG=y: risc-v 架头 los_arch_interrupt.h 硬 #error 契约(板/架构骨架必带行,
-    # vendor 基线同样显式开; 非挡位管理组件, 不改变挡位口径)
     lines += ["LOSCFG_HWI_WITH_ARG=y",
               "# LOSCFG_KERNEL_TEST is not set", "# LOSCFG_NET_LWIP is not set"]
-    # TINY 不补 IPC_MUX: 物理单板 printf 走内核 base.los_printf.o + UartVprintf, 无 musl stdio/
-    # pthread 符号入镜像(实测 0 引用), Kconfig 挡位默认 MUX=n; 强开 144B 动态+12B 静态纯死重
     open(f"{OUT}/ws63_{tier}_meas.config", "w").write("\n".join(lines) + "\n")
 print("meas configs written (source: %s)" % ("itp002" if itp_ok else "baseline-skeleton"))
 PYEOF
 
   FAILS=0
   for t in tiny small standard; do
-    log "== 构建 ws63 $t(物理清理全量) =="
+    log "== build ws63 $t (clean full build) =="
     cp "$TM/ws63_${t}_meas.config" "$WV"
     rm -rf "$WOUT" "$WPRE"
     if ( cd "$ROOT" && hb build -p ws63_m_testsuits -f ) >>"$LOG" 2>&1; then
@@ -283,22 +232,22 @@ PYEOF
       cp "$WOUT/OHOS_Image" "$WOUT/OHOS_Image.map" "$WOUT/config.h" "$WOUT/toolchain.ninja" "$d/"
       if python3 "$GFS" "$WOUT" --nm "$RV_BIN/riscv32-linux-musl-nm" --flash-size 524288 \
            > "$d/flash_size.txt" 2>"$d/flash_size.err" && \
-         grep -oE "Flash 总占用 \(text\+rodata\): [0-9]+" "$d/flash_size.txt" | grep -oE "[0-9]+$" > "$d/flash_total.txt" && \
+         grep -oE "Flash total \(text\+rodata\): [0-9]+" "$d/flash_size.txt" | grep -oE "[0-9]+$" > "$d/flash_total.txt" && \
          [ -s "$d/flash_total.txt" ]; then
         log "BUILD OK: ws63 $t (ROM[nm text+rodata]=$(cat "$d/flash_total.txt")B)"
       else
-        log "BUILD OK: ws63 $t (WARNING: gen_flash_size 未产出, Excel 将回退 size 口径)"
+        log "BUILD OK: ws63 $t (WARNING: gen_flash_size produced nothing, Excel falls back to the size scope)"
       fi
     else
-      log "BUILD FAIL: ws63 $t (见 $LOG)"
+      log "BUILD FAIL: ws63 $t (see $LOG)"
       FAILS=$((FAILS+1))
     fi
   done
-  [ $FAILS -eq 0 ] || die "有 $FAILS 个挡位构建失败"
+  [ $FAILS -eq 0 ] || die "there are $FAILS tier builds failed"
 fi
 
-log "== RAM 实测(footprint) + 预期解析(Kconfig) + Excel 生成 =="
-python3 - "$XLSX" "$MODE" <<'PYEOF' 2>&1 | tee -a "$LOG" || die "对比/Excel 生成失败"
+log "== RAM measurement (footprint) + expected value parsing (Kconfig) + Excel generation =="
+python3 - "$XLSX" "$MODE" <<'PYEOF' 2>&1 | tee -a "$LOG" || die "comparison/Excel generation failed"
 import datetime, json, os, re, subprocess, sys
 
 XLSX, MODE = sys.argv[1], sys.argv[2]
@@ -311,7 +260,7 @@ RV = f"{ROOT}/device/soc/hisilicon/ws63v100/sdk/tools/bin/compiler/riscv/cc_risc
 FALLBACK = {"tiny": 2048, "small": 5120, "standard": 10240}
 LAND = {"tiny": (1, 128), "small": (6, 512), "standard": (16, 512)}
 TIERS = ("tiny", "small", "standard")
-TIER_LABEL = {"tiny": "极小MCU-TINY", "small": "小型设备-SMALL", "standard": "标准嵌入式-STANDARD"}
+TIER_LABEL = {"tiny": "tiny MCU - TINY", "small": "small device - SMALL", "standard": "standard embedded - STANDARD"}
 
 kc = open(f"{KLM}/kernel/Kconfig", errors="replace").read()
 nominal, helps = {}, {}
@@ -325,7 +274,7 @@ for t in TIERS:
     km = re.search(r"about (\d+(?:\.\d+)?)\s*KB of RAM", h)
     nominal[t] = int(float(km.group(1)) * 1024) if km else FALLBACK[t]
     if not km:
-        print(f"[WARN] Kconfig help 未解析到标称, {t} 回退 {FALLBACK[t]}B", file=sys.stderr)
+        print(f"[WARN] Kconfig help has no nominal value, {t} falls back to {FALLBACK[t]}B", file=sys.stderr)
 
 rows = []
 for t in TIERS:
@@ -333,7 +282,7 @@ for t in TIERS:
     r = subprocess.run(["python3", FP, "--out", d, "--output", f"{d}/fp"],
                        capture_output=True, text=True)
     txt = r.stdout + r.stderr
-    m = re.search(r"RAM 合计 \(不含节点开销\): (\d+)", txt)
+    m = re.search(r"RAM \u5408\u8ba1 \(\u4e0d\u542b\u8282\u70b9\u5f00\u9500\): (\d+)", txt)
     ram_total = int(m.group(1)) if m else None
     comp = {}
     sj = f"{d}/fp/summary.json"
@@ -341,7 +290,7 @@ for t in TIERS:
         tot = json.load(open(sj)).get("totals", {})
         comp = {k: tot.get(k) for k in ("ram_static", "stack", "dyn", "overhead")}
     else:
-        m = re.search(r"RAM 构成: 静态符号 (\d+) \+ 栈 (\d+) \+ 动态申请 (\d+) \(\+ 开销 (\d+)\)", txt)
+        m = re.search(r"RAM \u6784\u6210: \u9759\u6001\u7b26\u53f7 (\d+) \+ \u6808 (\d+) \+ \u52a8\u6001\u7533\u8bf7 (\d+) \(\+ \u5f00\u9500 (\d+)\)", txt)
         if m:
             comp = dict(zip(("ram_static", "stack", "dyn", "overhead"), map(int, m.groups())))
     rom, rom_src = None, "nm text+rodata"
@@ -352,7 +301,7 @@ for t in TIERS:
     last = sz.strip().splitlines()[-1].split()
     text_, data_, bss_ = (int(last[i]) for i in (0, 1, 2))
     if rom is None:
-        rom, rom_src = text_ + data_, "size text+data(回退)"
+        rom, rom_src = text_ + data_, "size text+data (fallback)"
     ch = open(f"{d}/config.h", errors="replace").read()
     tsk = re.search(r"#define LOSCFG_BASE_CORE_TSK_LIMIT (\d+)", ch)
     idle = re.search(r"#define LOSCFG_BASE_CORE_TSK_IDLE_STACK_SIZE (\d+)", ch)
@@ -369,9 +318,6 @@ head = subprocess.run(["git", "-C", KLM, "log", "--oneline", "-1", "--format=%h 
 
 gen_time = datetime.datetime.now().strftime("%F %H:%M")
 
-# ---- WS63 ROM 持续跟踪历史(持久化于脚本同目录 preset/: git 仓内 .gitignore 豁免, nightly clean
-# 不清此处且手动删 testresult 亦不伤基线; 每轮清的是 tier_meas, 本文件跨轮累积) ----
-# 条目: {"time","mtime","head","rom","config"}; 首条=基线; 追加去重键=(rom,mtime,head) 防 reuse 重复记
 HISTF = f"{HERE}/ws63_rom_hist.json"
 hist = []
 if os.path.exists(HISTF):
@@ -408,7 +354,7 @@ json.dump(data, open(f"{TM}/ws63_cmp_data.json", "w"), ensure_ascii=False, inden
 
 for row in rows:
     if row["ram_total"] is None:
-        raise SystemExit(f"footprint 未解析到 RAM 合计: {row['tier']}")
+        raise SystemExit(f"footprint output has no RAM total: {row['tier']}")
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -452,10 +398,9 @@ def put(ws, ri, ci, v, num=None, align=None, font=None, fill=None):
         c.fill = fill
     return c
 
-# ---- Sheet1 挡位对比总览 ----
-ws = put_sheet("挡位对比总览",
-               ["ws63使用场景", "RAM 基线数据(B)", "RAM 最新数据(B)", "RAM 偏差(B)",
-                "RAM 判定", "ROM 基线数据", "ROM 最新数据(B)", "ROM 口径", "ROM 判定"],
+ws = put_sheet("Tier comparison",
+               ["ws63 scenario", "RAM baseline (B)", "RAM latest (B)", "RAM delta (B)",
+                "RAM verdict", "ROM baseline", "ROM latest (B)", "ROM scope", "ROM verdict"],
                [20, 15, 13, 12, 10, 22, 13, 13, 20, 12])
 for i, row in enumerate(rows, 2):
     t = row["tier"]
@@ -465,17 +410,16 @@ for i, row in enumerate(rows, 2):
     put(ws, i, 2, n, NUM)
     put(ws, i, 3, a, NUM, font=WARN_FONT if warn else BODY, fill=WARN_FILL if warn else None)
     put(ws, i, 4, a - n, DEV, font=WARN_FONT if warn else BODY, fill=WARN_FILL if warn else None)
-    put(ws, i, 5, "⚠ warning 超出标称" if warn else "符合",
+    put(ws, i, 5, "warning: above nominal" if warn else "pass",
         font=WARN_FONT if warn else OK_FONT, fill=WARN_FILL if warn else OK_FILL)
-    put(ws, i, 6, "—(未定义)", font=NA_FONT)
+    put(ws, i, 6, "-(undefined)", font=NA_FONT)
     put(ws, i, 7, row["rom"], NUM)
     put(ws, i, 8, row["rom_src"], align=CENTER)
     put(ws, i, 9, "N/A", font=NA_FONT, fill=NA_FILL)
 
-# ---- Sheet2 RAM 构成与口径校准 ----
-ws = put_sheet("RAM构成与口径校准",
-               ["ws63使用场景", "静态符号(B)", "栈(B)", "动态申请(B)", "节点开销(B)", "RAM 最新数据(B)",
-                "校准口径 静态+动态(B)", "基线数据(B)", "校准倍率", "校准判定"],
+ws = put_sheet("RAM composition and scope calibration",
+               ["ws63 scenario", "static symbols (B)", "stack (B)", "dynamic allocation (B)", "node overhead (B)", "RAM latest (B)",
+                "calibrated scope static+dynamic (B)", "baseline (B)", "calibration ratio", "calibration verdict"],
                [20, 13, 10, 13, 13, 13, 19, 13, 10, 22])
 for i, row in enumerate(rows, 2):
     t = row["tier"]
@@ -494,20 +438,19 @@ for i, row in enumerate(rows, 2):
         put(ws, i, 7, cal, NUM, font=WARN_FONT if warn else BODY, fill=WARN_FILL if warn else None)
         put(ws, i, 8, n, NUM)
         put(ws, i, 9, f"{cal / n:.1f}×", font=WARN_FONT if warn else BODY, fill=WARN_FILL if warn else None)
-        put(ws, i, 10, "⚠ warning 超出标称" if warn else "符合",
+        put(ws, i, 10, "warning: above nominal" if warn else "pass",
             font=WARN_FONT if warn else OK_FONT, fill=WARN_FILL if warn else OK_FILL)
     else:
         put(ws, i, 7, "?"); put(ws, i, 8, n, NUM); put(ws, i, 9, "?"); put(ws, i, 10, "N/A", font=NA_FONT, fill=NA_FILL)
 r = len(rows) + 2
-put(ws, r, 1, "size 参考", font=NA_FONT)
+put(ws, r, 1, "size reference", font=NA_FONT)
 for i, row in enumerate(rows, 2):
     put(ws, r, i, f"{row['tier'].upper()}: text={row['text']} data={row['data']} bss={row['bss']}",
         align=LEFT, font=NA_FONT)
 
-# ---- Sheet3 挡位落地核验 ----
-ws = put_sheet("挡位落地核验",
-               ["ws63使用场景", "TSK_LIMIT 基线数据", "TSK_LIMIT 最新数据", "IDLE_STACK 预期(B)",
-                "IDLE_STACK 最新数据(B)", "判定"],
+ws = put_sheet("Tier landing check",
+               ["ws63 scenario", "TSK_LIMIT baseline", "TSK_LIMIT latest", "IDLE_STACK expected (B)",
+                "IDLE_STACK latest (B)", "verdict"],
                [20, 15, 15, 18, 18, 14])
 for i, row in enumerate(rows, 2):
     t = row["tier"]
@@ -517,16 +460,14 @@ for i, row in enumerate(rows, 2):
     put(ws, i, 1, TIER_LABEL[t])
     put(ws, i, 2, et); put(ws, i, 3, gt if gt is not None else "?")
     put(ws, i, 4, ei, NUM); put(ws, i, 5, gi if gi is not None else "?", NUM)
-    put(ws, i, 6, "一致" if ok else "⚠ 偏差",
+    put(ws, i, 6, "identical" if ok else "deviation",
         font=OK_FONT if ok else WARN_FONT, fill=OK_FILL if ok else WARN_FILL)
 
-# ---- Sheet4 WS63 ROM 持续跟踪(debug_flash_stat.config 构建, rom=.text+.rodata) ----
-# 记录内容: WS63 ROM 基线(首条=基线锚定) / 最新数据 / 和基线偏差; 偏差>0 → 判定列 ⚠ warning
 ws = put_sheet("WS63 ROM",
-               ["测量时间", "代码版本", "WS63 ROM 基线(B)", "WS63 ROM 最新数据(B)", "和基线偏差(B)", "判定"],
+               ["measured at", "code version", "WS63 ROM baseline (B)", "WS63 ROM latest (B)", "delta to baseline (B)", "verdict"],
                [17, 46, 18, 20, 15, 16])
 if not hist:
-    put(ws, 2, 1, "暂无 WS63 ROM 测量数据(构建失败或前置缺失, 见 ws63_tier_compare.log)",
+    put(ws, 2, 1, "no WS63 ROM measurement yet (build failed or prerequisites missing, see ws63_tier_compare.log)",
         align=LEFT, font=NA_FONT)
 else:
     for i, e in enumerate(hist):
@@ -540,36 +481,35 @@ else:
         put(ws, ri, 5, dev, DEV,
             font=WARN_FONT if dev > 0 else (OK_FONT if dev < 0 else NA_FONT),
             fill=WARN_FILL if dev > 0 else (OK_FILL if dev < 0 else None))
-        put(ws, ri, 6, "⚠ warning 超出基线" if dev > 0 else ("低于基线" if dev < 0 else "持平"),
+        put(ws, ri, 6, "warning: above baseline" if dev > 0 else ("below baseline" if dev < 0 else "unchanged"),
             font=WARN_FONT if dev > 0 else (OK_FONT if dev < 0 else NA_FONT),
             fill=WARN_FILL if dev > 0 else (OK_FILL if dev < 0 else None))
 
-# ---- Sheet5 测量说明 ----
-ws = put_sheet("测量说明", ["项", "内容"], [22, 100])
+ws = put_sheet("Measurement notes", ["item", "content"], [22, 100])
 notes = [
-    ("生成时间", f"{data['generated']}  (数据来源: {'复用 tier_meas 现场归档' if MODE == 'reuse' else '本脚本现场构建'})"),
-    ("源码基线", head),
-    ("测量产物时间", " / ".join(f"{r['tier'].upper()}={r['mtime']}" for r in rows)),
-    ("预期值来源", "kernel/liteos_m/kernel/Kconfig 挡位 help 标称(脚本动态解析, 板无关):"),
-] + [(f"  {t.upper()} 说明原文", helps[t]) for t in TIERS] + [
-    ("RAM 实测方法", "tools/footprint/footprint.py 内核域口径: 静态符号+栈+动态申请+节点开销(堆池不计入); "
-                   "命令: python3 footprint.py --out tier_meas/ws63_<挡位> --output .../fp"),
-    ("ROM 实测方法", "gen_flash_size.py(与本脚本同目录): nm -S 符号级 text+rodata(逐 .o 扫描+map 汇编兜底), "
-                   "flash 512KB, 不含 .data; 须在活产物(含 obj/)上运行, 复用模式取构建期产物"),
-    ("ROM 无标称说明", "实现与挡位说明均未定义 ROM 标称 → 不作符合性判定(判定列 N/A)"),
-    ("WS63 ROM 跟踪方法", "flash_stat_ws63.sh(与本脚本同目录): vendor/hihope/ws63_m/kernel_configs/"
-     "debug_flash_stat.config 构建 ws63_m 产品(LOSCFG_TEST_KERNEL_FLASH_STAT=y: 测试套不编入, "
-     "flash_link_ref.c 引用全部内核对外 API 防链接裁剪, 固件≈纯内核); ROM=链接 map .startup 输出段"
-     "(.text*/.rodata* 归并入, 含对齐填充)=.text+.rodata 口径; 历史持久化 preset/ws63_rom_hist.json(脚本同目录)"
-     " 每轮追加(按 rom+mtime+head 去重), 'WS63 ROM' 页签持续跟踪, 首条=基线"),
-    ("测量口径", "挡位纯净内核镜像: itp002 挡位 config 仅保留平台/架构/挡位行, KERNEL_TEST=n + NET_LWIP=n, "
-               "非挡位管理组件交回 Kconfig 默认(含 TINY 下 IPC 全关/MUX=n, 符合挡位说明 §7.3; ws63 printf 走内核"
-               " los_printf, 无 musl stdio 依赖, 不需 qemu 线的 MUX 拐杖)"),
-    ("源码侵入面", "零: 测量全程不修改开发代码(历史'仅测量守卫'已移除, 规避对象均上游修复: "
-                 "expiry 缓冲归属 swtmr 模块统一初始化, 4d6826e5 删除板级 SWTMR 硬编码); "
-                 "构建入口仅换装/还原 vendor config(trap EXIT + diff 核验)"),
-    ("warning 判定规则", "RAM 实测(footprint 内核域合计) > 挡位标称 → ⚠ warning; "
-                      "口径校准(静态+动态) > 标称 → ⚠ warning; ROM 无标称不判定"),
+    ("generated at", f"{data['generated']}  (data source: {'reuse of the tier_meas archive' if MODE == 'reuse' else 'built by this script'})"),
+    ("source baseline", head),
+    ("artifact time", " / ".join(f"{r['tier'].upper()}={r['mtime']}" for r in rows)),
+    ("expected value source", "kernel/liteos_m/kernel/Kconfig tier help nominal value (parsed dynamically, board independent):"),
+] + [(f"  {t.upper()} help text", helps[t]) for t in TIERS] + [
+    ("RAM measurement method", "tools/footprint/footprint.py kernel scope: static symbols + stack + dynamic allocation + node overhead (heap pools excluded); "
+                   "command: python3 footprint.py --out tier_meas/ws63_<tier> --output .../fp"),
+    ("ROM measurement method", "gen_flash_size.py(next to this script): nm -S symbol-level text+rodata (per-.o scan plus map fallback for assembly), "
+                   "flash 512KB, .data excluded; must run on live artifacts (with obj/); in reuse mode the build-time output is taken"),
+    ("ROM has no nominal value", "neither the implementation nor the tier description defines a ROM nominal value, so no verdict (N/A)"),
+    ("WS63 ROM tracking method", "flash_stat_ws63.sh(next to this script): vendor/hihope/ws63_m/kernel_configs/"
+     "debug_flash_stat.config builds the ws63_m product (LOSCFG_TEST_KERNEL_FLASH_STAT=y: the test suite is not built in, "
+     "flash_link_ref.c references all public kernel APIs so they are not stripped, the firmware is nearly pure kernel); ROM = the .startup output section of the link map"
+     "(.text*/.rodata* merged, alignment padding included) = .text+.rodata; history is kept in preset/ws63_rom_hist.json (next to this script)"
+     " appended every round (deduplicated by rom+mtime+head), tracked in the 'WS63 ROM' sheet, the first entry is the baseline"),
+    ("measurement scope", "clean tier kernel image: the itp002 tier config keeps only platform/architecture/tier lines, KERNEL_TEST=n and NET_LWIP=n, "
+               "components outside the tier are left at the Kconfig defaults (IPC fully off and MUX=n under TINY, as the tier description requires; ws63 printf uses the kernel"
+               " los_printf, no musl stdio dependency, so the MUX workaround of the qemu line is not needed)"),
+    ("source intrusion", "none: the measurement never changes development code (the former measurement-only guards were removed, the root causes were fixed upstream: "
+                 "the expiry buffer is initialized by the swtmr module, and the board-level SWTMR hardcoding was removed upstream); "
+                 "the build entry only swaps and restores the vendor config (trap EXIT plus a diff check)"),
+    ("warning rules", "RAM measured (footprint kernel total) > tier nominal value -> warning; "
+                      "calibrated scope (static+dynamic) > nominal value -> warning; no verdict when ROM has no nominal value"),
 ]
 for ri, (k, v) in enumerate(notes, 2):
     put(ws, ri, 1, k, align=LEFT, font=Font(size=10, bold=True))
@@ -579,21 +519,21 @@ del wb["Sheet"]
 wb.save(XLSX)
 
 print("=" * 60)
-print("ws63 三挡位 RAM/ROM 预期 vs 实测(超出标称 ⚠ warning)")
+print("ws63 three tiers: RAM/ROM expected vs measured (above nominal -> warning)")
 for row in rows:
     t = row["tier"]
     n, a = nominal[t], row["ram_total"]
-    mark = "⚠ warning" if a > n else "符合"
+    mark = "⚠ warning" if a > n else "pass"
     print(f"  {t.upper():<9} RAM {n:>6} → {a:>6} B ({a - n:+5}, {a / n:.1f}×) {mark}"
           f" | ROM {row['rom']:>6} B [{row['rom_src']}] N/A")
 if fs_rom is not None and fs_base is not None:
-    print(f"  WS63 ROM (flash_stat .text+.rodata): 基线 {fs_base}B → 本轮 {fs_rom}B"
-          f" (较基线 {fs_rom - fs_base:+d}B), 历史已记 {len(hist)} 条 [config=debug_flash_stat.config]"
-          + (" ⚠warning 超出基线" if fs_rom - fs_base > 0 else ""))
+    print(f"  WS63 ROM (flash_stat .text+.rodata): baseline {fs_base}B -> this round {fs_rom}B"
+          f" (delta to baseline {fs_rom - fs_base:+d}B), {len(hist)} history entries [config=debug_flash_stat.config]"
+          + (" warning: above baseline" if fs_rom - fs_base > 0 else ""))
 else:
-    print("  WS63 ROM (flash_stat .text+.rodata): 暂无测量数据")
+    print("  WS63 ROM (flash_stat .text+.rodata): no measurement yet")
 print("=" * 60)
 print(f"Excel: {XLSX}")
 PYEOF
 
-log "全流程完成: $XLSX"
+log "all done: $XLSX"

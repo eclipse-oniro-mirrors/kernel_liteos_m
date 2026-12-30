@@ -53,6 +53,7 @@ static VOID C2PingTask(UINT32 arg)
     }
 }
 
+/* Summary: mica_rpc_get_diag(&d0); expects OK, fd!=-1. */
 static UINT32 Testcase(VOID)
 {
     struct mica_rpc_diag d0, d1;
@@ -81,7 +82,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&tid, &p);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT_NP);
 
-    /* 本任务: np TCP echo 流量（每次 op 内部都是一次 rpc_call，与 PING 排队） */
+    /* this task: np TCP echo traffic (each op is an rpc_call queued behind PING) */
     for (i = 0; i < C2_ECHO_N; i++) {
         ret = np_send(fd, buf, 23, 0);
         if (ret != 23) {

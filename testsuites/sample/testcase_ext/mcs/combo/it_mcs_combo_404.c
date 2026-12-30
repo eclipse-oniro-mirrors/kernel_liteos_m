@@ -31,6 +31,7 @@
 
 #define C4_PING_N 50
 
+/* Summary: mica_rpc_call(RPC_FUNC_E2E_TTY_E); expects OK, fails=0. */
 static UINT32 Testcase(VOID)
 {
     uint8_t req[4] = "c4p";
@@ -39,13 +40,13 @@ static UINT32 Testcase(VOID)
     UINT32 i;
     int ret, fails = 0, to = 0;
 
-    /* 触发主核向 tty pty 注入 "help"（长命令，tty shell 由 prio-20 专用任务异步执行） */
+    /* make the host inject "help" into the tty pty (a long command; the tty shell runs in a dedicated prio-20 task) */
     rl = 0;
     ret = mica_rpc_call(RPC_FUNC_E2E_TTY_EXEC, NULL, 0, resp, sizeof(resp), &rl, 5000);
     dprintf("[Combo04] tty-exec inject ret=%d\n", ret);
     ICUNIT_GOTO_EQUAL(ret, 0, ret, EXIT);
 
-    /* 立即开 PING 循环，20ms 间隔拉长窗口覆盖命令执行（~1s 窗口） */
+    /* start the PING loop at once, 20 ms apart, to widen the window over the command execution (about 1 s) */
     for (i = 0; i < C4_PING_N; i++) {
         rl = 0;
         ret = mica_rpc_call(RPC_FUNC_PING, req, 4, resp, sizeof(resp), &rl, 8000);
@@ -53,7 +54,7 @@ static UINT32 Testcase(VOID)
             continue;
         }
         fails++;
-        if (ret == -110) { /* -ETIMEDOUT: D14 修复不彻底的信号 */
+        if (ret == -110) { /* -ETIMEDOUT: a sign that D14 is not fully fixed */
             to++;
         }
         dprintf("[Combo04] ping#%u ret=%d\n", i, ret);

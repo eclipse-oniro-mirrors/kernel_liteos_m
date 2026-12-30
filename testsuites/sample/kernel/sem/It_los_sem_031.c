@@ -44,7 +44,7 @@ static VOID SwtmrF01(void)
     ret = LOS_SemPost(g_usSemID);
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 
-    /* 终判用严格相等: 周期回调在主任务停表前可能重入 */
+    /* Strict equality on the final check: the periodic callback may re-enter before the timer is stopped */
     if (g_testCount == 0xf) {
         LOS_TaskDelete(g_testTaskID01);
         g_testCount++;
@@ -55,7 +55,7 @@ static VOID TaskF01(void)
 {
     UINT32 ret;
 
-    /* 同步 tick 起点后启动定时器, 保证本任务先就绪再产生首个 post */
+    /* Start the timer after a tick boundary so this task is ready before the first post */
     LOS_TaskDelay(1);
     ret = LOS_SwtmrStart(g_swTmrID);
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
@@ -67,6 +67,7 @@ static VOID TaskF01(void)
     }
 }
 
+/* Summary: A periodic software timer posts while a task pends; expects g_testCount 0x10. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

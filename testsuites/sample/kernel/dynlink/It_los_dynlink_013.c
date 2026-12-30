@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test that function and value to find int dynamic_xxxxx.so */
+/* Summary: LOS_FindSym on dynamic_xxxxx.so; expects exported symbols at 100/200 and the static pValue200 to be NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

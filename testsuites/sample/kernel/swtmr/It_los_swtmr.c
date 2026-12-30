@@ -49,7 +49,7 @@ UINT32 g_uwsTick3;
 VOID ItSuiteLosSwtmr(void)
 {
 #if defined(LOSCFG_KERNEL_CPUP) && !defined(LOSCFG_OBSOLETE_API)
-    /* 停用 cpup guard timer，消除其对齐锚点相位对本系列用例断言窗口的干扰 */
+/* Disable the cpup guard timer: its alignment anchor phase disturbs the assertion windows of this series. */
     OsCpupStop();
 #endif
 
@@ -178,10 +178,10 @@ VOID ItSuiteLosSwtmr(void)
     ItLosSwtmr065();
 #endif
 #endif
-    /* BUG_23(resleak 批次): 同 tick 到期溢出 expiryList 致 ONCE 定时器槽位泄漏。
-     * 外层板级条件: 仿真板配置 LOSCFG_BASE_CORE_SWTMR_IN_ISR=1, 回调在 tick ISR
-     * 内联执行, expiryList 环形队列分支编译出局, 该形态下结构性不可达;
-     * 仅 swtmr 任务形态板(如物理单板)可触发。 */
+/* Timers expiring on the same tick overflow the expiryList and leak a one-shot timer slot (the case is
+ * isolated with TEST_CASE_ISOLATE). Only
+ * reachable in the swtmr-task form; the emulator board runs callbacks inline in the tick ISR
+ * (LOSCFG_BASE_CORE_SWTMR_IN_ISR=1), where the ring-buffer branch is compiled out. */
 #if defined(LOSCFG_KERNEL_CPUP) && !defined(LOSCFG_OBSOLETE_API)
     OsCpupStart();
 #endif

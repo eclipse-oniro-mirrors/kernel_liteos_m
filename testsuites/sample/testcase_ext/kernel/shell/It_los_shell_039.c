@@ -36,12 +36,11 @@
 #ifdef LOSCFG_SHELL
 
 #define SHELL039_DATE_ERR (-1)
-#define SHELL039_FMT_BUF_LEN 320 /* 320: 超过 SHOW_MAX_LEN 的格式串缓冲 */
-#define SHELL039_FMT_PAD_LEN 300 /* 300: 填充字符数, 使格式化结果超过 SHOW_MAX_LEN */
-#define SHELL039_VALID_CNT 4     /* 4: 合法的时间设置格式数 */
+#define SHELL039_FMT_BUF_LEN 320
+#define SHELL039_FMT_PAD_LEN 300
+#define SHELL039_VALID_CNT 4
 #define SHELL039_TIME_BUF_LEN 16
 
-/* 先执行全部输入并记录结果, 恢复系统时间后再统一断言: 断言失败会提前返回, 不能让恢复动作留在断言之后 */
 static INT32 g_date039ValidRet[SHELL039_VALID_CNT];
 static INT32 g_date039YearRet;
 static INT32 g_date039OverflowRet;
@@ -52,6 +51,7 @@ static INT32 g_date039BadArgRet;
 static INT32 g_date039RestoreDateRet;
 static INT32 g_date039RestoreTimeRet;
 
+/* Summary: OsShellInit/OsShellCmdDate; expects OK, tmSave!=NULL=1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -79,36 +79,28 @@ static UINT32 Testcase(VOID)
     (VOID)strftime(dateStr, sizeof(dateStr), "%Y%m%d", tmSave);
     (VOID)strftime(timeStr, sizeof(timeStr), "%H:%M:%S", tmSave);
 
-    /* F-Pos: 四种合法的 -s 格式均设置成功; 先设月日再设年月, 保证 6 月的日不越界 */
     for (loop = 0; loop < SHELL039_VALID_CNT; loop++) {
         argvSet[2] = validTime[loop];
         g_date039ValidRet[loop] = OsShellCmdDate(3, argvSet); /* 3:count of parameters */
     }
 
-    /* F-Neg: 年份早于 1970 */
     argvSet[2] = "1969/01/01";
     g_date039YearRet = OsShellCmdDate(3, argvSet); /* 3:count of parameters */
 
-    /* F-Neg: 年份超出 time_t 的表示范围(2038 年之后), mktime 失败 */
     argvSet[2] = "2099/01/01";
     g_date039OverflowRet = OsShellCmdDate(3, argvSet); /* 3:count of parameters */
 
-    /* F-Neg: 月中日期非法(2 月 30 日) */
     argvSet[2] = "2026/02/30";
     g_date039DayRet = OsShellCmdDate(3, argvSet); /* 3:count of parameters */
 
-    /* F-Neg: 格式串过短 */
     g_date039FmtShortRet = OsShellCmdDate(2, argvFmtShort); /* 2:count of parameters */
 
-    /* F-Neg: 格式化结果超过缓冲长度, strftime 失败 */
     fmtBuf[0] = '+';
     (VOID)memset_s(fmtBuf + 1, SHELL039_FMT_BUF_LEN - 1, 'A', SHELL039_FMT_PAD_LEN);
     g_date039FmtLongRet = OsShellCmdDate(2, argvFmtLong); /* 2:count of parameters */
 
-    /* F-Neg: 无法识别的参数, 打印用法并返回 DATE_OK */
     g_date039BadArgRet = OsShellCmdDate(2, argvBadArg); /* 2:count of parameters */
 
-    /* 恢复系统时间到用例开始时的时刻 */
     argvSet[2] = dateStr;
     g_date039RestoreDateRet = OsShellCmdDate(3, argvSet); /* 3:count of parameters */
     argvSet[2] = timeStr;
@@ -129,13 +121,6 @@ static UINT32 Testcase(VOID)
     return LOS_OK;
 }
 
-/*
- * @tc.name     ItLosShell039
- * @tc.desc     验证 date 命令的 -s 时间格式与参数边界: hh:mm:ss / hh:mm / mm/dd / yyyy/mm
- *              四种格式设置成功; 年份早于 1970、年份超出 time_t 范围与月中日期非法返回 DATE_ERR;
- *              格式串过短、格式化结果超长返回 DATE_ERR; 无法识别的参数打印用法并返回 0;
- *              用例结束前系统时间恢复为开始时刻
- */
 VOID ItLosShell039(VOID)
 {
     TEST_ADD_CASE("ItLosShell039", Testcase, TEST_LOS, TEST_FN_KERNELEXT_SHELL, TEST_LEVEL1, TEST_FUNCTION);

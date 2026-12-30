@@ -27,7 +27,6 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/* 用例简要描述: ItSmpLosSpin001 自旋锁基本互斥（跨核双任务持锁计数精确） */
 #include "It_los_task.h"
 #ifdef LOSCFG_KERNEL_SMP
 
@@ -39,7 +38,7 @@ static volatile INT32 g_spinDone = 0;
 static void SpinF01(void)
 {
     int i;
-    for (i = 0; i < 100; i++) {          /* 降频：持锁自增验证互斥语义即可，高频解锁=IPI 风暴（崩溃问题在册待查内核） */
+    for (i = 0; i < 100; i++) {
         LOS_SpinLock(&g_spinLock);
         g_spinCnt = g_spinCnt + 1;
         LOS_SpinUnlock(&g_spinLock);
@@ -47,6 +46,7 @@ static void SpinF01(void)
     LOS_AtomicInc((Atomic *)&g_spinDone);
 }
 
+/* Summary: TaskCreate(&taskId); expects OK, g_spinDone=1. */
 static UINT32 Testcase(void)
 {
     TSK_INIT_PARAM_S testTask;

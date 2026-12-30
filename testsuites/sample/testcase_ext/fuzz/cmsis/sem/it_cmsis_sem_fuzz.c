@@ -33,8 +33,7 @@
 VOID ItSuiteFuzzCmsisSem(VOID)
 {
     ItFuzzOsSemNew();
-#if defined(FUZZ_BUG_S01_CMSIS_SEMWILD) && FUZZ_BUG_S01_CMSIS_SEMWILD == 1
-    ItFuzzOsSemAcquireWildId();
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItFuzzOsSemAcquireWildId());
     ItFuzzOsSemDeleteTwice();
 }

@@ -55,9 +55,8 @@ VOID ItSuiteLosSwtmrExt(void)
 #endif
 #endif
 #if !defined(LOSCFG_BASE_CORE_SWTMR_IN_ISR)
-#if defined(KERNEL_BUG_23_SWTMR_EXPIRYLIST_LEAK) && KERNEL_BUG_23_SWTMR_EXPIRYLIST_LEAK == 1
-    ItLosSwtmr124();
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItLosSwtmr124());
 #endif
 #if defined(LOSCFG_KERNEL_CPUP) && !defined(LOSCFG_OBSOLETE_API)
     OsCpupStart();

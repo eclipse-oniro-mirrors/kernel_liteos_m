@@ -37,8 +37,8 @@
  * 长延时，使任务延时链的最近到期对象可控——采样值应 >0 且不超过辅助任务剩余时长；
  * 主任务睡 20 tick 后剩余同步收紧；与 LOS_TickCountGet 单调一致（实际流逝 >= 睡眠
  * tick 数）；含 LOS_TaskDelay(0)（= TaskYield）边界；收尾正常删除延时态辅助任务。
- * 注：删除延时态任务触发已知同源现象（问题 13），随 FUZZ_BUG_S06 宏隔离，
- * 修复置 1 后本用例自动恢复执行。 */
+ * 注：删除延时态任务会触发已知同源现象，注册点以 TEST_CASE_ISOLATE 隔离，
+ * 属普通用例，需手动打开才能验证。 */
 
 static volatile UINT32 g_auxDelayFlag132;
 

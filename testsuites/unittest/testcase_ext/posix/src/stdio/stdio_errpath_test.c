@@ -52,7 +52,6 @@
 #include "posix_test.h"
 #include "kernel_test.h"
 #include "log.h"
-#include "bug_isolate.h"
 
 #ifdef LOSCFG_SUPPORT_FATFS
 #define LTREE_ROOT "system"

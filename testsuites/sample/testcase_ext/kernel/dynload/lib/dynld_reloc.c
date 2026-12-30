@@ -47,7 +47,7 @@ extern int g_dynload_krel_store;
 
 #ifdef RELOC_WITH_COMMON
 /* COMMON symbol (tentative definition): loader SHN_COMMON path (see It_los_dynload_016,
- * isolated by KERNEL_BUG_14_DYNLOAD_SHN_COMMON while the OOB index issue is open). */
+ * an isolated normal case that must be enabled manually to verify). */
 int g_rel_common;
 #endif
 

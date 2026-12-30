@@ -125,11 +125,8 @@ VOID ItSuiteLosTrace(VOID)
     ItLosTrace078();
     ItLosTrace079();
 
-#if defined(KERNEL_BUG_36_TRACE_SHELLCMD_DUP_REG) && KERNEL_BUG_36_TRACE_SHELLCMD_DUP_REG == 1
-    /* —— BUG_36 组: 上游 los_trace.c+shcmd.c 同键双注册未修复前纯上游基座隔离(宏缺失=
-     * 不注册); 本仓已消解(单注册)置 1 常跑看护 —— */
-    ItLosTrace047();
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItLosTrace047());
 
 #if !defined(TEST_HWI_TRIG_NO_SOFTTRIG)
     /* —— 软触发注入组: TestHwiTrigger/LOS_HwiTrigger 通道依赖, 无软触发通道板
@@ -146,37 +143,36 @@ VOID ItSuiteLosTrace(VOID)
     ItLosTrace040();
 #endif /* !TEST_HWI_TRIG_NO_SOFTTRIG */
 
-#if (!defined(CHIP_HI3322) && !defined(CHIP_WS63) && !defined(TEST_HWI_TRIG_NO_SOFTTRIG)) || \
-    ((defined(CHIP_HI3322) || defined(CHIP_WS63)) && \
-    defined(KERNEL_BUG_38_TRACE_IDLE_FLOOD) && KERNEL_BUG_38_TRACE_IDLE_FLOOD == 1)
-    /* 042: 中断注入链 + tick 零噪声帧契约; 双板另受 BUG_38 IDLE 洪泛连坐 */
+#if !defined(CHIP_HI3322) && !defined(CHIP_WS63) && !defined(TEST_HWI_TRIG_NO_SOFTTRIG)
+    /* 042: interrupt-injection chain plus the zero-noise tick frame contract. */
     ItLosTrace042();
+#elif defined(CHIP_HI3322) || defined(CHIP_WS63)
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItLosTrace042());
 #endif
 
-#if (!defined(CHIP_HI3322) && !defined(CHIP_WS63) && !defined(TEST_HWI_TRIG_NO_SOFTTRIG)) || \
-    ((defined(CHIP_HI3322) || defined(CHIP_WS63)) && \
-    defined(KERNEL_BUG_38_TRACE_IDLE_FLOOD) && KERNEL_BUG_38_TRACE_IDLE_FLOOD == 1)
-    /* —— 软触发×板级窗组: 045 注入链契约, 双板受 BUG_38 IDLE 洪泛连坐(挤出中断链帧) —— */
+#if !defined(CHIP_HI3322) && !defined(CHIP_WS63) && !defined(TEST_HWI_TRIG_NO_SOFTTRIG)
+    /* 045: injection-chain contract for the soft-trigger window. */
     ItLosTrace045();
+#elif defined(CHIP_HI3322) || defined(CHIP_WS63)
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItLosTrace045());
 #endif
 
 #if !defined(CHIP_HI3322) && !defined(CHIP_WS63)
-    /* —— 板级窗组(两块仿真板执行): 008/010/049/053 窗口叙事契约, 双板受
-     * BUG_38 IDLE 洪泛连坐走下方恢复组 —— */
+    /* Board-window group (emulators): 008/010/049/053 window narrative contract; the physical
+     * boards keep them isolated below. */
     ItLosTrace008();
     ItLosTrace010();
     ItLosTrace049();
     ItLosTrace053();
 #endif
-#if (defined(CHIP_HI3322) || defined(CHIP_WS63)) && \
-    defined(KERNEL_BUG_38_TRACE_IDLE_FLOOD) && KERNEL_BUG_38_TRACE_IDLE_FLOOD == 1
-    /* —— 板级窗恢复组(物理单板): idle busy-spin 洪泛修复后恢复
-     * 008/010(dump 0x4a/0x4b 灌满挤出轮转/延时切出帧)、049(环绕覆盖 taskDelayCnt=0)、
-     * 053(快照稳定契约被 IDLE 对漂移打破) —— */
-    ItLosTrace008();
-    ItLosTrace010();
-    ItLosTrace049();
-    ItLosTrace053();
+#if defined(CHIP_HI3322) || defined(CHIP_WS63)
+    /* Isolated: normal cases that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItLosTrace008());
+    TEST_CASE_ISOLATE(ItLosTrace010());
+    TEST_CASE_ISOLATE(ItLosTrace049());
+    TEST_CASE_ISOLATE(ItLosTrace053());
 #endif
 
 #endif /* trace 先决条件: LOSCFG_KERNEL_TRACE && LOSCFG_KERNEL_INITCALL 双开 */

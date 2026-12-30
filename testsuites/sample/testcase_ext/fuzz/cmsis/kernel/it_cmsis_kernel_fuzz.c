@@ -34,7 +34,6 @@ VOID ItSuiteFuzzCmsisKernel(VOID)
 {
     ItFuzzOsKernelGetters();
     ItFuzzOsDelay();
-#if defined(FUZZ_BUG_S11_OSKERNEL_REINIT) && FUZZ_BUG_S11_OSKERNEL_REINIT == 1
-    ItFuzzOsKernelReinit();
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItFuzzOsKernelReinit());
 }

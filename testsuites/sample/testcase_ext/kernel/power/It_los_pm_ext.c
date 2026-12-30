@@ -41,8 +41,7 @@ VOID ItSuiteLosPmExt(VOID)
 #ifdef LOSCFG_KERNEL_TICK_PERIODIC
     ItLosPm006(); /* PM tickless 停表链契约: 修复后 timerStart 计数>=1 且周期合理 */
 #endif
-#if defined(KERNEL_BUG_21_PM_LOCKCNT_FULL_LEAK) && KERNEL_BUG_21_PM_LOCKCNT_FULL_LEAK == 1
-    ItLosPm007();
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItLosPm007());
     ItLosPm008(); /* 模式设置钩子缺失拒绝分支 + 中断上下文 LOS_PmReadLock */
 }

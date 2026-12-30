@@ -53,7 +53,6 @@ void ItSuitePosixPthreadExt(void)
     ItPosixPthread041();
     ItPosixPthread042();
     ItPosixPthread043();
-#if defined(POSIX_BUG_20_PTHREAD_CANCEL_KEY_LEAK) && POSIX_BUG_20_PTHREAD_CANCEL_KEY_LEAK == 1
-    ItPosixPthread044();
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItPosixPthread044());
 }

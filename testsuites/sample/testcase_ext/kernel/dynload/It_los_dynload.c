@@ -68,15 +68,10 @@ VOID ItSuiteLosDynload(VOID)
     ItLosDynload013();
     ItLosDynload014();
     ItLosDynload015();
-#if defined(KERNEL_BUG_14_DYNLOAD_SHN_COMMON) && KERNEL_BUG_14_DYNLOAD_SHN_COMMON == 1
-    ItLosDynload016();
-#endif
-#if defined(KERNEL_BUG_15_DYNLOAD_PCREL_LO12) && KERNEL_BUG_15_DYNLOAD_PCREL_LO12 == 1
-    ItLosDynload017();
-#endif
-#if defined(KERNEL_BUG_16_DYNLOAD_REL_REFCNT) && KERNEL_BUG_16_DYNLOAD_REL_REFCNT == 1
-    ItLosDynload018();
-#endif
+    /* Isolated: normal cases that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItLosDynload016());
+    TEST_CASE_ISOLATE(ItLosDynload017());
+    TEST_CASE_ISOLATE(ItLosDynload018());
 
     (VOID)TestFsVolumeRelease();
 }

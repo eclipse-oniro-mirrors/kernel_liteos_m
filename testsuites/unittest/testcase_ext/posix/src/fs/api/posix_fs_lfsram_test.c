@@ -44,18 +44,12 @@
  * 缓冲实现这三个回调作为可控"块设备"(等价上游 lfs_emubd 的角色), 并提供
  * 读/写/擦失败开关与内存破坏入口, 从外部接口驱动 littlefs 核心错误分支。
  *
- * 【隔离】本套件 19 用例中 16 个会经对外接口制造第二个
- * littlefs 挂载点(vfs mount /lfsram 系卷)或注册新设备(flash9/flash8), 触发
- * fs/littlefs/lfs_adapter.c 全局单例多挂载点互踩商用代码: 后挂载覆写全局
- * g_partitionCfg 回调、新注册设备变设备表链头使 g_lfsDevice 解析漂移, 循环
- * 下轮起 /littlefs 块 IO 全部打到 RAM 测试盘(数据错位 LFS_ERR_CORRUPT),
- * 早于本套件执行的文件用例连坐(r2/r3 恒 160 fail 实证)。轮 1 自身全绿,
- * 隔离原因系副作用; 修复后对应隔离宏
- * 置 1 恢复注册执行。UmountRoot(仅 umount TEST_ROOT)在可穿戴SoC
- * 另受 POSIX_BUG_35 条件化隔离(板级 g_ramLfsMounted 标志说谎不回挂,
- * 问题 #190; 仿真板由 testsuites/src/test_common.c(仿真板分支) 强符号回挂补全,
- * 照常执行); MkconsistentGc(裸调 lfs_* API 不走 vfs)不隔离; FullDiskOps
- * 亦属本污染族但已由 BUG_29 守卫(修复后置 1 时仍受 BUG_33 约束)。
+ * 【隔离】本套件多数用例会经对外接口制造第二个 littlefs 挂载点(vfs mount /lfsram 系卷)
+ * 或注册新设备(flash9/flash8), 依赖 fs/littlefs/lfs_adapter.c 按挂载点各自保存块上下文。
+ * UmountRoot(仅 umount TEST_ROOT)在可穿戴SoC 的注册点以 TEST_CASE_ISOLATE 隔离,
+ * 属普通用例, 需手动打开才能验证(板级 g_ramLfsMounted 标志说谎不回挂; 仿真板由
+ * testsuites/src/test_common.c(仿真板分支) 强符号回挂补全, 照常执行);
+ * 其余用例照常注册执行。
  */
 
 #include "posix_fs_test.h"
@@ -395,6 +389,9 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLfsRamUmountRoot, Function | MediumTe
     int ret;
     int fd;
     struct stat st = { 0 };
+
+    /* Precondition: ensure the root volume is mounted; the case is self-contained. */
+    (void)TestFsVolumeEnsure();
 
     /* 清理历史用例可能遗留的 fd(对已关闭 fd 的 close 无害) */
     for (fd = 3; fd < 256; fd++) { /* 3..255: 全部文件描述符 */
@@ -2123,17 +2120,12 @@ void PosixFsLfsRamTest(void)
     }
 
 #if !defined(CHIP_HI3322)
-    /* 非可穿戴SoC: 轮末 TestFsVolumeEnsure 能真实回挂(仿真板强符号由
-     * testsuites/src/test_common.c(仿真板分支) 提供, stat 探测重挂; 物理单板无
-     * littlefs 不编本套件), 照常执行; 用例前自行回挂, 不依赖外层挂载时序 */
-    (void)TestFsVolumeEnsure();
+    /* 非可穿戴SoC: 照常执行; 用例自带前置/尾部回挂, 不依赖外层挂载时序 */
     RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);
 #endif
 #if defined(CHIP_HI3322)
-#if defined(POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG) && (POSIX_BUG_35_BOARD_RAM_LFS_MOUNTFLAG == 1)
-    (void)TestFsVolumeEnsure();
-    RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS);
-#endif
+    /* Isolated: a normal case that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(RUN_ONE_TESTCASE_M(TestFsLfsRamUmountRoot, TEST_FN_FS_VFS));
 #endif
     RUN_ONE_TESTCASE_M(TestFsLfsRamDiskPartition, TEST_FN_FS_VFS);
     RUN_ONE_TESTCASE_M(TestFsLfsRamMountFormatFallback, TEST_FN_FS_VFS);

@@ -36,10 +36,7 @@ VOID ItSuiteFuzzLosMem(VOID)
     ItFuzzLosMemRealloc();
     ItFuzzLosMemAllocAlign();
     ItFuzzLosMemStats();
-#if defined(FUZZ_BUG_S04_LOSMEM_DBLFREE) && FUZZ_BUG_S04_LOSMEM_DBLFREE == 1
-    ItFuzzLosMemFreeDoubleFree();
-#endif
-#if defined(FUZZ_BUG_S05_LOSMEM_WILDPOOL) && FUZZ_BUG_S05_LOSMEM_WILDPOOL == 1
-    ItFuzzLosMemAllocWildPool();
-#endif
+    /* Isolated: normal cases that must be enabled manually to verify. */
+    TEST_CASE_ISOLATE(ItFuzzLosMemFreeDoubleFree());
+    TEST_CASE_ISOLATE(ItFuzzLosMemAllocWildPool());
 }

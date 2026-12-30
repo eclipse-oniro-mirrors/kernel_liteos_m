@@ -1,0 +1,7 @@
+/* 由 CMake 从 src/snapshot.jpg 生成到构建目录，不要手工修改。 */
+#include <stddef.h>
+
+const unsigned char kSnapshotJpeg[] = {
+    @VC_SNAPSHOT_BYTES@
+};
+const size_t kSnapshotJpegSize = sizeof(kSnapshotJpeg);

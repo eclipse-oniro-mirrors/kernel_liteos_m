@@ -1,0 +1,6 @@
+{
+  "name": "liboneconnect_napi.so",
+  "types": "./Index.d.ts",
+  "version": "1.0.0",
+  "description": "OneConnect 设备管理的原生桥（发现、配对、移除设备）"
+}

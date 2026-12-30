@@ -1,0 +1,18 @@
+--- a/core/wifi/application/lan_search/lan_search_peer_mngr.c
++++ b/core/wifi/application/lan_search/lan_search_peer_mngr.c
+@@ -241,6 +241,14 @@
+         return ret;
+     }
+ 
++    /* 本仓库补丁（上游缺陷修复）：插入成功后同步 peer 计数。LanSearchGetPeer
++     * 在 curPeerNum==0 时直接判「无 peer」提前返回，而原实现在插入后不更新
++     * 该计数——首个 peer 建立后计数仍为 0，后续报文（SPEKE 确认）按 IP 查
++     * peer 必然扑空，处理器转而销毁重建 peer（协商上下文连同盐值一并更换），
++     * 对端按旧盐算出的确认值校验永远失败：Wi-Fi 局域网的 SPEKE 配对因此无法
++     * 完成。BLE/SLE 通道不经此 peer 管理器，故该缺陷只在局域网配对路径暴露。 */
++    ctx->peerManager.curPeerNum = UtilsHashMapLength(ctx->peerManager.peerMap);
++
+     *peer = newPeer;
+     return IOTC_OK;
+ }
+\ No newline at end of file

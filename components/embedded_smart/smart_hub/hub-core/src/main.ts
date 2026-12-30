@@ -120,7 +120,7 @@ export async function createHub(options: HubOptions = {}): Promise<Hub> {
   const ids = new IdGenerator();
 
   // 按顺序创建模块，排在前面的模块先可用
-  const device = new DeviceModule({ dataDir, defaultsDir, config, logger, adapters: options.adapters });
+  const device = new DeviceModule({ dataDir, defaultsDir, config, logger, adapters: options.adapters, fetchImpl });
   const dsl = new DslModule({ dataDir, config, logger, device, notifier, fetchImpl });
   const gate = new GateModule({
     getCapability: (deviceId) => device.getCapability(deviceId),

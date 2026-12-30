@@ -24,6 +24,9 @@ export interface HubConfig {
   agent: { url: string; timeoutMs: number };
   /** 行为识别服务 */
   vlm: { url: string; timeoutMs: number };
+  /** hub-app 的本地接口，OneConnect 适配器通过它查询接入的设备；url 留空时不接入 OneConnect 设备。
+   *  查询是发给本机的只读请求，等待的时间固定在适配器里，不单独配置 */
+  oneconnect: { url: string };
   /** 本地语音合成服务 */
   voice: { url: string };
   /** 手机 App 接收提示的服务 */
@@ -43,6 +46,7 @@ export const DEFAULT_CONFIG: HubConfig = {
   actionWaitMs: 30000,
   agent: { url: 'http://127.0.0.1:8766/message', timeoutMs: 270000 },
   vlm: { url: '', timeoutMs: 5000 },
+  oneconnect: { url: 'http://127.0.0.1:8766' },
   voice: { url: '' },
   push: { url: '' },
   evolution: { time: '03:00' },
@@ -64,6 +68,7 @@ const RULES: Record<string, Rule> = {
   'agent.timeoutMs': { kind: 'number', min: 1 },
   'vlm.url': { kind: 'url' },
   'vlm.timeoutMs': { kind: 'number', min: 1 },
+  'oneconnect.url': { kind: 'url' },
   'voice.url': { kind: 'url' },
   'push.url': { kind: 'url' },
   'evolution.time': { kind: 'time' },

@@ -1,0 +1,28 @@
+--- a/core/device/service/dev_svc_auth_setup.c
++++ b/core/device/service/dev_svc_auth_setup.c
+@@ -21,6 +21,7 @@
+ #include "service_proxy.h"
+ #include "iotc_svc.h"
+ #include "config_authinfo.h"
++#include "config_revoke_flag.h"
+ #include "securec.h"
+ #include "iotc_errcode.h"
+ #include "event_bus_pub.h"
+@@ -82,6 +83,17 @@ int32_t DeviceServiceRecvAuthInfo(const IotcJson *jsonObj)
+      * （已绑定+已入网）自此满足，靠这个事件拉起；官方流程里该条件靠
+      * 云端授权事件触发，无云部署下永远不会来。幂等（CoAP
+      * 栈有启动位图防重入），BLE/SLE 通道写入成功时同样无害。 */
++    /* 新凭据写入即清遗留 revoke 标志（本仓库补丁）：IotcOhRestore 先置
++     * 标志再恢复，官方云流程里该标志由云端 revoke 应答清理，无云部署无人
++     * 清；不清则恢复后重新配对，GetBindStatus 读出 REVOKE 而非 BIND，本地
++     * 控 5686 永不再监听、重配的会话重建必死。新凭据到达本身意味着新绑定
++     * 成立，遗留 revoke 状态已被取代。必须在下方绑定事件之前执行（事件
++     * 处理方按 BIND 状态把关）。 */
++    ret = ClearRevokeFlag();
++    if (ret != IOTC_OK) {
++        IOTC_LOGW("clear revoke flag error %d", ret);
++    }
++
+     EventBusPublishSync(IOTC_SDK_AILIFE_EVENT_DEV_AUTH_INFO_SAVED, NULL, 0);
+
+     return IOTC_OK;

@@ -1,0 +1,29 @@
+--- a/core/device/config/config_revoke.c
++++ b/core/device/config/config_revoke.c
+@@ -29,15 +29,18 @@ static void RevokeEventConfigCallback(uint32_t event, void *param, uint32_t len)
+     if (ret != IOTC_OK) {
+         IOTC_LOGW("clear register info error %d", ret);
+     }
+-#if IOTC_CONF_KV_SUPPORT
+-    if (UtilsGetComboType() == COMBO_TYPE_BLE_ONLY ||
+-        UtilsGetComboType() == COMBO_TYPE_SLE_ONLY) {
+-        ret = ConfigClearAuthInfo();
+-        if (ret != IOTC_OK) {
+-            IOTC_LOGW("clear auth info error %d", ret);
+-        }
++    /* 配对凭据（auth info）无条件清除（本仓库补丁）：原版包在
++     * #if IOTC_CONF_KV_SUPPORT 里且仅对 BLE/SLE_ONLY 组合执行——该宏
++     * 全上游无人定义（死宏，任何构建都不开），清除块从未编进产物，Wi-Fi
++     * 设备的恢复出厂从来不清配对凭据。无云部署的「解除配对」
++     * 正靠 IotcOhRestore 走到这里——凭据存活则设备并不回未配对（auth
++     * info 的 DEVICE_ID 键同时是绑定标志与本地控应答的门）。官方云在场
++     * 时此清除亦无害：云端删设备已清共键 DEVICE_ID（解绑），凭据键只是
++     * 懒遗留，下次绑定时被覆盖。 */
++    ret = ConfigClearAuthInfo();
++    if (ret != IOTC_OK) {
++        IOTC_LOGW("clear auth info error %d", ret);
+     }
+-#endif
+ }
+ 
+ int32_t ConfigRevokeInit(void)

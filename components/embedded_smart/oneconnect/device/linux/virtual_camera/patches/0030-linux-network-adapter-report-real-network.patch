@@ -1,0 +1,77 @@
+diff --git a/adapter/wifi/linux/iotc_network.c b/adapter/wifi/linux/iotc_network.c
+index 7dc3249..949d1d9 100644
+--- a/adapter/wifi/linux/iotc_network.c
++++ b/adapter/wifi/linux/iotc_network.c
+@@ -4,7 +4,7 @@
+  * you may not use this file except in compliance with the License.
+  * You may obtain a copy of the License at
+  *
+- *     http://www.apache.org/licenses/LICENSE-2.0
++ * http://www.apache.org/licenses/LICENSE-2.0
+  *
+  * Unless required by applicable law or agreed to in writing, software
+  * distributed under the License is distributed on an "AS IS" BASIS,
+@@ -12,9 +12,41 @@
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
+  */
+-
+ #include "iotc_network.h"
+ #include "iotc_errcode.h"
++#include <net/if.h>
++#include <stddef.h>
++#include <ifaddrs.h>
++#include <arpa/inet.h>
++
++static int32_t GetFirstUpIpv4Addr(char *buf, uint32_t len)
++{
++    if (buf == NULL || len == 0) {
++        return IOTC_ERR_PARAM_INVALID;
++    }
++
++    struct ifaddrs *ifAddr = NULL;
++    if (getifaddrs(&ifAddr) != 0) {
++        return IOTC_ERROR;
++    }
++
++    int32_t ret = IOTC_ERROR;
++    for (struct ifaddrs *ifa = ifAddr; ifa != NULL; ifa = ifa->ifa_next) {
++        if (ifa->ifa_addr == NULL || ifa->ifa_addr->sa_family != AF_INET) {
++            continue;
++        }
++        if ((ifa->ifa_flags & IFF_UP) == 0 || (ifa->ifa_flags & IFF_LOOPBACK) != 0) {
++            continue;
++        }
++        struct sockaddr_in *addr = (struct sockaddr_in *)ifa->ifa_addr;
++        if (inet_ntop(AF_INET, &addr->sin_addr, buf, len) != NULL) {
++            ret = IOTC_OK;
++            break;
++        }
++    }
++    freeifaddrs(ifAddr);
++    return ret;
++}
+ 
+ int32_t IotcGetSoftApIp(char *buf, uint32_t len)
+ {
+@@ -23,7 +55,8 @@ int32_t IotcGetSoftApIp(char *buf, uint32_t len)
+ 
+ int32_t IotcGetLocalIp(char *buf, uint32_t len)
+ {
+-    return IOTC_OK;
++    /* 桌面 Linux：取第一个非回环、已启用的 IPv4 地址作为本机 IP */
++    return GetFirstUpIpv4Addr(buf, len);
+ }
+ 
+ int32_t IotcGetMacAddr(uint8_t *buf, uint32_t len)
+@@ -33,7 +66,9 @@ int32_t IotcGetMacAddr(uint8_t *buf, uint32_t len)
+ 
+ IotcNetworkState IotcGetNetworkState(void)
+ {
+-    return 1;
++    char ip[IOTC_IP_STR_MAX_LEN + 1] = {0};
++    return (GetFirstUpIpv4Addr(ip, sizeof(ip)) == IOTC_OK) ? IOTC_NETWORK_CONNECTED
++                                                           : IOTC_NETWORK_NOT_CONNECTED;
+ }
+ 
+ int32_t IotcGetBroadcastAddr(char *buf, uint32_t len)

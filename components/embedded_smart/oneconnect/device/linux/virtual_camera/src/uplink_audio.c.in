@@ -1,0 +1,7 @@
+/* 由 CMake 从 src/uplink.pcm 生成到构建目录，不要手工修改。 */
+#include <stddef.h>
+
+const unsigned char kUplinkPcm[] = {
+    @VC_UPLINK_BYTES@
+};
+const size_t kUplinkPcmSize = sizeof(kUplinkPcm);

@@ -1,7 +1,7 @@
 // 适配器的接口，以及适配器向模块上报数据的接口（03 §3.1）。
 // 每种接入协议实现一个 DeviceAdapter；模拟适配器用于开发和测试。
 import type { DeviceId, PropertyValue, RoomId } from '../common/types.ts';
-import type { DeviceCapability, DeviceMeta, GroupMeta } from './types.ts';
+import type { DeviceCapability, DeviceFilter, DeviceMeta, GroupMeta } from './types.ts';
 
 export interface Frame {
   width: number;
@@ -22,6 +22,8 @@ export interface DeviceAdapter {
 
 /** 适配器用它向模块上报数据 */
 export interface AdapterContext {
+  /** 已登记的设备，filter 可以按 room、type 过滤。适配器启动时用它核对自己名下的设备 */
+  listDevices(filter?: DeviceFilter): DeviceMeta[];
   registerDevice(meta: DeviceMeta, capability: DeviceCapability): void;
   unregisterDevice(deviceId: DeviceId): void;
   registerGroup(group: GroupMeta): void;

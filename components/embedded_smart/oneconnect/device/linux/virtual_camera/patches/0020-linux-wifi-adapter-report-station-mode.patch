@@ -1,0 +1,13 @@
+diff --git a/adapter/wifi/linux/iotc_wifi.c b/adapter/wifi/linux/iotc_wifi.c
+index 2f79233..cb064c5 100644
+--- a/adapter/wifi/linux/iotc_wifi.c
++++ b/adapter/wifi/linux/iotc_wifi.c
+@@ -161,5 +161,6 @@ int32_t IotcSoftapAddTxPower(int power)
+ 
+ int32_t IotcGetWifiMode(void)
+ {
+-    return IOTC_OK;
++    /* 桌面 Linux 网卡等价于已加入现有局域网的 STA；SDK 没有理由在此上报其他模式 */
++    return IOTC_WIFI_MODE_STATION;
+ }
+\ No newline at end of file

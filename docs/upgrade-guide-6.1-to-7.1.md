@@ -132,11 +132,11 @@ LOSCFG_BASE_IPC_MUX_LIMIT=24
 | 配置 | 6.1 | 7.1 | 迁移动作 |
 |---|---|---|---|
 | `LOS_HwiCreate` 创建后是否使能中断 | 创建中断时同时使能 | 新增 Kconfig `HWI_ENABLE_ON_CREATE`（`kernel/Kconfig`，默认 n）：默认仅登记回调并设置优先级，不使能 | 需要创建即使能的，在配置文件中设置 `LOSCFG_HWI_ENABLE_ON_CREATE=y`；保持默认配置时，创建后需调用 `LOS_HwiEnable`，否则中断不会触发 |
-| 信号功能 | 默认关闭（`LOSCFG_KERNEL_SIGNAL` 未定义时为 0） | Kconfig `KERNEL_SIGNAL`（`kernel/extended/signal/Kconfig`），默认 y；仅在 Cortex-M 且启用扩展内核（`KERNEL_EXTKERNEL`）时可选，RAM 预设为 Tiny/Small 时为 n | 6.1 中未开启信号功能的产品，在配置文件中设置 `LOSCFG_KERNEL_SIGNAL=n`；未设置时升级后信号功能开启，代码体积增加 |
+| 信号功能 | 默认关闭（`LOSCFG_KERNEL_SIGNAL` 未定义时为 0） | Kconfig `KERNEL_SIGNAL`（`kernel/extended/signal/Kconfig`），默认 y；仅在 Cortex-M 且启用扩展内核（`KERNEL_EXTKERNEL`）时可选，RAM 预设为 Small 时为 n | 6.1 中未开启信号功能的产品，在配置文件中设置 `LOSCFG_KERNEL_SIGNAL=n`；未设置时升级后信号功能开启，代码体积增加 |
 | 内存泄漏检查记录的调用栈层数 | `LOSCFG_MEM_OMIT_LR_CNT` 默认 4，`LOSCFG_MEM_RECORD_LR_CNT` 默认 3 | Kconfig `MEM_OMIT_LR_CNT` 默认 3，`MEM_RECORD_LR_CNT` 默认 4（仓根 `Kconfig`）；仅在开启内存泄漏检查（`MEM_LEAKCHECK`）时生效 | 依赖这两项默认值的产品，在配置文件中显式设置 `LOSCFG_MEM_OMIT_LR_CNT` 和 `LOSCFG_MEM_RECORD_LR_CNT` |
 | 中断处理函数是否带参数 | 板级 `target_config.h` 中定义的宏 `LOSCFG_PLATFORM_HWI_WITH_ARG`，默认 0，处理函数原型为 `VOID (*)(void)` | Kconfig `HWI_WITH_ARG`（`kernel/Kconfig`），默认 n，处理函数原型为 `VOID (*)(void)`，旧宏不再识别 | 默认行为与 6.1 相同，一般无需修改。6.1 中开启了该宏的板级需在配置文件中设置 `LOSCFG_HWI_WITH_ARG=y`，并将处理函数原型改为 `VOID (*)(VOID *parm)`；未修改的现象：编译报 `incompatible pointer type` |
 | 互斥锁创建者记录 | Kconfig `MUTEX_CREATE_TRACE`（调试用，默认 n） | 变更为 Kconfig `BASE_IPC_MUX_CREATOR`（`kernel/Kconfig`，默认 n），开启后 `LOS_MuxCreate` 自动记录创建者（`kernel/base/los_mux.c`）；旧配置项已无对应实现 | 已开启该功能的单板需将配置项改为 `BASE_IPC_MUX_CREATOR`，不再选择 `MUTEX_CREATE_TRACE` |
-| `LOSCFG_BASE_IPC_QUEUE` | 板级 `target_config.h` 中定义，未定义时 `los_config.h` 提供默认值 1 | 不再提供默认值，改由 Kconfig `BASE_IPC_QUEUE` 生成（`kernel/Kconfig`，默认 y），数量由 `BASE_IPC_QUEUE_LIMIT` 配置（`kernel/Kconfig`，默认 6） | 默认仍为开启，一般无需修改；选择 RAM 预设 Tiny/Small 时该项为 n，需要使用队列的单板应在配置文件中显式设置 `LOSCFG_BASE_IPC_QUEUE=y` |
+| `LOSCFG_BASE_IPC_QUEUE` | 板级 `target_config.h` 中定义，未定义时 `los_config.h` 提供默认值 1 | 不再提供默认值，改由 Kconfig `BASE_IPC_QUEUE` 生成（`kernel/Kconfig`，默认 y），数量由 `BASE_IPC_QUEUE_LIMIT` 配置（`kernel/Kconfig`，默认 6） | 默认仍为开启，一般无需修改；选择 RAM 预设 Small 时该项为 n，需要使用队列的单板应在配置文件中显式设置 `LOSCFG_BASE_IPC_QUEUE=y` |
 
 其余同名配置项（arch 选择、编译器与优化选项、平台选择、POSIX/FS 开关、调试与 trace 开关等）保持原有设置即可。
 

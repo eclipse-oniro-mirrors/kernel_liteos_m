@@ -130,7 +130,7 @@ def main():
     kconf.load_config()
 
     preset_syms = []
-    for name in ("KERNEL_RAM_PRESET_TINY", "KERNEL_RAM_PRESET_SMALL", "KERNEL_RAM_PRESET_STANDARD"):
+    for name in ("KERNEL_RAM_PRESET_SMALL", "KERNEL_RAM_PRESET_STANDARD"):
         sym = kconf.syms.get(name)
         if sym and sym.tri_value == 2:
             preset_syms.append(name)

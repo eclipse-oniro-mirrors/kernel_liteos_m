@@ -317,7 +317,6 @@ config DEBUG_VERSION
 
 config KERNEL_PRINTF
     int "Enable Kernel Printf Frame"
-    default 2 if KERNEL_RAM_PRESET_TINY
     default 1
 
 config KERNEL_PRINTF_SIZE_EXTEND

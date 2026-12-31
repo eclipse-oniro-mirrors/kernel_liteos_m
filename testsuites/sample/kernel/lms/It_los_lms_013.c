@@ -38,7 +38,7 @@ static UINT32 TestCase013Impl(VOID *pool)
     char str2[INDEX_MAX + 1] = "1234567890abcdefghij";
     char *str = (char*)LOS_MemAlloc(pool, INDEX_MAX);
     ICUNIT_ASSERT_NOT_EQUAL(str, NULL, str);
-    memcpy(str, str2, INDEX_MAX + 1); /* write overflow — corrupts sandbox only */
+    memcpy(str, str2, INDEX_MAX + 1); /* write overflow - corrupts sandbox only */
     for (i = 0; i < INDEX_MAX + 1; i++) {
         if (i % 4 == 0) {
             PRINTK("\n");
@@ -49,12 +49,12 @@ static UINT32 TestCase013Impl(VOID *pool)
     return LOS_OK;
 }
 
+/* Summary: LMS check of memcpy past the end of an allocation; expects LMS to report the overflow. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase013Impl, 2 * PAGE_SIZE);
 }
 
-/* LmsTestMemcpyOverflow */
 VOID ItLosLms013(void)
 {
     TEST_ADD_CASE("ItLosLms013", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -41,6 +41,7 @@ static VOID *PthreadF01(VOID *arg)
     return NULL;
 }
 
+/* Summary: pthread_attr_init/pthread_attr_getstacksize; expects OK, ssize=PTHREAD_DEFAULT_STACK_. */
 static UINT32 Testcase(VOID)
 {
     pthread_t newTh;

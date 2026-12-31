@@ -82,6 +82,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID02);
 }
 
+/* Summary: LOS_EventRead (AND 0x11) in two tasks, released by LOS_EventWrite(0x11) from an interrupt; expects 7. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

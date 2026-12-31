@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -41,6 +41,7 @@
  * 4. Check that this may fail with EBUSY
  */
 
+/* Summary: pthread_mutex_lock/pthread_mutex_destroy/pthread_mutex_unlock(&mutex); expects OK/EBUSY. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;

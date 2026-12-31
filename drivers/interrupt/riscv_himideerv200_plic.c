@@ -1,56 +1,61 @@
 /*
  * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
- * Description: himideerv200 PLIC interrupt controller driver
- *              for the riscv31 core (CSR-based — no memory map).
  *
- *              Source implementation, behaviorally equivalent
- *              to the reference driver for all valid inputs (0..95
- *              routing, priority math, error codes, fence placement):
- *                - vectors 0..31 enable/pend through mie/mip bits
- *                - vectors 32..63 / 64..95 through LOCIEN0/1 + LOCIPD0/1
- *                - clear-pending = write vector number to LOCIPCLR + fence
- *                - priority (vectors 26..95): LOCIPRI[(n-26)/8] 4-bit
- *                  field at ((n-26)%8)*4, hardware value 7 - logical prio
- *                - software trigger is not supported (returns LOS_NOK,
- *                  which is why board tests trigger IRQs via timer1)
- *                - vectors < 26 ignore priority setting (silent LOS_OK)
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
  *
- *              Two deliberate deviations (both improvements, verified
- *              safe by review):
- *                - HalIrqSetPrio uses read-modify-write with the
- *                  correct 0xF field mask. (The original int_set_priority
- *                  used csrs — set-only, cannot lower priority — and
- *                  int_get_priority used a buggy 0x3 mask.)
- *                - HalIrqInit does not zero the library-internal
- *                  g_hwiForm[26..95]: the kernel no longer has a
- *                  g_hwiForm at all — interrupt registration and
- *                  dispatch go through the kernel's g_hwiHandleForm
- *                  (initialized by the kernel core), so LOS_HwiCreate
- *                  works for vectors 26..95 with nothing to zero.
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
  *
- *              Beyond the original: the driver statically initializes the
- *              kernel HwiControllerOps (arm_nvic.c pattern — g_hwiControllerOps
- *              designated initializer, complete from the first
- *              instruction), so the generic kernel paths (LOS_HwiEnable/
- *              Disable/Clear/Trigger/SetPriority/CurIrqNum) work on this SoC
- *              — previously those ops were NULL and only direct
- *              board-HAL calls worked. Note this changes LOS_HwiTrigger's
- *              error return from OS_ERRNO_HWI_OPS_FUNC_NULL
- *              (NULL op) to LOS_NOK (HwiTrigger); no in-tree caller
- *              distinguishes the two.
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
+ *    conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
  *
- *              Hardware bring-up (mstatus.MIE, LOCIPRI defaults,
- *              PRITHD) is done by the boot code; the original
- *              HalIrqInit did not touch it and neither does this one.
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include "los_interrupt.h"
 #include "los_hwi_pri.h"
 #include "los_arch_interrupt.h"
-#include "riscv_himideerv200_plic.h"
 
-/* ---- Hardware operations (libinterrupt.a equivalents) ---- */
+#define PLIC_CSR_MIE                    0x304   /* machine interrupt-enable */
+#define PLIC_CSR_MCAUSE                 0x342   /* machine cause */
+#define PLIC_CSR_LOCIEN0               0xBE0   /* external group 0 enable: vectors 32..63 */
+#define PLIC_CSR_LOCIEN1               0xBE1   /* external group 1 enable: vectors 64..95 */
+#define PLIC_CSR_LOCIPCLR              0xBF0   /* clear-pending: write the vector number */
+#define PLIC_CSR_LOCIPRI(n)            (0xBC0 + (n))   /* priority registers, n = 0..15 */
 
+#define PLIC_VECTOR_MAX                96      /* valid vectors 0..95 */
+#define PLIC_LOCAL_VECTOR_CNT          32      /* 0..31: mie/mip bits */
+#define PLIC_PRIO_VECTOR_BASE          26      /* vectors >= 26 have a LOCIPRI field */
+#define PLIC_PRIO_LEVELS               7       /* logical priorities 0..6 */
+#define PLIC_LOCIPRI_PER_REG           8U      /* vectors per priority register */
+#define PLIC_LOCIPRI_FIELD_BITS        4       /* bits per vector priority field */
+#define PLIC_LOCIPRI_FIELD_MASK        0xFU
+#define PLIC_MCAUSE_ID_MASK            0xFFU   /* interrupt id = mcause & 0xFF */
+
+/* CSR accessors (the csr operand must be an immediate) */
+#define PLIC_CSR_READ(csr)             ({ UINT32 v_; __asm__ volatile("csrr %0, %1" : "=r"(v_) : "i"(csr)); v_; })
+#define PLIC_CSR_SET(csr, mask)        ({ __asm__ volatile("csrs %0, %1" :: "i"(csr), "rK"(mask) : "memory"); })
+#define PLIC_CSR_CLEAR(csr, mask)      ({ __asm__ volatile("csrc %0, %1" :: "i"(csr), "rK"(mask) : "memory"); })
+#define PLIC_CSR_WRITE(csr, val)       ({ __asm__ volatile("csrw %0, %1" :: "i"(csr), "rK"(val) : "memory"); })
+#define PLIC_FENCE()                   ({ __asm__ volatile("fence" ::: "memory"); })
+
+/* Exported for the SDK's prebuilt libconsole.a, which calls them by name. */
 UINT32 HalIrqUnmask(UINT32 hwiNum)
 {
     if (hwiNum >= PLIC_VECTOR_MAX) {
@@ -81,7 +86,7 @@ UINT32 HalIrqMask(UINT32 hwiNum)
     return LOS_OK;
 }
 
-UINT32 HalIrqClear(UINT32 hwiNum)
+STATIC UINT32 HalIrqClear(UINT32 hwiNum)
 {
     if (hwiNum >= PLIC_VECTOR_MAX) {
         return LOS_ERRNO_HWI_NUM_INVALID;
@@ -91,12 +96,10 @@ UINT32 HalIrqClear(UINT32 hwiNum)
     return LOS_OK;
 }
 
-/* Logical priority (0..6) -> hardware 4-bit field value (7 - prio).
- * Same inversion as the CLIC driver's SET_SYS_PRIOR. */
+/* Logical priority (0..6) to hardware field value (7 - prio). */
 #define PLIC_PRIO_TO_HW(prio)         ((UINT32)(PLIC_PRIO_LEVELS - (prio)))
 
-/* LOCIPRI registers are distinct CSRs (no dynamic CSR addressing), so
- * access goes through a switch. */
+/* The LOCIPRI registers are separate CSRs, so access goes through a switch. */
 STATIC VOID PlicLocipriWrite(UINT32 reg, UINT32 val)
 {
     switch (reg) {
@@ -141,7 +144,7 @@ STATIC UINT32 PlicLocipriRead(UINT32 reg)
     }
 }
 
-UINT32 HalIrqSetPrio(UINT32 hwiNum, UINT16 priority)
+STATIC UINT32 HalIrqSetPrio(UINT32 hwiNum, UINT16 priority)
 {
     if (hwiNum >= PLIC_VECTOR_MAX) {
         return LOS_ERRNO_HWI_NUM_INVALID;
@@ -149,14 +152,13 @@ UINT32 HalIrqSetPrio(UINT32 hwiNum, UINT16 priority)
     if (priority >= PLIC_PRIO_LEVELS) {
         return LOS_ERRNO_HWI_PRIO_INVALID;
     }
-    /* Vectors below PLIC_PRIO_VECTOR_BASE have no LOCIPRI field;
-     * the original silently succeeds for them. */
+    /* Vectors below PLIC_PRIO_VECTOR_BASE have no priority field. */
     if (hwiNum < PLIC_PRIO_VECTOR_BASE) {
         return LOS_OK;
     }
 
     UINT32 idx = hwiNum - PLIC_PRIO_VECTOR_BASE;
-    UINT32 reg = idx / PLIC_LOCIPRI_PER_REG;               /* LOCIPRI0..8 */
+    UINT32 reg = idx / PLIC_LOCIPRI_PER_REG;
     UINT32 shift = (idx % PLIC_LOCIPRI_PER_REG) * PLIC_LOCIPRI_FIELD_BITS;
     UINT32 val = PlicLocipriRead(reg);
 
@@ -166,7 +168,7 @@ UINT32 HalIrqSetPrio(UINT32 hwiNum, UINT16 priority)
     return LOS_OK;
 }
 
-UINT32 HalCurIrqGet(VOID)
+STATIC UINT32 HalCurIrqGet(VOID)
 {
     UINT32 mcause;
 
@@ -174,54 +176,42 @@ UINT32 HalCurIrqGet(VOID)
     return mcause & PLIC_MCAUSE_ID_MASK;
 }
 
-/* ---- HwiControllerOps adapters ----
- * The ops signatures differ from the board-HAL entry points
- * (setIrqPriority takes UINT8, triggerIrq returns not-supported),
- * so wrap instead of aliasing.
- */
-
-STATIC UINT32 HwiTrigger(HWI_HANDLE_T hwiNum)
+STATIC UINT32 HalIrqTrigger(HWI_HANDLE_T hwiNum)
 {
+    /* himideerv200 has no software-pending CSR. */
     (VOID)hwiNum;
-    /* himideerv200 has no software-pending CSR; the original returns
-     * LOS_NOK. Board tests trigger IRQs through timer1 hardware. */
     return LOS_NOK;
 }
 
-STATIC UINT32 HwiSetPriority(HWI_HANDLE_T hwiNum, HWI_PRIOR_T priority)
+STATIC UINT32 HalIrqSetPriority(HWI_HANDLE_T hwiNum, HWI_PRIOR_T priority)
 {
     return HalIrqSetPrio(hwiNum, (UINT16)priority);
 }
 
-/* Driver-owned ops table (arm_nvic.c pattern): the selected driver owns
- * g_hwiControllerOps + HwiControllerOpsGet; the arch layer only consumes them via
- * HwiControllerOpsGet() (e.g. HalHwiInterruptDone). Statically initialized —
- * complete from the first instruction, no init-order window. The UINT8
- * setIrqPriority / no-op triggerIrq adapters above bridge the ops
- * signatures to the board-facing HAL entries. */
+/* Interrupt entry: pending is cleared before the handler runs (see DwApbTickIrqHandler). */
+__attribute__((section(".interrupt.text"))) STATIC VOID HalIrqHandler(VOID)
+{
+    UINT32 hwiNum = HalCurIrqGet();
+
+    if ((hwiNum >= PLIC_VECTOR_MAX) || (hwiNum >= OS_HWI_MAX_NUM)) {
+        return;
+    }
+    (VOID)HalIrqClear(hwiNum);
+    OsIntHandle(hwiNum, &g_hwiHandleForm[hwiNum]);
+}
+
 STATIC HwiControllerOps g_hwiControllerOps = {
-    .triggerIrq     = HwiTrigger,
+    .triggerIrq     = HalIrqTrigger,
     .clearIrq       = HalIrqClear,
     .enableIrq      = HalIrqUnmask,
     .disableIrq     = HalIrqMask,
-    .setIrqPriority = HwiSetPriority,
+    .setIrqPriority = HalIrqSetPriority,
     .getCurIrqNum   = HalCurIrqGet,
     .getHandleForm  = HalGetHandleForm,
+    .handleIrq      = HalIrqHandler,
 };
 
 HwiControllerOps *HwiControllerOpsGet(VOID)
 {
     return &g_hwiControllerOps;
-}
-
-/* Kept for board-HAL API compatibility (board riscv_hal.c HalPlicInit
- * calls it). The original libinterrupt.a HalIrqInit zeroed the
- * library-internal g_hwiForm[26..95] and set g_hwiOps — both obsolete
- * here: the kernel owns the dispatch tables, and the ops table above is
- * statically initialized. Hardware bring-up (mstatus.MIE, LOCIPRI
- * defaults, PRITHD) is done by the boot code; the original did not
- * touch it and neither does this one. */
-LITE_OS_SEC_TEXT_INIT VOID HalIrqInit(VOID)
-{
-    return;
 }

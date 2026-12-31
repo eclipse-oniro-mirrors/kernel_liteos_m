@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 
+/* Summary: QueueCreate/QueueWrite/QueueWriteHead("Q1", 2, &g_testQueueID0); expects LOS_OK, QUEUE_ISFULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

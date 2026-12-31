@@ -35,6 +35,7 @@
 
 #define LOOP_NUM 500
 
+/* Summary: LOS_MemAlloc/LOS_MemFree in several rounds on a full pool; expects every allocation to succeed. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

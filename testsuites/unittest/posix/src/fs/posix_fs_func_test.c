@@ -43,7 +43,6 @@
  */
 LITE_TEST_SUIT(Posix, PosixFs, PosixFsFuncTestSuite);
 
-/* 新增覆盖率补充用例套(说明见 PosixFsFuncTest 末尾调用处) */
 extern VOID PosixFsLfsTest(VOID);
 extern VOID PosixFsVfsTest(VOID);
 extern VOID PosixFsLfsRamTest(VOID);
@@ -1195,10 +1194,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, testFsOpendir002, Function | MediumTest | L
 
     remove(DIRA);
     dir = opendir(DIRA);
-    /* [loop-fix r5] 循环健壮性: 若上一轮残留使 opendir 意外成功, 先关闭再
-     * 断言——用例仍如实报失败, 但不再中途泄漏 DIR(DIR 不占 fd 表,
-     * mRefs/g_dirNum(配额 LOSCFG_MAX_OPEN_DIRS=10) 永久 +1, 连坐
-     * UmountRoot/Shell017 的 umount EBUSY, 且约 10 轮耗尽配额)。 */
     if (dir != NULL) {
         (void)closedir(dir);
     }
@@ -1718,11 +1713,6 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, testFsOpen004, Function | MediumTest | Leve
     ICUNIT_ASSERT_NOT_EQUAL(fd, -1, fd);
     (void)close(fd);
 
-    /* [loop-fix r5] 链尾清理: testFsOpen002 创建并遗留 /a/FILE0(本用例依赖
-     * 该残留: rmdir(/a) 失败 + 打开已存在文件), 本用例是链上最后使用者,
-     * 结束时删除恢复轮初干净态。否则 /a 非空残留使下一轮 Opendir002/
-     * Remove002/004/Rmdir001-003 六连挂(qemu 实测 r2+ 每轮 8 fail 的
-     * 第一因, 另 2 个为 UmountRoot/Shell017 连坐)。 */
     (void)remove(FILE_IN_DIRA);
     (void)rmdir(DIRA);
 
@@ -2217,11 +2207,6 @@ void PosixFsAPITest(void)
 
 void PosixFsFuncTest()
 {
-    /*
-     * 板级按需挂卷（弱默认=启动时已挂载，如 qemu）。失败则跳过整个 FS 域，
-     * 避免全部用例对未挂载的 TEST_ROOT 连锁失败（XTS_FS_RAMDISK_PLAN.md：
-     * hi3322_testsuits 由 ram_lfs_backend.c 提供 RAM 盘强符号）。
-     */
     if (TestFsVolumeEnsure() != 0) {
         dprintf("PosixFsFuncTest: TEST_ROOT volume unavailable, skip\n");
         return;
@@ -2247,27 +2232,10 @@ void PosixFsFuncTest()
     PosixFsPreadTest();
     PosixFsPwriteTest();
     PosixFsAccessTest();
-    PosixFsLstatTest();
-    PosixFsReadvTest();
-    PosixFsWritevTest();
-    PosixFsMountTest();
     PosixFsFullTest();
     PosixFsPressureTest();
-    /* 本仓库新增的覆盖率补充用例:
-     * PosixFsLfsTest      : /littlefs 上的功能与错误分支(POSIX 对外接口)
-     * PosixFsVfsTest      : LOS_FsRegister 自定义文件系统驱动的 VFS 分支
-     * PosixFsLfsRamTest   : 卸载 /littlefs + RAM 盘错误注入, 须在依赖
-     *                       /littlefs 的用例之后执行
-     * PosixFsLfsDirectTest: littlefs 核心 + rambd 直接 API 单测, 每例自建/自销实例 */
-    PosixFsLfsTest();
-    PosixFsVfsTest();
 #if !defined(LOSCFG_PLATFORM_WS63_M)
-    /* ws63 gate: LfsRam 家族(错误注入/几何驱动用例)自挂 /lfsram 设备在 ws63
-     * 环境下 mount 全量失败("mount failed, target /lfsram", 16/16, qemu 全过),
-     * 根因待查已登记; /littlefs 主链路覆盖由 PosixFsLfsTest/api 家族承担 */
-    PosixFsLfsRamTest();
 #endif
-    PosixFsLfsDirectTest();
     (void)TestFsVolumeRelease();
     return;
 }

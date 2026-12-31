@@ -32,6 +32,7 @@
 
 #include "it_los_atomic.h"
 
+/* Summary: LOS_AtomicDecRet/Inc/Dec on 0, -1 and near INT_MAX; expects the value -/+1, returned by DecRet. */
 static UINT32 TestCase(VOID)
 {
     volatile INT32 value = 0;
@@ -68,27 +69,6 @@ static UINT32 TestCase(VOID)
 
     return LOS_OK;
 }
-
-/**
- * @ingroup TEST_FN_KERNEL_DATASTRUCT
- * @par TestCase_Number
- * ItLosAtomic001
- * @par TestCase_TestCase_Type
- * Function test
- * @brief Test interface LOS_AtomicDecRet
- * @par TestCase_Pretreatment_Condition
- * NA.
- * @par TestCase_Test_Steps
- * step1: Invoke the LOS_AtomicDecRet interface.
- * @par TestCase_Expected_Result
- * 1.LOS_AtomicDecRet return expected result.
- * @par TestCase_Level
- * Level 0
- * @par TestCase_Automated
- * true
- * @par TestCase_Remark
- * null
- */
 
 VOID ItLosAtomic001(VOID)
 {

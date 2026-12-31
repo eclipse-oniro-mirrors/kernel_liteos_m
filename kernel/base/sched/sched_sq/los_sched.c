@@ -63,8 +63,7 @@
  * ======================================================================== */
 
 /*
- * Core scheduling decision. Assumes SCHEDULER_LOCK is already held
- * (or called from PendSV where interrupts are disabled by hardware).
+ * Core scheduling decision. Assumes SCHEDULER_LOCK is already held.
  * Picks the next task, updates task states, sets runTask, and triggers
  * ArchTaskSchedule to perform the actual context switch.
  */
@@ -115,7 +114,7 @@ VOID OsSchedResched(VOID)
 
     runTask->taskStatus &= ~OS_TASK_STATUS_RUNNING;
     newTask->taskStatus |= OS_TASK_STATUS_RUNNING;
-    newTask->startTime = runTask->startTime;
+    OsTaskStartTimeSet(newTask, sharedCurrTime);
 
 #ifdef LOSCFG_KERNEL_SMP
     runTask->lastCpu = runTask->currCpu;
@@ -250,7 +249,6 @@ VOID OsSchedWait(LosTaskCB *runTask, LOS_DL_LIST *list, UINT32 timeout)
 
     if (timeout != LOS_WAIT_FOREVER) {
         runTask->taskStatus |= OS_TASK_STATUS_PEND_TIME;
-        runTask->waitTimes = timeout;
         OsTaskAdd2TimerList(runTask, timeout);
     }
 
@@ -402,10 +400,11 @@ LosTaskCB *OsSchedStart(VOID)
     OsCpupStartToRun(OsCurrTaskGet()->taskId);
 #endif
 
-    newTask->startTime = OsGetCurrSchedTimeCycle();
-    newTask->taskStatus &= ~OS_TASK_STATUS_READY;
+    UINT64 startTime = OsGetCurrSchedTimeCycle();
 
-    OsTickSysTimerStartTimeSet(newTask->startTime);
+    OsTaskStartTimeSet(newTask, startTime);
+    OsTickSysTimerStartTimeSet(startTime);
+    newTask->taskStatus &= ~OS_TASK_STATUS_READY;
 
 #ifdef LOSCFG_BASE_CORE_SWTMR
     OsSwtmrResponseTimeReset();
@@ -418,42 +417,6 @@ LosTaskCB *OsSchedStart(VOID)
 
     ArchStartToRun(newTask);
     return newTask;
-}
-
-/*
- * Legacy interface — kept for compatibility. Now just calls OsSchedResched.
- * Called from PendSV handler (Cortex-M) when schedFlag indicates a pending
- * reschedule that hasn't been resolved yet.
- */
-BOOL OsSchedTaskSwitch(VOID)
-{
-    LosTaskCB *runTask = OsCurrTaskGet();
-    OsTimeSliceUpdate(runTask, OsGetCurrSchedTimeCycle());
-
-    if (runTask->taskStatus & (OS_TASK_STATUS_PEND_TIME | OS_TASK_STATUS_DELAY)) {
-        SortLinkAttribute *head = &OsPercpuGet()->taskSortLink;
-        OsSchedAddSortLink(head, &runTask->sortList, runTask->waitTimes);
-    } else if (!(runTask->taskStatus & OS_TASK_BLOCKED_STATUS)) {
-        LOS_ASSERT(!(runTask->taskStatus & OS_TASK_STATUS_READY));
-        if (runTask->taskId != OsPercpuGet()->idleTaskId) {
-            if (runTask->timeSlice > g_schedTimeSliceMin) {
-                OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_HEAD);
-            } else {
-                runTask->timeSlice = g_schedTimeSlice;
-                OsPriQueueEnqueue(&runTask->pendList, runTask->priority, PRI_QUEUE_TAIL);
-            }
-            OsHookCall(LOS_HOOK_TYPE_MOVEDTASKTOREADYSTATE, runTask);
-            LOS_TRACE(TASK_RESUME, runTask->taskId, runTask->taskStatus, runTask->priority);
-        }
-        runTask->taskStatus |= OS_TASK_STATUS_READY;
-    }
-
-    OsSchedResched();
-#ifdef LOSCFG_SCHED_LATENCY
-    return (OsCurrTaskGet() != g_oldTask);
-#else
-    return (OsCurrTaskGet() != runTask);
-#endif
 }
 
 #ifndef LOSCFG_SCHED_LATENCY

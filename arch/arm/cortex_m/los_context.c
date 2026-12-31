@@ -81,8 +81,9 @@ LITE_OS_SEC_TEXT_INIT VOID *ArchTaskStackInit(UINT32 taskId, UINT32 stackSize, V
 {
     TaskContext *context = (TaskContext *)((UINTPTR)topStack + stackSize - sizeof(TaskContext));
 
-#if ((defined(__FPU_PRESENT) && (__FPU_PRESENT == 1U)) && \
-     (defined(__FPU_USED) && (__FPU_USED == 1U)))
+#ifdef LOS_ARCH_FPU_LAZY_STACK
+    context->excReturn = 0xFFFFFFFD; /* basic frame, no FP state */
+#elif defined(LOS_ARCH_FPU_USED)
     context->S16 = 0xAA000010;
     context->S17 = 0xAA000011;
     context->S18 = 0xAA000012;
@@ -146,6 +147,9 @@ VOID *ArchSignalContextInit(VOID *stackPointer, VOID *stackTop, UINTPTR sigHandl
     TaskContext *context = (TaskContext *)((UINTPTR)stackPointer - sizeof(TaskContext));
     (VOID)memset_s((VOID *)context, sizeof(TaskContext), 0, sizeof(TaskContext));
 
+#ifdef LOS_ARCH_FPU_LAZY_STACK
+    context->excReturn = 0xFFFFFFFD; /* basic frame, no FP state */
+#endif
     context->uwR0 = param;
     context->uwPC = sigHandler;
     context->uwxPSR = 0x01000000L; /* Thumb flag, always set 1 */

@@ -65,12 +65,14 @@ extern "C" {
 
 #define TEST_POOL_SIZE (1 * 8 * 1024)
 
-/* 共享测试池: 单/双池内存类用例(TC050/053/057/312/316/317/325~329)的池缓冲复用,
- * 替代各用例私有静态池(原合计~68KB .bss)。用例串行执行且各自 MemPoolInit/MemDeInit,
- * 无跨用例池状态依赖; 静态数组置于 LMS 监管堆之外(维持"nested-pool 冲突规避"约束)。
- * 多区域邻接布局类用例(TC46/47)与 membox 微池(TC310/311)不适用本复用。
- * A 池按最严约束定义(aligned(64): TC325~329 的 AllocAlign 契约; 8KB: 最大用例尺寸),
- * 各用例仍以自己的 SIZE(≤8KB) Init, 断言语义不变; B 池专供双池用例(TC316)。 */
+/* Shared test pools: the pool buffers for the single- and dual-pool cases (TC050/053/057/312/316/317/325-329),
+ * replacing the per-case static pools (about 68 KB of .bss in total). Cases run one at a time and each
+ * calls MemPoolInit/MemDeInit itself, so no pool state is shared between cases; the static arrays sit
+ * outside the LMS-guarded heap (keeping the nested-pool conflict avoidance). Not used by the
+ * multi-region adjacency cases (TC46/47) or the membox cases (TC310/311). Pool A meets the strictest
+ * constraints (aligned(64) for the TC325-329 AllocAlign contract, 8 KB for the largest case); each case
+ * still initializes it with its own size (<= 8 KB), so the assertions are unchanged. Pool B is for the
+ * dual-pool cases (TC316). */
 extern UINT8 g_memTcPoolA[TEST_POOL_SIZE];
 extern UINT8 g_memTcPoolB[TEST_POOL_SIZE];
 
@@ -153,7 +155,7 @@ struct TestMemPoolHead {
 #define LOS_MEM_POOL_SIZE sizeof(struct TestMemPoolHead)
 
 /*
- * bestfit (ws63) white-box offset copies, for fuzz cases ItLosMem328/329/330/331.
+ * bestfit (the board) white-box offset copies, for fuzz cases ItLosMem328/329/330/331.
  * Layout mirrors kernel sources exactly (do not drift):
  *   - LosMemPoolInfo  : kernel/base/include/los_memory_pri.h:47-64 (bestfit branch)
  *   - LosMemCtlNode/LosMemDynNode : kernel/base/mem/bestfit/los_memory_internal.h:44-80
@@ -162,7 +164,7 @@ struct TestMemPoolHead {
  * It_los_mem_301.c includes los_slab_pri.h); only the bestfit-directory
  * structures need copies because mem/bestfit is not on the include path.
  * Guarded by LOSCFG_KERNEL_MEM_BESTFIT to avoid clashing with the TLSF copies
- * above on qemu builds.
+ * above on emulated-arm builds.
  */
 #ifdef LOSCFG_KERNEL_MEM_BESTFIT
 /* copy of bestfit LosMemPoolInfo (los_memory_pri.h:49-64) */
@@ -343,9 +345,10 @@ extern UINT32 g_poolNum;
 VOID TestGetAddrSize(UINTPTR *poolAddr, UINT32 *poolSize);
 VOID TestReleaseAddrSize(VOID *pool);
 VOID TEST_MulPoolUnRegister(VOID);
-/* mulpool 外源池隔离 helper(循环重入加固, 实现见 it_los_mem.c): 用例外壳入口
- * 摘链暂存外源池(链上非主池且非本套件 g_poolMem[] 槽位记录的池), 用例结束
- * 原样挂回, 防跨轮常驻池(如 yaffs 测试盘)承接本套件分配致断言失真/泄漏。 */
+/* Foreign pool quarantine helper (see it_los_mem.c): the wrapper removes from the multipool list every
+ * pool that is neither the main pool nor recorded in this suite's g_poolMem[] slots, and puts them back
+ * when the case ends, so that a pool left by another domain (for example the yaffs test volume) cannot
+ * serve this suite's allocations and break its assertions or leak. */
 #define MULPOOL_FOREIGN_POOL_MAX 8
 UINT32 MulPoolForeignPoolsQuarantine(VOID **saved, UINT32 max);
 VOID MulPoolForeignPoolsRestore(VOID **saved, UINT32 cnt);

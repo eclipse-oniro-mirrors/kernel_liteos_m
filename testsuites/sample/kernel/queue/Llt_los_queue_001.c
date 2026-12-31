@@ -56,6 +56,7 @@ EXIT:
     return;
 }
 
+/* Summary: QueueInfoGet/QueueCreate/QueueWrite/QueueDelete(0, NULL); expects LOS_OK, QUEUE_PTR_NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

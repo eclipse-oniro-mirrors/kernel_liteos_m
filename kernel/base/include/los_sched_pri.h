@@ -183,6 +183,16 @@ VOID OsSchedUnfreezeTask(LosTaskCB *taskCB);
 extern INT32 g_schedTimeSlice;
 extern INT32 g_schedTimeSliceMin;
 
+STATIC INLINE VOID OsTaskStartTimeSet(LosTaskCB *taskCB, UINT64 startTime)
+{
+#if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
+    taskCB->startTime = startTime;
+#else
+    (VOID)taskCB;
+    (VOID)startTime;
+#endif
+}
+
 #if defined(LOSCFG_KERNEL_TICKLESS_GLOBAL)
 STATIC INLINE VOID OsTimeSliceUpdate(LosTaskCB *taskCB, UINT64 currTime)
 {
@@ -255,8 +265,6 @@ VOID OsSchedTick(VOID);
 
 
 LosTaskCB *OsSchedStart(VOID);
-
-BOOL OsSchedTaskSwitch(VOID);
 
 LosTaskCB *OsGetTopTask(VOID);
 

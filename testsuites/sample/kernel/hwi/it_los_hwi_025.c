@@ -53,6 +53,7 @@ EXIT:
     return;
 }
 
+/* Summary: Interrupt handler that calls LOS_SemPend and LOS_SemDelete; expects LOS_HwiCreate to return LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32           ret;
@@ -79,11 +80,6 @@ EXIT:
 
     return LOS_OK;
 }
- /*
-**********
-Testcase brief in English
-**********
-*/
 
 VOID ItLosHwi025(VOID) // IT_Layer_ModuleORFeature_No
 {

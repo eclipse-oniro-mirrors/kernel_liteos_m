@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -46,6 +46,7 @@ static void *TaskF01(void *arg)
     return NULL;
 }
 
+/* Summary: pthread_mutexattr_init/pthread_mutex_init/pthread_mutex_lock/pthread_mutexattr_destroy(&ma); expects OK. */
 static UINT32 Testcase(VOID)
 {
     int ret;

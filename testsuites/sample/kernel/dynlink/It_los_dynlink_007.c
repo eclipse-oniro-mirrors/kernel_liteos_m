@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test pie */
+/* Summary: LOS_SoLoad of a PIE DSO; expects a non-NULL handle, LOS_FindSym(test_api) NULL and unload OK. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

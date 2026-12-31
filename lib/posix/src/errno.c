@@ -33,6 +33,9 @@
 #include "los_interrupt.h"
 #include "los_task_pri.h"
 
+/* per-task errno array: g_errnoArray[taskId], outside LosTaskCB */
+int g_errnoArray[LOSCFG_BASE_CORE_TSK_LIMIT + 1];
+
 /* the specific errno get or set in interrupt service routine */
 static int g_isrErrno;
 
@@ -43,7 +46,7 @@ int *__errno_location(void)
     if (OS_INT_INACTIVE) {
         runTask = OsCurrTaskGet();
         if (runTask != NULL) {
-            return &runTask->errorNo;
+            return &g_errnoArray[runTask->taskId];
         }
     }
     return &g_isrErrno;

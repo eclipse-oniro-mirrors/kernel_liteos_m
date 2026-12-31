@@ -69,6 +69,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead with OR, AND and CLR flag variants in a task, released by LOS_EventWrite(0x11111111). */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

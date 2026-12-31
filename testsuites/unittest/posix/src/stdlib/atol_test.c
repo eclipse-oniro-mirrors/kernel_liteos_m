@@ -124,7 +124,8 @@ LITE_TEST_CASE(PosixStdlibAtolTest, testStdlibAtol003, Function | MediumTest | L
  */
 LITE_TEST_CASE(PosixStdlibAtolTest, testStdlibAtol004, Function | MediumTest | Level1)
 {
-    const long value = atol("2147483648");
+    static long (* volatile atolFunc)(const char *) = atol;
+    const long value = atolFunc("2147483648");
     if (value != 2147483648) {
         LOG("[DEMO] posix stdlib test case 4(except):atol(%ld) != 2147483648 ok.\n", value);
     } else {

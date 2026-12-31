@@ -58,6 +58,7 @@ STATIC VOID TaskF01(VOID)
     g_taskEnd = 1;
 }
 
+/* Summary: LOS_SignalSend to a task after LOS_TaskDelay; expects the task to finish without error. */
 STATIC UINT32 Testcase(VOID)
 {
     TSK_INIT_PARAM_S task = {0};

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -45,6 +45,7 @@ static void *ThreadF01(void *arg)
     return NULL;
 }
 
+/* Summary: pthread_create/pthread_cancel/pthread_join(&newTh); expects OK, 1=0. */
 static UINT32 Testcase(VOID)
 {
     pthread_t newTh;

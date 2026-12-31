@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test call global function */
+/* Summary: LOS_SoLoad of dynamic_sym.so; expects caller(1, 1) to call the DSO's global callee and return 2033. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

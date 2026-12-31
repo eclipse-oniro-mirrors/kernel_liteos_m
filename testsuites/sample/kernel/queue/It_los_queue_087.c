@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 
+/* Summary: QueueCreate/QueueWrite/QueueRead/QueueInfoGet("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK, QUEUE_ISEMPTY. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret, i;
@@ -55,7 +56,7 @@ static UINT32 Testcase(VOID)
 
         ret = LOS_QueueInfoGet(g_testQueueID01, &queueInfo);
         ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-        ICUNIT_GOTO_EQUAL(queueInfo.queueLen, 3, queueInfo.queueLen, EXIT); // Compare wiht the expected value 3.
+        ICUNIT_GOTO_EQUAL(queueInfo.queueLen, 3, queueInfo.queueLen, EXIT); // Compare with the expected value 3.
         ICUNIT_GOTO_EQUAL(queueInfo.queueID, g_testQueueID01, queueInfo.queueID, EXIT);
     }
     ret = LOS_QueueRead(g_testQueueID01, readbuf, count, 0);

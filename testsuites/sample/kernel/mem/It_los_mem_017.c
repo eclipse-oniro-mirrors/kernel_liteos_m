@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemRealloc to grow a block, then beyond the pool capacity; expects NULL, then a clean free. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

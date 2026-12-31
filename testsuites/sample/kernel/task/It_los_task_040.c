@@ -38,6 +38,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: TaskCreate/TaskDelete(&g_testTaskID01, &task1); expects the calls to behave as documented. */
 static UINT32 TestCase(VOID)
 {
     UINT32 index;

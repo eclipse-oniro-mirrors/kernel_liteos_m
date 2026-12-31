@@ -65,6 +65,7 @@ static VOID TaskF02(void)
 }
 
 
+/* Summary: A task pends forever then posts; expects a second task to be woken, g_testCount 4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

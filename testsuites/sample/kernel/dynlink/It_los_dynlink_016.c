@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test that shared library is not exist */
+/* Summary: LOS_SoLoad of a missing DSO (dynamic_noexist.so); expects NULL. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

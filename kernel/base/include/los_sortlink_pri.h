@@ -60,7 +60,11 @@ typedef enum {
 
 typedef struct {
     LOS_DL_LIST sortLinkNode;
+#ifdef LOSCFG_KERNEL_TICKLESS_GLOBAL
     UINT64      idxRollNum;
+#else
+    UINT32      idxRollNum;
+#endif
 } SortLinkList;
 
 typedef struct {
@@ -72,7 +76,11 @@ typedef struct {
 #endif
 } SortLinkAttribute;
 
+#ifdef LOSCFG_KERNEL_TICKLESS_GLOBAL
 #define OS_SORT_LINK_INVALID_TIME ((UINT64)-1)
+#else
+#define OS_SORT_LINK_INVALID_TIME ((UINT32)-1)
+#endif
 #define OS_SORT_LINK_UINT64_MAX  ((UINT64)-1)
 
 /* === Sortlink list type macros === */
@@ -81,8 +89,12 @@ typedef struct {
 
 #define OS_TSK_SORTLINK_LOGLEN  0U
 #define OS_TSK_SORTLINK_LEN     1U
+#ifdef LOSCFG_KERNEL_TICKLESS_GLOBAL
 #define OS_TSK_MAX_ROLLNUM      0xFFFFFFFFFFFFFFFEULL
-#define OS_TSK_LOW_BITS_MASK    0xFFFFFFFFFFFFFFFFULL
+#else
+#define OS_TSK_MAX_ROLLNUM      0xFFFFFFFEU
+#endif
+#define OS_TSK_LOW_BITS_MASK    ((UINT64)-1)
 
 #define SORTLINK_CURSOR_UPDATE(CURSOR)
 #define SORTLINK_LISTOBJ_GET(LISTOBJ, SORTLINK) ((LISTOBJ) = (SORTLINK)->sortLink)

@@ -48,6 +48,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: QueueCreate/QueueWriteHead/QueueDelete("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK, g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -76,7 +77,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_testTaskID01, &task1);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    ICUNIT_ASSERT_EQUAL(g_testCount, 2, g_testCount); // Compare wiht the expected value 2.
+    ICUNIT_ASSERT_EQUAL(g_testCount, 2, g_testCount); // Compare with the expected value 2.
     return LOS_OK;
 }
 

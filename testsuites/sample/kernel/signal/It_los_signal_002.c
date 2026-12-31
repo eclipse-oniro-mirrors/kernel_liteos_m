@@ -44,6 +44,7 @@ STATIC VOID SigHandler2(INT32 sig)
     g_sigValue2 = sig;
 }
 
+/* Summary: LOS_SignalSet for SIGUSR1 and SIGUSR2, then LOS_SignalSend to the current task; expects both handlers. */
 STATIC UINT32 Testcase(VOID)
 {
     SIG_HANDLER h = NULL;

@@ -44,7 +44,7 @@ static VOID HwiF01(VOID)
 
     ret = LOS_QueueInfoGet(g_testQueueID01, &queueInfo);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ICUNIT_GOTO_EQUAL(queueInfo.queueLen, 3, queueInfo.queueLen, EXIT); // Compare wiht the expected value 3.
+    ICUNIT_GOTO_EQUAL(queueInfo.queueLen, 3, queueInfo.queueLen, EXIT); // Compare with the expected value 3.
     ICUNIT_GOTO_EQUAL(queueInfo.queueID, g_testQueueID01, queueInfo.queueID, EXIT);
 
     g_testCount++;
@@ -54,6 +54,7 @@ EXIT:
     g_testCount = 0;
 }
 
+/* Summary: QueueCreate/QueueWrite/QueueInfoGet("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK, g_testCount 2..3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -76,19 +77,19 @@ static UINT32 Testcase(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare wiht the expected value 2.
+    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare with the expected value 2.
 
     g_testCount++;
 
     ret = LOS_QueueInfoGet(g_testQueueID01, &queueInfo);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    ICUNIT_GOTO_EQUAL(queueInfo.queueLen, 3, queueInfo.queueLen, EXIT); // Compare wiht the expected value 3.
+    ICUNIT_GOTO_EQUAL(queueInfo.queueLen, 3, queueInfo.queueLen, EXIT); // Compare with the expected value 3.
     ICUNIT_GOTO_EQUAL(queueInfo.queueID, g_testQueueID01, queueInfo.queueID, EXIT);
 
     ret = LOS_QueueDelete(g_testQueueID01);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT); // Compare wiht the expected value 3.
+    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT); // Compare with the expected value 3.
 
     TestHwiDelete(HWI_NUM_TEST);
 

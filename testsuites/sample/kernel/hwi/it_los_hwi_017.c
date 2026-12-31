@@ -86,6 +86,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate from a task, with a handler that creates another task; expects g_testCount 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -101,7 +102,7 @@ static UINT32 Testcase(VOID)
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
     TestHwiTrigger(HWI_NUM_TEST);
-    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare wiht the expected value 2.
+    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare with the expected value 2.
 
 EXIT:
     TestHwiDelete(HWI_NUM_TEST);

@@ -50,6 +50,7 @@ EXIT:
     return;
 }
 
+/* Summary: LOS_EventWrite with mask 0xFFFFFFFF while a task reads it; expects LOS_ERRNO_EVENT_SETBIT_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

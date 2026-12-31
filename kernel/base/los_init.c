@@ -33,6 +33,9 @@
 #include "los_arch.h"
 #include "los_config.h"
 #include "los_debug.h"
+#ifdef LOSCFG_ARCH_INTERRUPT_TAKEOVER
+#include "los_hwi_pri.h"
+#endif
 #include "los_memory_pri.h"
 #include "los_mux.h"
 #include "los_mux_pri.h"
@@ -211,11 +214,6 @@ LITE_OS_SEC_TEXT_INIT UINT32 LOS_Start(VOID)
 /* Initcall mechanism                                                         */
 /* ========================================================================== */
 
-#ifdef LOSCFG_MEM_TASK_STAT
-/* extra 1 blocks is for extra temporary task */
-TaskMemUsedInfo g_taskMemstats[LOSCFG_BASE_CORE_TSK_LIMIT + 1] = {0};
-#endif
-
 LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsRegister(VOID)
 {
 #ifdef LOSCFG_BASE_CORE_SWTMR
@@ -224,9 +222,6 @@ LITE_OS_SEC_TEXT_INIT STATIC UINT32 OsRegister(VOID)
 #endif
 #endif
 
-#ifdef LOSCFG_MEM_TASK_STAT
-    g_osTaskMemstats = g_taskMemstats;
-#endif
     g_osTaskCBArray = g_taskCBArray;
 #ifdef LOSCFG_BASE_IPC_QUEUE
     g_osAllQueue = g_allQueue;
@@ -298,6 +293,9 @@ LOS_SYS_INIT(OsIpcInit, SYS_INIT_LEVEL_KERNEL, SYS_INIT_SYNC_2);
 UINT32 OsArchInit(VOID)
 {
     ArchInit();
+#ifdef LOSCFG_ARCH_INTERRUPT_TAKEOVER
+    (VOID)OsHwiInit();
+#endif
     return LOS_OK;
 }
 LOS_SYS_INIT(OsArchInit, SYS_INIT_LEVEL_ARCH, SYS_INIT_SYNC_0);
@@ -356,6 +354,9 @@ LITE_OS_SEC_TEXT_INIT UINT32 OsMain(VOID)
     }
 
     ArchInit();
+#ifdef LOSCFG_ARCH_INTERRUPT_TAKEOVER
+    (VOID)OsHwiInit();
+#endif
 
     ret = OsTickTimerInit();
     if (ret != LOS_OK) {

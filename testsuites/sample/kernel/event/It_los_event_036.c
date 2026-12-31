@@ -49,6 +49,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: LOS_EventRead with the CLR flag on 0x11 in a task while main writes and clears under TaskLock; expects 2. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

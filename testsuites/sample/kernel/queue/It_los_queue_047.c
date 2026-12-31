@@ -69,6 +69,7 @@ EXIT:
     LOS_QueueDelete(g_testQueueID01);
 }
 
+/* Summary: QueueCreate (from a helper task); expects LOS_OK, g_testCount 2..5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -87,7 +88,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_testTaskID01, &task1);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare wiht the expected value 2.
+    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare with the expected value 2.
     g_testCount++;
 
     ret = LOS_HwiCreate(HWI_NUM_TEST, 1, 0, (HWI_PROC_FUNC)HwiF01, NULL);
@@ -98,7 +99,7 @@ static UINT32 Testcase(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare wiht the expected value 5.
+    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare with the expected value 5.
 
     TestHwiDelete(HWI_NUM_TEST);
 

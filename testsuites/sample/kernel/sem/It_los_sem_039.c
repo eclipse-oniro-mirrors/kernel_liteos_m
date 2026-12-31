@@ -70,6 +70,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: Two tasks post semaphores created in a loop; expects g_testCount 3 and clean deletes. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

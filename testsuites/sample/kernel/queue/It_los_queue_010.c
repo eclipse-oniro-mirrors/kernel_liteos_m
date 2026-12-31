@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 
+/* Summary: QueueCreate/QueueWrite/QueueRead("Q1", 0xFF, &g_testQueue); expects LOS_OK, QUEUE_READ_SIZE_TO. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -40,7 +41,7 @@ static UINT32 Testcase(VOID)
 
     g_testQueueID01 = LOSCFG_BASE_IPC_QUEUE_LIMIT - 1;
 
-    // 30,Set a value greater than QUEUE_BASE_MSGSIZE,for test erro code LOS_ERRNO_QUEUE_READ_SIZE_TOO_SMALL
+    // 30,Set a value greater than QUEUE_BASE_MSGSIZE,for test error code LOS_ERRNO_QUEUE_READ_SIZE_TOO_SMALL
     ret = LOS_QueueCreate("Q1", 0xFF, &g_testQueueID01, 0, 30);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 

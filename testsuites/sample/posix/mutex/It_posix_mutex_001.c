@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -31,6 +31,7 @@
 #include "It_posix_mutex.h"
 
 
+/* Summary: pthread_mutex_init/pthread_mutex_trylock/pthread_mutex_lock(&mutex1084); expects OK/EBUSY. */
 static UINT32 Testcase(VOID)
 {
     int ret;

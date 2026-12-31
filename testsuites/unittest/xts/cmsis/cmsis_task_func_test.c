@@ -339,7 +339,6 @@ static void CmsisThreadResumeFunc002(void const *argument)
     g_cmsisTestTaskCount++;
     TEST_DELAY(g_cmsisTestTaskCount, TESTCOUNT_NUM_2, TEST_WAIT_TIMEOUT);
     ICUNIT_ASSERT_EQUAL_VOID(g_cmsisTestTaskCount, TESTCOUNT_NUM_2, g_cmsisTestTaskCount);
-    /* 等 Func001 真正挂起后再 Resume(本移植层挂起态为 osThreadBlocked) */
     for (wait = 0; wait < TEST_WAIT_TIMEOUT; wait++) {
         if (osThreadGetState(g_puwTaskID01) == osThreadBlocked) {
             break;
@@ -570,7 +569,7 @@ LITE_TEST_CASE(CmsisTaskFuncTestSuite, testOsThreadNew004, Function | MediumTest
 
 /**
  * @tc.number    : SUB_KERNEL_CMSIS_TASK_OPERATION_0200
- * @tc.name      : thread operation for cycle schdule
+ * @tc.name      : thread operation for cycle schedule
  * @tc.desc      : [C- SOFTWARE -0200]
  */
 LITE_TEST_CASE(CmsisTaskFuncTestSuite, testOsThreadNew005, Function | MediumTest | Level1)
@@ -1217,8 +1216,6 @@ LITE_TEST_CASE(CmsisTaskFuncTestSuite, testOsThreadResume001, Function | MediumT
     id = osThreadNew((osThreadFunc_t)CmsisThreadResumeFunc001, NULL, &attr);
     ICUNIT_ASSERT_EQUAL(g_cmsisTestTaskCount, TESTCOUNT_NUM_3, g_cmsisTestTaskCount);
     ICUNIT_ASSERT_NOT_EQUAL(id, NULL, id);
-    /* 等待 Func002 收尾(osDelay(5)+osThreadExit)与 Func001 退出完成:
-     * 否则线程尾延迟会落到本用例结束后的 ResLeak 检查窗口,被误报为泄漏 */
     TEST_DELAY(g_resumeThreadExit, TESTCOUNT_NUM_1, TEST_WAIT_TIMEOUT);
     return 0;
 };
@@ -2111,6 +2108,7 @@ LITE_TEST_CASE(CmsisTaskFuncTestSuite, testOsKernelLock001, Function | MediumTes
  * @tc.desc      : [C- SOFTWARE -0200]
 
  */
+/* @brief Tests testOsKernelLock002. */
 LITE_TEST_CASE(CmsisTaskFuncTestSuite, testOsKernelLock002, Function | MediumTest | Level1)
 {
     UINT32 uwRet;

@@ -42,6 +42,7 @@ static VOID SwtmrF01(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(TIMER_LOS_EXt, once, aligned) + delete; expects SWTMR_MAXSIZE or LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

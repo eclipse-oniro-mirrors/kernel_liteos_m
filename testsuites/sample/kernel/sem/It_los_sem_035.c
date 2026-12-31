@@ -43,6 +43,7 @@ static VOID TaskF01(void)
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_ERRNO_SEM_TIMEOUT, ret);
 }
 
+/* Summary: Several tasks pend with a 1-tick timeout; expects LOS_ERRNO_SEM_TIMEOUT for the main task's pend. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

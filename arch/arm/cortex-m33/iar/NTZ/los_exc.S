@@ -38,7 +38,7 @@
     EXPORT  HalExcMemFault
     EXPORT  HalExcBusFault
     EXPORT  HalExcUsageFault
-    EXPORT  HalSVCHandler
+    EXPORT  HalExcSvcCall
 
     IMPORT HalExcHandleEntry
     IMPORT g_uwExcTbl
@@ -120,7 +120,7 @@ osHFExcCommonBMU
     ORR  R0, R0 ,R12
     B    osExcDispatch
 
-HalSVCHandler
+HalExcSvcCall
     TST   LR, #0x4
     ITE   EQ
     MRSEQ R0, MSP

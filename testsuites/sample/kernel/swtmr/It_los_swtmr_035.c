@@ -103,6 +103,7 @@ static VOID Case6(VOID)
     }
 }
 
+/* Summary: LOS_SwtmrCreate(1t, period, aligned) + start/delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -128,13 +129,10 @@ static UINT32 Testcase(VOID)
 
     ret = LOS_EventInit(&g_eventCB3);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    // 1, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(1, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)Case6, &g_swtmrId1, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    // 2, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(2, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)Case5, &g_swtmrId2, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    // 3, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(3, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)Case4, &g_swtmrId3, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -145,7 +143,7 @@ static UINT32 Testcase(VOID)
     task1.pfnTaskEntry = (TSK_ENTRY_FUNC)Case3;
     task1.pcName = "TskNameA";
     task1.usTaskPrio = TASK_PRIO_TEST_NORMAL;
-    task1.uwStackSize = TASK_STACK_SIZE_TEST * 2; // 2, set statck size 
+    task1.uwStackSize = TASK_STACK_SIZE_TEST;
 
 #ifdef LOSCFG_KERNEL_SMP
     task1.usCpuAffiMask = CPUID_TO_AFFI_MASK(ArchCurrCpuid());
@@ -164,7 +162,6 @@ static UINT32 Testcase(VOID)
 
     task1.pfnTaskEntry = (TSK_ENTRY_FUNC)Case1;
     task1.pcName = "TskNameC";
-    // 2, set new task priority, it is higher than the current task.
     task1.usTaskPrio = TASK_PRIO_TEST_NORMAL - 2;
 #ifdef LOSCFG_KERNEL_SMP
     task1.usCpuAffiMask = CPUID_TO_AFFI_MASK(ArchCurrCpuid());

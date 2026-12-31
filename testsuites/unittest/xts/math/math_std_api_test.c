@@ -68,8 +68,8 @@ LITE_TEST_CASE(MathStdApiTestSuite, testAbs, Function | MediumTest | Level1)
 LITE_TEST_CASE(MathStdApiTestSuite, testllabs, Function | MediumTest | Level1)
 {
     const int testCount = 3; /* 3 common data for test, no special meaning */
-    intmax_t testValues[] = {2147483649, -2147483649, 0}; /* 2147483649, -2147483649 common data for test, no special meaning */
-    intmax_t expected[] = {2147483649, 2147483649, 0}; /* 2147483649, common data for test, no special meaning */
+    intmax_t testValues[] = {2147483649, -2147483649, 0};
+    intmax_t expected[] = {2147483649, 2147483649, 0};
 
     long long ret;
     for (int i = 0; i < testCount; ++i) {

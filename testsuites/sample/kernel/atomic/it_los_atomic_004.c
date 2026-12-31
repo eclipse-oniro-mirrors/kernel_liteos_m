@@ -37,7 +37,7 @@ static VOID TaskF01(VOID)
     INT32 i;
     UINTPTR ret;
     UINTPTR count;
-    for (i = 0; i < 100; ++i) { // run 100 times.
+    for (i = 0; i < 100; ++i) {
         count = g_testAtomicID03;
         ret = LOS_AtomicIncRet(&g_testAtomicID03);
         ICUNIT_ASSERT_EQUAL_VOID(ret, g_testAtomicID03, ret);
@@ -49,6 +49,7 @@ static VOID TaskF01(VOID)
     LOS_AtomicAdd((Atomic *)(&g_testCount), 1);
 }
 
+/* Summary: LOS_AtomicIncRet called 100 times in a task; expects each return to equal the counter, ending at 100. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -75,27 +76,6 @@ static UINT32 TestCase(VOID)
 
     return LOS_OK;
 }
-
-/**
- * @ingroup TEST_FN_KERNEL_DATASTRUCT
- * @par TestCase_Number
- * ItLosAtomic004
- * @par TestCase_TestCase_Type
- * Function test
- * @brief Test interface LOS_AtomicIncRet 100 times.
- * @par TestCase_Pretreatment_Condition
- * NA.
- * @par TestCase_Test_Steps
- * step1: Invoke the LOS_AtomicIncRet interface 100 times in a task.
- * @par TestCase_Expected_Result
- * 1.LOS_AtomicIncRet return expected result.
- * @par TestCase_Level
- * Level 0
- * @par TestCase_Automated
- * true
- * @par TestCase_Remark
- * null
- */
 
 VOID ItLosAtomic004(VOID)
 {

@@ -48,6 +48,10 @@ kernel_module(module_name) {
     ]
   }
 
+  if (defined(LOSCFG_KERNEL_DTFUZZ)) {
+    configs += [ "$LITEOSTOPDIR/testsuites/src/dtfuzz:dtfuzz_instrument" ]
+  }
+
   if (defined(LOSCFG_POSIX_THREAD_API)) {
     sources += [
       "src/pthread.c",

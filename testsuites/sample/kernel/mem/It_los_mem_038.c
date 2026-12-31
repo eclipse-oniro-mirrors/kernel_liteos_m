@@ -35,6 +35,7 @@
 
 #define LOOP_NUM 500
 
+/* Summary: LOS_MemAlloc/LOS_MemRealloc/LOS_MemFree loop with shrink and grow; expects every allocation to succeed. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

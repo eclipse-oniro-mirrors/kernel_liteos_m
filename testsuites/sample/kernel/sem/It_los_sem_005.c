@@ -33,6 +33,7 @@
 #include "It_los_sem.h"
 
 
+/* Summary: LOS_SemPend with LOS_NO_WAIT and a 0xF timeout on a count-2 semaphore; expects UNAVAILABLE, TIMEOUT. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

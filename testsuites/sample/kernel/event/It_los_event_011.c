@@ -63,6 +63,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead on 0x11 with timeouts 2, 0 and forever in a task; expects the timeouts, then g_testCount 8. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

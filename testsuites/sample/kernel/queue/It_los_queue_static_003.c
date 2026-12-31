@@ -1,6 +1,6 @@
 /*
- * Copyright (c) 2022-2022 Huawei Technologies Co., Ltd. All rights reserved.
- * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
+ * Copyright (c) 2020-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -31,7 +31,8 @@
 
 #include "It_los_queue.h"
 
-#if defined(LOSCFG_QUEUE_STATIC_ALLOCATION) && !defined(LOSCFG_OBSOLETE_API)
+#if defined(LOSCFG_QUEUE_STATIC_ALLOCATION)
+/* Summary: QueueCreateStatic/QueueWrite/QueueRead; expects LOS_OK, QUEUE_WRITE_SIZE_T, QUEUE_ISEMPTY. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -39,7 +40,11 @@ static UINT32 Testcase(VOID)
     CHAR buff2[QUEUE_SHORT_BUFFER_LENGTH] = "";
     CHAR buff3[QUEUE_SHORT_STATIC_BUFFER_LENGTH] = {0};
 
+#if defined(LOSCFG_OBSOLETE_API)
+    ret = LOS_QueueCreateStatic("Q1", QUEUE_BASE_NUM, &g_testQueueID01, (UINT8 *)buff3, 0, 1);
+#else
     ret = LOS_QueueCreateStatic("Q1", QUEUE_BASE_NUM, &g_testQueueID01, 0, 1, (VOID *)buff3, QUEUE_SHORT_STATIC_BUFFER_LENGTH);
+#endif
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     ret = LOS_QueueWrite(g_testQueueID01, &buff1, QUEUE_BASE_MSGSIZE, 0);

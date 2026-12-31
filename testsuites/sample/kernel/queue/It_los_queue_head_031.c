@@ -66,6 +66,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: QueueDelete(g_testQueueID01); expects LOS_OK, g_testCount 2..5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -88,7 +89,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_testTaskID01, &task1);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    ICUNIT_ASSERT_EQUAL(g_testCount, 2, g_testCount); // Compare wiht the expected value 2.
+    ICUNIT_ASSERT_EQUAL(g_testCount, 2, g_testCount); // Compare with the expected value 2.
     g_testCount++;
 
     task2.pfnTaskEntry = (TSK_ENTRY_FUNC)ItQueueHead031F02;
@@ -99,7 +100,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_testTaskID02, &task2);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare wiht the expected value 5.
+    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare with the expected value 5.
 
 EXIT:
     LOS_QueueDelete(g_testQueueID01);

@@ -45,7 +45,7 @@
 
 static VOID Case1(UINTPTR arg)
 {
-    if (g_testCount != 2) { // 2, herr, the current possible value of the variable
+    if (g_testCount != 2) { // 2, here, the current possible value of the variable
         return;
     }
 
@@ -60,7 +60,6 @@ static VOID Case2(VOID)
     TestHwiClear(HWI_NUM_INT31);
     g_testCount++;
 
-    // 2, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(2, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_ALIGN_FLAG, Case1, &g_swtmrId1, 0xffff);
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 
@@ -68,6 +67,7 @@ static VOID Case2(VOID)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate + start/delete; expects LOS_OK, g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -87,7 +87,6 @@ static UINT32 Testcase(VOID)
 
     ret = LOS_TaskDelay(5); // 5, set delay time.
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    // 3, Here, assert that g_testCount is equal to this .
     ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT);
 
 EXIT:

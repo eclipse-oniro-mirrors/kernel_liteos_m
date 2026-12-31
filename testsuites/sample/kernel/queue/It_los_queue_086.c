@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 
+/* Summary: QueueCreate/QueueWrite/QueueRead/QueueDelete("Q1", QUEUE_BASE_NUM, &g); expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -47,9 +48,8 @@ static UINT32 Testcase(VOID)
     ret = LOS_QueueRead(g_testQueueID01, &buff2, QUEUE_BASE_MSGSIZE, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* [loop-fix r6] 顺序依赖断言加固: 同 It_los_queue_085(:51 实测
-     * RetCode 0x200060a = EXIT 路径二次删除), delete 的"未建 id"不得
-     * 硬编码 1, 改为自建槽之外的首个未建 id, 断言不随池状态漂移。 */
+    /* Same hardening as It_los_queue_085: delete the first uncreated id after our own queue, not a
+     * hardcoded 1, so the assertion does not depend on the pool state. */
     ret = LOS_QueueDelete((g_testQueueID01 == 0) ? 1 : (g_testQueueID01 + 1));
     ICUNIT_GOTO_NOT_EQUAL(ret, LOS_OK, ret, EXIT);
 

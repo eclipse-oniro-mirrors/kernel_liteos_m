@@ -93,11 +93,11 @@ VOID ItLosLms039(void);
 VOID ItLosLms040(void);
 
 #if defined(LOSCFG_PLATFORM_WS63_M) && defined(LOSCFG_KERNEL_LMS)
-/* LMS 错误报告在关中断状态下打印 backtrace+mem dump(gcov 插桩下单份约 4s),
- * 期间 tick 大量丢失, 喂狗任务 app_task 无法按 100 tick 周期唤醒, 连续报告
- * 会耗尽 60s 看门狗窗口导致单板复位。在用例边界/报告组之间直接调用板级
- * 喂狗接口(app_task 喂的是同一个看门狗), 不依赖调度恢复。仅 WS63 且开启
- * LMS 时生效, 其它平台/配置编译为空。 */
+/* An LMS error report prints a backtrace and a memory dump with interrupts disabled (about 4 s per
+ * report under gcov instrumentation). Ticks are lost meanwhile, so the app_task feeder cannot wake
+ * up on its 100-tick period and consecutive reports exhaust the 60 s watchdog window. Feed the
+ * board watchdog directly between cases instead of relying on the scheduler. Only the physical board
+ * with LMS enabled provides this hook; elsewhere it compiles to nothing. */
 extern void ws63_watchdog_feed(void);
 #define LMS_FEED_WDT() ws63_watchdog_feed()
 #else
@@ -125,7 +125,7 @@ static inline UINT32 LmsTestRunInSandbox(LmsTestImplFn impl, UINT32 poolSize)
          * LMS-checked. Wiping first would store into the still-registered
          * pool's PAINT-marked header ([pool, firstNode)) and emit a spurious
          * "UnKnown Error / Illegal WRITE" report at every sandbox re-init
-         * (11 reports on WS63, 14 on QEMU; each dumps backtrace+memory with
+         * (11 reports on the board, 14 on the emulated arm; each dumps backtrace+memory with
          * interrupts locked for ~4s under gcov, risking watchdog reset). */
         (VOID)LOS_MemDeInit(g_lmsSandboxBuf);
         (VOID)memset_s(g_lmsSandboxBuf, LMS_TEST_SANDBOX_SIZE, 0, LMS_TEST_SANDBOX_SIZE);

@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemInit with a NULL pool or a size below MIN_MEM_POOL_SIZE; expects LOS_NOK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

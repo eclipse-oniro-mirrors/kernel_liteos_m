@@ -41,6 +41,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate with a counting handler, triggered five times; expects g_testCount 5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -62,7 +63,7 @@ static UINT32 Testcase(VOID)
         TestHwiTrigger(HWI_NUM_TEST);
         TestHwiTrigger(HWI_NUM_TEST);
 
-        ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare wiht the expected value 5.
+        ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare with the expected value 5.
         TestHwiDelete(HWI_NUM_TEST);
     }
     return LOS_OK;

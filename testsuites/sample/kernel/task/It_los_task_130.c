@@ -1,4 +1,3 @@
-#ifdef LOSCFG_TASK_STACK_STATIC_ALLOCATION
 /*
  * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
  * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
@@ -29,6 +28,8 @@
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+
+#ifdef LOSCFG_TASK_STACK_STATIC_ALLOCATION
 
 #include "osTest.h"
 #include "It_los_task.h"
@@ -83,6 +84,7 @@ EXIT2:
     return;
 }
 
+/* Summary: TaskCreateStatic/TaskDelete(&g_testTaskID01, &task1,); expects LOS_OK, g_testCount 1..5. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test invalid params */
+/* Summary: LOS_FindSym/LOS_SoUnload with NULL symbol, NULL handle or handle+1; expects NULL and a failed unload. */
 STATIC UINT32 TestCase(VOID)
 {
     CHAR *handle = NULL;

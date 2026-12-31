@@ -42,9 +42,33 @@
 #include "los_membox_pri.h"
 #ifdef LOSCFG_CPUP_INCLUDE_IRQ
 #include "los_cpup_pri.h"
+#endif
 #include "los_hwi_pri.h"
+#ifdef LOSCFG_SHELL_EXCINFO_DUMP
+#include "los_exc_pri.h"
 #include "los_memory_pri.h"
 #endif
+
+#define OS_PSR_MODE_MASK            0x1FU
+#define OS_PSR_MODE_SYS             0x1FU
+#define OS_PSR_IRQ_DIS_POS          7U
+
+UINT32 ArchIntLocked(VOID)
+{
+    UINT32 cpsr;
+
+    __asm__ __volatile__("MRS %0, CPSR" : "=r"(cpsr));
+    return ((cpsr >> OS_PSR_IRQ_DIS_POS) & 0x1);
+}
+
+/* An exception is active when the CPSR mode is not SYS. */
+LITE_OS_SEC_TEXT_INIT BOOL ArchExcActive(VOID)
+{
+    UINT32 cpsr;
+
+    __asm__ __volatile__("MRS %0, CPSR" : "=r"(cpsr));
+    return ((cpsr & OS_PSR_MODE_MASK) != OS_PSR_MODE_SYS);
+}
 
 #define OS_INT_IRQ_ENABLE           (1U << 0)
 #define OS_INT_FIQ_ENABLE           (1U << 1)
@@ -253,7 +277,7 @@ STATIC VOID OsExcInfoDisplay(const ExcInfo *excInfo)
 
 LITE_OS_SEC_TEXT_INIT VOID HalExcHandleEntry(UINT32 excType, UINT32 faultAddr, UINT32 pid, EXC_CONTEXT_S *excBufAddr)
 {
-    g_intCount++;
+    g_intCount[ArchCurrCpuid()]++;
     g_excInfo.nestCnt++;
 
     g_excInfo.type = excType;
@@ -267,17 +291,32 @@ LITE_OS_SEC_TEXT_INIT VOID HalExcHandleEntry(UINT32 excType, UINT32 faultAddr, U
     }
     g_excInfo.faultAddr = OS_EXC_IMPRECISE_ACCESS_ADDR;
 
-    if (g_losTask.runTask != NULL) {
+    if (g_runTask != NULL) {
         g_excInfo.phase = OS_EXC_IN_TASK;
-        g_excInfo.thrdPid = g_losTask.runTask->taskId;
+        g_excInfo.thrdPid = g_runTask->taskId;
     } else {
         g_excInfo.phase = OS_EXC_IN_INIT;
         g_excInfo.thrdPid = OS_NULL_INT;
     }
     g_excInfo.context = excBufAddr;
 
-    OsDoExcHook(EXC_INTERRUPT);
-    OsExcInfoDisplay(&g_excInfo);
+#ifdef LOSCFG_SHELL_EXCINFO_DUMP
+    LogReadWriteFunc dumpFunc = OsGetExcInfoRW();
+    if (dumpFunc != NULL) {
+        OsSetExcInfoOffset(0);
+    }
+#endif
+    if (g_excRegHook != NULL) {
+        g_excRegHook(excType, g_excInfo.context);
+    } else {
+        OsDoExcHook(EXC_INTERRUPT);
+        OsExcInfoDisplay(&g_excInfo);
+    }
+#ifdef LOSCFG_SHELL_EXCINFO_DUMP
+    if (dumpFunc != NULL) {
+        dumpFunc(OsGetExcInfoDumpAddr(), OsGetExcInfoLen(), 0, OsGetExcInfoBuf());
+    }
+#endif
     ArchTaskExit();
 }
 

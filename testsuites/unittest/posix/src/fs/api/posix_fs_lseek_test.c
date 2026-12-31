@@ -146,15 +146,15 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLseekEBADF002, Function | MediumTest 
  */
 LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLseekEBADF003, Function | MediumTest | Level1)
 {
-    off_t off = lseek(0, 0, SEEK_SET);    /* 0, used for stdin 0, offet distance */
+    off_t off = lseek(0, 0, SEEK_SET);    /* 0, used for stdin 0, offset distance */
     ICUNIT_ASSERT_EQUAL(errno, EBADF, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL((int32_t)off, POSIX_FS_IS_ERROR, (int32_t)off);
 
-    off = lseek(1, 0, SEEK_SET);    /* 1, used for stdout 0, offet distance */
+    off = lseek(1, 0, SEEK_SET);    /* 1, used for stdout 0, offset distance */
     ICUNIT_ASSERT_EQUAL(errno, EBADF, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL((int32_t)off, POSIX_FS_IS_ERROR, (int32_t)off);
 
-    off = lseek(2, 0, SEEK_SET);    /* 2 used for stderr 0, offet distance */
+    off = lseek(2, 0, SEEK_SET);    /* 2 used for stderr 0, offset distance */
     ICUNIT_ASSERT_EQUAL(errno, EBADF, POSIX_FS_IS_ERROR);
     ICUNIT_ASSERT_EQUAL((int32_t)off, POSIX_FS_IS_ERROR, (int32_t)off);
 
@@ -180,7 +180,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLseekStandard, Function | MediumTest 
     ret = write(fd, writeBuf, TEST_BUF_SIZE);
     ICUNIT_GOTO_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-    off = lseek(fd, 0, SEEK_SET);   /* 0, offet distance */
+    off = lseek(fd, 0, SEEK_SET);   /* 0, offset distance */
     ICUNIT_ASSERT_NOT_EQUAL(off, POSIX_FS_IS_ERROR, off);
 
     ret = read(fd, readBuf, 10);    /* 10, common data for test, no special meaning */
@@ -213,7 +213,7 @@ LITE_TEST_CASE(PosixFsFuncTestSuite, TestFsLseekStandard, Function | MediumTest 
     ret = write(fd, "E", 1);    /* 1, common data for test, no special meaning */
     ICUNIT_GOTO_NOT_EQUAL(ret, POSIX_FS_IS_ERROR, ret, EXIT);
 
-    off = lseek(fd, 0, SEEK_END);   /* 0, offet distance */
+    off = lseek(fd, 0, SEEK_END);   /* 0, offset distance */
     ICUNIT_GOTO_EQUAL(off, 51, off, EXIT);  /* 51, common data for test, no special meaning */
 
 EXIT:

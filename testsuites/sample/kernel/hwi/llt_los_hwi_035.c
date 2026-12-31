@@ -44,6 +44,7 @@ static VOID ItHwiM3B001F001(VOID)
 
 UINT32 g_testTaskIdHwi = 0xFFFF;
 
+/* Summary: LOS_TaskCreate of a task and LOS_HwiCreate on HWI_NUM_INT0; expects LOS_OK for both. */
 static UINT32 Testcase(VOID)
 {
     UINT32           ret;
@@ -69,11 +70,6 @@ static UINT32 Testcase(VOID)
 
     return LOS_OK;
 }
- /*
-**********
-Testcase brief in English
-**********
-*/
 
 VOID LltLosHwi035(VOID) // IT_Layer_ModuleORFeature_No
 {

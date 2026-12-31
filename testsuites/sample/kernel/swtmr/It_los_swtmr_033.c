@@ -46,13 +46,11 @@ static VOID Case1(UINTPTR arg)
     for (index = 0; index < TEST_HWI_RUNTIME; index++) {
     }
 
-    // 10, Set the number to determine whether the process is as expected.
     g_testCount = 10;
 }
 
 static VOID Case2(VOID)
 {
-    // 20, Here, assert that g_testCount is equal to this .
     ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 20, g_testCount);
     g_testCount++;
 }
@@ -61,16 +59,15 @@ static VOID Case3(VOID)
 {
     UINT32 index;
 
-    // 10, Here, assert that g_testCount is equal to this .
     ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 10, g_testCount);
 
     for (index = 0; index < TEST_HWI_RUNTIME; index++) {
     }
-    // 20, Set the number to determine whether the process is as expected.
     g_testCount = 20;
 }
 
 
+/* Summary: LOS_SwtmrCreate(2t, once, aligned) + start/delete; expects LOS_OK, g_testCount 21. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -82,7 +79,6 @@ static UINT32 Testcase(VOID)
 
     ret = LOS_SWTMR_CREATE(2, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)Case3, &swtmrId1, 0xffff);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-    // 4, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)Case2, &swtmrId2, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
@@ -92,14 +88,14 @@ static UINT32 Testcase(VOID)
 #endif
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    /* 同步 tick 起点后启动, 保证定时间隔为整拍: 中断当拍完成, 2 拍余量足够 */
+    /* Start after a tick boundary so the interval is a whole number of ticks: the tick ISR work is done
+     * by then and 2 ticks of margin suffice. */
     LOS_TaskDelay(1);
     LOS_SwtmrStart(swtmrId1);
     LOS_SwtmrStart(swtmrId2);
 
     TestHwiTrigger(HWI_NUM_INT11);
 
-    // 21, Here, check that g_testCount is equal to this .
     /* Bounded wait: a broken HWI/swtmr ordering on a port must surface as a
      * [Failed] line, not as an endless spin that stalls the whole suite. */
     for (waitLoop = 0; (g_testCount != 21) && (waitLoop < TEST_WAIT_TIMEOUT); waitLoop++) {

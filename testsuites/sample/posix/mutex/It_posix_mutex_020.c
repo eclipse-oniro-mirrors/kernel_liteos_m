@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -43,6 +43,7 @@
  *
  */
 
+/* Summary: pthread_mutex_lock/unlock/trylock/destroy sequence on an initialized mutex; expects OK. */
 static UINT32 Testcase(VOID)
 {
     int rc;

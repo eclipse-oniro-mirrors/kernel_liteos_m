@@ -32,6 +32,7 @@
 #include "osTest.h"
 #include "It_los_lms.h"
 
+/* Summary: LMS check of LOS_MemAllocAlign and LOS_MemFree across sizes and boundaries; expects non-NULL pointers. */
 static UINT32 TestCase(VOID)
 {
 #define PTR_NUM 100
@@ -64,7 +65,6 @@ EXIT:
     return LOS_OK;
 }
 
-/* LmsTestMemAlignFree */
 VOID ItLosLms004(void)
 {
     TEST_ADD_CASE("ItLosLms004", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

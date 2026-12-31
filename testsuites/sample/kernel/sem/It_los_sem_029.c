@@ -35,6 +35,7 @@
 
 #define IT_SEMLOOP 10
 
+/* Summary: LOS_SemPost until IT_SEM_COUNT_MAX is exceeded; expects LOS_ERRNO_SEM_OVERFLOW. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -549,12 +549,14 @@ typedef VOID *(*TSK_ENTRY_FUNC)(UINT32 arg);
  * @par Description:
  * This API is used to define the type of the task switching hook function.
  * @attention
+ * The hook is called from OsSchedResched in task context or interrupt context.
+ * Implications:
  * <ul>
  * <li>The function type is defined only when #LOSCFG_TASK_USR_SWITCH_HOOK is set to YES.</li>
- * <li>The hook is called during a task context switch with interrupts disabled: it must not
- *     call blocking APIs and should be kept short.</li>
- * <li>The hook runs on the MSP (main stack), which is typically smaller than
- *     task stacks; avoid deep recursion or large stack allocations.</li>
+ * <li>The hook is called with interrupts disabled: it must not call blocking APIs and
+ *     should be kept short.</li>
+ * <li>When called from an interrupt, the hook runs on the MSP (main stack), which is
+ *     typically smaller than task stacks; avoid deep recursion or large stack allocations.</li>
  * </ul>
  *
  * @param  oldTaskId [IN] Type #UINT32 The Id of the task being switched out.
@@ -582,9 +584,9 @@ typedef VOID (*TSKSWITCHHOOK)(UINT32 oldTaskId, UINT32 newTaskId);
  * <ul>
  * <li>Only one hook can be registered at a time; a later registration
  *     overrides the previous one.</li>
- * <li>See #TSKSWITCHHOOK for execution context constraints (PendSV handler
- *     mode, interrupts disabled, MSP stack).</li>
- * <li>The hook is called from OsSchedTaskSwitch; it must be interrupt-safe.</li>
+ * <li>See #TSKSWITCHHOOK for execution context constraints (interrupts
+ * disabled, task or interrupt context).</li>
+ * <li>The hook is called from OsSchedResched; it must be interrupt-safe.</li>
  * </ul>
  *
  * @param  hook [IN] Type #TSKSWITCHHOOK. The user defined hook for task
@@ -1258,23 +1260,6 @@ extern UINT32 LOS_NextTaskIDGet(VOID);
 
 /**
  * @ingroup  los_task
- * @brief Obtain next running task ID.
- *
- * @par Description:
- * This API is used to obtain the ID of next running task.
- *
- * @attention None.
- *
- *
- * @retval #NULL            invalid Task name.
- * @retval #CHAR*           task name.
- * @par Dependency:
- * <ul><li>los_task.h: the header file that contains the API declaration.</li></ul>
- * @see
- */
-
-/**
- * @ingroup  los_task
  * @brief Obtain a task information structure.
  *
  * @par Description:
@@ -1586,7 +1571,7 @@ extern TaskSwitchInfo g_taskSwitchInfo;
 /**
  * @ingroup los_task
  * User task switching hook pointer (NULL if not registered). Called from
- * OsSchedTaskSwitch on every task context switch. See #TSKSWITCHHOOK for
+ * OsSchedResched on every task context switch. See #TSKSWITCHHOOK for
  * execution context constraints.
  *
  */

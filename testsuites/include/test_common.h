@@ -1,6 +1,5 @@
 /*
- * Copyright (c) 2013-2019 Huawei Technologies Co., Ltd. All rights reserved.
- * Copyright (c) 2020-2021 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -31,6 +30,7 @@
  * This file provides common test utilities shared across all test suites:
  *   - TEST_DELAY          : tick-based wait (LOS_TaskDelay loop)
  *   - TEST_BUSY_DELAY     : cycle-based busy-wait with runtime calibration
+ *   - TEST_CASE_ISOLATE   : cases that must be enabled manually and may fail
  *   - OsTestCalibrateBusyDelay : calibrates TEST_BUSY_DELAY at startup
  */
 
@@ -41,6 +41,16 @@
 #include "los_task.h"
 #include "los_tick.h"
 
+/* Case isolation: wraps a registration or scheduling statement so that the case is not
+ * registered or executed by default; it must be enabled manually to run, and it may fail.
+ * The wrapped statement is discarded and no code is emitted. Remove the macro to restore
+ * the plain registration call. Every registration style takes the same form:
+ *     TEST_CASE_ISOLATE(ItXxx());
+ *     TEST_CASE_ISOLATE(TEST_ADD_CASE("ItXxx", TestXxx, layer, module, level, type));
+ *     TEST_CASE_ISOLATE(RUN_ONE_TESTCASE_M(TestXxx, TEST_FN_XXX));
+ */
+#define TEST_CASE_ISOLATE(...) ((void)0)
+
 /* Runtime-calibrated busy-wait iterations per tick.
  * 0 = not yet calibrated; TEST_BUSY_DELAY falls back to g_sysClock estimate.
  * Set by OsTestCalibrateBusyDelay() before any test case runs.
@@ -50,7 +60,7 @@ VOID OsTestCalibrateBusyDelay(VOID);
 
 /* Tick-based delay: yields CPU via LOS_TaskDelay(1) in a loop.
  * Exits early when (count) >= (target) or timeout ticks elapse.
- * CPU-speed independent — works on both real hardware and QEMU.
+ * CPU-speed independent - works on both real hardware and the emulated arm.
  */
 #define TEST_DELAY(count, target, timeout) \
     do { \

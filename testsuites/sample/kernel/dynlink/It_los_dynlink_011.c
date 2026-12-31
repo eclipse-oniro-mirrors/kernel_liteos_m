@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test that bss segment in dynamic_bss.so */
+/* Summary: dynamic_bss.so loaded by LOS_SoLoad; expects dyn_bss_func() = 2117 (zeroed .bss) and test_array found. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

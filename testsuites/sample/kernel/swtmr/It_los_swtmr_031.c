@@ -35,26 +35,22 @@
 
 static VOID Case1(UINTPTR arg)
 {
-    // 20, Here, assert that g_testCount is equal to this .
     ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 20, g_testCount);
-    // 30, Set the number to determine whether the process is as expected.
     g_testCount = 30;
 }
 
 static VOID Case2(VOID)
 {
-    // 10, Here, assert that g_testCount is equal to this .
     ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 10, g_testCount);
-    // 20, Set the number to determine whether the process is as expected.
     g_testCount = 20;
 }
 
 static VOID Case3(VOID)
 {
-    // 10, Set the number to determine whether the process is as expected.
     g_testCount = 10;
 }
 
+/* Summary: LOS_SwtmrCreate(5t, period, aligned) + start/delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -64,13 +60,10 @@ static UINT32 Testcase(VOID)
 
     g_testCount = 0;
 
-    // 5, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(5, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)Case3, &swtmrId1, 0xffff);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
-    // 6, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(6, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)Case2, &swtmrId2, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
-    // 7, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(7, LOS_SWTMR_MODE_PERIOD | LOS_SWTMR_ALIGN_FLAG, (SWTMR_PROC_FUNC)Case1, &swtmrId3, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
     

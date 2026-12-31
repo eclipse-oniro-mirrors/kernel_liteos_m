@@ -1,0 +1,104 @@
+/*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#include "osTest.h"
+#include "It_los_trace.h"
+#include "It_los_trace_scn.h"
+
+
+#if (LOSCFG_TRACE_CONTROL_AGENT == 1)
+static BOOL Scn077NameIsTraceAgent(const CHAR *name)
+{
+    static const CHAR agentName[] = "TraceAgent";
+    UINT32 i;
+
+    for (i = 0; i < sizeof(agentName) - 1; i++) {
+        if (name[i] != agentName[i]) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+#endif
+
+/* Summary: TRACE_EASY/TraceStop/TraceRecordGet/TraceStart(0x7); expects OK/TRUE, agentTid!=(UINT32)-1. */
+static UINT32 Testcase(VOID)
+{
+#if (LOSCFG_TRACE_CONTROL_AGENT == 1)
+    UINT32 ret;
+    UINT32 tid;
+    UINT32 agentTid = (UINT32)-1;
+    UINT32 affi;
+    OfflineHead *head = NULL;
+    TraceEventFrame *frames = NULL;
+    UINT32 frameCnt = 0;
+
+    for (tid = 0; tid < LOSCFG_BASE_CORE_TSK_LIMIT; tid++) {
+        TSK_INFO_S taskInfo = {0};
+        if (LOS_TaskInfoGet(tid, &taskInfo) != LOS_OK) {
+            continue;
+        }
+        if (Scn077NameIsTraceAgent(taskInfo.acName)) {
+            agentTid = tid;
+            break;
+        }
+    }
+    ICUNIT_GOTO_NOT_EQUAL(agentTid, (UINT32)-1, agentTid, EXIT);
+
+    affi = LOS_TaskCpuAffiGet(agentTid);
+    ICUNIT_GOTO_NOT_EQUAL(affi, 0, affi, EXIT);
+    ICUNIT_GOTO_EQUAL((affi & (affi - 1)), 0, affi, EXIT);
+
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    LOS_TRACE_EASY(0x7, 0xF001);
+    LOS_TraceStop();
+    head = LOS_TraceRecordGet();
+    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
+    frames = TraceScnFrames(head, &frameCnt);
+    ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
+    ICUNIT_GOTO_NOT_EQUAL(TraceScnIndex(frames, frameCnt, TRACE_USER_DEFAULT_FLAG | 0x7, 0xF001, 0), -1, 0, EXIT);
+
+EXIT:
+    TraceScnSessionEnd();
+    return LOS_OK;
+#else
+    ICUNIT_ASSERT_EQUAL(LOS_TraceStart(), LOS_OK, LOS_OK);
+    ICUNIT_ASSERT_EQUAL(OsTraceIsEnable(), TRUE, 0);
+
+    TraceScnSessionEnd();
+    return LOS_OK;
+#endif
+}
+
+VOID ItLosTrace077(VOID)
+{
+    TEST_ADD_CASE("ItLosTrace077", Testcase, TEST_LOS, TEST_FN_KERNELEXT_TRACE, TEST_LEVEL1, TEST_FUNCTION);
+}

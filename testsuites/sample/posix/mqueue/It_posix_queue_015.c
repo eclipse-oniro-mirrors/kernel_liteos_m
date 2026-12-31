@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -31,6 +31,7 @@
 
 #define QUEUE_NAME_MAX_LEN (MQUEUE_NAME_MAX_TEST * 2)
 
+/* Summary: mq_open/mq_close/mq_unlink(mqname); expects OK/EOK, mqueue=(mqd_t)-1. */
 static UINT32 Testcase(VOID)
 {
     CHAR mqname[QUEUE_NAME_MAX_LEN];

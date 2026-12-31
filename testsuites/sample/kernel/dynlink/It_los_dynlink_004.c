@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test shell script, shared library with ET_EXE flag, shared library with UNIX flag, or bad phdr */
+/* Summary: LOS_SoLoad of a shell script, an ET_EXEC object and a host-built DSO; expects NULL for each. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

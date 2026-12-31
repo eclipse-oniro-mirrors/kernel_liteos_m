@@ -58,6 +58,7 @@ static VOID HwiF01(void)
     g_testCount++;
 }
 
+/* Summary: An interrupt handler posts a semaphore a task pends on; expects g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

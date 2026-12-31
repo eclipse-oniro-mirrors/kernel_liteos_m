@@ -101,6 +101,7 @@ static VOID HwiF01(void)
     g_testCount++;
 }
 
+/* Summary: Three tasks pend and an interrupt handler posts; expects them to wake in turn, g_testCount 7. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

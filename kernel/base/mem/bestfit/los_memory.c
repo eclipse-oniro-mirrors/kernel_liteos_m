@@ -1537,7 +1537,7 @@ STATIC UINT32 OsMemInit(VOID *pool, UINT32 size)
     poolInfo->stat.memTotalUsed = sizeof(LosMemPoolInfo) + OS_MULTI_DLNK_HEAD_SIZE +
                                   OS_MEM_NODE_GET_SIZE(endNode->selfNode.sizeAndFlag);
     poolInfo->stat.memTotalPeak = poolInfo->stat.memTotalUsed;
-    poolInfo->stat.taskMemstats = g_osTaskMemstats;
+    g_osTaskMemstats = poolInfo->stat.taskMemstats;
 #endif
 
 #ifdef LOSCFG_MEM_HEAD_BACKUP

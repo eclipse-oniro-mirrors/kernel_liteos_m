@@ -47,6 +47,7 @@ static VOID SwtmrF01(VOID)
     g_testCount++;
 }
 
+/* Summary: LOS_EventPoll (AND 0xF) from a periodic software timer callback that writes 0xF; expects g_testCount 10. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

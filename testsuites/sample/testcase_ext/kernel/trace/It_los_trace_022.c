@@ -1,0 +1,142 @@
+/*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ *    conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ *    to endorse or promote products derived from this software without specific prior written
+ *    permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#include "osTest.h"
+#include "It_los_trace.h"
+#include "It_los_trace_scn.h"
+
+
+/* @brief Tests Testcase. */
+static UINT32 Testcase(VOID)
+{
+    UINT32 ret;
+    UINT32 q1 = (UINT32)-1;
+    UINT32 s1 = (UINT32)-1;
+    UINT32 s2 = (UINT32)-1;
+    UINT32 s3 = (UINT32)-1;
+    UINT32 q2 = (UINT32)-1;
+    UINT32 msg = 0xA5;
+    UINT32 rbuf = 0;
+    UINT32 rsize;
+    UINT32 i;
+    OfflineHead *head = NULL;
+    TraceEventFrame *frames = NULL;
+    UINT32 frameCnt = 0;
+
+    ret = TraceScnSessionBegin(TRACE_SEM_FLAG | TRACE_QUE_FLAG);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+
+    ret = LOS_SemCreate(1, &s1);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_QueueCreate("scn022a", 2, &q1, 0, 4);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_SemPend(s1, LOS_NO_WAIT);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_SemPost(s1);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_QueueWriteCopy(q1, &msg, sizeof(UINT32), LOS_NO_WAIT);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    rsize = sizeof(UINT32);
+    ret = LOS_QueueReadCopy(q1, &rbuf, &rsize, LOS_NO_WAIT);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_SemDelete(s1);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_QueueDelete(q1);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    LOS_TraceStop();
+
+    head = LOS_TraceRecordGet();
+    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
+    frames = TraceScnFrames(head, &frameCnt);
+    ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
+    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_CREATE, s1), 1, s1, EXIT);
+    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_DELETE, s1), 1, s1, EXIT);
+    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_CREATE, q1), 1, q1, EXIT);
+    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_DELETE, q1), 1, q1, EXIT);
+
+    LOS_TraceReset();
+    ret = LOS_TraceStart();
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+
+    ret = LOS_SemCreate(1, &s2);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_SemCreate(1, &s3);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_QueueCreate("scn022b", 2, &q2, 0, 4);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_SemPend(s2, LOS_NO_WAIT);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_SemPost(s3);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_QueueWriteCopy(q2, &msg, sizeof(UINT32), LOS_NO_WAIT);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    rsize = sizeof(UINT32);
+    ret = LOS_QueueReadCopy(q2, &rbuf, &rsize, LOS_NO_WAIT);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_SemDelete(s2);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_SemDelete(s3);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    ret = LOS_QueueDelete(q2);
+    ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
+    LOS_TraceStop();
+
+    head = LOS_TraceRecordGet();
+    ICUNIT_GOTO_NOT_EQUAL(head, NULL, 0, EXIT);
+    frames = TraceScnFrames(head, &frameCnt);
+    ICUNIT_GOTO_NOT_EQUAL(frames, NULL, 0, EXIT);
+
+    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_CREATE, TRACE_SCN_ID_ANY), 2, 2, EXIT);
+    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, SEM_DELETE, TRACE_SCN_ID_ANY), 2, 2, EXIT);
+    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_CREATE, TRACE_SCN_ID_ANY), 1, 1, EXIT);
+    ICUNIT_GOTO_EQUAL(TraceScnCount(frames, frameCnt, QUEUE_DELETE, TRACE_SCN_ID_ANY), 1, 1, EXIT);
+
+    for (i = 0; i < frameCnt; i++) {
+        if (frames[i].eventType == 0) {
+            continue;
+        }
+        ICUNIT_GOTO_NOT_EQUAL(frames[i].identity, s1, frames[i].identity, EXIT);
+        ICUNIT_GOTO_NOT_EQUAL(frames[i].identity, q1, frames[i].identity, EXIT);
+    }
+
+EXIT:
+    (VOID)LOS_SemDelete(s1);
+    (VOID)LOS_QueueDelete(q1);
+    (VOID)LOS_SemDelete(s2);
+    (VOID)LOS_SemDelete(s3);
+    (VOID)LOS_QueueDelete(q2);
+    TraceScnSessionEnd();
+    return LOS_OK;
+}
+
+VOID ItLosTrace022(VOID)
+{
+    TEST_ADD_CASE("ItLosTrace022", Testcase, TEST_LOS, TEST_FN_KERNELEXT_TRACE, TEST_LEVEL1, TEST_FUNCTION);
+}

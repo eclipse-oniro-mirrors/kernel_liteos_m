@@ -124,7 +124,8 @@ LITE_TEST_CASE(PosixStdlibAtoiTest, testStdlibAtoi003, Function | MediumTest | L
  */
 LITE_TEST_CASE(PosixStdlibAtoiTest, testStdlibAtoi004, Function | MediumTest | Level1)
 {
-    int value = atoi("2147483648");
+    static int (* volatile atoiFunc)(const char *) = atoi;
+    int value = atoiFunc("2147483648");
     if (value == -2147483648) {
         LOG("[DEMO] posix stdlib test case 4(except):atoi(%d) != 2147483648 ok.\n", value);
     } else {

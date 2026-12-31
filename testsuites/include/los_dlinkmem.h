@@ -232,7 +232,7 @@ extern UINT32 LOS_DLnkGetMemTskId(void *ptr);
 /*
  * memcheck error code: the pPtr addr not in the suit range
  * Value: 0x02000102
- * Solution: check pPtr and comfirm it included by stack
+ * Solution: check pPtr and confirm it included by stack
  */
 #define OS_ERRNO_MEMCHECK_OUTSIDE LOS_ERRNO_OS_ERROR(OS_MOD_MEM, 0x2)
 /*

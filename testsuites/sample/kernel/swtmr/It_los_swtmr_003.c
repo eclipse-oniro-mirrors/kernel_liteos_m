@@ -43,6 +43,7 @@ static VOID Case1(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(4t, once, aligned) + delete; expects the SWTMR error codes. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -50,21 +51,18 @@ static UINT32 Testcase(VOID)
 
     g_testCount = 0;
 
-    // 4, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_ALIGN_FLAG, Case1, NULL, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SWTMR_RET_PTR_NULL, ret, EXIT);
 
     ret = LOS_SWTMR_CREATE(0, 0, NULL, &swTmrID, 0);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SWTMR_INTERVAL_NOT_SUITED, ret, EXIT);
 
-    // 4, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_ALIGN_FLAG, NULL, &swTmrID, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SWTMR_PTR_NULL, ret, EXIT);
 
     ret = LOS_SWTMR_CREATE(0, LOS_SWTMR_MODE_ONCE | LOS_SWTMR_ALIGN_FLAG, Case1, &swTmrID, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SWTMR_INTERVAL_NOT_SUITED, ret, EXIT);
 
-    // 4, Timeout interval of a periodic software timer. 3, mode of swtmr.
     ret = LOS_SWTMR_CREATE(4, 3, Case1, &swTmrID, 0xffff);
     ICUNIT_GOTO_EQUAL(ret, LOS_ERRNO_SWTMR_MODE_INVALID, ret, EXIT);
 

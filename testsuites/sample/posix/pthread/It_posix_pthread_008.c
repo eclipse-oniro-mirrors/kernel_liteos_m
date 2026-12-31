@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -32,6 +32,7 @@
 
 static INT32 g_pthreadSchedPolicy = 0;
 
+/* Summary: pthread_attr_init/pthread_attr_setschedpolicy; expects OK/EINVAL/ENOTSUP, priority=PTHREAD_IS_ERROR. */
 static UINT32 Testcase(VOID)
 {
     pthread_attr_t attr;

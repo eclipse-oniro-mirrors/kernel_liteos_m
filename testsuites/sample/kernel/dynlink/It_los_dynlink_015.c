@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test that interfaces in dynamic_athmtc.so */
+/* Summary: LOS_FindSym on dynamic_athmtc.so; expects six loop/branch functions found, each with its expected output. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

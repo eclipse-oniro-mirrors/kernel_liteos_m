@@ -43,9 +43,9 @@
 #define OS_INVALID_SEM_ID  0xFFFFFFFF
 
 #ifdef LOSCFG_KERNEL_CPUP
-LITE_OS_SEC_BSS STATIC CPUP_INFO_S g_taskCpupAll[KERNEL_TSK_LIMIT];
-LITE_OS_SEC_BSS STATIC CPUP_INFO_S g_taskCpupMultiRecord[KERNEL_TSK_LIMIT];
-LITE_OS_SEC_BSS STATIC CPUP_INFO_S g_taskCpupOneRecord[KERNEL_TSK_LIMIT];
+LITE_OS_SEC_BSS STATIC UINT16 g_taskCpupAll[KERNEL_TSK_LIMIT];
+LITE_OS_SEC_BSS STATIC UINT16 g_taskCpupMultiRecord[KERNEL_TSK_LIMIT];
+LITE_OS_SEC_BSS STATIC UINT16 g_taskCpupOneRecord[KERNEL_TSK_LIMIT];
 #endif
 
 LITE_OS_SEC_BSS STATIC UINT32      g_taskWaterLine[KERNEL_TSK_LIMIT];
@@ -208,12 +208,12 @@ STATIC VOID OsDebugTskInfoData(const LosTaskCB *allTaskArray)
 
 #ifdef LOSCFG_KERNEL_CPUP
         EXCINFO_PRINTK(TASK_CPUP_FMT,
-                       g_taskCpupAll[taskCB->taskId].uwUsage / LOS_CPUP_PRECISION_MULT,
-                       g_taskCpupAll[taskCB->taskId].uwUsage % LOS_CPUP_PRECISION_MULT,
-                       g_taskCpupMultiRecord[taskCB->taskId].uwUsage / LOS_CPUP_PRECISION_MULT,
-                       g_taskCpupMultiRecord[taskCB->taskId].uwUsage % LOS_CPUP_PRECISION_MULT,
-                       g_taskCpupOneRecord[taskCB->taskId].uwUsage / LOS_CPUP_PRECISION_MULT,
-                       g_taskCpupOneRecord[taskCB->taskId].uwUsage % LOS_CPUP_PRECISION_MULT);
+                       g_taskCpupAll[taskCB->taskId] / LOS_CPUP_PRECISION_MULT,
+                       g_taskCpupAll[taskCB->taskId] % LOS_CPUP_PRECISION_MULT,
+                       g_taskCpupMultiRecord[taskCB->taskId] / LOS_CPUP_PRECISION_MULT,
+                       g_taskCpupMultiRecord[taskCB->taskId] % LOS_CPUP_PRECISION_MULT,
+                       g_taskCpupOneRecord[taskCB->taskId] / LOS_CPUP_PRECISION_MULT,
+                       g_taskCpupOneRecord[taskCB->taskId] % LOS_CPUP_PRECISION_MULT);
 #endif /* LOSCFG_KERNEL_CPUP */
 #ifdef LOSCFG_MEM_TASK_STAT
         EXCINFO_PRINTK(TASK_MEM_FMT, OsMemTaskUsage(taskCB->taskId));
@@ -221,6 +221,21 @@ STATIC VOID OsDebugTskInfoData(const LosTaskCB *allTaskArray)
         EXCINFO_PRINTK("\n");
     }
 }
+
+#ifdef LOSCFG_KERNEL_CPUP
+STATIC VOID OsTaskCpupSnapshot(VOID)
+{
+#ifdef LOSCFG_OBSOLETE_API
+    OsAllTaskCpuUsageOnly(g_taskCpupAll, CPUP_LESS_THAN_1S);
+    OsAllTaskCpuUsageOnly(g_taskCpupMultiRecord, CPUP_IN_10S);
+    OsAllTaskCpuUsageOnly(g_taskCpupOneRecord, CPUP_IN_1S);
+#else
+    OsAllCpuUsageOnly(g_taskCpupAll, CPUP_ALL_TIME);
+    OsAllCpuUsageOnly(g_taskCpupMultiRecord, CPUP_LAST_MULIT_RECORD);
+    OsAllCpuUsageOnly(g_taskCpupOneRecord, CPUP_LAST_ONE_RECORD);
+#endif
+}
+#endif
 
 UINT32 OsDbgTskInfoGet(UINT32 taskId)
 {
@@ -244,18 +259,7 @@ UINT32 OsDbgTskInfoGet(UINT32 taskId)
             lockFlag = TRUE;
         }
 #ifdef LOSCFG_KERNEL_CPUP
-#ifdef LOSCFG_OBSOLETE_API
-        (VOID)LOS_AllTaskCpuUsage(g_taskCpupAll, CPUP_LESS_THAN_1S);
-        (VOID)LOS_AllTaskCpuUsage(g_taskCpupMultiRecord, CPUP_IN_10S);
-        (VOID)LOS_AllTaskCpuUsage(g_taskCpupOneRecord, CPUP_IN_1S);
-#else
-        /* LOS_AllCpuUsage() and the CPUP_LAST_* / CPUP_ALL_TIME modes exist only
-         * in the current CPUP implementation; the obsolete one (LOSCFG_OBSOLETE_API)
-         * provides LOS_AllTaskCpuUsage() instead. */
-        (VOID)LOS_AllCpuUsage(LOSCFG_BASE_CORE_TSK_LIMIT, g_taskCpupAll, CPUP_ALL_TIME, 1);
-        (VOID)LOS_AllCpuUsage(LOSCFG_BASE_CORE_TSK_LIMIT, g_taskCpupMultiRecord, CPUP_LAST_MULIT_RECORD, 1);
-        (VOID)LOS_AllCpuUsage(LOSCFG_BASE_CORE_TSK_LIMIT, g_taskCpupOneRecord, CPUP_LAST_ONE_RECORD, 1);
-#endif
+        OsTaskCpupSnapshot();
 #endif
         OsTaskWaterLineGet(g_osTaskCBArray);
 

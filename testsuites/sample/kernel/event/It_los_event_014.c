@@ -61,6 +61,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead (OR, timeout 0) in a task that suspends itself; expects LOS_TaskResume to finish it. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

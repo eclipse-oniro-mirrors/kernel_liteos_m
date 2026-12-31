@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -30,6 +30,7 @@
 
 #include "It_posix_pthread.h"
 
+/* Summary: pthread_cond_init(NULL); expects EINVAL. */
 static UINT32 Testcase(VOID)
 {
     int rc;

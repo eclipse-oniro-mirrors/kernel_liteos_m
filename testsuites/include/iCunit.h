@@ -148,7 +148,6 @@ typedef struct {
     iUINT32 passCount;
 } ICUNIT_MODULE_STAT_S;
 
-/* 用例耗时统计（ICUNIT_CASE_TIME_STAT=0 时仅记录/打印为空，头文件不做条件裁剪，规避包含顺序问题） */
 typedef struct {
     iCHAR *pcCaseID;
     iUINT64 costUs;

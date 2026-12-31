@@ -45,12 +45,15 @@
 #include "posix_test.h"
 #endif
 #if (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_ICUNIT_POSIX)
-extern void ItSuitePosixSample(void);
+extern int PthreadFuncTestSuite(void);
+extern void ItSuitePosixPthread(void);
+extern void ItSuitePosixMutex(void);
+extern void ItSuitePosixMqueue(void);
 #endif
 #if (LOS_XTS_TEST == 1)
 #include "xts_test.h"
 #endif
-#include "los_trace.h" /* WS63 TestHwiTrigger 补发 HWI_TRIGGER API 等价帧所需 */
+#include "los_trace.h"
 
 UINT32 volatile g_testCount;
 UINT32 g_testTskHandle;
@@ -159,83 +162,39 @@ extern VOID ItSuiteLosUart(VOID);
 #ifdef LOSCFG_TEST_ICUNIT_KERNEL
 
 
+#ifdef LOSCFG_TEST_SUITE_BASELINE
 void TestKernel(void)
 {
 #if (LOS_KERNEL_ATOMIC_TEST == 1)
     ItSuiteLosAtomic();
-#if defined(LOSCFG_TEST_UART_DRV)
-    ItSuiteLosUart();
-#endif
 
 #endif
 #if (LOS_KERNEL_CORE_TASK_TEST == 1)
     ItSuiteLosTask();
 #endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpTask();
-#endif
 #if (LOS_KERNEL_IPC_QUEUE_TEST == 1)
     ItSuiteLosQueue();
-#endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpQueue();
 #endif
 #if (LOS_KERNEL_IPC_MUX_TEST == 1)
     ItSuiteLosMux();
 #endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpMux();
-#endif
 #if (LOS_KERNEL_IPC_EVENT_TEST == 1)
     ItSuiteLosEvent();
-#endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpEvent();
 #endif
 #if (LOS_KERNEL_IPC_SEM_TEST == 1)
     ItSuiteLosSem();
 #endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpSem();
-#endif
-#if (LOS_KERNEL_IPC_RWSEM_TEST == 1)
-    ItSuiteLosRwsem();
-#endif
 #if (LOS_KERNEL_CORE_SWTMR_TEST == 1)
     ItSuiteLosSwtmr();
-#endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpSwtmr();
 #endif
 #if (LOS_KERNEL_HWI_TEST == 1)
     ItSuiteLosHwi();
 #endif
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpHwi();
-#endif
 #if (LOS_KERNEL_MEM_TEST == 1)
     ItSuiteLosMem();
 #endif
-#if (LOS_KERNEL_CORE_CPUP_TEST == 1)
-    ItSuiteLosCpup();
-#ifdef LOSCFG_KERNEL_SMP
-    ItSuiteSmpCpup();
-#endif
-#endif
-#if (LOS_KERNEL_CORE_CPUP_OBSOLETE_TEST == 1)
-    ItSuiteLosCpupObsolete();
-#endif
 #if (LOS_KERNEL_DYNLINK_TEST == 1)
     ItSuiteLosDynlink();
-#endif
-#if (LOS_KERNEL_DYNLOAD_TEST == 1)
-    ItSuiteLosDynload();
-#endif
-#if (LOS_KERNEL_HPL_TEST == 1)
-    ItSuiteLosHpl();
-#endif
-#if (LOS_KERNEL_CPPSUPPORT_TEST == 1)
-    ItSuiteLosCppsupport();
 #endif
 
 #if (LOS_KERNEL_LMS_TEST == 1)
@@ -249,42 +208,12 @@ void TestKernel(void)
 #if (LOS_KERNEL_LMK_TEST == 1)
     ItSuiteLosLmk();
 #endif
-
 #if (LOS_KERNEL_SIGNAL_TEST == 1)
     ItSuiteLosSignal();
 #endif
-#if (LOS_KERNEL_MISC_TEST == 1)
-    ItSuiteLosMisc();
-#endif
 
-#if (LOS_KERNEL_CACHE_TEST == 1)
-    ItSuiteLosCache();
-#endif
-
-#if (LOS_KERNEL_TRACE_TEST == 1)
-    ItSuiteLosTrace();
-#endif
-
-#if (LOS_KERNEL_PERF_TEST == 1)
-    ItSuiteLosPerf();
-#endif
-
-#if (LOS_KERNEL_EXC_TEST == 1)
-    ItSuiteLosExc();
-#endif
-
-#if (LOS_KERNEL_SHELL_TEST == 1)
-    ItSuiteLosShell();
-#endif
-
-#if (LOS_KERNEL_FATFS_TEST == 1)
-    ItSuiteFatfs();
-#endif
-
-#if (LOS_KERNEL_TCB_VERIFY_TEST == 1)
-    ItSuiteLosTcbVerify();
-#endif
 }
+#endif
 #endif /* LOSCFG_TEST_ICUNIT_KERNEL */
 
 #if (CMSIS_OS_VER == 2)
@@ -316,11 +245,6 @@ void TestCmsis2(void)
 #endif
 
 #ifdef LOSCFG_TEST_LOOP_ENABLE
-/* LOS_TickCountGet 为 cycle 换算计数(g_cyclesPerTick 由板级 g_sysTickTimer->freq 推出),
- * 板级 freq 与真实计数频率失配时(WS63 实测:OS 时间域=0.5×墙钟,ItLosTask120 用例
- * OS 计时 15.000s vs 主机串口时间戳 29.997s)tick 计数不代表墙钟。时限/时长换算
- * 优先用实测率 LOSCFG_TEST_LOOP_TICKS_PER_SEC(板级 fragment 标定),
- * 0 则退回标称 LOSCFG_BASE_CORE_TICK_PER_SECOND。 */
 #if (LOSCFG_TEST_LOOP_TICKS_PER_SEC > 0)
 #define TEST_LOOP_TICK_RATE ((UINT64)LOSCFG_TEST_LOOP_TICKS_PER_SEC)
 #else
@@ -331,15 +255,6 @@ void TestCmsis2(void)
 VOID TestTaskEntry(VOID)
 {
 #ifdef LOSCFG_TEST_LOOP_ENABLE
-    /* 7x24 耐久循环:整个测试序列按轮次重复执行,直到 LOSCFG_TEST_LOOP_HOURS
-     * 小时届满才退出循环、打印唯一的 '--- Test End ---'(串口采集停采标记)。
-     * 时间判断基于 LOS_TickCountGet()(UINT64,无回绕)。
-     * - g_passResult/g_failResult/g_crashResult 为 boot 累计(ICunitInit 不清零),
-     *   轮间仅经 ICunitInit 复位定长数组(失败日志 50 条/用例表/模块统计/
-     *   慢用例 TOP10),轮内详情逐轮落盘;下方 'failed/success count' 尾段
-     *   统计天然是累计值。
-     * - ResLeak 只初始化一次:跨轮累计追踪资源泄漏(耐久测试关注点)。
-     * - 每轮末尾打印 [Loop] 小结:轮内增量+累计+ResLeak 总数+已进行时长。 */
     UINT32 loopRound = 0;
     UINT32 roundPassBase = 0;
     UINT32 roundFailBase = 0;
@@ -373,9 +288,9 @@ VOID TestTaskEntry(VOID)
     while (1) {
         if (loopRound > 0) {
             dprintf("\t\n --- Test Start (round %u) --- \n\n", loopRound + 1);
-            ICunitInit();  /* 轮间复位定长统计数组;套件函数每轮自行重注册用例表 */
+            ICunitInit();
         }
-        roundPassBase = g_passResult; /* 轮内增量基线(全局计数为 boot 累计) */
+        roundPassBase = g_passResult;
         roundFailBase = g_failResult;
         roundCrashBase = g_crashResult;
 #endif
@@ -390,26 +305,64 @@ VOID TestTaskEntry(VOID)
      * DT_SetGet* and calls the target API directly, see sample/fuzz/) OR
      * the normal test suites, never both. */
 #ifdef LOSCFG_KERNEL_FUZZ
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
     ItSuiteFuzzAll();
+#endif
+#endif
+#ifdef LOSCFG_KERNEL_DTFUZZ
+    ItSuiteDtfuzzAll();
 #endif
 #ifdef LOSCFG_KERNEL_TEST
 #ifdef LOSCFG_TEST_ICUNIT_KERNEL
+extern VOID TestKernelExt(VOID);
+extern VOID ItSuitePosixSampleExt(VOID);
+extern VOID ItSuitePosixUnittestExt(VOID);
+extern VOID CmsisFuncTestSuiteExt(VOID);
+extern VOID XtsTestSuiteExt(VOID);
+#ifdef LOSCFG_TEST_SUITE_BASELINE
     TestKernel();
+#endif
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
+    TestKernelExt();
+#endif
 #endif
 
 #if (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_ICUNIT_POSIX)
-    ItSuitePosixSample();
+#ifdef LOSCFG_TEST_SUITE_BASELINE
+    PthreadFuncTestSuite();
+    ItSuitePosixPthread();
+    ItSuitePosixMutex();
+    ItSuitePosixMqueue();
+#endif
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
+    ItSuitePosixSampleExt();
+#endif
 #endif
 #if (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_UNI_POSIX)
+#ifdef LOSCFG_TEST_SUITE_BASELINE
     ItSuitePosixUnittest();
+#endif
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
+    ItSuitePosixUnittestExt();
+#endif
 #endif
 
 #if (LOS_CMSIS_TEST == 1) && defined(LOSCFG_TEST_ICUNIT_CMSIS)
+#ifdef LOSCFG_TEST_SUITE_BASELINE
     CmsisFuncTestSuite();
+#endif
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
+    CmsisFuncTestSuiteExt();
+#endif
 #endif
 
 #if(LOS_XTS_TEST == 1) && defined(LOSCFG_TEST_UNI_XTS)
+#ifdef LOSCFG_TEST_SUITE_BASELINE
     XtsTestSuite();
+#endif
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
+    XtsTestSuiteExt();
+#endif
 #endif
 
 #if defined(LOSCFG_MCS)
@@ -421,17 +374,15 @@ VOID TestTaskEntry(VOID)
 #endif
 
 #if defined(LOSCFG_FS_YAFFS) && (LOS_POSIX_TEST == 1) && defined(LOSCFG_TEST_UNI_POSIX)
-    /* yaffs 套件放最后：其专用池（124KB，TestYaffsVolumeEnsure 时 malloc）
-     * 自 Ensure 起常驻到复位（卷保持挂载），若在 ItSuitePosix 内执行会饿死
-     * 其后的 CMSIS/XTS 线程栈分配（实测 pthread/CMSIS 大面积 ENOMEM）。
-     * 放在全部堆敏感套件之后，池常驻不影响任何用例。 */
     extern VOID PosixFsYaffsTest(VOID);
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
     PosixFsYaffsTest();
+#endif
 #endif
 #endif
 
 #ifdef LOSCFG_TEST_LOOP_ENABLE
-        ICunitPrintFailLogs();  /* 轮内模块统计+失败明细(下轮 ICunitInit 复位前落盘) */
+        ICunitPrintFailLogs();
         ICunitPrintTimeStats();
         {
             UINT64 loopElapsedTicks = LOS_TickCountGet() - loopBaseTick;
@@ -461,7 +412,7 @@ VOID TestTaskEntry(VOID)
     dprintf("\nfailed count:%d, success count:%d\n", g_failResult, g_passResult);
     dprintf("[Crash-Skip] count:%d\n", g_crashResult);
     dprintf("[ResLeak] total resource leak count: %u\n", OsResLeakGetTotalLeakCnt());
-#ifdef LOSCFG_KERNEL_FUZZ
+#if defined(LOSCFG_KERNEL_FUZZ) || defined(LOSCFG_KERNEL_DTFUZZ)
     extern UINT32 FuzzGuardRedirectCount(void);   /* fuzz_common.c */
     dprintf("[FuzzGuard] redirected %u mutations away from live resources\n", FuzzGuardRedirectCount());
 #endif
@@ -479,18 +430,12 @@ VOID TestTaskEntry(VOID)
 #endif
     dprintf("--- Test End ---\n");
 
-#if defined(LOSCFG_ARM_GIC_V3) && defined(LOSCFG_MCS)
-    /* Sequence-terminal fault injection (ItLosHwi057 contract: 必须为测试
-     * 序列最后一个用例): lock the GICD MMU window and read GICD_CTLR ->
-     * Translation Fault -> "GICD access blocked" classifier message ->
-     * exception dump -> AMP slave self-powers-off (ExcSlavePoweroff ->
-     * CPU_OFF). Runs AFTER the summary print so the counted suite result
-     * survives; pass evidence is the classifier message + dump on the
-     * serial console, never an iCUnit count (see it_los_hwi_057.c).
-     * 双门控对非 AMP 板(qemu/ws63/hi3322)编译惰性。 */
+#if defined(LOSCFG_ARM_GIC_V3) && defined(LOSCFG_MCS) && defined(LOSCFG_TEST_ICUNIT_KERNEL)
     extern VOID ItLosHwi057(VOID);
     dprintf("\n--- ItLosHwi057: terminal GICD fault injection ---\n");
+#ifdef LOSCFG_TEST_SUITE_EXTENSION
     ItLosHwi057();
+#endif
 #endif
 }
 
@@ -566,11 +511,9 @@ UINT32 LosAppInit(VOID)
 #define HIW_SYS_COUNT (26 + 6)
 #endif
 
-extern VOID HalIrqEnable(UINT32 vector);
-
 #ifdef LOSCFG_PLATFORM_WS63_M
 
-/* WS63 TIMER1: base 0x44002200, load_count0@+0x00, load_count1@+0x04,
+/* the board TIMER1: base 0x44002200, load_count0@+0x00, load_count1@+0x04,
  * control@+0x10, eoi@+0x14.
  * control: bit0=enable, bits[2:1]=mode (00=one-shot, 01=periodic). TIMER_CLOCK=80MHz.
  * eoi: write 1 to clear interrupt pending flag. */
@@ -599,8 +542,8 @@ static VOID HalTimerStart(UINT32 hwiNum)
         volatile UINT32 *load1 = (volatile UINT32 *)WS63_TIMER1_LOAD_COUNT1;
         volatile UINT32 *ctrl  = (volatile UINT32 *)WS63_TIMER1_CONTROL;
 
-        HalIrqEnable(hwiNum);             /* enable TIMER_1_IRQN at PLIC */
-        *load0 = 80;                 /* ~1µs @ 80MHz (ws63 TIMER_CLOCK) */
+        (VOID)LOS_HwiEnable(hwiNum);      /* enable TIMER_1_IRQN at PLIC */
+        *load0 = 80;                 /* ~1us @ 80MHz (the board TIMER_CLOCK) */
         *load1 = 0;                      /* clear high 32-bit (match tick setup) */
         *ctrl  = TIMER1_CTRL_DISABLE;   /* disable timer */
         *ctrl  = TIMER1_CTRL_ENABLE;    /* enable timer, one-shot */
@@ -610,9 +553,6 @@ static VOID HalTimerStart(UINT32 hwiNum)
 VOID TestHwiTrigger(UINT32 hwiNum)
 {
     if (hwiNum == TIMER_1_IRQN) {
-        /* TIMER1 通道绕过 LOS_HwiTrigger API(寄存器直写不产生 HWI_TRIGGER 帧)，
-         * 在任务态补发 API 等价帧，使 trace HWI 族用例的 TRIGGER 帧断言
-         * 在 WS63 上与软触发板(qemu/CLIC)同口径(hwiActive=0, 先于 IN/OUT) */
         LOS_TRACE(HWI_TRIGGER, hwiNum);
     }
     HalTimerStart(hwiNum);
@@ -633,7 +573,7 @@ UINT32 TestHwiDelete(UINT32 hwiNum)
 
 #elif LOSCFG_RISCV_LCMP_CLIC
 /*
- * CLIC-based platforms (hi3322) have working software-trigger (INTIP
+ * CLIC-based platforms (the wearable SoC) have working software-trigger (INTIP
  * pending bit) and proper create/delete/unmask via the HwiControllerOps
  * framework.  Use the real LOS_Hwi* APIs so HWI tests function correctly.
  */
@@ -682,17 +622,11 @@ VOID TestHwiClear(UINT32 hwiNum)
     LOS_HwiClear(hwiNum);
 }
 #else
-/*
- * ws63 PLIC (himideerv200) has no software-trigger mechanism (LOCIPD is
- * read-only, HalIrqTrigger is a stub). Calling HalIrqEnable on a real PLIC
- * source would enable a hardware interrupt whose handler dispatch is broken
- * (OsIntHandle is a stub), causing an interrupt storm and crash. Make
- * TestHwiTrigger a no-op so HWI tests fail gracefully without crashing.
- */
+/* No software trigger on this controller: only unmask the source. */
 VOID TestHwiTrigger(UINT32 hwiNum)
 {
     (VOID)hwiNum;
-    HalIrqEnable(hwiNum);
+    (VOID)LOS_HwiEnable(hwiNum);
 }
 
 UINT32 TestHwiDelete(UINT32 hwiNum)
@@ -719,7 +653,7 @@ UINT64 LosCpuCycleGet(VOID)
 
 #ifdef __ARM_ARCH_7A__
 /* Cortex-A (GIC): spin iterations after software-pend. GIC delivery takes
- * ~1µs; 10000 volatile iterations ≈ 70µs @ ~900MHz — 70x margin, and only
+ * ~1us; 10000 volatile iterations ≈ 70us @ ~900MHz - 70x margin, and only
  * costs time when the IRQ is masked (test fails anyway in that case). */
 #define OS_HWI_TRIG_SPIN 10000
 #endif

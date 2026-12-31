@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -43,6 +43,7 @@ static pthread_mutex_t g_mutex1, g_mutex2;
  *       thus this test does not cover the statement in the last sentence.
  *
  */
+/* Summary: pthread_mutexattr_init/pthread_mutex_init/pthread_mutexattr_destroy(&mta); expects OK. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutexattr_t mta;

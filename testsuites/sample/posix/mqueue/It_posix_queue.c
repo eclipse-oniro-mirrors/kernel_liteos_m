@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -105,10 +105,4 @@ VOID ItSuitePosixMqueue(void)
     ItPosixQueue050();
     ItPosixQueue051();
     ItPosixQueue052();
-    ItPosixQueue053();
-    ItPosixQueue054();
-    ItPosixQueue055();
-    ItPosixQueue056();
-    ItPosixQueue057();
-    ItPosixQueue058();
 }

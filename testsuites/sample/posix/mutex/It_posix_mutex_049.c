@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -8,8 +8,8 @@
  * conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright notice, this list
- * of the following disclaimer in the documentation and/or other materials
- * provided with the distribution.
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
  *
  * 3. Neither the name of the copyright holder nor the names of its contributors may be used
  * to endorse or promote products derived from this software without specific prior written
@@ -106,6 +106,7 @@ static VOID *TaskF03(void *arg)
     return NULL;
 }
 
+/* Summary: pthread_mutex_init/pthread_create/pthread_mutex_destroy(&g_mutex075); expects OK, g_testCount 9. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

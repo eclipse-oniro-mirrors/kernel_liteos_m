@@ -42,6 +42,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: LOS_HwiCreate with a counting handler, triggered in a loop; expects g_testCount to equal loop + 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

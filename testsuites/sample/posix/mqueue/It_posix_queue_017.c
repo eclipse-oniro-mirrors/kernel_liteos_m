@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -29,6 +29,7 @@
  */
 #include "It_posix_queue.h"
 
+/* Summary: mq_open/mq_close/mq_unlink(qname); expects OK, queue!=(mqd_t)-1. */
 static UINT32 Testcase(VOID)
 {
     CHAR qname[MQUEUE_STANDARD_NAME_LENGTH];

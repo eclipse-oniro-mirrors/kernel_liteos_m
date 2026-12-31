@@ -57,7 +57,7 @@ VOID ItSuiteLosHwi()
  * IRQ while interrupts are masked and deletes it before it can ever be serviced;
  * g_testCount never reaches 10 and the busy-wait loop hangs. Skip under ISR mode.
  */
-#ifndef LOSCFG_TEST_AMP_SLAVE /* align re-arm turns 1-tick aligned periodic timers into back-to-back fire on this port (prio-0 swtmr task starves the busy-wait test); kernel clamps do not rescue it (verified 20261027 clean-firmware release test) */
+#ifndef LOSCFG_TEST_AMP_SLAVE /* align re-arm turns 1-tick aligned periodic timers into back-to-back fire on this port (prio-0 swtmr task starves the busy-wait test); kernel clamps do not rescue it (verified clean-firmware release test) */
     ItLosHwi026();
 #endif
 #endif
@@ -78,28 +78,14 @@ VOID ItSuiteLosHwi()
 /**
  * 039: tests LOS_HwiDisable-then-trigger, but HalTimerStart (TestHwiTrigger) calls
  * HalIrqEnable which re-enables the IRQ -> disable window broken, g_testCount==1 at the
- * "expect 0" assert. Logic incompatibility with ws63 timer1 trigger.
- * 040: error-handling test; ws63 g_hwiControllerOps incomplete (missing enableIrq/etc) ->
+ * "expect 0" assert. Logic incompatibility with the board timer1 trigger.
+ * 040: error-handling test; the board g_hwiControllerOps incomplete (missing enableIrq/etc) ->
  * invalid-IRQ ops return OPS_FUNC_NULL instead of NUM_INVALID; also leaks HWI on failure
  * -> cascades 041/044/045/046 ALREADY_CREATED. Skip, analyze later.
  */
     ItLosHwi039();
     ItLosHwi040();
 #endif
-#ifdef LOSCFG_IRQ_RESP_COUNT
-    ItLosHwi041();
-#endif
-#ifdef LOSCFG_HWI_BOTTOM_HALF
-    ItLosHwi042();
-    ItLosHwi048();
-#endif
-#ifdef LOSCFG_HWI_PRE_POST_PROCESS
-    ItLosHwi044();
-#endif
-#ifdef LOSCFG_HWI_WITH_ARG
-    ItLosHwi045();
-#endif
-    ItLosHwi046();
 #if (LOS_KERNEL_MULTI_HWI_TEST == 1)
     ItLosHwi003();
     ItLosHwi005();
@@ -119,46 +105,16 @@ VOID ItSuiteLosHwi()
     ItLosHwi033();
 #endif
 #endif
-    ItLosHwi047();
-    ItLosHwi049();
-    ItLosHwi050();
-    ItLosHwi051();
-#if defined(LOSCFG_ARCH_ARM) && defined(LOSCFG_CORTEX_M_NVIC)
-    /* 052: 真驱动 ops 下 Trigger/Clear 闭环, 仅 qemu(cortex-m NVIC) */
-    ItLosHwi052();
-#if defined(LOSCFG_HWI_ENABLE_ON_CREATE)
-    /* 059: create 后即可响应, 仅 LOSCFG_HWI_ENABLE_ON_CREATE 打开的 qemu(cortex-m NVIC) */
-    ItLosHwi059();
-#endif
-#endif
-#if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_HIMIDEERV200_PLIC)
-    /* 053: 高段向量(32..95) LOCIEN0/1 与 LOCIPRI reg1-8, 仅 ws63(himideerv200 PLIC) */
-    ItLosHwi053();
-#endif
-    /* 058: LOS_IntUnLock 返回值三架构分叉契约 + 解锁后 tick 恢复投递, 全板 */
-    ItLosHwi058();
 #if defined(LOSCFG_ARCH_RISCV) && defined(LOSCFG_RISCV_LCMP_CLIC) && defined(LOSCFG_ARCH_INTERRUPT_PREEMPTION)
-    /* 060-064: 中断嵌套(高优先级抢占/同低优先级不嵌套/多个中断同时挂起/tick 抢占与不可被抢占/中断栈水位),
-     * 仅 hi3322(LCMP CLIC) */
-    ItLosHwi060();
-    ItLosHwi061();
-    ItLosHwi064();
-#ifdef LOSCFG_HWI_PRE_POST_PROCESS
-    ItLosHwi062();
-#endif
-#ifdef LOSCFG_PLATFORM_HI3322
-    ItLosHwi063();
-#endif
+    /* 060-064: interrupt nesting cases (higher-priority preemption, no nesting at the same or lower
+     * priority, several pending interrupts, tick preemption, interrupt stack level); wearable SoC only. */
 #endif
 #if defined(LOSCFG_ARM_GIC_V3) && defined(LOSCFG_MCS)
-    /* 054-057: GICD MMU 访问开关(AMP 中断隔离), 仅 rk3568 AMP slave.
-     * 054: 状态机往返/ALREADY 语义/压力循环; 055: 锁定期间中断投递独立性;
-     * 056: 页表池往返零消耗; 057: 序列终位 fault 注入(锁定态读 GICD ->
-     * Translation Fault -> 专属提示 -> CPU_OFF, 其后的套件不再执行). */
-    ItLosHwi054();
-    ItLosHwi055();
-    ItLosHwi056();
-    /* 057 移至 osTest.c 序列终位(其契约要求全套件最后执行, 聚合尾部中段调用
-     * 会关核杀掉其后所有套件); 本块 GICv3+MCS 双门控仅 AMP 从核生效 */
+    /* 054-057: GICD MMU access switch (AMP interrupt isolation), rk3568 AMP slave only.
+     * 054: state machine round trips, ALREADY semantics and a stress loop; 055: interrupt delivery
+     * stays independent while the switch is locked; 056: page-table pool round trips at no cost;
+     * 057: a fault injected by reading GICD while locked (Translation Fault, then CPU_OFF). */
+    /* 057 runs from osTest.c as the last case of the whole suite; calling it here would take the core
+     * offline and skip every later suite. The GICv3+MCS guard applies to the AMP slave core only. */
 #endif
 }

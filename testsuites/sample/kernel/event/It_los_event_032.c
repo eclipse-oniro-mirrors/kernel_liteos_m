@@ -75,6 +75,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID03);
 }
 
+/* Summary: LOS_EventRead (AND 0xF) with different timeouts in three tasks; expects all to time out, g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

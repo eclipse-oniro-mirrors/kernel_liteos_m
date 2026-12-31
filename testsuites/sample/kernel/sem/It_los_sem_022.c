@@ -67,6 +67,7 @@ static VOID TaskF02(void)
     LOS_TaskDelete(g_testTaskID02);
 }
 
+/* Summary: One task pends while another posts under LOS_TaskLock; expects g_testCount 3 after cleanup. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

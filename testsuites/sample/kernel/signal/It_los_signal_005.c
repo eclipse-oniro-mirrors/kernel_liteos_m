@@ -38,6 +38,7 @@ STATIC VOID SigHandler(INT32 sig)
     g_sigValue = sig;
 }
 
+/* Summary: LOS_SignalMask(LOS_SIG_BLOCK) then send SIGUSR1; expects LOS_ERRNO_SIGNAL_NO_SET while masked. */
 STATIC UINT32 Testcase(VOID)
 {
     sigset_t newSet;

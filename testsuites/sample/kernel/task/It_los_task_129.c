@@ -1,4 +1,3 @@
-#ifdef LOSCFG_TASK_STACK_STATIC_ALLOCATION
 /*
  * Copyright (c) 2021-2021 Huawei Device Co., Ltd. All rights reserved.
  *
@@ -29,6 +28,8 @@
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#ifdef LOSCFG_TASK_STACK_STATIC_ALLOCATION
+
 #include "osTest.h"
 #include "It_los_task.h"
 
@@ -38,6 +39,7 @@ static VOID *TaskDeatchf01(void *argument)
     return NULL;
 }
 
+/* Summary: TaskCreateStatic/TaskJoin/TaskDelete; expects LOS_OK, TSK_NOT_CREATED, TSK_STKSZ_NOT_ALIG, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -50,13 +52,13 @@ static UINT32 TestCase(VOID)
     g_testCount = 0;
 
     osTaskInitParam.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskDeatchf01;
-    osTaskInitParam.pcName = "deatch";
+    osTaskInitParam.pcName = "detach";
     osTaskInitParam.usTaskPrio = TASK_PRIO_TEST - 5; /* 5: Relatively high priority */
     osTaskInitParam.uwResved = LOS_TASK_ATTR_JOINABLE;
 
     osTaskInitParam.uwStackSize = 0x1000;
     /* LOS_TaskCreateStatic checks topStack against LOSCFG_STACK_POINT_ALIGN_SIZE
-     * (los_task.c): the previous hardcoded 8 only passed on archs requiring 8 —
+     * (los_task.c): the previous hardcoded 8 only passed on archs requiring 8 -
      * on 16-byte archs it relied on the allocator luckily returning a 16-aligned
      * block. Align with the exact macro the kernel checks. */
     taskStack = LOS_MemAllocAlign(OS_TASK_STACK_ADDR, osTaskInitParam.uwStackSize, LOSCFG_STACK_POINT_ALIGN_SIZE);

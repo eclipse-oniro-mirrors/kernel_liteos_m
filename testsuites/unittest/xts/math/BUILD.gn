@@ -38,13 +38,13 @@ static_library("math_test") {
   sources = [
     "math_api_test.c",
     "math_std_api_test.c",
-    "math_fpu_test.c",
     "xts_math.c",
   ]
 
   include_dirs = [
     ".",
     "$LITEOSTOPDIR/testsuites/include",
+    "$LITEOSTOPDIR/testsuites/common_ext/framework/include",
     "$LITEOSTOPDIR/testsuites/unittest/xts",
   ]
   configs += [ "$LITEOSTOPDIR/testsuites:no_test_coverage" ]

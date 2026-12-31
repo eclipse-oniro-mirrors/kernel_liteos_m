@@ -23,8 +23,8 @@
  * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
  * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
  * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
- * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, TORT (INCLUDING NEGLIGENCE OR
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
  * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
@@ -43,6 +43,7 @@ static VOID TaskF01(void)
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 }
 
+/* Summary: LOS_SemDelete on a semaphore a task is pended on, in a loop; expects LOS_ERRNO_SEM_PENDED. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -52,9 +53,8 @@ static UINT32 Testcase(VOID)
     task.usCpuAffiMask = CPUID_TO_AFFI_MASK(ArchCurrCpuid());
 #endif
 
-    /* 循环重入(2026-11-24): 成功路径 return 不经 EXIT 清理, 上轮 g_usLoop 残留
-     * 令本轮 TaskF01 按旧下标 pend 陈旧句柄(实测轮 2 Errline 43); g_testCount
-     * 残留会令 TEST_DELAY 立即放行。入口双复位。 */
+    /* Reset both for a repeated run: the success path returns without the EXIT cleanup, so g_usLoop and
+     * g_testCount would otherwise keep their previous values. */
     g_usLoop = 0;
     g_testCount = 0;
 

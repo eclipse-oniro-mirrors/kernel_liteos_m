@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemAlloc/LOS_MemFree pattern across three nodes; expects the freed nodes to be reused in order. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -56,7 +57,7 @@ static UINT32 TestCase(VOID)
     ret = LOS_MemFree(g_memPool, p[0]);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    ret = LOS_MemFree(g_memPool, p[2]); // 2, release the secend node.
+    ret = LOS_MemFree(g_memPool, p[2]); // 2, release the second node.
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
     size = size * 3; // 3, Set new size to 3 times the previous one.

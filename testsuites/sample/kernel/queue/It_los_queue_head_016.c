@@ -32,6 +32,7 @@
 #include "It_los_queue.h"
 
 
+/* Summary: QueueCreate/QueueWriteHead/QueueRead; expects LOS_OK, QUEUE_CB_UNAVAILAB, QUEUE_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

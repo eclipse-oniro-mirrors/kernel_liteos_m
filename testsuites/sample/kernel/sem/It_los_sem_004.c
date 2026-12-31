@@ -34,6 +34,7 @@
 
 
 
+/* Summary: LOS_SemPend with an invalid handle and with the limit handle; expects LOS_ERRNO_SEM_INVALID. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

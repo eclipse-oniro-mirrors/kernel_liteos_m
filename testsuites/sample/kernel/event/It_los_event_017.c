@@ -55,6 +55,7 @@ EXIT:
 }
 
 
+/* Summary: LOS_EventRead (AND 0x10) inside LOS_TaskLock in a task; expects the task to complete with g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

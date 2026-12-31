@@ -85,11 +85,9 @@ static UINT32 SystemPmEarly(UINT32 mode)
 {
     UINT32 ret;
 
-    /* 假唤醒保护(循环重入):轮 1 尾部 TaskSampleEntry1/2 的 LOS_PmLockRelease 写入内核
-     * g_pmEvent 事件位(los_pm.c STATIC,仅 boot 初始化一次,轮间不复位)残留无人消费;
-     * 轮 2 PmTestTask 创建即抢占、LOS_PmReadLock 立即命中残留位,该 PM 周期早于场景
-     * 任务创建。此时 g_taskID1/2 已入口复位为 0,跳过挂起(覆盖不减:真唤醒后的
-     * TEST_LOOP 轮 PM 挂起/恢复照常断言;2026-11-23 循环实测 Errline 89/0x200020a)。 */
+    /* Spurious wake-up guard: LOS_PmLockRelease calls at the end of an earlier run leave bits set in the
+     * kernel g_pmEvent, so on a repeated run LOS_PmReadLock returns before the scenario tasks exist.
+     * g_taskID1/2 are reset to 0 at entry; skip suspend while they are 0. */
     if ((g_taskID1 == 0) || (g_taskID2 == 0)) {
         return LOS_OK;
     }
@@ -112,7 +110,7 @@ static VOID SystemPmLate(UINT32 mode)
 
     ICUNIT_ASSERT_EQUAL_VOID(mode, LOS_SYS_LIGHT_SLEEP, mode);
 
-    /* 假唤醒配套守卫:early 跳过挂起的空转周期,late 同步跳过恢复(见 SystemPmEarly 注)。 */
+    /* Companion to the spurious wake-up guard: an early cycle skips suspend, so late skips the resume. */
     if ((g_taskID1 == 0) || (g_taskID2 == 0)) {
         return;
     }
@@ -156,7 +154,7 @@ static VOID PmTestTask(VOID)
 
 EXIT:
     g_pmTestCount = TEST_FLAGS;
-    (VOID)LOS_EventWrite(&g_pmTestEvent, 0x1); /* 0x1: test exit evnet */
+    (VOID)LOS_EventWrite(&g_pmTestEvent, 0x1); /* 0x1: test exit event */
     return;
 }
 
@@ -224,6 +222,7 @@ static void TaskSampleEntry1(void)
     myprintf("TaskSampleEntry1 exit\n");
 }
 
+/* Summary: LOS_PmReadLock/LOS_PmSuspend from a task under LOS_SYS_LIGHT_SLEEP with lock holders; expects LOS_OK. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
@@ -234,16 +233,13 @@ static UINT32 TestCase(VOID)
     g_sysCount = 0;
     g_deviceCount = 0;
     g_testCount = 0;
-    /* 循环重入性修复(2026-11-23 WS63 耐久第 2/3 场轮 2 精确复现):轮 1 PmTestTask EXIT 段
-     * 置 g_pmTestCount=TEST_FLAGS(100) 且不复位;轮 2 该残留使 PmTestTask 入口条件
-     * (g_pmTestCount > TEST_LOOP)立即成立而秒退,PM 流程与陈旧 g_taskID1/2(任务槽已
-     * 回收)交错,SystemPmEarly 挂起报 LOS_ERRNO_TSK_NOT_CREATED(0x200020a)后 PM 段
-     * 冻结。入口复位使轮 2 时序与轮 1 完全等价。 */
+    /* Reset state left by an earlier run: PmTestTask sets g_pmTestCount to TEST_FLAGS on exit, which would
+     * make it return at once on the next run and interleave with stale task IDs, so that SystemPmEarly
+     * fails with LOS_ERRNO_TSK_NOT_CREATED. */
     g_pmTestCount = 0;
     g_testSample1Count = 0;
     g_testSample2Count = 0;
-    /* 场景任务 ID 复位(配套假唤醒守卫):轮 1 尾部 LOS_TaskDelete 后变量残留旧 ID,
-     * 若轮 2 假唤醒 PM 周期先于任务创建发生,守卫据 0 判定跳过挂起。 */
+    /* Reset the scenario task IDs: they still hold the IDs of tasks deleted at the end of the previous run. */
     g_taskID1 = 0;
     g_taskID2 = 0;
     g_testTaskID01 = 0;
@@ -286,11 +282,8 @@ static UINT32 TestCase(VOID)
     ret = LOS_PmUnregister(LOS_PM_TYPE_DEVICE, &g_device);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    /* 反注册 SYSCTRL(与 Pm001/005/006 对称):漏反注册则测试 sysctrl 泄漏到用例之后,
-     * 空闲任务 PM 循环带着 SystemPmEarly/Late 用 g_taskID1/2(任务槽已回收复用)继续
-     * 挂起/恢复随机任务,污染后续/下一轮所有用例;2026-11-23 WS63 耐久轮 2 中,
-     * 泄漏 sysctrl 与本用例新任务交错触发 already-suspended 后 PM 段冻结,同轮另有
-     * 12 例失败与此机制同源。*/
+    /* Unregister SYSCTRL (as Pm001/005/006 do). A leaked sysctrl keeps the idle PM cycle running with
+     * stale g_taskID1/2, suspending and resuming unrelated tasks and breaking every later case. */
     ret = LOS_PmUnregister(LOS_PM_TYPE_SYSCTRL, &g_sysctrl);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 

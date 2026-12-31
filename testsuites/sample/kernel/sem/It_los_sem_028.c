@@ -55,6 +55,7 @@ static VOID TaskF01(void)
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: A task posts then pends forever on a count-0 semaphore; expects it to stay blocked (count 1). */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

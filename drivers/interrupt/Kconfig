@@ -70,6 +70,15 @@ config RISCV_HIMIDEERV200_PLIC
       the riscv31 core. CSR-based (no memory map): vectors 0..31
       via mie/mip, 32..95 via LOCIEN0/1. Software trigger is not supported.
 
+config RISCV_PLIC
+    bool
+    depends on ARCH_RISCV32
+    select ARCH_INTERRUPT_TAKEOVER
+    help
+      Generic RISC-V memory-mapped PLIC (SiFive specification). The register
+      bases and the vector counts come from the board's soc.h. Used by qemu
+      riscv32_virt.
+
 config ARM_GIC_V2
     bool "ARM GICv2 interrupt controller"
     depends on ARCH_ARM_AARCH32

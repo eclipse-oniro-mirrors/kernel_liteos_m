@@ -38,6 +38,7 @@ static VOID Case1(UINTPTR arg)
     return;
 }
 
+/* Summary: LOS_SwtmrCreate(2t, no-self-delete) + delete; expects LOS_OK. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -45,7 +46,6 @@ static UINT32 Testcase(VOID)
     UINT32 id1;
     UINT32 id2;
 
-    // 2, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(2, LOS_SWTMR_MODE_NO_SELFDELETE, (SWTMR_PROC_FUNC)Case1, &swtmrId1, 0xffff);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
     id1 = swtmrId1;
@@ -53,7 +53,6 @@ static UINT32 Testcase(VOID)
     ret = LOS_SwtmrDelete(id1);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 
-    // 4, Timeout interval of a periodic software timer.
     ret = LOS_SWTMR_CREATE(4, LOS_SWTMR_MODE_NO_SELFDELETE, (SWTMR_PROC_FUNC)Case1, &swtmrId1, 0xffff);
     ICUNIT_ASSERT_EQUAL(ret, LOS_OK, ret);
 

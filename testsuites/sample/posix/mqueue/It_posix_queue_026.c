@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -85,6 +85,7 @@ EXIT2:
     return NULL;
 }
 
+/* Summary: mq_open/mq_close/mq_unlink(g_gqname); expects OK, g_gqueue!=(mqd_t)-1, g_testCount 1..4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

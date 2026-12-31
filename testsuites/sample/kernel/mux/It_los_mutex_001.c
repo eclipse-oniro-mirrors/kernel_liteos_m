@@ -32,6 +32,7 @@
 #include "It_los_mux.h"
 
 
+/* Summary: MuxCreate/MuxDelete(mutex); expects LOS_OK, MUX_PTR_NULL. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

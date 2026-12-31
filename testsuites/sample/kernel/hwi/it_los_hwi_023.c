@@ -73,6 +73,7 @@ EXIT:
     return;
 }
 
+/* Summary: Interrupt handler that creates, writes, reads and deletes a queue; expects g_testCount 1. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

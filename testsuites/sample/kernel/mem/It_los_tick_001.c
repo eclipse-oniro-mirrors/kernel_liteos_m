@@ -30,26 +30,19 @@
  */
 
 
-/* 用例简要描述: LOS_TaskDelay(30) tick 增量契约测试(全板常跑)
- * 【测量方法】测前 LOS_TaskDelay(5) 兼作 tick 同步: 延时唤醒点落在 tick 中断边界,
- *             此刻 cycle 域相位刚过边界, 距周期末尾的亚 tick 相位窗口最远
- * 【合法误差】周期 tick 模式延时到期由 tick 中断驱动(排序链每 ISR 恰好前进 1),
- *             LOS_TaskDelay(n) 实等 n 个 tick 中断, 真实耗时 ∈ ((n-1)·P, n·P]
- *             (首段为残 tick, 周期 tick RTOS 固有量化特性); LOS_TickCountGet 为
- *             cycle 域(los_tick.c:310), hi3322 两硬件源 <1 tick 固定相位差使
- *             偶发读数 n-1 属合法测量误差, 非内核缺陷(20261201 源码机制核查定性,
- *             原隔离撤销)
- * 【断言】    29~33: 30 tick 容忍 n-1 合法量化误差 + 3 tick 调度富余;
- *             <29 才是真早醒缺陷, >33 为过度调度延迟
- */
 #include "It_los_mem.h"
 
+/* Summary: LOS_TaskDelay(30) measured with LOS_TickCountGet; expects 29..33 ticks (n-1 quantization plus slack). */
+/* LOS_TaskDelay(5) first aligns the start to a tick boundary. In tick mode a delay of n ticks really spans
+ * ((n-1)*P, n*P] because the first tick is partial, so 29 is a legal reading; the wearable SoC's two time
+ * sources add a fixed sub-tick offset. Below 29 is a real early wake-up, above 33 excessive scheduling delay. */
+/* Summary: LOS_TaskDelay(30) measured with LOS_TickCountGet; expects 29..33 ticks (n-1 quantization plus slack). */
 static UINT32 TestCase(VOID)
 {
     UINT64 tickcnt1, tickcnt2;
     UINT32 temp;
 
-    LOS_TaskDelay(5); /* tick 同步: 测量起点对齐到 tick 中断唤醒后, 避开 cycle 域边界相位窗口 */
+    LOS_TaskDelay(5); /* align the measurement start to a tick boundary */
     tickcnt1 = LOS_TickCountGet();
 
     LOS_TaskDelay(30); // 30, set delay time
@@ -57,7 +50,7 @@ static UINT32 TestCase(VOID)
     tickcnt2 = LOS_TickCountGet();
     temp = tickcnt2 - tickcnt1;
 
-    if ((temp < 29) || (temp > 33)) { // 29~33, 30 tick 容忍 n-1 合法量化误差 + 3 tick 调度富余
+    if ((temp < 29) || (temp > 33)) { // 29..33: 30 ticks minus quantization, plus 3 ticks of scheduling slack
         ICUNIT_ASSERT_EQUAL(temp, 0, temp); // 0, assert temp is equal to 0
     }
     return LOS_OK;

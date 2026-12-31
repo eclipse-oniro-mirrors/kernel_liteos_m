@@ -38,7 +38,7 @@ static VOID HwiF03(VOID)
 {
     TestHwiClear(HWI_NUM_TEST1);
 
-    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 2, g_testCount); // Compare wiht the expected value 2.
+    ICUNIT_ASSERT_EQUAL_VOID(g_testCount, 2, g_testCount); // Compare with the expected value 2.
     g_testCount++;
 
     return;
@@ -61,6 +61,7 @@ static VOID HwiF01(VOID)
     g_testCount++;
 }
 
+/* Summary: LOS_HwiCreate on three IRQ numbers with counting handlers; expects g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -91,7 +92,7 @@ static UINT32 Testcase(VOID)
     TestHwiTrigger(HWI_NUM_TEST3);
     TestHwiTrigger(HWI_NUM_TEST1);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT3); // Compare wiht the expected value 3.
+    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT3); // Compare with the expected value 3.
 
 EXIT3:
     TestHwiDelete(HWI_NUM_TEST1);

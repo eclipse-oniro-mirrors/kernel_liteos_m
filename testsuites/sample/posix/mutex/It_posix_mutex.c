@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -92,6 +92,7 @@ VOID TestExtraTaskDelay(UINT32 uwTick)
 #endif
 }
 
+#ifdef LOSCFG_TEST_SUITE_BASELINE
 VOID ItSuitePosixMutex(void)
 {
     dprintf("*********** Begin sample posix mutex test ************\n");
@@ -148,30 +149,5 @@ VOID ItSuitePosixMutex(void)
     ItPosixMux049();
 #endif
 #endif
-    ItPosixMux050();
-    ItPosixMux051();
-    ItPosixMux052();
-    ItPosixMux053();
-    ItPosixMux054();
-    ItPosixMux055();
-    ItPosixMux056();
-    ItPosixMux057();
-    ItPosixMux058();
-    ItPosixMux076();
-    ItPosixMux077();
-    ItPosixMux078();
-    ItPosixMux079();
-    ItPosixMux080();
-    ItPosixMux081();
-    ItPosixMux082();
-    ItPosixMux083();
-    ItPosixMux084();
-    ItPosixMux085();
-    ItPosixMux086();
-    ItPosixMux087();
-    ItPosixMux088();
-    ItPosixMux089();
-    ItPosixMux090();
-    ItPosixMux091();
-    ItPosixMux092();
 }
+#endif

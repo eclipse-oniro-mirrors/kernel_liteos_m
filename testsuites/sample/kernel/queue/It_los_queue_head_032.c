@@ -63,6 +63,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: QueueCreate/QueueWriteHead/QueueDelete("Q1", 1, &g_testQueueID0); expects LOS_OK, g_testCount 1..5. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -108,7 +109,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_testTaskID02, &task2);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare wiht the expected value 5.
+    ICUNIT_GOTO_EQUAL(g_testCount, 5, g_testCount, EXIT); // Compare with the expected value 5.
 
 EXIT:
     if (g_testTaskID01 != OS_INVALID) {

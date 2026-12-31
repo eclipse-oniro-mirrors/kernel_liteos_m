@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -40,6 +40,7 @@
  *     the return number should be 0.
  */
 
+/* Summary: pthread_mutexattr_init/pthread_mutexattr_destroy(mta); expects EINVAL. */
 static UINT32 Testcase(VOID)
 {
     pthread_mutexattr_t *mta = NULL;

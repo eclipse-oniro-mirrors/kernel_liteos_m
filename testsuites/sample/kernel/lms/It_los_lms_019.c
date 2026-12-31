@@ -60,16 +60,16 @@ static UINT32 TestCase019Impl(VOID *pool)
     buf[0] = 0;
     (VOID)strncpy(buf, src, 20); /* no trigger overflow */
     buf[0] = 0;
-    (VOID)strncpy(buf, src, 21); /* trigger buf overflow — corrupts sandbox only */
+    (VOID)strncpy(buf, src, 21); /* trigger buf overflow - corrupts sandbox only */
     return LOS_OK;
 }
 
+/* Summary: LMS check of a strncpy overflow; expects LMS to report the error. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase019Impl, 2 * PAGE_SIZE);
 }
 
-/* LmsTestStrncpyOverflow */
 VOID ItLosLms019(void)
 {
     TEST_ADD_CASE("ItLosLms019", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

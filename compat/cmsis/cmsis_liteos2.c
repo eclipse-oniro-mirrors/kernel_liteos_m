@@ -81,6 +81,7 @@ static inline UINT16 CmsisPriorityToLos(osPriority_t cmsisPriority)
 const osVersion_t g_stLosVersion = { 001, 001 };
 
 #define LITEOS_VERSION_MAJOR 1
+#define CMSIS_DELETED_CB_POISON 0xFF
 #define LITEOS_VERSION_MINOR 0
 #define LITEOS_VERSION_BUILD 0
 
@@ -1040,8 +1041,11 @@ osStatus_t osEventFlagsDelete(osEventFlagsId_t ef_id)
     }
     LOS_IntRestore(intSave);
 
-    if (LOS_MemFree(m_aucSysMem0, (void *)pstEventCB) != LOS_OK) {
-        ret = osErrorParameter;
+    if (ret == osOK) {
+        (VOID)memset_s(pstEventCB, sizeof(EVENT_CB_S), CMSIS_DELETED_CB_POISON, sizeof(EVENT_CB_S));
+        if (LOS_MemFree(m_aucSysMem0, (void *)pstEventCB) != LOS_OK) {
+            ret = osErrorParameter;
+        }
     }
 
     return ret;
@@ -1472,7 +1476,7 @@ const char *osMessageQueueGetName(osMessageQueueId_t mq_id)
 
     LosQueueCB *pstQueue = (LosQueueCB *)mq_id;
 
-    return (const char *)pstQueue->queueName;
+    return OsQueueNameGet(pstQueue);
 }
 #endif
 
@@ -1775,7 +1779,7 @@ const char *osMemoryPoolGetName(osMemoryPoolId_t mp_id)
 #endif /* LOSCFG_KERNEL_MEMBOX_STATIC */
 
 //  ==== Thread Flags Functions ====
-#ifdef LOSCFG_BASE_IPC_EVENT
+#if defined(LOSCFG_BASE_IPC_EVENT) && defined(LOSCFG_TASK_EVENT)
 uint32_t osThreadFlagsSet(osThreadId_t thread_id, uint32_t flags)
 {
     LosTaskCB *taskCB = (LosTaskCB *)thread_id;
@@ -1888,4 +1892,4 @@ uint32_t osThreadFlagsWait(uint32_t flags, uint32_t options, uint32_t timeout)
             return (uint32_t)osFlagsErrorResource;
     }
 }
-#endif /* LOSCFG_BASE_IPC_EVENT */
+#endif /* LOSCFG_BASE_IPC_EVENT && LOSCFG_TASK_EVENT */

@@ -134,26 +134,6 @@ VOID ItSuiteLosTask()
 #ifdef LOSCFG_TASK_STACK_STATIC_ALLOCATION
     ItLosTask130();
 #endif
-    ItLosTask131();
-    ItLosTask301();
-    ItLosTask302();
-#ifdef LOSCFG_TASK_STACK_STATIC_ALLOCATION
-    ItLosTask303();
-    ItLosTask304();
-#endif
-    ItLosTask305();
-#if LOSCFG_TASK_USR_SWITCH_HOOK
-    ItLosTask306();
-#endif
-    ItLosTask307();
-    ItLosTask308();
-    ItLosTask309();
-    ItLosTask310();
-#if defined(LOSCFG_OBSOLETE_API) && defined(LOSCFG_TASK_STACK_STATIC_ALLOCATION)
-    ItLosTask311();
-    ItLosTask312();
-    ItLosTask313();
-#endif
 
 #if (LOS_KERNEL_TEST_FULL == 1)
     ItLosTask039();
@@ -163,7 +143,7 @@ VOID ItSuiteLosTask()
     ItLosTask063();
     ItLosTask075();
     ItLosTask079();
-    ItLosTask081(); /* Delay(10) tick 契约: 测前 tick 同步 + 容忍 n-1 合法量化误差(全板) */
+    ItLosTask081(); /* 10-tick delay contract, tolerant of n-1 quantization */
     ItLosTask082();
     ItLosTask083();
     ItLosTask085();
@@ -174,7 +154,7 @@ VOID ItSuiteLosTask()
     ItLosTask116();
 #if (LOS_KERNEL_HWI_TEST == 1)
 #ifndef LOSCFG_PLATFORM_WS63_M  /* 053: HwiF01 suspends the current task from its own ISR; the
-        * ws63 RISC-V port switches immediately on suspend-from-ISR (or fails the suspend when
+        * the board RISC-V port switches immediately on suspend-from-ISR (or fails the suspend when
         * scheduling is locked), so the VOID asserts log from IRQ+task context and the 8KB test
         * stack overflows (waterline 0x1ffc/0x2000) -> stack canary __stack_chk_fail_local ->
         * Store/AMO access fault -> boot loop. Incompatible with the one-shot timer1 trigger,

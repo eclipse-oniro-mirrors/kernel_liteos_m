@@ -36,15 +36,16 @@
     EXPORT  ArchIntRestore
     EXPORT  ArchTaskSchedule
     EXPORT  HalPendSV
-    EXPORT  HalSVCHandler
+    EXPORT  HalExcSvcCall
     EXPORT  HalStartFirstTask
     EXPORT  HalSVCStartSchedule
     EXPORT  HalSVCSecureContextAlloc
     EXPORT  HalSVCSecureContextFree
     IMPORT  OsSignalTaskContextRestore
-    IMPORT  OsSchedTaskSwitch
-    IMPORT  g_losTask
+    IMPORT  g_runTask
+    IMPORT  g_oldTask
 
+    EXTERN  osExcDispatch
     EXTERN  HalSecureSVCHandler
     EXTERN  HalSecureContextSave
     EXTERN  HalSecureContextLoad
@@ -57,6 +58,7 @@ OS_NVIC_SYSPRI2             EQU     0xE000ED20
 OS_NVIC_PENDSV_PRI          EQU     0xF0F00000
 OS_NVIC_PENDSVSET           EQU     0x10000000
 OS_TASK_STATUS_RUNNING      EQU     0x0010
+OS_SVC_START_SCHEDULE       EQU     2          ; see los_secure_macros.h
 
     SECTION    .text:CODE(2)
     THUMB
@@ -75,14 +77,14 @@ HalStartFirstTask
     MOV     R0, #2
     MSR     CONTROL, R0
 
-    LDR     R1, =g_losTask
-    LDR     R0, [R1, #4]
+    LDR     R1, =g_oldTask
+    LDR     R0, [R1]
 
     LDR     R12, [R0]                  /* Get the stack pointer of the current task. */
-    LDMFD   R12!, {R1-R3}              /* Read from stack: R1 = secureContext, R2 = stackLmit and R3 = excReturn.*/
+    LDMFD   R12!, {R1-R3}              /* Read from stack: R1 = secureContext, R2 = stackLimit and R3 = excReturn.*/
     LDR     R4, =g_secureContext
     STR     R1, [R4]                   /* Set the secureContext to g_secureContext handler. */
-    MSR     PSPLIM, R2                 /* Set the stackLmit for the PSPLIM about current task. */
+    MSR     PSPLIM, R2                 /* Set the stackLimit for the PSPLIM about current task. */
     ISB
 
     LDR.W   R1, =OS_FPU_CPACR
@@ -118,8 +120,14 @@ ArchTaskSchedule
     LDR     R0, =OS_NVIC_INT_CTRL
     LDR     R1, =OS_NVIC_PENDSVSET
     STR     R1, [R0]
-    DSB
+    MRS     R2, IPSR
+    CMP     R2, #0
+    BNE     ArchTaskScheduleExit
+    MRS     R0, PRIMASK
+    CPSIE   I
     ISB
+    MSR     PRIMASK, R0
+ArchTaskScheduleExit
     BX      LR
 
 HalPendSV
@@ -129,17 +137,15 @@ HalPendSV
 HalTaskSwitch
     SIGNAL_CONTEXT_RESTORE
 
-    PUSH    {R12, LR}
-    BLX     OsSchedTaskSwitch
-    POP     {R12, LR}
-    CMP     R0, #0
-    MOV     R0, LR
-    BNE     TaskContextSwitch
-    MSR     PRIMASK, R12
-    BX      LR
+HalPendSVSwitch
+    LDR     R0, =g_runTask
+    LDR     R1, [R0]
+    LDR     R2, =g_oldTask
+    LDR     R3, [R2]
+    CMP     R1, R3
+    BEQ     HalPendSVNoSwitch
 
 TaskContextSwitch
-    MOV     LR, R0
     MRS     R0, PSP
 
     LDR     R2, =g_secureContext
@@ -162,7 +168,7 @@ __SaveNSContext
     VSTMDB  R0!, {D8-D15}
 
 __DisabledFPU2
-    LDR     R5, =g_losTask
+    LDR     R5, =g_oldTask
     LDR     R6, [R5]                          /* Get the stackPointer handler of the current task. */
     SUBS    R0, R0, #12
     STR     R0, [R6]                          /* Save the new top of stack in TCB. */
@@ -170,7 +176,8 @@ __DisabledFPU2
     MOV     R3, LR
     STMIA   R0!, {R1, R2-R3}                  /* Store g_secureContext, PSPLIM and LR on the stack of current task. */
 
-    LDR     R0, [R5, #4]
+    LDR     R0, =g_runTask
+    LDR     R0, [R0]
     STR     R0, [R5]
     LDR     R1, [R0]
 
@@ -201,6 +208,10 @@ __DisabledFPU3
     MSR     PRIMASK, R12
     BX      LR
 
+HalPendSVNoSwitch
+    MSR     PRIMASK, R12
+    BX      LR
+
 HalSVCStartSchedule
     LDR     R4, =OS_NVIC_SYSPRI2
     LDR     R5, =OS_NVIC_PENDSV_PRI
@@ -218,13 +229,15 @@ HalSVCSecureContextFree
     SVC     1
     BX      LR
 
-HalSVCHandler
+HalExcSvcCall
     TST     LR, #0x04
     ITE     EQ
     MRSEQ   R1, MSP
     MRSNE   R1, PSP
     LDR     R0, [R1, #24]
-    LDRB    R0, [R0, #-2]                     /* Get the SVC number. */
+    LDRB    R0, [R0, #-2]                     ; Get the SVC number.
+    CMP     R0, #OS_SVC_START_SCHEDULE
+    BHI     HalExcSvcCallFault
 
     PUSH    {LR}
     MOV     R2, R1                            /* Get the stack for R2. */
@@ -233,5 +246,9 @@ HalSVCHandler
     BL      HalSecureSVCHandler
     POP     {LR}
     BX      LR
+
+HalExcSvcCallFault
+    MOV     R1, #0
+    B       osExcDispatch
 
     END

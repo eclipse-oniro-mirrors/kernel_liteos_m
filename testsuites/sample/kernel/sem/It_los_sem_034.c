@@ -58,6 +58,7 @@ static VOID TaskF01(void)
     LOS_TaskDelay(100); // 100, set delay time.
 }
 
+/* Summary: A task pends with a 1000-tick timeout then delays; expects g_testCount 2 after the sequence. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

@@ -47,6 +47,7 @@ static VOID TaskF01(VOID)
     ICUNIT_ASSERT_EQUAL_VOID(ret, LOS_OK, ret);
 }
 
+/* Summary: TaskResume/TaskCreate/TaskSuspend(g_testTskHandle); expects LOS_OK, TSK_NOT_SUSPENDED, g_testCount 1..2. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

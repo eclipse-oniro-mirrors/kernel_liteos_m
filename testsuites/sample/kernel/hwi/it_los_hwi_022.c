@@ -50,6 +50,7 @@ static VOID HwiF01(VOID)
     return;
 }
 
+/* Summary: Interrupt handler that calls LOS_EventWrite; expects LOS_EventRead in the main task to return EVENT_WAIT. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;

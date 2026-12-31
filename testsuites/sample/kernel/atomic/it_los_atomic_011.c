@@ -216,6 +216,7 @@ static VOID TaskF01(VOID)
     ++g_testCount;
 }
 
+/* Summary: 32/64-bit LOS_Atomic arithmetic and read-back, incl. wrap-around; expects the exact result every time. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

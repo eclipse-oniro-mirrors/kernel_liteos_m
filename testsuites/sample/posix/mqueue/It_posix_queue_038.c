@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd. All rights reserved.
+ * Copyright (c) 2022-2022 Huawei Device Co., Ltd. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
  * are permitted provided that the following conditions are met:
@@ -29,6 +29,7 @@
  */
 #include "It_posix_queue.h"
 
+/* Summary: mq_open/mq_send/mq_receive(mqname); expects OK/strlen(msgptr1)/strlen(msgptr2), mqueue!=(mqd_t)-1. */
 static UINT32 Testcase(VOID)
 {
     INT32 ret = 0;
@@ -36,7 +37,7 @@ static UINT32 Testcase(VOID)
     CHAR  msgrv1[MQUEUE_STANDARD_NAME_LENGTH] = {0};
     CHAR  msgrv2[MQUEUE_STANDARD_NAME_LENGTH] = {0};
     const CHAR *msgptr1 = "test message1";
-    const CHAR *msgptr2 = "test message2 with differnet length";
+    const CHAR *msgptr2 = "test message2 with different length";
     mqd_t mqueue;
     struct mq_attr attr = {0};
 

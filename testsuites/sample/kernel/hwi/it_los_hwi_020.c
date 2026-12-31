@@ -35,7 +35,7 @@
 
 static VOID TaskF02(VOID)
 {
-    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare wiht the expected value 2.
+    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare with the expected value 2.
     g_testCount++;
 
     LOS_TaskDelete(g_testTaskID02);
@@ -83,7 +83,7 @@ static VOID TaskF01(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT); // Compare wiht the expected value 3.
+    ICUNIT_GOTO_EQUAL(g_testCount, 3, g_testCount, EXIT); // Compare with the expected value 3.
     g_testCount++;
 
 EXIT:
@@ -93,6 +93,7 @@ EXIT:
     return;
 }
 
+/* Summary: Interrupt handler that creates a second task with LOS_TaskCreate; expects g_testCount 4. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -121,7 +122,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_testTaskID01, &task);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    ICUNIT_ASSERT_EQUAL(g_testCount, 4, g_testCount); // Compare wiht the expected value 4.
+    ICUNIT_ASSERT_EQUAL(g_testCount, 4, g_testCount); // Compare with the expected value 4.
 
     return LOS_OK;
 

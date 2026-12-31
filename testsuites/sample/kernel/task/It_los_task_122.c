@@ -47,6 +47,7 @@ static int TaskJoinf02(VOID *argument)
     return 0;
 }
 
+/* Summary: TaskCreate/TaskJoin(&g_joinTaskID, &osTaskIn); expects 0. */
 static UINT32 TestCase(VOID)
 {
     UINT32 taskId;
@@ -69,10 +70,10 @@ static UINT32 TestCase(VOID)
 
     osTaskInitParam.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskJoinf02;
     osTaskInitParam.uwStackSize = OS_TSK_TEST_STACK_SIZE;
-    osTaskInitParam.pcName = "deatch";
+    osTaskInitParam.pcName = "detach";
     osTaskInitParam.usTaskPrio = TASK_PRIO_TEST - 1;
-    /* 清掉复用参数残留的 JOINABLE 属性：否则 "deatch" 任务退出后变为无人 join 的
-     * 僵尸任务，TCB 永久占用，ResLeak 误报 task leak（本用例只 join "Join" 任务） */
+    /* Clear the JOINABLE attribute left in the reused parameter block: otherwise the detached task
+     * ends up as a zombie that nobody joins, holds its TCB and makes the ResLeak check report a leak. */
     osTaskInitParam.uwResved = 0;
 #ifdef LOSCFG_KERNEL_SMP
     osTaskInitParam.usCpuAffiMask = CPUID_TO_AFFI_MASK(ArchCurrCpuid());

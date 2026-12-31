@@ -54,7 +54,7 @@ static VOID TaskF01(VOID)
 
     TestHwiTrigger(HWI_NUM_TEST);
 
-    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare wiht the expected value 2.
+    ICUNIT_GOTO_EQUAL(g_testCount, 2, g_testCount, EXIT); // Compare with the expected value 2.
     g_testCount++;
 
     LOS_TaskUnlock();
@@ -64,6 +64,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
     return;
 }
+/* Summary: Interrupt handler that deletes a task which takes LOS_TaskLock; expects g_testCount 3. */
 static UINT32 Testcase(VOID)
 {
     UINT32 ret;
@@ -92,7 +93,7 @@ static UINT32 Testcase(VOID)
     ret = LOS_TaskCreate(&g_testTaskID01, &task);
     ICUNIT_GOTO_EQUAL(ret, LOS_OK, ret, EXIT);
 
-    ICUNIT_ASSERT_EQUAL(g_testCount, 3, g_testCount); // Compare wiht the expected value 3.
+    ICUNIT_ASSERT_EQUAL(g_testCount, 3, g_testCount); // Compare with the expected value 3.
 
     return LOS_OK;
 

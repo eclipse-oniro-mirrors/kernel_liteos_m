@@ -33,6 +33,7 @@
 #include "It_los_mem.h"
 
 
+/* Summary: LOS_MemFree with a NULL pool or an invalid pointer, four variants; expects LOS_NOK each time. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;

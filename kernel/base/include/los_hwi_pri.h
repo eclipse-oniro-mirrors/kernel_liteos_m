@@ -50,7 +50,8 @@ extern "C" {
  *
  * Each IRQ has one HwiHandleInfo as the dispatch-table node. The table is
  * kernel-owned (kernel/base/los_hwi.c); per-arch vector entries (HalInterrupt
- * / IrqEntry / HalHwiInterruptDone) call OsIntHandle(hwiNum) which operates on
+ * / IrqEntry, or the controller driver's HwiControllerOps.handleIrq) call
+ * OsIntHandle(hwiNum) which operates on
  * this table, so the dispatch body (g_intCount bookkeeping, hooks, pre/post,
  * handler call, respCount increment) lives once in the kernel instead of
  * being copy-pasted across ~17 per-variant HalInterrupt files.
@@ -67,7 +68,6 @@ extern "C" {
  *     LOSCFG_IRQ_RESP_COUNT is 1).</li>
  * <li>shareMode: reserved (currently always 0). Union'd with registerInfo:
  *     it must stay 0 or the registerInfo != 0 anchor misfires.</li>
- * <li>next: reserved (currently always NULL).</li>
  * </ul>
  */
 typedef struct HwiHandleInfo {
@@ -76,20 +76,34 @@ typedef struct HwiHandleInfo {
         HWI_ARG_T shareMode;
         HWI_ARG_T registerInfo;
     };
-    struct HwiHandleInfo *next;
+#ifdef LOSCFG_SHARED_IRQ
+    struct HwiHandleInfo *next;                /* next handler in shared IRQ chain */
+#endif
 #ifdef LOSCFG_IRQ_RESP_COUNT
     UINT32 respCount;
 #endif
 } HwiHandleInfo;
 
+#ifdef LOSCFG_SHARED_IRQ
+STATIC INLINE VOID OsHwiShareNextReset(HwiHandleInfo *hwiForm)
+{
+    hwiForm->next = NULL;
+}
+#else
+STATIC INLINE VOID OsHwiShareNextReset(HwiHandleInfo *hwiForm)
+{
+    (VOID)hwiForm;
+}
+#endif
+
 /**
  * @ingroup los_hwi_private
  * The kernel-owned interrupt handle form table.
  *
- * Defined in kernel/base/los_hwi.c, indexed by hwiNum. Per-arch dispatch
- * entries call OsIntHandle to dispatch against this table (the arch keeps
- * the real HW vector table g_hwiForm separately; this is the software
- * dispatch table).
+ * Defined by the arch port (risc-v: arch/risc-v/common/los_common_interrupt.c)
+ * and indexed by hwiNum. Per-arch dispatch entries call OsIntHandle to
+ * dispatch against this table; archs with a hardware vector table keep it
+ * separately as g_hwiForm.
  */
 extern HwiHandleInfo g_hwiHandleForm[];
 
@@ -132,13 +146,15 @@ typedef struct {
 extern UINT32 OsHwiBottomHalfInit(VOID);
 #endif
 
+extern UINT32 OsHwiInit(VOID);
+
 /**
  * @ingroup los_hwi_private
  * @brief Kernel-level interrupt dispatch entry.
  *
  * @par Description:
  * Called by the per-arch vector entry (e.g. arm/csky/xtensa HalInterrupt,
- * riscv32 HalHwiInterruptDone) with the active IRQ number and the already
+ * riscv32: the controller driver's HwiControllerOps.handleIrq) with the active IRQ number and the already
  * resolved per-IRQ dispatch node. The arch entry resolves the node out of
  * its own g_hwiHandleForm (indexed consistently with its vector-table
  * convention) and passes it in, so the kernel never bare-indexes the
@@ -156,6 +172,8 @@ extern UINT32 OsHwiBottomHalfInit(VOID);
  * @param handleForm  [IN] Pointer to the per-IRQ HwiHandleInfo dispatch node.
  */
 extern VOID OsIntHandle(HWI_HANDLE_T hwiNum, HwiHandleInfo *handleForm);
+
+extern VOID OsIntEntry(VOID);
 
 #ifdef LOSCFG_DEBUG_TOOLS
 extern UINT32 OsGetHwiFormCnt(UINT32 index);

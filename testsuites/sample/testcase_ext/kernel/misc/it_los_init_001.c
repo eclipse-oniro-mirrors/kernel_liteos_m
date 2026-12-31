@@ -1,0 +1,65 @@
+/*
+ * Copyright (c) 2026-2026 Huawei Device Co., Ltd. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of
+ * conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list
+ *    of conditions and the following disclaimer in the documentation and/or other materials
+ *    provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used
+ * to endorse or promote products derived from this software without specific prior written
+ * permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+
+#include "it_los_misc.h"
+#include "los_init.h"
+
+#if defined(LOSCFG_PLATFORM_QEMU_ARM_VIRT_CM4)
+
+/* Summary: Misc; expects 1, total=fullSpan. */
+static UINT32 TestCase(VOID)
+{
+    UINT32 total = 0;
+    UINT32 fullSpan;
+
+    total += (UINT32)(__sysinitcall1_start - __sysinitcall0_start);
+    total += (UINT32)(__sysinitcall2_start - __sysinitcall1_start);
+    total += (UINT32)(__sysinitcall3_start - __sysinitcall2_start);
+    total += (UINT32)(__sysinitcall4_start - __sysinitcall3_start);
+    total += (UINT32)(__sysinitcall5_start - __sysinitcall4_start);
+    total += (UINT32)(__sysinitcall6_start - __sysinitcall5_start);
+    total += (UINT32)(__sysinitcall7_start - __sysinitcall6_start);
+    total += (UINT32)(__sysinitcall_end - __sysinitcall7_start);
+
+    fullSpan = (UINT32)(__sysinitcall_end - __sysinitcall_start);
+
+    ICUNIT_ASSERT_EQUAL((total > 0), 1, total);
+
+    ICUNIT_ASSERT_EQUAL(total, fullSpan, total);
+
+    return LOS_OK;
+}
+
+VOID ItLosInit001(VOID)
+{
+    TEST_ADD_CASE("ItLosInit001", TestCase, TEST_LOS, TEST_FN_KERNEL_INIT, TEST_LEVEL1, TEST_FUNCTION);
+}
+#endif

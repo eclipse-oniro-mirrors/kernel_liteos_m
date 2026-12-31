@@ -54,7 +54,7 @@ static UINT32 TestCase018Impl(VOID *pool)
     buf = LOS_MemAlloc(pool, 7);
     ICUNIT_ASSERT_NOT_EQUAL(buf, NULL, buf);
     buf[0] = 0;
-    strncat(buf, src, 8); /* trigger buf overflow — corrupts sandbox only */
+    strncat(buf, src, 8); /* trigger buf overflow - corrupts sandbox only */
     buf[0] = 0;
     strncat(buf, src, 9); /* trigger buf overflow */
     buf[0] = 0;
@@ -66,12 +66,12 @@ static UINT32 TestCase018Impl(VOID *pool)
     return LOS_OK;
 }
 
+/* Summary: LMS check of a strncat overflow; expects LMS to report the error. */
 static UINT32 TestCase(VOID)
 {
     return LMS_TEST_RUN_IN_SANDBOX(TestCase018Impl, 2 * PAGE_SIZE);
 }
 
-/* LmsTestStrncatOverflow */
 VOID ItLosLms018(void)
 {
     TEST_ADD_CASE("ItLosLms018", TestCase, TEST_LOS, TEST_FN_KERNELEXT_LMS, TEST_LEVEL1, TEST_FUNCTION);

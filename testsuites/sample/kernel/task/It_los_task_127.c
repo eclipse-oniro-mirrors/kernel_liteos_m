@@ -46,6 +46,7 @@ EXIT:
     LOS_TaskDelete(g_testTaskID01);
 }
 
+/* Summary: TaskCreate/TaskResRecycle/TaskJoin/TaskDelete(&g_testTaskID01, &task1); expects LOS_OK, g_testCount 1. */
 static UINT32 TestCase(VOID)
 {
     UINT32 freeMem;
@@ -61,7 +62,7 @@ static UINT32 TestCase(VOID)
     task1.pfnTaskEntry = (TSK_ENTRY_FUNC)TaskF01;
     task1.uwStackSize = TASK_STACK_SIZE_TEST;
     task1.pcName = "Tsk127A";
-    task1.usTaskPrio = 8; // 8, set task priortiy value.
+    task1.usTaskPrio = 8; // 8, set task priority value.
     task1.uwResved = LOS_TASK_ATTR_JOINABLE;
     g_testCount = 0;
 

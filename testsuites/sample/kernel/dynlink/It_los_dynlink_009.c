@@ -30,7 +30,7 @@
 #include "los_dynlink.h"
 #include "It_los_dynlink.h"
 
-/* Test Align4_dynamic_align4.so */
+/* Summary: LOS_SoLoad of Align4_dynamic_align4.so plus test_api(1, 1); expects a handle, the symbol and 14. */
 STATIC UINT32 TestCase(VOID)
 {
     VOID *handle = NULL;

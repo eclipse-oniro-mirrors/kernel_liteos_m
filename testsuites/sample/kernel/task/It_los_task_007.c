@@ -38,6 +38,7 @@ static VOID TaskF01(VOID)
     return;
 }
 
+/* Summary: TaskCreate(&g_testTaskID01, &task1); expects TSK_STKSZ_TOO_LARG. */
 static UINT32 TestCase(VOID)
 {
     UINT32 ret;
